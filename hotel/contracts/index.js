@@ -212,3 +212,4 @@ export * from './reviews.js';
 export * from './currency.js';
 export * from './verticals.js';
 export * from './dormitory.js';
+export * from './marina.js';

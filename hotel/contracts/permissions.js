@@ -301,6 +301,15 @@ export const PERMISSIONS = Object.freeze({
   /** Haftalık yemek listesini düzenleme. */
   DORM_MEALS: 'dormitory.meals',
 
+  /** Marina (modül 67, yalnız türü "marina" olan tesiste): iskele planı, tekneler, sözleşmeler, sayaç ve hizmet kayıtları. */
+  MARINA_VIEW: 'marina.view',
+  /** Tekne kartı ve bağlama sözleşmesi (indirim için `marina.manage` de gerekir). */
+  MARINA_CONTRACT: 'marina.contract',
+  /** Sayaç okuma ve kara hizmeti siparişi / tamamlama (folyoya kalem düşer). */
+  MARINA_OPERATE: 'marina.operate',
+  /** İskeleler ve bağlama yerleri, tarifeler, hizmet listesi, marina ayarı; sözleşmede indirim. */
+  MARINA_MANAGE: 'marina.manage',
+
   /** Aktör paneli (modül 12): aktörlerin durumu, bildirgesi, LLM harcaması. */
   ACTORS_VIEW: 'actors.view',
   /** Aktörü bu otelde açmak / kapatmak (kapalı aktörün işi personele düşer). */
@@ -481,6 +490,10 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.DORM_ACCESS]: 'Yurt: kapıda kart okut, elle giriş-çıkış kaydet',
   [PERMISSIONS.DORM_MANAGE]: 'Yurt: oda ve yataklar, dönem ve ücretler, indirim, ayarlar',
   [PERMISSIONS.DORM_MEALS]: 'Yurt: haftalık yemek listesini düzenle',
+  [PERMISSIONS.MARINA_VIEW]: 'Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör',
+  [PERMISSIONS.MARINA_CONTRACT]: 'Marina: tekne kartı ve bağlama sözleşmesi',
+  [PERMISSIONS.MARINA_OPERATE]: 'Marina: sayaç oku, kara hizmeti siparişi ver ve tamamla (folyoya kalem)',
+  [PERMISSIONS.MARINA_MANAGE]: 'Marina: iskele ve bağlama yerleri, tarifeler, hizmet listesi, ayar, indirim',
   [PERMISSIONS.ACTORS_VIEW]: 'Aktör panelini görüntüle',
   [PERMISSIONS.ACTORS_MANAGE]: 'Aktörleri aç / kapat',
 });
@@ -613,6 +626,11 @@ export const PERMISSION_GROUPS = Object.freeze([
     key: 'dormitory',
     label: 'Öğrenci yurdu',
     permissions: [PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_ENROLL, PERMISSIONS.DORM_ACCESS, PERMISSIONS.DORM_MANAGE, PERMISSIONS.DORM_MEALS],
+  },
+  {
+    key: 'marina',
+    label: 'Marina',
+    permissions: [PERMISSIONS.MARINA_VIEW, PERMISSIONS.MARINA_CONTRACT, PERMISSIONS.MARINA_OPERATE, PERMISSIONS.MARINA_MANAGE],
   },
   { key: 'monitoring', label: 'İzleme', permissions: [PERMISSIONS.ACTIVITY_VIEW, PERMISSIONS.AUDIT_VIEW] },
   { key: 'actors', label: 'Aktörler', permissions: [PERMISSIONS.ACTORS_VIEW, PERMISSIONS.ACTORS_MANAGE] },
@@ -801,6 +819,11 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.DORM_ACCESS,
     PERMISSIONS.DORM_MANAGE,
     PERMISSIONS.DORM_MEALS,
+    // Marina (modül 67): marina müdürü her şeyi yapar (iskele, tarife, hizmet listesi, indirim dahil).
+    PERMISSIONS.MARINA_VIEW,
+    PERMISSIONS.MARINA_CONTRACT,
+    PERMISSIONS.MARINA_OPERATE,
+    PERMISSIONS.MARINA_MANAGE,
   ]),
   FRONT_DESK: Object.freeze([
     // Sadakat (modül 56): misafirin puanını görür, folyoda kullanır, üye yapar.
@@ -873,10 +896,17 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.DORM_VIEW,
     PERMISSIONS.DORM_ENROLL,
     PERMISSIONS.DORM_ACCESS,
+    // Marinada ofis: tekne kartı, sözleşme, sayaç ve hizmet; tarife / iskele / indirim müdürün.
+    PERMISSIONS.MARINA_VIEW,
+    PERMISSIONS.MARINA_CONTRACT,
+    PERMISSIONS.MARINA_OPERATE,
   ]),
   HOUSEKEEPING: Object.freeze([
     // İK (modül 52): kendi izin talebi, bakiyesi ve vardiyası.
     PERMISSIONS.HR_SELF,
+    // Marinada iskele görevlisi (marinero): planı görür, sayaç okur, kara hizmetini yapar.
+    PERMISSIONS.MARINA_VIEW,
+    PERMISSIONS.MARINA_OPERATE,
     PERMISSIONS.ROOMS_VIEW,
     PERMISSIONS.ROOMS_OPERATE,
     // Gidecekler listesi: hangi oda bugün boşalacak (temizlik sırası).
@@ -978,6 +1008,8 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.ASSETS_FINANCE,
     // Yurtta taksit takibi muhasebenin işi (tahsilat folyodan / kasadan).
     PERMISSIONS.DORM_VIEW,
+    // Marinada sözleşme ve folyo kalemlerini muhasebe izler.
+    PERMISSIONS.MARINA_VIEW,
   ]),
   FNB: Object.freeze([
     // İK (modül 52): kendi izin talebi, bakiyesi ve vardiyası.

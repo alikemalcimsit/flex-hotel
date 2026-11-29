@@ -359,6 +359,14 @@ const PATHS = {
   // Bütçe (modül 27): Excel şablonu indir / yükle.
   download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />,
   upload: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />,
+  // Marina (modül 67): bağlama yeri / iskele, su sayacı.
+  anchor: (
+    <>
+      <circle cx="12" cy="5" r="3" />
+      <path d="M12 22V8M5 12H2a10 10 0 0 0 20 0h-3" />
+    </>
+  ),
+  droplet: <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />,
 };
 
 export const ICON_NAMES = Object.freeze(Object.keys(PATHS));

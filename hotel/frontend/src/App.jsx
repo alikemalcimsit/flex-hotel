@@ -285,6 +285,22 @@ const DormAccessLogTab = lazy(() => import('./pages/dormitory/GatePages.jsx').th
 const DormLeavesTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.LeavesTab })));
 const DormMealsPage = lazy(() => import('./pages/dormitory/MealsPage.jsx').then((m) => ({ default: m.MealsPage })));
 const DormRoomsPage = lazy(() => import('./pages/dormitory/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
+const MarinaPlanPage = lazy(() => import('./pages/marina/PlanPage.jsx').then((m) => ({ default: m.PlanPage })));
+const MarinaBoatsPage = lazy(() => import('./pages/marina/BoatsPage.jsx').then((m) => ({ default: m.BoatsPage })));
+const MarinaBoatDetailPage = lazy(() => import('./pages/marina/BoatDetailPage.jsx').then((m) => ({ default: m.BoatDetailPage })));
+const MarinaContractsPage = lazy(() => import('./pages/marina/ContractsPage.jsx').then((m) => ({ default: m.ContractsPage })));
+const MarinaContractDetailPage = lazy(() => import('./pages/marina/ContractsPage.jsx').then((m) => ({ default: m.ContractDetailPage })));
+const MarinaMeterSection = lazy(() => import('./pages/marina/MeterPages.jsx').then((m) => ({ default: m.MeterSection })));
+const MarinaMeterIndex = lazy(() => import('./pages/marina/MeterPages.jsx').then((m) => ({ default: m.MeterIndex })));
+const MarinaMeterRoundTab = lazy(() => import('./pages/marina/MeterPages.jsx').then((m) => ({ default: m.MeterRoundTab })));
+const MarinaReadingsTab = lazy(() => import('./pages/marina/MeterPages.jsx').then((m) => ({ default: m.ReadingsTab })));
+const MarinaOrdersPage = lazy(() => import('./pages/marina/OrdersPage.jsx').then((m) => ({ default: m.OrdersPage })));
+const MarinaDefinitionSection = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.DefinitionSection })));
+const MarinaDefinitionIndex = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.DefinitionIndex })));
+const MarinaPiersTab = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.PiersTab })));
+const MarinaTariffsTab = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.TariffsTab })));
+const MarinaServiceCatalogTab = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.ServiceCatalogTab })));
+const MarinaSettingsTab = lazy(() => import('./pages/marina/DefinitionPages.jsx').then((m) => ({ default: m.MarinaSettingsTab })));
 const ChannelSettingsTab = lazy(() => import('./pages/channels/ChannelSettingsTab.jsx').then((m) => ({ default: m.ChannelSettingsTab })));
 const ChannelMappingTab = lazy(() => import('./pages/channels/ChannelMappingTab.jsx').then((m) => ({ default: m.ChannelMappingTab })));
 const ChannelStopSaleTab = lazy(() => import('./pages/channels/ChannelStopSaleTab.jsx').then((m) => ({ default: m.ChannelStopSaleTab })));
@@ -463,6 +479,26 @@ export default function App() {
             </Route>
             <Route path="yurt/yemek" element={<RequireAnyPermission permissions={[PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_MEALS]}><DormMealsPage /></RequireAnyPermission>} />
             <Route path="yurt/odalar" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormRoomsPage /></RequirePermission>} />
+            {/* Marina (modül 67): ekranlar tesisin türünü de denetler (marina değilse açıklama). */}
+            <Route path="marina" element={<Navigate to="/marina/plan" replace />} />
+            <Route path="marina/plan" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaPlanPage /></RequirePermission>} />
+            <Route path="marina/tekneler" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaBoatsPage /></RequirePermission>} />
+            <Route path="marina/tekneler/:id" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaBoatDetailPage /></RequirePermission>} />
+            <Route path="marina/sozlesmeler" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaContractsPage /></RequirePermission>} />
+            <Route path="marina/sozlesmeler/:id" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaContractDetailPage /></RequirePermission>} />
+            <Route path="marina/sayac" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaMeterSection /></RequirePermission>}>
+              <Route index element={<MarinaMeterIndex />} />
+              <Route path="tur" element={<RequirePermission permission={PERMISSIONS.MARINA_OPERATE}><MarinaMeterRoundTab /></RequirePermission>} />
+              <Route path="gecmis" element={<MarinaReadingsTab />} />
+            </Route>
+            <Route path="marina/hizmetler" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaOrdersPage /></RequirePermission>} />
+            <Route path="marina/tanimlar" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaDefinitionSection /></RequirePermission>}>
+              <Route index element={<MarinaDefinitionIndex />} />
+              <Route path="iskeleler" element={<MarinaPiersTab />} />
+              <Route path="tarifeler" element={<MarinaTariffsTab />} />
+              <Route path="hizmet-listesi" element={<MarinaServiceCatalogTab />} />
+              <Route path="ayarlar" element={<MarinaSettingsTab />} />
+            </Route>
             <Route
               path="entegrasyonlar/uygulamalar/:clientId"
               element={

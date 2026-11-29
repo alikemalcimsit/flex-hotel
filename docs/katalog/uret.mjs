@@ -53,7 +53,7 @@ const ALANLAR = [
   { ad: 'Satış, dağıtım ve gelir', aciklama: 'Acente kontratları, promosyonlar, OTA kanalları; gelir raporu, tahmin ve bütçe.', moduller: [29, 31, 33, 35, 23, 25, 27] },
   { ad: 'Yiyecek-içecek ve etkinlik', aciklama: 'Restoran, oda servisi, banket ve etkinlik satışı; reçete ve mutfak planı.', moduller: [39, 41, 37, 43] },
   { ad: 'Spa ve wellness', aciklama: 'Masaj, hamam, bakım ve kişisel antrenman randevuları; yoga ve pilates dersleri; oda hesabına ya da spa kasasına ödeme.', moduller: [57] },
-  { ad: 'Dikey paketler', aciklama: 'Aynı çekirdeğin başka işletme türlerine uyarlanması: yatak bazında öğrenci yurdu (öğrenci ve veli, dönemlik kayıt ve taksit, kapı ve yoklama, yemek listesi).', moduller: [65] },
+  { ad: 'Dikey paketler', aciklama: 'Aynı çekirdeğin başka işletme türlerine uyarlanması: yatak bazında öğrenci yurdu (öğrenci ve veli, dönemlik kayıt ve taksit, kapı ve yoklama, yemek listesi) ve bağlama yeri bazında marina (tekne, metre fiyatlı sözleşme, iskele planı, sayaç ve kara hizmetleri).', moduller: [65, 67] },
   { ad: 'Satın alma ve stok', aciklama: 'Talepten teklife, siparişten mal kabulüne; depo ve stok hareketleri.', moduller: [45] },
   { ad: 'Personel ve bordro', aciklama: 'Personel kartları, puantaj ve servis payı; aylık bordro, onayı, ödemesi ve muhasebeye akışı.', moduller: [51] },
   { ad: 'Yönetim ve denetim', aciklama: 'Ayarlar, roller ve yetkiler, onaylar, otomasyon paneli, canlı akış ve günlük durum; dış sistemlerin bağlandığı açık API ve webhook; birden çok oteli tek panelden yöneten zincir konsolu.', moduller: [13, 1, 2, 11, 12, 10, 61, 63] },

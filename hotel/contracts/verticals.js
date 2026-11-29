@@ -7,11 +7,12 @@
  * enum'una aynı değer migration ile eklenir. Bu dosya tarayıcıda da çalışır.
  */
 
-export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY']);
+export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY', 'MARINA']);
 
 export const HOTEL_VERTICAL_LABELS = Object.freeze({
   HOTEL: 'Otel',
   DORMITORY: 'Öğrenci yurdu',
+  MARINA: 'Marina',
 });
 
 export const HOTEL_VERTICAL_HINTS = Object.freeze({
@@ -19,6 +20,9 @@ export const HOTEL_VERTICAL_HINTS = Object.freeze({
   DORMITORY:
     'Yatak bazında öğrenci yurdu: odalar yataklara bölünür, öğrenci kartı (okul, veli), dönemlik kayıt ve taksit, ' +
     'giriş-çıkış ve yoklama, haftalık yemek listesi. Rezervasyon, folyo, kasa, fatura ve KBS aynen çalışır.',
+  MARINA:
+    'Yat limanı: iskeleler ve bağlama yerleri (boy / en sınırı), tekne kartı, günlük / aylık / sezonluk bağlama sözleşmesi ' +
+    '(metre başına tarife), iskele planı, elektrik / su sayacı ve kara hizmetleri folyoya. Rezervasyon, folyo, kasa ve fatura aynen çalışır.',
 });
 
 /**
@@ -28,8 +32,10 @@ export const HOTEL_VERTICAL_HINTS = Object.freeze({
  * - `navLabels`: çekirdek menü maddelerinin bu türdeki adı (yol → ad). Ekran içerikleri çekirdeğin adlandırmasıyla kalır;
  *   menü, konum satırı ve kısayollar yeni adı gösterir.
  * - `unit` / `units`: satılan birimin adı (otelde oda, yurtta yatak).
+ * - `chargeLabel`: gün kapanışının folyoya yazdığı gecelik ücret kaleminin adı ("Oda ücreti · 12.12.2026 gecesi").
  * - `skipsStayoverCleaning`: konaklayan birimler için günlük temizlik görevi açılmaz (yurtta oda öğrencinindir; yatak
- *   başına günlük görev kat hizmetlerini boğar).
+ *   başına günlük görev kat hizmetlerini boğar; marinada bağlı teknenin yeri temizlenmez). Ayrılışta görev yine açılır:
+ *   yurtta oda hazırlığı, marinada yer kontrolü (halat, usturmaça, enerji kutusu).
  */
 export const VERTICAL_MANIFESTS = Object.freeze({
   HOTEL: Object.freeze({
@@ -37,6 +43,7 @@ export const VERTICAL_MANIFESTS = Object.freeze({
     navLabels: Object.freeze({}),
     unit: 'Oda',
     units: 'Odalar',
+    chargeLabel: 'Oda ücreti',
     skipsStayoverCleaning: false,
   }),
   DORMITORY: Object.freeze({
@@ -47,6 +54,18 @@ export const VERTICAL_MANIFESTS = Object.freeze({
     }),
     unit: 'Yatak',
     units: 'Yataklar',
+    chargeLabel: 'Yurt ücreti',
+    skipsStayoverCleaning: true,
+  }),
+  MARINA: Object.freeze({
+    navSection: 'marina',
+    navLabels: Object.freeze({
+      '/odalar': 'Bağlama yerleri',
+      '/oda-plani': 'Bağlama takvimi',
+    }),
+    unit: 'Bağlama yeri',
+    units: 'Bağlama yerleri',
+    chargeLabel: 'Bağlama ücreti',
     skipsStayoverCleaning: true,
   }),
 });

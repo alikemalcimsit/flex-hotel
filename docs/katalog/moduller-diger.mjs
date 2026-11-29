@@ -45,6 +45,14 @@ const YURT_KART_OKUT = [
   "await new Promise((r) => setTimeout(r, 300)); document.querySelector('main form').requestSubmit(); await new Promise((r) => setTimeout(r, 1500));",
 ].join(' ');
 
+/** Modül 67: sözleşmesi olmayan teknenin sayfasında bağlama sözleşmesi formu: kışlama tarifesi, ilk uygun yer. */
+const MARINA_SOZLESME_FORMU = [
+  "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bağlama sözleşmesi')?.click(); await new Promise((r) => setTimeout(r, 1200));",
+  "const select = [...document.querySelectorAll('[role=dialog] select')][0]; const option = [...select.options].find((o) => o.textContent.includes('Kışlama'));",
+  "Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, option.value); select.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 1800));",
+  "document.querySelector('[role=dialog] input[type=radio][name=berth]')?.click(); await new Promise((r) => setTimeout(r, 900));",
+].join(' ');
+
 export const DIGER = [
   {
     numara: 1,
@@ -793,6 +801,34 @@ export const DIGER = [
       { dosya: '65-yemek', yol: '/yurt/yemek', bekle: 'Kahvaltı', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Haftalık yemek listesi: kahvaltı, öğle ve akşam; hücreye tıklayıp düzenleme, geçen haftayı kopyalama, yazdırma.' },
       { dosya: '65-odalar', yol: '/yurt/odalar', bekle: 'Oda 101', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Odalar ve yataklar: kız / erkek / karma, kat ve blok, yatakta kalan ya da gelecek öğrenci, boş yatak; oda açma, yatak ekleme / kaldırma.' },
       { dosya: '65-tur', yol: '/ayarlar/otel', bekle: 'Tesis türü', eylem: kaydir('Tesis türü'), yukseklik: 700, otel: 'DEMO-YRT', aciklama: 'Ayarlar → Otel bilgileri → Tesis türü: otel ya da öğrenci yurdu. Tür menüyü ve adlandırmayı değiştirir; yurtta süren kayıt varken değişmez.' },
+    ],
+  },
+  {
+    numara: 67,
+    slug: 'marina',
+    ad: 'Marina',
+    slogan: 'İkinci dikey paket: bağlama yeri bazında marina. İskele ve yerler, tekne kartı, metre fiyatlı günlük / aylık / sezonluk bağlama sözleşmesi ve uygun yer önerisi, iskele planı, elektrik / su sayacı ve kara hizmetleri folyoya — rezervasyon, folyo, kasa, fatura ve KBS aynı çekirdekten.',
+    arka: [`${B}marina`, `${B}rooms/placement.js`, 'hotel/backend/src/lib/vertical.js'],
+    on: [`${F}marina`, 'hotel/frontend/src/lib/marina.js'],
+    sozlesme: [`${C}marina.js`, `${C}verticals.js`],
+    betik: ['hotel/backend/scripts/demo-marina.mjs'],
+    rotalar: [/^\/marina/],
+    migrationlar: ['20261129090000_marina_enums', '20261129090100_marina', '20261129090200_marina_sort_indexes'],
+    izinGruplari: ['marina'],
+    olaylar: ['marina.'],
+    ekranlar: [
+      { dosya: '67-plan', yol: '/marina/plan', bekle: 'Bağlı (bugün)', yukseklik: 1000, otel: 'DEMO-MRN', aciklama: 'İskele planı: iskelenin yerleri satır, günler sütun; şeritte teknenin adı ve boyu (bağlı / gelecek / ayrıldı), arıza / bakım ayrı şerit. Bugünün özeti: yer, bağlı, kapalı, boş.' },
+      { dosya: '67-tekneler', yol: '/marina/tekneler', bekle: 'Boy × en', yukseklik: 900, otel: 'DEMO-MRN', aciklama: 'Tekneler: bağlı / sözleşmeli / sözleşmesiz / sigortası sorunlu süzgeci, arama (ad, ruhsat, sahip); boy × en, sahip, şu anki yer, sigorta durumu.' },
+      { dosya: '67-tekne', bul: ilk('/marina/boats?filter=BERTHED&limit=1', '/marina/tekneler/'), bekle: 'Bağlama sözleşmeleri', yukseklik: 1100, otel: 'DEMO-MRN', aciklama: 'Teknenin sayfası: kart (ölçüler, ruhsat, kaptan), sahip (misafir kartı), sigorta, sözleşmeler ve kara hizmetleri.' },
+      { dosya: '67-sozlesme-formu', bul: ilk('/marina/boats?filter=NO_CONTRACT&limit=1', '/marina/tekneler/'), bekle: 'Bağlama sözleşmeleri', eylem: MARINA_SOZLESME_FORMU, sonraBekle: 'faturalanan boy', yukseklik: 1100, otel: 'DEMO-MRN', aciklama: 'Bağlama sözleşmesi formu: tarife, tarih; tekneye sığan ve tarihlerde boş yerler en küçükten (boşluk, elektrik, su); fiyat dökümü (metre fiyatı × faturalanan boy × birim), sezon başladıysa kalan gece önerisi.' },
+      { dosya: '67-sozlesmeler', yol: '/marina/sozlesmeler', bekle: 'Sezonluk', yukseklik: 900, otel: 'DEMO-MRN', aciklama: 'Bağlama sözleşmeleri: süren / gelmedi / bağlı / ayrıldı / iptal süzgeci, tür ve iskele; tutar ve folyo bakiyesi.' },
+      { dosya: '67-sozlesme', bul: "const page = await api('/marina/contracts?filter=BERTHED&kind=SEASONAL&limit=40'); for (const row of page.items) { const one = await api('/marina/contracts/' + row.id); if (one.readings.length > 0 && one.orders.length > 0) return '/marina/sozlesmeler/' + row.id; } return page.items[0] ? '/marina/sozlesmeler/' + page.items[0].id : null;", bekle: 'Fiyat dökümü', yukseklik: 1100, otel: 'DEMO-MRN', aciklama: 'Sözleşme sayfası: durum, tutar, folyo bakiyesi; tekne ve sahip, fiyat dökümü (tarife, metre fiyatı, faturalanan boy, indirim), folyolar, sayaç okumaları ve kara hizmetleri; ön büroya geçiş.' },
+      { dosya: '67-sayac', yol: '/marina/sayac/tur', bekle: 'Son okuma', yukseklik: 900, otel: 'DEMO-MRN', aciklama: 'Sayaç okuma turu: iskele ve sayaç türü; her yerin sayaç numarası, son okuması ve yerdeki tekne; yeni değer, tüketim ve folyoya yazılacak tutar önizlemesi.' },
+      { dosya: '67-okumalar', yol: '/marina/sayac/gecmis', bekle: 'önceki', yukseklik: 800, otel: 'DEMO-MRN', aciklama: 'Okumalar: değer ve önceki, tüketim, folyoya yazılan tutar ve tekne; tür ve gün süzgeci; son okumayı gerekçeyle geri alma.' },
+      { dosya: '67-hizmetler', yol: '/marina/hizmetler', bekle: 'Planlandı', yukseklik: 800, otel: 'DEMO-MRN', aciklama: 'Kara hizmetleri: plan günü, hizmet ve birimi, tekne ve şu anki yeri; "yapıldı" folyoya yazar, iptal gerekçeli.' },
+      { dosya: '67-iskeleler', yol: '/marina/tanimlar/iskeleler', bekle: 'A-1', yukseklik: 900, otel: 'DEMO-MRN', aciklama: 'İskeleler ve yerler: sınıf, en büyük tekne (boy × en, derinlik), elektrik / su ve sayaç numaraları, şu an yerdeki tekne; iskele açma, tek ve toplu yer açma.' },
+      { dosya: '67-tarifeler', yol: '/marina/tanimlar/tarifeler', bekle: 'Kışlama', yukseklik: 650, otel: 'DEMO-MRN', aciklama: 'Tarifeler: günlük / aylık / sezonluk metre fiyatı, sınıf, en küçük faturalanan boy, sezon tarihleri, sözleşme sayısı; etkin / pasif.' },
+      { dosya: '67-ayarlar', yol: '/marina/tanimlar/ayarlar', bekle: 'Sayaç birim fiyatı', yukseklik: 650, otel: 'DEMO-MRN', aciklama: 'Marina ayarı: elektrik ve su birim fiyatı (4 ondalık), faturalanan boy yuvarlaması, bitecek sözleşme uyarısı.' },
     ],
   },
 ];

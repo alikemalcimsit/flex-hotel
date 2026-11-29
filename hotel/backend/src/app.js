@@ -89,6 +89,7 @@ import { registerPaymentSubscribers } from './modules/payments/subscribers.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { chainRoutes } from './modules/chain/routes.js';
 import { dormitoryRoutes } from './modules/dormitory/routes.js';
+import { marinaRoutes } from './modules/marina/routes.js';
 import { messagingChannelRoutes, webchatWidgetRoutes, webhookRoutes } from './modules/channels/routes.js';
 import { publicBookingRoutes } from './modules/public-booking/routes.js';
 import { webchatOrigins } from './modules/channels/service.js';
@@ -448,6 +449,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(chainRoutes, { prefix: '/chain' });
   // Öğrenci yurdu (modül 65, ilk dikey paket): yalnız türü "yurt" olan tesiste çalışır.
   await app.register(dormitoryRoutes, { prefix: '/dormitory' });
+  await app.register(marinaRoutes, { prefix: '/marina' });
   await app.register(publicApiRoutes);
   await app.register(conciergeRoutes, { prefix: '/ai' });
   await app.register(messagingChannelRoutes, { prefix: '/messaging-channels' });

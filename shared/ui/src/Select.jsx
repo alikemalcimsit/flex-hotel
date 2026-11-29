@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Icon } from './Icon.jsx';
 import { CONTROL_CLASS, CONTROL_CLASS_COMPACT, ERROR_CLASS, LABEL_CLASS, controlBorder } from './styles.js';
 
@@ -14,7 +15,9 @@ import { CONTROL_CLASS, CONTROL_CLASS_COMPACT, ERROR_CLASS, LABEL_CLASS, control
  * @param {{ label?: string, error?: string, compact?: boolean, className?: string, options: Array<{ value: string, label: string, disabled?: boolean }> } & React.SelectHTMLAttributes<HTMLSelectElement>} props
  */
 export function Select({ label, error, compact = false, className = '', id, options, ...rest }) {
-  const selectId = id ?? rest.name;
+  // Kimlik verilmezse etiket alana yine bağlansın (ekran okuyucu, etikete tıklama).
+  const autoId = useId();
+  const selectId = id ?? rest.name ?? autoId;
   const errorId = error && selectId ? `${selectId}-error` : undefined;
 
   return (

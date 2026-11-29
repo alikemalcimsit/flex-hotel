@@ -1,3 +1,4 @@
+import { useId } from 'react';
 /**
  * Etiketli onay kutusu — Spark Admin'in `.form-check-input-custom`'ı: tarayıcı
  * kutusu gizlenip yerine jetonlarla çizilen kutu, işaretliyken koyu zemin +
@@ -6,7 +7,9 @@
  * @param {{ label: string, hint?: string, className?: string } & React.InputHTMLAttributes<HTMLInputElement>} props
  */
 export function Checkbox({ label, hint, className = '', id, ...rest }) {
-  const inputId = id ?? rest.name;
+  // Kimlik verilmezse etiket alana yine bağlansın (ekran okuyucu, etikete tıklama).
+  const autoId = useId();
+  const inputId = id ?? rest.name ?? autoId;
   return (
     <div className={`flex items-start gap-2.5 ${className}`}>
       <span className="relative mt-0.5 inline-flex shrink-0">

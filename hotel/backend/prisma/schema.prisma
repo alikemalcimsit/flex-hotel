@@ -106,6 +106,8 @@ enum FolioItemSource {
   REVERSAL
   /// Spa randevusu / iptal bedeli odaya yazıldı (modül 57).
   SPA
+  /// Marina sayaç okuması / kara hizmeti (modül 67).
+  MARINA
 }
 
 enum PaymentMethod {
@@ -265,6 +267,8 @@ enum StaffAlertKind {
   REVIEW
   /// Modül 65: yoklamada eksik öğrenci, gecikmiş taksit.
   DORMITORY
+  /// Modül 67: bitmek üzere olan sözleşme, sigortası bitmiş tekne.
+  MARINA
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -991,6 +995,17 @@ model Hotel {
   dormMeals        DormMeal[]
   dormSettings     DormSettings?
 
+  /// Modül 67: marina.
+  marinaPiers         MarinaPier[]
+  marinaBerths        MarinaBerth[]
+  marinaBoats         MarinaBoat[]
+  marinaTariffs       MarinaTariff[]
+  marinaContracts     MarinaContract[]
+  marinaMeterReadings MarinaMeterReading[]
+  marinaServices      MarinaService[]
+  marinaOrders        MarinaServiceOrder[]
+  marinaSettings      MarinaSettings?
+
   @@index([groupId, name])
 }
 
@@ -1543,6 +1558,7 @@ model RoomType {
   leads             Lead[]
   quotes            Quote[]
   dormTermFees      DormTermFee[]
+  marinaTariffs     MarinaTariff[]
 
   // Benzersizlik kısmi (partial) unique index ile veritabanında tanımlı:
   // `RoomType_hotelId_code_active_key ... WHERE "deletedAt" IS NULL`.
@@ -1575,6 +1591,8 @@ model Room {
   hotel               Hotel                @relation(fields: [hotelId], references: [id])
   roomType            RoomType             @relation(fields: [roomTypeId], references: [id])
   dormRoom            DormRoom?            @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
+  /// Marinada (modül 67) bu oda bir BAĞLAMA YERİDİR: ölçüleri ve sayaçları.
+  marinaBerth         MarinaBerth?
   reservations        Reservation[]
   blocks              RoomBlock[]
   staySegments        RoomStaySegment[]
@@ -1704,6 +1722,7 @@ model Guest {
   loyaltyAccount    LoyaltyAccount?
   kbsNotifications  KbsNotification[]
   dormStudent       DormStudent?
+  marinaBoats       MarinaBoat[]
 
   @@index([phone])
   @@index([email])
@@ -1879,6 +1898,8 @@ model Reservation {
   paymentLinks           PaymentLink[]
   /// Yurtta (modül 65) bu rezervasyon bir dönemlik kayıttır.
   dormEnrollment         DormEnrollment?
+  /// Marinada (modül 67) bu rezervasyon bir bağlama sözleşmesidir.
+  marinaContract         MarinaContract?
 
   // Müsaitlik sorgusunun sıcak yolu: "şu otelde, şu oda tipinde, şu tarihlerde
   // envanteri tüketen rezervasyonlar". Dolu bir otelde saniyede onlarca kez çalışır.
@@ -9750,6 +9771,7 @@ model ExchangeRateSettings {
 enum HotelVertical {
   HOTEL
   DORMITORY
+  MARINA
 }
 
 enum DormRoomGender {
@@ -10051,6 +10073,286 @@ model DormSettings {
   updatedBy        String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/**
+ * ══════════════════ Marina (modül 67 — ikinci dikey paket) ══════════════════
+ * Bağlama yeri = çekirdeğin odası (`MarinaBerth.roomId`); bağlama sözleşmesi = o yere açılan rezervasyon + sözleşme
+ * satırı (metre başına tarife). Sayaç okuması ve kara hizmeti sözleşmenin folyosuna kalem olarak düşer.
+ */
+
+enum MarinaBoatType {
+  SAILBOAT
+  MOTORBOAT
+  GULET
+  CATAMARAN
+  RIB
+  OTHER
+}
+
+enum MarinaContractKind {
+  DAILY
+  MONTHLY
+  SEASONAL
+}
+
+enum MarinaMeterKind {
+  ELECTRICITY
+  WATER
+}
+
+enum MarinaServiceUnit {
+  FIXED
+  PER_METER
+}
+
+enum MarinaOrderStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+enum MarinaLengthRounding {
+  WHOLE_METER
+  HALF_METER
+}
+
+/// İskele (A, B, …). Kod tesiste tekil (kısmi indeks, silinmemişler).
+model MarinaPier {
+  id        String    @id @default(uuid())
+  hotelId   String
+  code      String
+  name      String
+  notes     String?
+  createdBy String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  hotel  Hotel         @relation(fields: [hotelId], references: [id])
+  berths MarinaBerth[]
+
+  @@index([hotelId, deletedAt, code])
+}
+
+/// Bağlama yerinin ölçüleri ve sayaçları (çekirdek odayla 1:1; oda silinince bu da silinmiş sayılır).
+model MarinaBerth {
+  roomId          String    @id
+  hotelId         String
+  pierId          String
+  number          String
+  /// İskele kodu + numara, doğal sıra için (`berthSortKey`: "A   0012").
+  sortKey         String
+  maxLength       Decimal   @db.Decimal(5, 2)
+  maxBeam         Decimal   @db.Decimal(5, 2)
+  maxDraft        Decimal?  @db.Decimal(4, 2)
+  powerAmps       Int?
+  hasWater        Boolean   @default(true)
+  electricMeterNo String?
+  waterMeterNo    String?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  hotel    Hotel                @relation(fields: [hotelId], references: [id])
+  room     Room                 @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  pier     MarinaPier           @relation(fields: [pierId], references: [id], onDelete: Restrict)
+  readings MarinaMeterReading[]
+
+  @@index([pierId, number])
+  @@index([hotelId, deletedAt, sortKey])
+  @@index([hotelId, deletedAt, maxLength])
+}
+
+/// Tekne kartı. Sahibi misafir kartıdır (iletişim, kimlik, faturası).
+model MarinaBoat {
+  id                 String         @id @default(uuid())
+  hotelId            String
+  ownerGuestId       String
+  name               String
+  type               MarinaBoatType
+  length             Decimal        @db.Decimal(5, 2)
+  beam               Decimal        @db.Decimal(5, 2)
+  draft              Decimal?       @db.Decimal(4, 2)
+  flag               String
+  registrationNo     String?
+  homePort           String?
+  captainName        String?
+  captainPhone       String?
+  insuranceCompany   String?
+  insurancePolicyNo  String?
+  insuranceExpiresOn DateTime?      @db.Date
+  notes              String?
+  createdBy          String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
+
+  hotel     Hotel                @relation(fields: [hotelId], references: [id])
+  owner     Guest                @relation(fields: [ownerGuestId], references: [id], onDelete: Restrict)
+  contracts MarinaContract[]
+  orders    MarinaServiceOrder[]
+
+  @@index([hotelId, deletedAt, name])
+  @@index([ownerGuestId])
+  @@index([hotelId, insuranceExpiresOn])
+}
+
+/// Bağlama tarifesi: metre başına gün / ay / sezon fiyatı; bağlama sınıfına (oda tipi) özel ya da genel. Sezonluk
+/// tarife sezonun tarihlerini taşır.
+model MarinaTariff {
+  id           String             @id @default(uuid())
+  hotelId      String
+  name         String
+  kind         MarinaContractKind
+  roomTypeId   String?
+  ratePerMeter Decimal            @db.Decimal(10, 2)
+  minLength    Decimal            @default(0) @db.Decimal(5, 2)
+  seasonStart  DateTime?          @db.Date
+  seasonEnd    DateTime?          @db.Date
+  active       Boolean            @default(true)
+  createdBy    String
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  hotel     Hotel            @relation(fields: [hotelId], references: [id])
+  roomType  RoomType?        @relation(fields: [roomTypeId], references: [id])
+  contracts MarinaContract[]
+
+  @@index([hotelId, kind, active])
+}
+
+/// Bağlama sözleşmesi = bağlama yerine açılan rezervasyon (1:1). Fiyatın dökümü burada (metre fiyatı × boy × birim).
+model MarinaContract {
+  id             String             @id @default(uuid())
+  hotelId        String
+  boatId         String
+  reservationId  String             @unique
+  tariffId       String
+  kind           MarinaContractKind
+  ratePerMeter   Decimal            @db.Decimal(10, 2)
+  billedLength   Decimal            @db.Decimal(5, 2)
+  units          Int
+  listTotal      Decimal            @db.Decimal(12, 2)
+  discountAmount Decimal            @default(0) @db.Decimal(12, 2)
+  discountReason String?
+  requestId      String
+  notes          String?
+  createdBy      String
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  hotel       Hotel                @relation(fields: [hotelId], references: [id])
+  boat        MarinaBoat           @relation(fields: [boatId], references: [id], onDelete: Restrict)
+  reservation Reservation          @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  tariff      MarinaTariff         @relation(fields: [tariffId], references: [id], onDelete: Restrict)
+  readings    MarinaMeterReading[]
+  orders      MarinaServiceOrder[]
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, createdAt])
+  @@index([hotelId, kind, createdAt])
+  @@index([boatId, createdAt])
+}
+
+/// Sayaç okuması. Sözleşme varsa tüketim × birim fiyat folyoya kalem olarak işlenir (`folioItemId`); yoksa başlangıç
+/// değeridir.
+model MarinaMeterReading {
+  id            String          @id @default(uuid())
+  hotelId       String
+  berthId       String
+  kind          MarinaMeterKind
+  value         Decimal         @db.Decimal(12, 2)
+  previousValue Decimal?        @db.Decimal(12, 2)
+  consumption   Decimal         @db.Decimal(12, 2)
+  unitPrice     Decimal         @db.Decimal(10, 4)
+  amount        Decimal         @db.Decimal(12, 2)
+  meterReplaced Boolean         @default(false)
+  contractId    String?
+  folioItemId   String?
+  requestId     String
+  note          String?
+  readAt        DateTime        @default(now())
+  recordedBy    String
+
+  hotel    Hotel           @relation(fields: [hotelId], references: [id])
+  berth    MarinaBerth     @relation(fields: [berthId], references: [roomId], onDelete: Restrict)
+  contract MarinaContract? @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@unique([hotelId, requestId])
+  @@index([berthId, kind, readAt])
+  @@index([hotelId, readAt])
+  @@index([contractId])
+}
+
+/// Kara hizmeti (çekme, indirme, yıkama, karada bekleme…): adet ya da tekne metresi başına fiyat.
+model MarinaService {
+  id        String            @id @default(uuid())
+  hotelId   String
+  name      String
+  unit      MarinaServiceUnit
+  price     Decimal           @db.Decimal(10, 2)
+  active    Boolean           @default(true)
+  createdBy String
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  hotel  Hotel                @relation(fields: [hotelId], references: [id])
+  orders MarinaServiceOrder[]
+
+  @@index([hotelId, active, name])
+}
+
+/// Kara hizmeti siparişi: planlanır, yapılınca teknenin sözleşmesinin folyosuna kalem düşer.
+model MarinaServiceOrder {
+  id           String            @id @default(uuid())
+  hotelId      String
+  boatId       String
+  serviceId    String
+  contractId   String?
+  plannedFor   DateTime          @db.Date
+  status       MarinaOrderStatus @default(PLANNED)
+  quantity     Decimal           @db.Decimal(8, 2)
+  billedLength Decimal?          @db.Decimal(5, 2)
+  unitPrice    Decimal           @db.Decimal(10, 2)
+  amount       Decimal?          @db.Decimal(12, 2)
+  folioItemId  String?
+  requestId    String
+  note         String?
+  doneAt       DateTime?
+  doneBy       String?
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  cancelReason String?
+  createdBy    String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  hotel    Hotel           @relation(fields: [hotelId], references: [id])
+  boat     MarinaBoat      @relation(fields: [boatId], references: [id], onDelete: Restrict)
+  service  MarinaService   @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  contract MarinaContract? @relation(fields: [contractId], references: [id], onDelete: Restrict)
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, status, plannedFor])
+  @@index([hotelId, plannedFor])
+  @@index([boatId, plannedFor])
+}
+
+/// Marina ayarı: elektrik / su birim fiyatı, boy yuvarlama, sözleşme bitiş uyarısı (son zil günü).
+model MarinaSettings {
+  hotelId          String               @id
+  electricityPrice Decimal              @default(0) @db.Decimal(10, 4)
+  waterPrice       Decimal              @default(0) @db.Decimal(10, 4)
+  lengthRounding   MarinaLengthRounding @default(WHOLE_METER)
+  expiryAlertDays  Int                  @default(7)
+  lastAlertDay     DateTime?            @db.Date
+  updatedBy        String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
 }

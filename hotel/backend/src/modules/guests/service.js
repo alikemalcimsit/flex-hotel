@@ -10,7 +10,7 @@ import { writeWithEvents } from '../../lib/write.js';
 import { guestFullName, searchGuests, storablePhone, toGuestDto } from '../reservations/guests.js';
 import { getHotelSettings } from '../settings/service.js';
 import { mergeLoyaltyAccounts } from '../loyalty/accounts.js';
-import { GUEST_REASSIGN_MODELS, mergeTags } from './rules.js';
+import { GUEST_OWNER_FIELDS, GUEST_REASSIGN_MODELS, mergeTags } from './rules.js';
 
 /* ───────────────────────── Özet (konaklama / harcama) ───────────────────────── */
 
@@ -347,6 +347,9 @@ export async function mergeGuests(hotelId, input) {
     // Diğer tablolar: doğrudan taşınır.
     for (const model of GUEST_REASSIGN_MODELS) {
       await tx[model].updateMany({ where: { hotelId, guestId: sourceId }, data: { guestId: targetId } });
+    }
+    for (const [model, field] of Object.entries(GUEST_OWNER_FIELDS)) {
+      await tx[model].updateMany({ where: { hotelId, [field]: sourceId }, data: { [field]: targetId } });
     }
 
     // Hedef alanları: keep'teki değerler + etiket birleşimi.

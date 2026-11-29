@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { CONTROL_CLASS, ERROR_CLASS, LABEL_CLASS, controlBorder } from './styles.js';
 
 /**
@@ -5,7 +6,9 @@ import { CONTROL_CLASS, ERROR_CLASS, LABEL_CLASS, controlBorder } from './styles
  * @param {{ label?: string, error?: string, className?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>} props
  */
 export function Textarea({ label, error, className = '', id, rows = 3, ...rest }) {
-  const textareaId = id ?? rest.name;
+  // Kimlik verilmezse etiket alana yine bağlansın (ekran okuyucu, etikete tıklama).
+  const autoId = useId();
+  const textareaId = id ?? rest.name ?? autoId;
   const errorId = error && textareaId ? `${textareaId}-error` : undefined;
 
   return (

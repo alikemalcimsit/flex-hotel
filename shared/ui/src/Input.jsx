@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { CONTROL_CLASS, ERROR_CLASS, LABEL_CLASS, controlBorder } from './styles.js';
 
 /**
@@ -12,7 +13,9 @@ import { CONTROL_CLASS, ERROR_CLASS, LABEL_CLASS, controlBorder } from './styles
  * @param {{ label?: string, error?: string, trailing?: React.ReactNode, className?: string } & React.InputHTMLAttributes<HTMLInputElement>} props
  */
 export function Input({ label, error, trailing, className = '', id, ...rest }) {
-  const inputId = id ?? rest.name;
+  // Kimlik verilmezse etiket alana yine bağlansın (ekran okuyucu, etikete tıklama).
+  const autoId = useId();
+  const inputId = id ?? rest.name ?? autoId;
   const errorId = error && inputId ? `${inputId}-error` : undefined;
 
   const input = (

@@ -15,6 +15,19 @@ import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { assertNoOverlap, findSeasonForDate, isValidTimeZone } from './rules.js';
 
+/** Dikey paketin "süren kaydı": varken tesis türü değiştirilemez (rezervasyon süren / başlayacak). */
+const VERTICAL_LIVE_STATUSES = ['PENDING', 'CONFIRMED', 'CHECKED_IN'];
+const VERTICAL_LIVE_RECORDS = Object.freeze({
+  DORMITORY: {
+    count: (tx, hotelId) => tx.dormEnrollment.count({ where: { hotelId, reservation: { deletedAt: null, status: { in: VERTICAL_LIVE_STATUSES } } } }),
+    label: (active) => `Yurtta süren ya da başlayacak ${active} kayıt var`,
+  },
+  MARINA: {
+    count: (tx, hotelId) => tx.marinaContract.count({ where: { hotelId, reservation: { deletedAt: null, status: { in: VERTICAL_LIVE_STATUSES } } } }),
+    label: (active) => `Marinada süren ya da başlayacak ${active} bağlama sözleşmesi var`,
+  },
+});
+
 /**
  * Ayarlar servisi.
  *
@@ -200,16 +213,15 @@ export async function updateHotel(hotelId, input) {
         }
       }
 
-      // Tesis türü (modül 65): yurtta süren / başlayacak kayıt varken türden çıkılmaz — öğrencilerin kapı geçişi,
-      // yoklaması ve taksit takibi sessizce durur.
+      // Tesis türü (modül 65, 67): pakette süren / başlayacak kayıt varken türden çıkılmaz — yurtta öğrencilerin kapı
+      // geçişi, yoklaması ve taksit takibi; marinada sayaç, kara hizmeti ve sözleşme uyarıları sessizce durur.
       const vertical = data.vertical ?? before.vertical;
-      if (before.vertical === 'DORMITORY' && vertical !== 'DORMITORY') {
-        const active = await tx.dormEnrollment.count({
-          where: { hotelId, reservation: { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } } },
-        });
+      if (before.vertical !== vertical && VERTICAL_LIVE_RECORDS[before.vertical]) {
+        const { count, label } = VERTICAL_LIVE_RECORDS[before.vertical];
+        const active = await count(tx, hotelId);
         if (active > 0) {
           throw new ConflictError(
-            `Yurtta süren ya da başlayacak ${active} kayıt var; tesis türü değiştirilemez. Önce kayıtları bitirin ya da iptal edin.`,
+            `${label(active)}; tesis türü değiştirilemez. Önce bunları bitirin ya da iptal edin.`,
             'VERTICAL_IN_USE',
             { field: 'vertical', active },
           );

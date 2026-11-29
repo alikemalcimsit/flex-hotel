@@ -18,6 +18,12 @@ export const GUEST_REASSIGN_MODELS = Object.freeze([
 export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent']);
 
 /**
+ * Misafir kartına `guestId` dışında bir alanla bağlı, çakışmasız taşınan tablolar (tablo → alan). Teknenin sahibi
+ * (modül 67): birleştirilen kartın tekneleri kalan karta geçer.
+ */
+export const GUEST_OWNER_FIELDS = Object.freeze({ marinaBoat: 'ownerGuestId' });
+
+/**
  * İki etiket listesini birleştirir: sıra korunur, tekrarlar (büyük/küçük harf
  * duyarsız) atılır. Hedefin etiketleri önce gelir.
  *

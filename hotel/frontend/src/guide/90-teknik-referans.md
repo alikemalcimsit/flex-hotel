@@ -31,6 +31,23 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | **Yemek listesi** | `/yurt/yemek` | şunlardan biri: Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör; Yurt: haftalık yemek listesini düzenle |
 | **Odalar ve yataklar** | `/yurt/odalar` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
 
+### Marina
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **İskele planı** | `/marina/plan` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| **Tekneler** | `/marina/tekneler` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| **Sözleşmeler** | `/marina/sozlesmeler` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| **Sayaç okuma** | `/marina/sayac` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| ↳ Okuma turu | `/marina/sayac/tur` | Marina: sayaç oku, kara hizmeti siparişi ver ve tamamla (folyoya kalem) |
+| ↳ Okumalar | `/marina/sayac/gecmis` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| **Kara hizmetleri** | `/marina/hizmetler` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| **Tanımlar** | `/marina/tanimlar` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör |
+| ↳ İskeleler ve yerler | `/marina/tanimlar/iskeleler` | üst menüyle aynı |
+| ↳ Tarifeler | `/marina/tanimlar/tarifeler` | üst menüyle aynı |
+| ↳ Hizmet listesi | `/marina/tanimlar/hizmet-listesi` | üst menüyle aynı |
+| ↳ Ayarlar | `/marina/tanimlar/ayarlar` | üst menüyle aynı |
+
 ### Ön büro
 
 | Sayfa | Yol | Kim görür |
@@ -193,7 +210,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 143 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 147 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -564,6 +581,15 @@ Sistemde 143 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `dormitory.manage` | Yurt: oda ve yataklar, dönem ve ücretler, indirim, ayarlar | ✓ | ✓ |  |  |  |  |
 | `dormitory.meals` | Yurt: haftalık yemek listesini düzenle | ✓ | ✓ |  |  |  | ✓ |
 
+### Marina
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `marina.view` | Marina: iskele planını, tekneleri, sözleşmeleri, sayaç ve hizmet kayıtlarını gör | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| `marina.contract` | Marina: tekne kartı ve bağlama sözleşmesi | ✓ | ✓ | ✓ |  |  |  |
+| `marina.operate` | Marina: sayaç oku, kara hizmeti siparişi ver ve tamamla (folyoya kalem) | ✓ | ✓ | ✓ | ✓ |  |  |
+| `marina.manage` | Marina: iskele ve bağlama yerleri, tarifeler, hizmet listesi, ayar, indirim | ✓ | ✓ |  |  |  |  |
+
 ### İzleme
 
 | İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
@@ -764,7 +790,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 214 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 215 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1037,6 +1063,12 @@ Sistem 214 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | --- | --- |
 | `manual_task.created` | Aktörün yapamadığı iş personelin önüne düştü (görev ekranı ve rozet tazelenir). |
 | `manual_task.updated` | Görev üstlenildi, bırakıldı, tamamlandı ya da "gerek kalmadı" dendi. |
+
+### marina.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `marina.changed` | Marina (modül 67): ekranlar bununla tazelenir. |
 
 ### minibar.*
 
@@ -1475,6 +1507,19 @@ Teknik servisin zamanlanmış işleri (yalnızca sunucu sürecinde).
 | Periyodik bakım biletleri | 6 saat | Süresi gelen planlardan bilet üretir (plan başına tek açık bilet) |
 | Kapanmış bilet fotoğrafı  | 24 saat| Çözülen biletlerin fotoğrafları süre dolunca silinir |
 
+### marina
+
+Aralık sabitleri: `DAILY_INTERVAL_MS` = 30 * 60_000
+
+Marinanın zamanlanmış işi (yalnız sunucu sürecinde, modül 67).
+
+| İş            | Sıklık | Neden |
+|---------------|--------|-------|
+| Günlük uyarı  | 30 dk  | Günde bir kez: `expiryAlertDays` gün içinde biten sözleşme (yenileme görüşmesi) ve sigortası bitmiş, yerde bağlı tekne varsa zil |
+
+Otel başına **sahiplenir** (ayar satırındaki son gün koşullu yazılır; zil aynı transaction'da): iki süreç aynı anda
+çalışsa da tek zil çalar, zil yazılamazsa sahiplenme de geri alınır.
+
 ### notifications
 
 Aralık sabitleri: `DISPATCH_INTERVAL_MS` = 15_000 · `STALE_RECOVERY_INTERVAL_MS` = 60_000 · `OVERDUE_SCAN_INTERVAL_MS` = 60_000 · `DELIVERY_REPORT_INTERVAL_MS` = 120_000 · `ALERT_PURGE_INTERVAL_MS` = 60 * 60_000
@@ -1602,7 +1647,7 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 
 ## Veri modeli
 
-Veritabanında 270 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 279 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1876,6 +1921,15 @@ Veritabanında 270 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `DormLeave` | 13 | İzin (hafta sonu aile ziyareti vb.): bu aralıkta dışarıda olan öğrenci yoklamada "izinli" görünür. |
 | `DormMeal` | 10 | Günün öğün menüsü (tesis + gün + öğün tekil). |
 | `DormSettings` | 10 | Yurt ayarı: giriş saati sınırı, geç giriş hoşgörüsü, yoklama ve gecikmiş taksit zili. Son yoklama / taksit taraması (aynı sınır için ikinci zil olmasın). |
+| `MarinaPier` | 9 | İskele (A, B, …). Kod tesiste tekil (kısmi indeks, silinmemişler). |
+| `MarinaBerth` | 16 | Bağlama yerinin ölçüleri ve sayaçları (çekirdek odayla 1:1; oda silinince bu da silinmiş sayılır). |
+| `MarinaBoat` | 21 | Tekne kartı. Sahibi misafir kartıdır (iletişim, kimlik, faturası). |
+| `MarinaTariff` | 13 | Bağlama tarifesi: metre başına gün / ay / sezon fiyatı; bağlama sınıfına (oda tipi) özel ya da genel. Sezonluk tarife sezonun tarihlerini taşır. |
+| `MarinaContract` | 17 | Bağlama sözleşmesi = bağlama yerine açılan rezervasyon (1:1). Fiyatın dökümü burada (metre fiyatı × boy × birim). |
+| `MarinaMeterReading` | 16 | Sayaç okuması. Sözleşme varsa tüketim × birim fiyat folyoya kalem olarak işlenir (`folioItemId`); yoksa başlangıç değeridir. |
+| `MarinaService` | 9 | Kara hizmeti (çekme, indirme, yıkama, karada bekleme…): adet ya da tekne metresi başına fiyat. |
+| `MarinaServiceOrder` | 22 | Kara hizmeti siparişi: planlanır, yapılınca teknenin sözleşmesinin folyosuna kalem düşer. |
+| `MarinaSettings` | 9 | Marina ayarı: elektrik / su birim fiyatı, boy yuvarlama, sözleşme bitiş uyarısı (son zil günü). |
 
 ## Modül durumu
 
@@ -1947,9 +2001,9 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 62 | Donanım entegrasyonları | Ali Kemal | planlı |
 | 63 | Multi-tenant zincir konsolu | arkadaşın | tamamlandı |
 | 64 | Apart / rezidans | Ali Kemal | planlı |
-| 65 | Yurt yönetimi | arkadaşın | planlı |
+| 65 | Yurt yönetimi | arkadaşın | tamamlandı |
 | 66 | Devremülk | Ali Kemal | planlı |
-| 67 | Marina | arkadaşın | planlı |
+| 67 | Marina | arkadaşın | tamamlandı |
 | 68 | Klinik | Ali Kemal | planlı |
 | 69 | Göç sihirbazı | arkadaşın | planlı |
 | 70 | Kesintisiz çalışma | Ali Kemal | planlı |
