@@ -15,6 +15,7 @@ import { writeWithEvents } from '../../lib/write.js';
 import { createReservation } from '../reservations/service.js';
 import { allocationsFor } from './installments.js';
 import { bedOccupancy } from './rooms.js';
+import { overlapsDays } from '../../lib/vertical.js';
 import { assertDormitory, businessToday, calendarToday, dayDate, fullName, isoOfDate, money, prisma, stageDormChange } from './shared.js';
 import { lockStudent } from './students.js';
 
@@ -64,7 +65,7 @@ export async function listBedOptions(hotelId, { termId, studentId, startDate, se
       ...(search ? { number: { startsWith: search, mode: 'insensitive' } } : {}),
       // Tarihlerde süren / gelecek konaklaması olmayan, arızaya alınmamış yataklar.
       // İlişki süzgecinde silinmiş satırlar elle dışarıda bırakılır (üst düzey süzgeç ilişkiye uygulanmaz).
-      reservations: { none: { deletedAt: null, status: { in: [...LIVE_STATUSES] }, checkIn: { lt: dayDate(to) }, checkOut: { gt: dayDate(from) } } },
+      reservations: { none: { deletedAt: null, status: { in: [...LIVE_STATUSES] }, ...overlapsDays(from, to) } },
       blocks: { none: { deletedAt: null, startDate: { lt: dayDate(to) }, OR: [{ endDate: null }, { endDate: { gt: dayDate(from) } }] } },
     },
     select: {

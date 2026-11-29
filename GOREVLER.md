@@ -4561,11 +4561,56 @@ Hepsi aynı çekirdeği kullanır. Her paket: kendi manifest'i, birkaç ek tablo
 
 ### 67. Marina — arkadaşın
 **Gün sonu:** Bağlama yerleri iskele bazında tanımlı; tekneler sözleşmeyle bağlanıyor; elektrik-su ve kara hizmetleri faturalanıyor.
-- [ ] Oda → bağlama yeri (iskele, no, boy / en sınırı); tekne kartı (ad, boy, en, bayrak, sahip)
-- [ ] Bağlama sözleşmesi (günlük / aylık / sezonluk) → rezervasyon çekirdeği
-- [ ] İskele planı ekranı (5'in uyarlaması)
-- [ ] Sayaç (elektrik / su) okuma → folyo
-- [ ] Kara hizmetleri (çekme, indirme, yıkama) → folyo kalemi
+- [x] Oda → bağlama yeri (iskele, no, boy / en sınırı); tekne kartı (ad, boy, en, bayrak, sahip)
+- [x] Bağlama sözleşmesi (günlük / aylık / sezonluk) → rezervasyon çekirdeği
+- [x] İskele planı ekranı (5'in uyarlaması)
+- [x] Sayaç (elektrik / su) okuma → folyo
+- [x] Kara hizmetleri (çekme, indirme, yıkama) → folyo kalemi
+
+> **✅ Modül 67 tamamlandı (29 Kasım 2026 — Ahmet).** İkinci dikey paket, 65'in altyapısı üstüne (`Hotel.vertical =
+> MARINA`, bildirge: menü bölümü, "Odalar" → "Bağlama yerleri", "Oda planı" → "Bağlama takvimi", konaklama temizliği yok,
+> gecelik kalem adı "Bağlama ücreti"). Kararlar (önerilenler): **bağlama yeri = çekirdeğin odası** (`MarinaBerth.roomId`,
+> numara iskele + no: A-12; oda tipi = bağlama sınıfı); **sözleşme = yere açılan rezervasyon** (sahip misafir; elle fiyat =
+> metre fiyatı × faturalanan boy × birim − indirim, gecelere dağılır; bağlandı / ayrıldı / ödeme / fatura ön büroda);
+> sayaç ve kara hizmeti sözleşmenin folyosuna kalem (kaynak `MARINA`). Tarife değişmez (yalnız etkin / pasif); sözleşme
+> kendi metre fiyatını, boyunu ve tutarını taşır.
+>
+> **Kurulan:** *İskele ve yerler* (kod / ad; yer en büyük boy, en, derinlik, elektrik, su, sayaç no; tek ve toplu açma,
+> iskelede en fazla 200, doğal sıra `sortKey` ile sayfa; kod değişince numaralar; küçültme yerdeki / gelecek tekneye uymalı;
+> sınıf değişikliği ve kaldırma çekirdeğin oda kurallarıyla — `changeRoomTypeInTransaction` / `deleteRoomInTransaction`).
+> *Tekne kartı* (tür, boy, en, su çekimi, bayrak, ruhsat, liman, kaptan, sigorta; sahip `GUEST_MATCH` sorusuyla misafir
+> kartı; ölçü büyürse yerine sığmalı; misafir birleştirmede tekneler kalan karta). *Tarifeler* (günlük / aylık / sezonluk,
+> sınıf, en küçük faturalanan boy, sezon). *Sözleşme* (uygun yerler: sığan, sınıfta, boş, kapalı değil — en küçük önce; tutar
+> önizlemesi; sezon başladıysa kalan gece önerisi; indirim `marina.manage` + gerekçe; `createReservation` `onCreated` ile
+> tek transaction, tekne satırı kilitli: aynı teknenin çakışan ikinci sözleşmesi reddedilir, ardışık sözleşme serbest).
+> *İskele planı* (iskele başına, 14 / 31 / 62 gün, durum renkli şeritler, kapatmalar, bugünün özeti). *Sayaç* (iskele iskele
+> okuma turu, tüketim / tutar önizlemesi, yer satırı kilitli, bağlı teknenin folyosuna, boş yerde başlangıç değeri, sayaç
+> değişimi, 4 ondalık birim fiyat, son okumayı gerekçeyle geri alma — ters kayıt). *Kara hizmetleri* (adet / metre başına;
+> planla → yapıldı folyoya → yapılmışın iptali yetkili, ters kayıt; planlı siparişte teknenin şu anki yeri). *Zil* (günde
+> bir: bitecek ve yenilenmemiş sözleşmeler, sigortasız bağlı tekneler). İzinler `marina.view / contract / operate / manage`
+> (marinero = kat hizmetleri rolü: görür + okur + hizmet). Kılavuz `15-marina.md`. Demo `demo-marina.mjs` — "Flex Yalıkavak
+> Marina (örnek)" (`DEMO-MRN`, EUR, KDV %20, zincire katılır): 4 iskele / 76 yer, 62 tekne (geçerli T.C. kimlik / pasaport,
+> sigortası bitmek üzere / bitmiş olanlar), 74 sözleşme (geçen yaz sezonu ayrıldı, kışlama / aylık / mega yat / günlük
+> bağlı, gelecek ziyaretler, bir iptal), gecelik tahakkuk ve ödemeler, 682 sayaç okuması, 54 kara hizmeti, ponton bakımı;
+> `--reset` yalnız DEMO-MRN'yi yeniler.
+>
+> **Çekirdeğe giden düzeltmeler (65'i de kapsar):** oda atamasına ve içerideki misafirin oda değişikliğine paket yerleştirme
+> kuralı (`rooms/placement.js`): sözleşmeli tekne sığmadığı / bağlama yeri olmayan yere, kayıtlı öğrenci cinsiyetine uymayan
+> odaya ön büroda taşınabiliyordu; artık reddedilir. Rezervasyon çakışma süzgeci gün başlarıyla (`overlapsDays`): ardışık
+> konaklama (biri bittiği gün diğeri başlıyor) yanlışlıkla çakışma sayılıyordu — yurdun yatak önerisi de düzeltildi. Gün
+> kapanışının gecelik kalemi tesis türünün adıyla (yurtta "Yurt ücreti", marinada "Bağlama ücreti"). Paylaşılan form
+> bileşenlerinde (`Input`, `Select`, `Textarea`, `Checkbox`) kimlik verilmezse etiket alana bağlanmıyordu → `useId`.
+>
+> **Kendi denetimimde bulunup düzeltilen:** yer düzenlemede genel sürüm denetimi `id` arıyordu (anahtar `roomId`); yer
+> listesi sayfa içinde yeniden sıralanıyordu (imleçle tutarsız) → `sortKey`; yer düzenlemesi oda tipi / oda kilidi almıyordu
+> (eşzamanlı sözleşmeyle ölçü yarışı); iskele planında gün hücreleri şeritlerin yanına kayıyordu (bugün sütunu yanlış);
+> demoda boş kalan yerin aylarca biriken tüketimi yeni teknenin ilk okumasına yazılıyordu (tekne gelişinde başlangıç
+> okuması eklendi) ve bakıma alınan tekne hem karada bekleme hem iskele ücreti ödüyordu (bakım birkaç gün, yer korunur);
+> sayaç fiyatı 2 ondalığa yuvarlanıyordu; sığma mesajı ve formlar ondalık noktalıydı.
+>
+> **Sınır:** günlük ziyaretçi kalışını uzatırsa ön büroda rezervasyonun tarihi ve (elle fiyat olduğu için) tutarı değişir;
+> sözleşmenin liste tutarı sözleşme anının değeri olarak kalır. Paketler yeşil: sözleşme 764 (marina 13), backend birim 815,
+> ön yüz 200, entegrasyon (marina 7; yurt, oda, plan, misafir, folyo, ayar dosyaları yeniden geçti).
 
 ### 68. Klinik — Ali Kemal
 **Gün sonu:** Hasta kartı, randevu, hekim takvimi ve tedavi faturası aynı çekirdek üstünde çalışıyor (`clinic/` paketi).

@@ -1,4 +1,5 @@
 import { currentActor, toDecimal, toIsoDay, toMoneyString } from '@hotelos/core';
+import { verticalManifest } from '@hotelos/hotel-contracts';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError } from '../../lib/errors.js';
 import { lockFolios } from '../../lib/locks.js';
@@ -335,7 +336,7 @@ export async function postRoomCharges(tx, stage, { hotelId, stays, throughNight,
  * @returns {Promise<PostingSpec[]>}
  */
 export async function planStayRoomSpecs(client, hotelId, reservationIds, { throughNight, nightsOverride }) {
-  const [nights, posted] = await Promise.all([
+  const [nights, posted, hotel] = await Promise.all([
     nightsOverride
       ? Promise.resolve([])
       : client.reservationNight.findMany({
@@ -346,7 +347,10 @@ export async function planStayRoomSpecs(client, hotelId, reservationIds, { throu
       where: { hotelId, reservationId: { in: reservationIds }, source: 'ROOM_NIGHT' },
       select: { reservationId: true, serviceDate: true, amount: true, quantity: true, voidedAt: true },
     }),
+    // Kalemin adı tesis türüne göre (yurtta "Yurt ücreti", marinada "Bağlama ücreti"; modül 65 / 67).
+    client.hotel.findFirst({ where: { id: hotelId }, select: { vertical: true } }),
   ]);
+  const label = verticalManifest(hotel?.vertical).chargeLabel;
   const nightsBy = new Map(reservationIds.map((id) => [id, nightsOverride?.get(id) ?? []]));
   if (!nightsOverride) {
     for (const night of nights) nightsBy.get(night.reservationId).push({ date: toIsoDay(night.date), amount: money(night.amount) });
@@ -374,7 +378,7 @@ export async function planStayRoomSpecs(client, hotelId, reservationIds, { throu
         type: negative ? 'DISCOUNT' : 'ROOM',
         taxCategory: 'ROOM',
         description:
-          posting.kind === 'NIGHT' ? `Oda ücreti · ${dotted(posting.date)} gecesi` : `Oda ücreti düzeltmesi · ${dotted(posting.date)} gecesi`,
+          posting.kind === 'NIGHT' ? `${label} · ${dotted(posting.date)} gecesi` : `${label} düzeltmesi · ${dotted(posting.date)} gecesi`,
         amount: posting.amount,
         quantity: 1,
         serviceDate: posting.date,

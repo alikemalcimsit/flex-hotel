@@ -71,6 +71,40 @@ export const NAV_SECTIONS = Object.freeze([
     ],
   },
   {
+    // Marina (modül 67, dikey paket): yalnız türü "marina" olan tesiste görünür (`verticals`).
+    id: 'marina',
+    title: 'Marina',
+    verticals: ['MARINA'],
+    items: [
+      { label: 'İskele planı', to: '/marina/plan', icon: 'calendar', permission: PERMISSIONS.MARINA_VIEW },
+      { label: 'Tekneler', to: '/marina/tekneler', icon: 'anchor', permission: PERMISSIONS.MARINA_VIEW },
+      { label: 'Sözleşmeler', to: '/marina/sozlesmeler', icon: 'fileText', permission: PERMISSIONS.MARINA_VIEW },
+      {
+        label: 'Sayaç okuma',
+        to: '/marina/sayac',
+        icon: 'zap',
+        permission: PERMISSIONS.MARINA_VIEW,
+        children: [
+          { label: 'Okuma turu', to: '/marina/sayac/tur', icon: 'checkCheck', permission: PERMISSIONS.MARINA_OPERATE },
+          { label: 'Okumalar', to: '/marina/sayac/gecmis', icon: 'list', permission: PERMISSIONS.MARINA_VIEW },
+        ],
+      },
+      { label: 'Kara hizmetleri', to: '/marina/hizmetler', icon: 'truck', permission: PERMISSIONS.MARINA_VIEW },
+      {
+        label: 'Tanımlar',
+        to: '/marina/tanimlar',
+        icon: 'sliders',
+        permission: PERMISSIONS.MARINA_VIEW,
+        children: [
+          { label: 'İskeleler ve yerler', to: '/marina/tanimlar/iskeleler', icon: 'anchor' },
+          { label: 'Tarifeler', to: '/marina/tanimlar/tarifeler', icon: 'coins' },
+          { label: 'Hizmet listesi', to: '/marina/tanimlar/hizmet-listesi', icon: 'list' },
+          { label: 'Ayarlar', to: '/marina/tanimlar/ayarlar', icon: 'settings' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'frontOffice',
     title: 'Ön büro',
     // Odalar ön büro işi: resepsiyon ve kat hizmetleri de görmeli, yalnızca admin değil.

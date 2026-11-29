@@ -320,7 +320,8 @@ describe('öğrenci yurdu (modül 65, entegrasyon)', { skip }, () => {
     const excused = await core.runWithContext({ actor: DESK, correlationId: randomUUID() }, () => access.scanAccess(hotelId, { cardUid: 'AA11BB22', direction: 'IN' }, { method: 'CARD', now: new Date(at2330.getTime() + 120_000) }));
     assert.equal(excused.late, false);
 
-    const lateList = json(await call('GET', `/dormitory/access?lateOnly=true`, DESK));
+    // Yalnız testin kurduğu gece: üstteki gerçek saatli okutma 23:00–06:00 arasında koşulursa o da geç sayılır.
+    const lateList = json(await call('GET', `/dormitory/access?lateOnly=true&from=${night}&to=${night}`, DESK));
     assert.equal(lateList.items.length, 1);
     assert.equal(lateList.items[0].student.name, 'Elif Demir');
   });

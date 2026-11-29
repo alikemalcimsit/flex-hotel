@@ -573,6 +573,7 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'PAYMENT_GATEWAY',
   'REVIEW',
   'DORMITORY',
+  'MARINA',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -608,6 +609,7 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   PAYMENT_GATEWAY: 'Sanal POS (online ödeme alındı, iade başarısız)',
   REVIEW: 'Misafir yorumları (olumsuz konu artışı)',
   DORMITORY: 'Yurt (yoklamada eksik öğrenci, gecikmiş taksit)',
+  MARINA: 'Marina (biten sözleşme, sigortası bitmiş tekne)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

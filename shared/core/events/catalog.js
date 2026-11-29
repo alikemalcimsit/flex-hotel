@@ -550,6 +550,7 @@ export const EVENT_CATALOG = Object.freeze({
       'PAYMENT_GATEWAY',
       'REVIEW',
       'DORMITORY',
+      'MARINA',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1122,6 +1123,11 @@ export const EVENT_CATALOG = Object.freeze({
   /** Öğrenci yurdu (modül 65): ekranlar bununla tazelenir; `entityId` değişen kaydın kimliği (varsa). */
   'dormitory.changed': hotelScoped.extend({
     area: z.enum(['ROOM', 'STUDENT', 'TERM', 'ENROLLMENT', 'ACCESS', 'LEAVE', 'MEAL', 'SETTINGS']),
+    entityId: z.string().uuid().nullable().default(null),
+  }),
+  /** Marina (modül 67): ekranlar bununla tazelenir. */
+  'marina.changed': hotelScoped.extend({
+    area: z.enum(['PIER', 'BERTH', 'BOAT', 'TARIFF', 'CONTRACT', 'METER', 'SERVICE', 'ORDER', 'SETTINGS']),
     entityId: z.string().uuid().nullable().default(null),
   }),
   /** Dönemin tema özeti istendi (insight-agent) / yazıldı. */
@@ -1697,6 +1703,8 @@ export const SPA_EVENTS = Object.freeze(['spa.appointment.changed', 'spa.session
 export const REVIEW_EVENTS = Object.freeze(['review.analysis.completed', 'reviews.changed']);
 /** Öğrenci yurdu (modül 65): `dormitory.changed` kanalı. */
 export const DORM_EVENTS = Object.freeze(['dormitory.changed']);
+/** Marina (modül 67): `marina.changed` kanalı. */
+export const MARINA_EVENTS = Object.freeze(['marina.changed']);
 export const SURVEY_EVENTS = Object.freeze(['survey.response.submitted', 'survey.analysis.completed', 'survey.insight.requested', 'survey.insight.completed', 'survey.followup.changed', 'survey.settings.changed']);
 
 /** Acente bonusu (modül 35): ekranlar bunlarla tazelenir (`agency-bonus.changed` kanalı). */

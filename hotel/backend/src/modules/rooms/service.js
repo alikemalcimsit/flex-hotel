@@ -19,6 +19,7 @@ import {
 } from '../../lib/errors.js';
 import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
 import { lockReservations, lockRooms, lockRoomTypes } from '../../lib/locks.js';
+import { assertVerticalPlacement } from './placement.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { sqlTimestamp } from '../../lib/sql-time.js';
@@ -551,24 +552,7 @@ export async function updateRoom(hotelId, id, input) {
       const before = await loadRoomDto(tx, hotelId, id, businessDate);
 
       if (typeChanges) {
-        const activeCount = await tx.reservation.count({
-          where: { roomId: id, hotelId, status: { in: INVENTORY_CONSUMING_STATUSES } },
-        });
-        if (activeCount > 0) {
-          throw new ConflictError(
-            `Bu odanın ${activeCount} aktif rezervasyonu var; oda tipi değiştirilemez. Önce rezervasyonları başka odaya taşıyın.`,
-            'IN_USE',
-            { usage: { aktifRezervasyon: activeCount } },
-          );
-        }
-
-        await assertNoNewOverbooking(tx, hotelId, {
-          roomTypeIds: [current.roomTypeId],
-          from: businessDate,
-          to: null,
-          apply: (snapshot) => ({ ...snapshot, rooms: snapshot.rooms.filter((room) => room.id !== id) }),
-          action: `${before.number} numaralı odanın tipini değiştirmek`,
-        });
+        await assertRoomTypeChangeAllowed(tx, hotelId, { id, number: before.number, fromTypeId: current.roomTypeId, businessDate });
       }
 
       await updateWithVersionCheck(
@@ -618,6 +602,61 @@ export async function updateRoom(hotelId, id, input) {
 export async function deleteRoom(hotelId, id) {
   const businessDate = await getBusinessDate(hotelId);
   await writeWithEvents((tx, stage) => deleteRoomInTransaction(tx, stage, hotelId, id, businessDate));
+}
+
+/**
+ * Oda tipi değişikliğinin kuralları (oda tipi ve oda kilitliyken): aktif rezervasyonu olan odanın tipi değişmez; eski
+ * tipin envanteri bir azalınca gelecekteki talep karşılanamıyorsa reddedilir.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {string} hotelId
+ * @param {{ id: string, number: string, fromTypeId: string, businessDate: Date }} room
+ */
+async function assertRoomTypeChangeAllowed(tx, hotelId, { id, number, fromTypeId, businessDate }) {
+  const activeCount = await tx.reservation.count({
+    where: { roomId: id, hotelId, status: { in: INVENTORY_CONSUMING_STATUSES } },
+  });
+  if (activeCount > 0) {
+    throw new ConflictError(
+      `Bu odanın ${activeCount} aktif rezervasyonu var; oda tipi değiştirilemez. Önce rezervasyonları başka odaya taşıyın.`,
+      'IN_USE',
+      { usage: { aktifRezervasyon: activeCount } },
+    );
+  }
+
+  await assertNoNewOverbooking(tx, hotelId, {
+    roomTypeIds: [fromTypeId],
+    from: businessDate,
+    to: null,
+    apply: (snapshot) => ({ ...snapshot, rooms: snapshot.rooms.filter((room) => room.id !== id) }),
+    action: `${number} numaralı odanın tipini değiştirmek`,
+  });
+}
+
+/**
+ * Odanın tipini çağıranın transaction'ında değiştirir (marinada bağlama sınıfı, modül 67): `updateRoom` ile aynı
+ * kurallar, aynı kilit sırası (oda tipleri → oda), aynı denetim kaydı ve olay. Tip aynıysa bir şey yapmaz.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {string} hotelId
+ * @param {string} id
+ * @param {string} roomTypeId yeni tip
+ * @param {Date} businessDate
+ * @returns {Promise<boolean>} tip değişti mi
+ */
+export async function changeRoomTypeInTransaction(tx, stage, hotelId, id, roomTypeId, businessDate) {
+  const current = await tx.room.findFirst({ where: { id, hotelId }, select: { roomTypeId: true, number: true } });
+  if (!current) throw new NotFoundError('Oda bulunamadı');
+  if (current.roomTypeId === roomTypeId) return false;
+  const lockedTypes = await lockRoomTypes(tx, hotelId, [current.roomTypeId, roomTypeId]);
+  if (!lockedTypes.has(roomTypeId)) throw new ValidationError('Seçilen oda tipi bulunamadı', { field: 'roomTypeId' });
+  if (!(await lockRooms(tx, hotelId, [id])).has(id)) throw new NotFoundError('Oda bulunamadı');
+  await assertRoomTypeChangeAllowed(tx, hotelId, { id, number: current.number, fromTypeId: current.roomTypeId, businessDate });
+  await tx.room.update({ where: { id }, data: { roomTypeId } });
+  await recordAudit(tx, { hotelId, entity: 'Room', entityId: id, action: 'UPDATE', before: { roomTypeId: current.roomTypeId }, after: { roomTypeId } });
+  await stage('inventory.room.updated', { hotelId, id, label: current.number, roomTypeId, changedFields: ['roomTypeId'] });
+  return true;
 }
 
 /**
@@ -1601,6 +1640,7 @@ async function assignLockedReservation(tx, stage, hotelId, reservation, roomId, 
     reservation,
     actionLabel: `Misafiri ${room.number} numaralı odaya yerleştirmek`,
   });
+  await assertVerticalPlacement(tx, hotelId, reservationId, room);
 
   const previousRoomId = reservation.roomId;
   const previousRoomNumber = reservation.room?.number ?? null;
@@ -1825,6 +1865,7 @@ export async function changeRoom(hotelId, reservationId, roomId, { reason = null
         stayFrom,
         actionLabel: `Misafiri ${room.number} numaralı odaya taşımak`,
       });
+      await assertVerticalPlacement(tx, hotelId, reservationId, room);
 
       // Oda durumları kilit alındıktan sonra okunur: bu arada değişmiş olabilir.
       const roomStateSelect = { id: true, number: true, occupancy: true, housekeepingStatus: true };

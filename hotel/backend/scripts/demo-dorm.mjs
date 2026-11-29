@@ -376,7 +376,7 @@ function enroll({ student, termKey, startDate, discount = 0, discountReason = nu
       const line = chargeLine({ amount: night.amount, quantity: 1, taxCategory: 'ROOM', taxes: hotelTaxes });
       items.push({
         id: randomUUID(), hotelId, folioId: folio.id, reservationId, quantity: 1, postedBy: ACTOR, postedAt: at(addDays(day, 1), 3), sourceKey: `demo:${randomUUID()}`,
-        type: 'ROOM', source: 'ROOM_NIGHT', description: 'Yurt ücreti (gecelik)', serviceDate: midnight(day),
+        type: 'ROOM', source: 'ROOM_NIGHT', description: `Yurt ücreti · ${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)} gecesi`, serviceDate: midnight(day),
         amount: line.amount, netAmount: line.netAmount, taxAmount: line.taxAmount, total: line.total, taxLines: line.taxLines,
       });
       folio.charges += Number(line.total);
