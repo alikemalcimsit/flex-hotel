@@ -1,0 +1,60 @@
+/**
+ * Dikey paketler (GOREVLER §10): aynı çekirdeğin (oda, rezervasyon, folyo, kasa, fatura, KBS) başka işletme türlerine
+ * uyarlanması. Bir tesisin **tek** türü vardır (`Hotel.vertical`); tür yalnız ekranları ve adlandırmayı değiştirir, veri
+ * modeli aynıdır. Her paketin bildirgesi (manifest) buradadır: adı, menü bölümü, çekirdek kavramların yeni adları.
+ *
+ * Yeni bir paket (64 apart, 66 devremülk, 67 marina, 68 klinik) buraya kendi girdisini ekler; Prisma `HotelVertical`
+ * enum'una aynı değer migration ile eklenir. Bu dosya tarayıcıda da çalışır.
+ */
+
+export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY']);
+
+export const HOTEL_VERTICAL_LABELS = Object.freeze({
+  HOTEL: 'Otel',
+  DORMITORY: 'Öğrenci yurdu',
+});
+
+export const HOTEL_VERTICAL_HINTS = Object.freeze({
+  HOTEL: 'Konaklama tesisi: oda, rezervasyon, ön büro.',
+  DORMITORY:
+    'Yatak bazında öğrenci yurdu: odalar yataklara bölünür, öğrenci kartı (okul, veli), dönemlik kayıt ve taksit, ' +
+    'giriş-çıkış ve yoklama, haftalık yemek listesi. Rezervasyon, folyo, kasa, fatura ve KBS aynen çalışır.',
+});
+
+/**
+ * Paket bildirgeleri.
+ *
+ * - `navSection`: türe özgü menü bölümünün kimliği (`layout/navigation.js`'te `verticals` taşıyan bölüm).
+ * - `navLabels`: çekirdek menü maddelerinin bu türdeki adı (yol → ad). Ekran içerikleri çekirdeğin adlandırmasıyla kalır;
+ *   menü, konum satırı ve kısayollar yeni adı gösterir.
+ * - `unit` / `units`: satılan birimin adı (otelde oda, yurtta yatak).
+ * - `skipsStayoverCleaning`: konaklayan birimler için günlük temizlik görevi açılmaz (yurtta oda öğrencinindir; yatak
+ *   başına günlük görev kat hizmetlerini boğar).
+ */
+export const VERTICAL_MANIFESTS = Object.freeze({
+  HOTEL: Object.freeze({
+    navSection: null,
+    navLabels: Object.freeze({}),
+    unit: 'Oda',
+    units: 'Odalar',
+    skipsStayoverCleaning: false,
+  }),
+  DORMITORY: Object.freeze({
+    navSection: 'dormitory',
+    navLabels: Object.freeze({
+      '/odalar': 'Yataklar',
+      '/oda-plani': 'Yatak planı',
+    }),
+    unit: 'Yatak',
+    units: 'Yataklar',
+    skipsStayoverCleaning: true,
+  }),
+});
+
+/**
+ * Bir türün bildirgesi; bilinmeyen / boş tür otel sayılır.
+ * @param {string | null | undefined} vertical
+ */
+export function verticalManifest(vertical) {
+  return VERTICAL_MANIFESTS[vertical ?? 'HOTEL'] ?? VERTICAL_MANIFESTS.HOTEL;
+}

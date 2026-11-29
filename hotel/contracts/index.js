@@ -210,3 +210,5 @@ export {
 export { matrixUpdateSchema } from './roles.js';
 export * from './reviews.js';
 export * from './currency.js';
+export * from './verticals.js';
+export * from './dormitory.js';

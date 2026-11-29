@@ -37,6 +37,40 @@ export const NAV_SECTIONS = Object.freeze([
     ],
   },
   {
+    // Öğrenci yurdu (modül 65, dikey paket): yalnız türü "yurt" olan tesiste görünür (`verticals`).
+    id: 'dormitory',
+    title: 'Yurt',
+    verticals: ['DORMITORY'],
+    items: [
+      { label: 'Öğrenciler', to: '/yurt/ogrenciler', icon: 'users', permission: PERMISSIONS.DORM_VIEW },
+      {
+        label: 'Kayıt ve taksit',
+        to: '/yurt/kayit',
+        icon: 'wallet',
+        permission: PERMISSIONS.DORM_VIEW,
+        children: [
+          { label: 'Kayıtlar', to: '/yurt/kayit/liste', icon: 'clipboard' },
+          { label: 'Taksitler', to: '/yurt/kayit/taksitler', icon: 'coins' },
+          { label: 'Dönemler', to: '/yurt/kayit/donemler', icon: 'calendar' },
+        ],
+      },
+      {
+        label: 'Kapı ve yoklama',
+        to: '/yurt/kapi',
+        icon: 'key',
+        anyPermission: [PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_ACCESS],
+        children: [
+          { label: 'Kart okut', to: '/yurt/kapi/okut', icon: 'creditCard', permission: PERMISSIONS.DORM_ACCESS },
+          { label: 'Yoklama', to: '/yurt/kapi/yoklama', icon: 'checkCheck', permission: PERMISSIONS.DORM_VIEW },
+          { label: 'Giriş-çıkış kaydı', to: '/yurt/kapi/kayitlar', icon: 'list', permission: PERMISSIONS.DORM_VIEW },
+          { label: 'İzinler', to: '/yurt/kapi/izinler', icon: 'calendar', permission: PERMISSIONS.DORM_VIEW },
+        ],
+      },
+      { label: 'Yemek listesi', to: '/yurt/yemek', icon: 'utensils', anyPermission: [PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_MEALS] },
+      { label: 'Odalar ve yataklar', to: '/yurt/odalar', icon: 'bed', permission: PERMISSIONS.DORM_VIEW },
+    ],
+  },
+  {
     id: 'frontOffice',
     title: 'Ön büro',
     // Odalar ön büro işi: resepsiyon ve kat hizmetleri de görmeli, yalnızca admin değil.
@@ -533,13 +567,15 @@ function allowedFor(role, granted) {
 }
 
 /**
- * Rol + izinlere göre görünür bölümler; içi boşalan bölüm hiç çizilmez.
+ * Rol + izinlere ve tesisin türüne göre görünür bölümler; içi boşalan bölüm hiç çizilmez. `verticals` taşıyan bölüm
+ * (dikey paket, modül 65) yalnız o türdeki tesiste görünür.
  * @param {string | undefined} role
  * @param {readonly string[]} [granted]
+ * @param {string | null | undefined} [vertical] tesisin türü (`HOTEL`, `DORMITORY`); bilinmiyorsa otel sayılır
  */
-export function visibleSections(role, granted) {
+export function visibleSections(role, granted, vertical = 'HOTEL') {
   const allowed = allowedFor(role, granted);
-  return NAV_SECTIONS.map((section) => ({
+  return NAV_SECTIONS.filter((section) => !section.verticals || section.verticals.includes(vertical ?? 'HOTEL')).map((section) => ({
     ...section,
     items: section.items
       .filter(allowed)

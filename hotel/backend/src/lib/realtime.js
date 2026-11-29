@@ -21,6 +21,7 @@ import {
   KBS_EVENTS,
   PAYMENT_GATEWAY_EVENTS,
   REVIEW_EVENTS,
+  DORM_EVENTS,
   GUEST_PORTAL_EVENTS,
   SURVEY_EVENTS,
   SPA_EVENTS,
@@ -171,6 +172,8 @@ export const KBS_CHANNEL = 'kbs.changed';
 export const PAYMENT_GATEWAY_CHANNEL = 'payment-gateway.changed';
 /** Misafir yorumları (modül 54). */
 export const REVIEWS_CHANNEL = 'reviews.changed';
+/** Öğrenci yurdu (modül 65): oda / yatak, öğrenci, dönem, kayıt, kapı, izin, yemek, ayar. */
+export const DORMITORY_CHANNEL = 'dormitory.changed';
 
 /** Misafir portalı ve online check-in (modül 53). */
 export const GUEST_PORTAL_CHANNEL = 'guest-portal.changed';
@@ -233,6 +236,7 @@ const CHANNEL_EVENTS = Object.freeze({
   [KBS_CHANNEL]: KBS_EVENTS,
   [PAYMENT_GATEWAY_CHANNEL]: PAYMENT_GATEWAY_EVENTS,
   [REVIEWS_CHANNEL]: REVIEW_EVENTS,
+  [DORMITORY_CHANNEL]: DORM_EVENTS,
   [GUEST_PORTAL_CHANNEL]: GUEST_PORTAL_EVENTS,
   [SURVEY_CHANNEL]: SURVEY_EVENTS,
   [SPA_CHANNEL]: SPA_EVENTS,

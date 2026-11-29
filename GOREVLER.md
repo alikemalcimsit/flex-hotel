@@ -4509,10 +4509,48 @@ Hepsi aynı çekirdeği kullanır. Her paket: kendi manifest'i, birkaç ek tablo
 
 ### 65. Yurt yönetimi — arkadaşın
 **Gün sonu:** Öğrenciler yatak bazında kayıtlı; dönemlik ücret, veli bilgisi, giriş-çıkış ve yemek listesi çalışıyor.
-- [ ] Oda → yatak; öğrenci kartı (veli, okul)
-- [ ] Dönemlik kayıt ve taksitli ücret
-- [ ] Giriş / çıkış kontrolü (kart okuyucu veya manuel)
-- [ ] Haftalık yemek listesi ekranı
+- [x] Oda → yatak; öğrenci kartı (veli, okul)
+- [x] Dönemlik kayıt ve taksitli ücret
+- [x] Giriş / çıkış kontrolü (kart okuyucu veya manuel)
+- [x] Haftalık yemek listesi ekranı
+
+> **✅ Modül 65 tamamlandı (26 Kasım 2026 — Ahmet).** İlk dikey paket. Kararlar (önerilenler, kullanıcı "sorma, önerileni
+> seç" dedi): **tesis türü** `Hotel.vertical` (otel / öğrenci yurdu) ve paket bildirgesi `contracts/verticals.js` (menü
+> bölümü, çekirdek menü adları, konaklama temizliği) — 64 / 66 / 67 / 68 aynı yere ekler. **Yatak = çekirdeğin odası**
+> (`Room.dormRoomId` + harf: 101-A); **dönemlik kayıt = yatağa dönem boyunca açılan rezervasyon** (elle fiyat: dönem ücreti −
+> indirim, gecelere dağılır, gün kapanışı tahakkuk eder) + taksit planı; ayrı ödeme defteri yok — taksitlerin ödenen kısmı
+> folyoların ödemelerinden hesaplanır (en eski vade önce). Böylece oda planı, ön büro girişi / çıkışı, folyo, kasa, fatura ve
+> KBS yurtta değişmeden çalışır.
+>
+> **Kurulan:** *Odalar* (kız / erkek / karma, kat, blok; yataklar birlikte açılır, numara değişince yeniden adlanır, yatak
+> ekle / kaldır — kaldırma çekirdeğin `deleteRoomInTransaction` kurallarıyla, oda cinsiyeti öğrencilerle çelişemez).
+> *Öğrenci kartı* (misafir kartı + okul / bölüm / sınıf / öğrenci no / giriş kartı / beslenme notu; 1–4 veli, tek "ilk
+> aranacak"; aynı telefonda başka adlı kart varsa çekirdeğin `GUEST_MATCH` sorusu; misafir birleştirmede öğrenci kartı
+> taşınır, ikisinde de varsa reddedilir). *Dönemler* (tarih, pansiyon, varsayılan taksit planı, yatak tipine göre ücret; kaydı
+> olan dönemin tarihi / pansiyonu kilitli; kayda aç / kapat). *Kayıt* (cinsiyete uygun, ücreti olan, boş yataklar oda
+> arkadaşlarıyla; dönem başladıysa kalan gece ücreti önerisi; indirim `dormitory.manage` + gerekçe; `createReservation`'a
+> eklenen `onCreated` kancasıyla rezervasyon + kayıt + plan tek transaction; aynı dönemde ikinci kayıt öğrenci satırı
+> kilitli reddedilir; planı yeniden kurma). *Taksit ekranı* (dönem özeti, gecikmiş / 7 gün / borçlu / ödenmiş, velinin
+> telefonu, gecikme günü). *Kapı* (USB okuyucu kapı ekranı + açık API turnike ucu `/v1/dorm/access` kapsam
+> `dorm-access:write`; yön son duruma göre, yalnız yerleşik öğrenci geçer, red de kayda geçer, 20 sn çift okutma koruması,
+> giriş saati sınırından sonra geç giriş, izinli dönüş geç değil; kartsız elle giriş-çıkış). *İzin* ve *yoklama* (içeride /
+> izinli / yok, velinin telefonu). *Ziller* (5 dk: sınır geçince eksik öğrenci — gecede bir; 30 dk: gecikmiş taksit — günde
+> bir; ayar satırında koşullu sahiplenme). *Yemek listesi* (haftalık ızgara, sürüm denetimi, geçen haftayı kopyala, yazdır).
+> Menü yalnız yurtta: Yurt bölümü; "Odalar" → "Yataklar", "Oda planı" → "Yatak planı" (İngilizcesiyle). Yurtta yatak başına
+> günlük konaklama temizliği görevi açılmaz. Ayarlar → Otel bilgileri → Tesis türü (yurtta süren kayıt varken değişmez);
+> zincirde sihirbaz türü de kopyalar. İzinler `dormitory.view / enroll / access / manage / meals`. Kılavuz bölümü
+> `14-ogrenci-yurdu.md`. Demo: `demo-dorm.mjs` — "Flex Öğrenci Yurdu (örnek)" (`DEMO-YRT`, zincire katılır): 28 oda / 76
+> yatak, 3 dönem, 64 öğrenci (geçerli T.C. kimlik no), 88 kayıt, gecelik tahakkuk ve taksitlere göre ödemeler (bir kısmı
+> gecikmiş), iki haftalık kapı kayıtları, izinler, üç haftalık yemek listesi; `--reset` yalnız DEMO-YRT'yi yeniler.
+>
+> **Kendi denetimimde bulunup düzeltilen:** yatak kaldırma önce odayı kilitliyordu (çekirdeğin sırası oda tipi → oda; eşzamanlı
+> rezervasyonla kilitlenme riski) ve fazla satış / açık arıza kaydı kurallarını atlıyordu → çekirdeğin silme işlevi
+> transaction içinde çağrılabilir yapıldı ve kullanıldı; yatak seçeneklerinde ilişki süzgeci silinmiş rezervasyonu sayıyordu;
+> taksit ve yoklama satırlarında tablo anahtarı yoktu; taksit ekranı gelecek dönemi açıyordu (artık süren dönem); tarihlere ek
+> ("2027'e kadar") ses uyumunu bozuyordu; büyük tutarlar özet kutucuğunda simgeye biniyordu; kapı sonucunun canlı bölgesi
+> bildirim balonu sanılıyordu (katalog görüntüsü). Demo yatakları "dolu" işaretlemiyordu.
+>
+> Paketler yeşil: sözleşme 750 (yurt 31), backend birim 814, ön yüz 200, çekirdek 52, entegrasyon 877 (yurt 10; tam koşuda düşen tek test, otel bağlamının alanlarını sabitleyen oda servisi testiydi — bağlama eklenen tür alanıyla güncellendi, dosya yeniden 11/11) (yurt 10).
 
 ### 66. Devremülk — Ali Kemal
 **Gün sonu:** Malikler ve dönem hakları kayıtlı; dönem takası ve aidat takibi yapılıyor.

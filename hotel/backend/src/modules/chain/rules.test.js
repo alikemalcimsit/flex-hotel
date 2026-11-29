@@ -36,6 +36,7 @@ const SOURCE = {
   lostItemValuableRetentionDays: 365,
   forecastLowOccupancyPct: 30,
   forecastHighOccupancyPct: 95,
+  vertical: 'DORMITORY',
   settings: { portal: 'gizli' },
 };
 

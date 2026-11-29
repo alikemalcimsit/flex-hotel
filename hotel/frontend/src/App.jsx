@@ -268,6 +268,23 @@ const ChainDashboardTab = lazy(() => import('./pages/chain/ChainDashboardTab.jsx
 const ChainReportTab = lazy(() => import('./pages/chain/ChainReportTab.jsx').then((m) => ({ default: m.ChainReportTab })));
 const ChainHotelsTab = lazy(() => import('./pages/chain/ChainHotelsTab.jsx').then((m) => ({ default: m.ChainHotelsTab })));
 const ChainUsersTab = lazy(() => import('./pages/chain/ChainUsersTab.jsx').then((m) => ({ default: m.ChainUsersTab })));
+// Öğrenci yurdu (modül 65, dikey paket): öğrenci, kayıt ve taksit, kapı ve yoklama, yemek listesi, oda ve yataklar.
+const DormStudentsPage = lazy(() => import('./pages/dormitory/StudentsPage.jsx').then((m) => ({ default: m.StudentsPage })));
+const DormStudentDetailPage = lazy(() => import('./pages/dormitory/StudentDetailPage.jsx').then((m) => ({ default: m.StudentDetailPage })));
+const DormEnrollmentSection = lazy(() => import('./pages/dormitory/EnrollmentPages.jsx').then((m) => ({ default: m.EnrollmentSection })));
+const DormEnrollmentIndex = lazy(() => import('./pages/dormitory/EnrollmentPages.jsx').then((m) => ({ default: m.EnrollmentIndex })));
+const DormEnrollmentsTab = lazy(() => import('./pages/dormitory/EnrollmentPages.jsx').then((m) => ({ default: m.EnrollmentsTab })));
+const DormInstallmentsTab = lazy(() => import('./pages/dormitory/EnrollmentPages.jsx').then((m) => ({ default: m.InstallmentsTab })));
+const DormEnrollmentDetailPage = lazy(() => import('./pages/dormitory/EnrollmentPages.jsx').then((m) => ({ default: m.EnrollmentDetailPage })));
+const DormTermsTab = lazy(() => import('./pages/dormitory/TermsTab.jsx').then((m) => ({ default: m.TermsTab })));
+const DormGateSection = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.GateSection })));
+const DormGateIndex = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.GateIndex })));
+const DormGateScanTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.GateScanTab })));
+const DormRollCallTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.RollCallTab })));
+const DormAccessLogTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.AccessLogTab })));
+const DormLeavesTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.LeavesTab })));
+const DormMealsPage = lazy(() => import('./pages/dormitory/MealsPage.jsx').then((m) => ({ default: m.MealsPage })));
+const DormRoomsPage = lazy(() => import('./pages/dormitory/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
 const ChannelSettingsTab = lazy(() => import('./pages/channels/ChannelSettingsTab.jsx').then((m) => ({ default: m.ChannelSettingsTab })));
 const ChannelMappingTab = lazy(() => import('./pages/channels/ChannelMappingTab.jsx').then((m) => ({ default: m.ChannelMappingTab })));
 const ChannelStopSaleTab = lazy(() => import('./pages/channels/ChannelStopSaleTab.jsx').then((m) => ({ default: m.ChannelStopSaleTab })));
@@ -426,6 +443,26 @@ export default function App() {
                 }
               />
             </Route>
+            {/* Öğrenci yurdu (modül 65): ekranlar tesisin türünü de denetler (yurt değilse açıklama). */}
+            <Route path="yurt" element={<Navigate to="/yurt/ogrenciler" replace />} />
+            <Route path="yurt/ogrenciler" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormStudentsPage /></RequirePermission>} />
+            <Route path="yurt/ogrenciler/:id" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormStudentDetailPage /></RequirePermission>} />
+            <Route path="yurt/kayit" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormEnrollmentSection /></RequirePermission>}>
+              <Route index element={<DormEnrollmentIndex />} />
+              <Route path="liste" element={<DormEnrollmentsTab />} />
+              <Route path="taksitler" element={<DormInstallmentsTab />} />
+              <Route path="donemler" element={<DormTermsTab />} />
+            </Route>
+            <Route path="yurt/kayit/:id" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormEnrollmentDetailPage /></RequirePermission>} />
+            <Route path="yurt/kapi" element={<RequireAnyPermission permissions={[PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_ACCESS]}><DormGateSection /></RequireAnyPermission>}>
+              <Route index element={<DormGateIndex />} />
+              <Route path="okut" element={<RequirePermission permission={PERMISSIONS.DORM_ACCESS}><DormGateScanTab /></RequirePermission>} />
+              <Route path="yoklama" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormRollCallTab /></RequirePermission>} />
+              <Route path="kayitlar" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormAccessLogTab /></RequirePermission>} />
+              <Route path="izinler" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormLeavesTab /></RequirePermission>} />
+            </Route>
+            <Route path="yurt/yemek" element={<RequireAnyPermission permissions={[PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_MEALS]}><DormMealsPage /></RequireAnyPermission>} />
+            <Route path="yurt/odalar" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormRoomsPage /></RequirePermission>} />
             <Route
               path="entegrasyonlar/uygulamalar/:clientId"
               element={

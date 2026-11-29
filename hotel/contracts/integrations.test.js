@@ -75,7 +75,7 @@ describe('kapsamlar', () => {
     assert.equal(apiKeyCreateSchema.safeParse({ name: 'CRM', scopes: ['admin'] }).success, false);
     assert.equal(apiKeyCreateSchema.safeParse({ name: 'CRM', scopes: ['guests:read'], expiresInDays: 45 }).success, false);
     assert.equal(apiKeyCreateSchema.parse({ name: 'CRM', scopes: ['guests:read'], expiresInDays: '90' }).expiresInDays, 90);
-    assert.deepEqual([...API_SCOPES].sort(), ['availability:read', 'guests:read', 'reservations:read', 'reservations:write']);
+    assert.deepEqual([...API_SCOPES].sort(), ['availability:read', 'dorm-access:write', 'guests:read', 'reservations:read', 'reservations:write']);
   });
 });
 

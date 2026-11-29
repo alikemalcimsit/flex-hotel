@@ -602,10 +602,16 @@ function assertAction(action, row, businessDate) {
  *   createdBy?: string,
  *   canOverridePrice?: boolean,
  *   approvalAllowed?: boolean,
+ *   assignReason?: string,
+ *   onCreated?: (tx: import('@prisma/client').Prisma.TransactionClient, stage: Function, reservationId: string) => Promise<void>,
  * }} CreateOptions
  *
  * `approvalAllowed: false`: yer yoksa politika ne olursa olsun reddedilir
  * (kanal istekleri, onaydan dönen istekler).
+ *
+ * `onCreated`: rezervasyon (ve verildiyse oda ataması) yazıldıktan sonra AYNI transaction'da çağrılır — çekirdeğin
+ * üstüne kurulan kayıt (ör. yurtta dönemlik kayıt ve taksit planı, modül 65) rezervasyonla birlikte yazılır ya da
+ * hiçbiri yazılmaz. Aynı istek kimliğiyle tekrar gönderimde (var olan rezervasyon döner) çağrılmaz.
  */
 
 /**
@@ -866,8 +872,9 @@ export async function createReservation(hotelId, input, options = {}) {
       });
       if (input.waitlistId) await convertWaitlistEntry(tx, stage, hotelId, input.waitlistId, reservationId, createdBy);
       if (input.roomId) {
-        await assignRoomInTransaction(tx, stage, hotelId, reservationId, input.roomId, { businessDate, reason: 'Oda planından açıldı' });
+        await assignRoomInTransaction(tx, stage, hotelId, reservationId, input.roomId, { businessDate, reason: options.assignReason ?? 'Oda planından açıldı' });
       }
+      if (options.onCreated) await options.onCreated(tx, stage, reservationId);
       return { outcome: 'CREATED', reservationId, overbooked };
     });
   } catch (error) {

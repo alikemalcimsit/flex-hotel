@@ -26,6 +26,12 @@ export function mergeAreas(areas) {
   return Object.freeze(merged);
 }
 
+/**
+ * Tesis türünün (dikey paket, modül 65) çekirdek menü maddesine verdiği ad: `nav.vertical.DORMITORY./odalar`.
+ * @param {string} vertical @param {{ to: string }} entry
+ */
+export const navVerticalKey = (vertical, entry) => `nav.vertical.${vertical}.${entry.to}`;
+
 /** Menü bölüm anahtarı. @param {{ id: string }} section */
 export const navSectionKey = (section) => `nav.section.${section.id}`;
 

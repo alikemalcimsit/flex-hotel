@@ -80,6 +80,7 @@ function toHotelDto(row) {
     lateCheckOutFeeValue: decimalToString(row.lateCheckOutFeeValue),
     checkInIdentityPolicy: row.checkInIdentityPolicy,
     largePaymentThreshold: decimalToString(row.largePaymentThreshold),
+    vertical: row.vertical,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -199,6 +200,22 @@ export async function updateHotel(hotelId, input) {
         }
       }
 
+      // Tesis türü (modül 65): yurtta süren / başlayacak kayıt varken türden çıkılmaz — öğrencilerin kapı geçişi,
+      // yoklaması ve taksit takibi sessizce durur.
+      const vertical = data.vertical ?? before.vertical;
+      if (before.vertical === 'DORMITORY' && vertical !== 'DORMITORY') {
+        const active = await tx.dormEnrollment.count({
+          where: { hotelId, reservation: { status: { in: ['PENDING', 'CONFIRMED', 'CHECKED_IN'] } } },
+        });
+        if (active > 0) {
+          throw new ConflictError(
+            `Yurtta süren ya da başlayacak ${active} kayıt var; tesis türü değiştirilemez. Önce kayıtları bitirin ya da iptal edin.`,
+            'VERTICAL_IN_USE',
+            { field: 'vertical', active },
+          );
+        }
+      }
+
       await updateWithVersionCheck(
         tx,
         'hotel',
@@ -214,6 +231,7 @@ export async function updateHotel(hotelId, input) {
           timezone: data.timezone,
           checkInTime: data.checkInTime,
           checkOutTime: data.checkOutTime,
+          vertical,
         },
         'Otel kaydı bulunamadı',
       );
@@ -788,6 +806,7 @@ export async function getHotelContext(hotelId, { now = new Date() } = {}) {
     currency: hotel.currency,
     timezone: hotel.timezone,
     defaultBoardType: hotel.defaultBoardType,
+    vertical: hotel.vertical,
     today: toIsoDay(calendarDateInTimeZone(hotel.timezone, now)),
   };
 }

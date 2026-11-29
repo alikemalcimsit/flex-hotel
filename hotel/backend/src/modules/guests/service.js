@@ -327,6 +327,16 @@ export async function mergeGuests(hotelId, input) {
     if (!source) throw new NotFoundError('Birleştirilecek (kaynak) misafir bulunamadı');
     if (!target) throw new NotFoundError('Hedef misafir bulunamadı');
 
+    // Öğrenci kartı (modül 65): misafir başına bir kart. İkisinde de varsa iki ayrı yurt geçmişi (veli, kayıt, kapı)
+    // kendiliğinden birleştirilemez.
+    const students = await tx.dormStudent.findMany({ where: { hotelId, guestId: { in: [sourceId, targetId] } }, select: { guestId: true } });
+    if (students.length === 2) {
+      throw new ConflictError('İki misafirin de öğrenci kartı var: yurt geçmişleri (veli, kayıt, kapı) kendiliğinden birleştirilemez; bu iki kartı birleştirmeyin.', 'DORM_STUDENT_CONFLICT');
+    }
+    if (students.length === 1 && students[0].guestId === sourceId) {
+      await tx.dormStudent.updateMany({ where: { hotelId, guestId: sourceId }, data: { guestId: targetId } });
+    }
+
     // ReservationGuest: aynı rezervasyonda hedef zaten varsa kaynağın satırı çakışır → sil, kalanı taşı.
     await tx.$executeRaw`
       DELETE FROM "ReservationGuest" sg

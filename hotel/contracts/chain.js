@@ -51,7 +51,7 @@ export const HOTEL_COPY_GROUP_LABELS = Object.freeze({
 });
 
 export const HOTEL_COPY_GROUP_HINTS = Object.freeze({
-  GENERAL: 'Giriş / çıkış saati, pansiyon, iptal ve overbooking politikası, erken giriş / geç çıkış ücreti, kimlik kuralı, büyük ödeme eşiği, eşikler',
+  GENERAL: 'Tesis türü, giriş / çıkış saati, pansiyon, iptal ve overbooking politikası, erken giriş / geç çıkış ücreti, kimlik kuralı, büyük ödeme eşiği, eşikler',
   ROOM_TYPES: 'Kod, ad, kapasite, taban fiyat ve açıklama (odalar kopyalanmaz: her otelin kendi oda numaraları var)',
   TAXES: 'KDV ve konaklama vergisi gibi oranlar, fiyata dahil olup olmadığı',
   SEASONS: 'Ad, tarih aralığı ve fiyat çarpanı',

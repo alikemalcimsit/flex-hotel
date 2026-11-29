@@ -572,6 +572,7 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'INTEGRATION',
   'PAYMENT_GATEWAY',
   'REVIEW',
+  'DORMITORY',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -606,6 +607,7 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   INTEGRATION: 'Webhook aboneliği kapandı (entegrasyon)',
   PAYMENT_GATEWAY: 'Sanal POS (online ödeme alındı, iade başarısız)',
   REVIEW: 'Misafir yorumları (olumsuz konu artışı)',
+  DORMITORY: 'Yurt (yoklamada eksik öğrenci, gecikmiş taksit)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

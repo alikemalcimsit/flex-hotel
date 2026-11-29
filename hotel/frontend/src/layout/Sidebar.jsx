@@ -27,7 +27,7 @@ const LINK_ACTIVE = 'bg-white text-ink';
  *
  * @param {{
  *   role?: string,
- *   hotel?: { name?: string, code?: string } | null,
+ *   hotel?: { name?: string, code?: string, vertical?: string } | null,
  *   badges?: Record<string, { count: number, urgent: boolean, label: string } | null>,
  *   isCollapsed: boolean,
  *   onNavigate?: () => void,
@@ -39,7 +39,7 @@ export const Sidebar = forwardRef(function Sidebar(
   { role, permissions, hotel, badges = {}, isCollapsed, onNavigate, onClose, showClose = false },
   firstLinkRef,
 ) {
-  const sections = visibleSections(role, permissions);
+  const sections = visibleSections(role, permissions, hotel?.vertical);
   const t = useT();
   const nav = useNavText();
   const badgeFor = (item) => (item.badge ? badges[item.badge] ?? null : null);

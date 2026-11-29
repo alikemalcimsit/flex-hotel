@@ -31,13 +31,14 @@ export const WEBHOOK_API_VERSION = '2026-11-26';
 
 /* ─────────────── Kapsamlar ─────────────── */
 
-export const API_SCOPES = Object.freeze(['availability:read', 'reservations:read', 'reservations:write', 'guests:read']);
+export const API_SCOPES = Object.freeze(['availability:read', 'reservations:read', 'reservations:write', 'guests:read', 'dorm-access:write']);
 
 export const API_SCOPE_LABELS = Object.freeze({
   'availability:read': 'Müsaitlik ve fiyat',
   'reservations:read': 'Rezervasyonları okuma',
   'reservations:write': 'Rezervasyon açma / değiştirme / iptal',
   'guests:read': 'Misafir kartlarını okuma (ad, iletişim)',
+  'dorm-access:write': 'Yurt kapısı: kart okutma (turnike)',
 });
 
 export const API_SCOPE_HINTS = Object.freeze({
@@ -46,6 +47,8 @@ export const API_SCOPE_HINTS = Object.freeze({
   'reservations:write':
     'Paneldeki kurallarla (fiyat motoru, müsaitlik, iptal cezası) rezervasyon açar; yalnız bu uygulamanın açtıklarını değiştirir / iptal eder.',
   'guests:read': 'Misafirin adı, e-postası, telefonu, uyruğu. Kimlik belgesi bilgisi API ile hiç verilmez.',
+  'dorm-access:write':
+    'Yalnız öğrenci yurdu türündeki tesiste: turnike / kart okuyucu kartı okutur, giriş-çıkış kaydı açılır; cevapta geçti / reddedildi ve öğrencinin yalnız adı döner.',
 });
 
 /** Bir kapsam başka kapsamları gerektirir: açtığı rezervasyonu okuyamayan, fiyatını göremeyen yazma anlamsız. */

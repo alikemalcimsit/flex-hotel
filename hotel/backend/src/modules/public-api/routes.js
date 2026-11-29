@@ -2,6 +2,7 @@ import { IDEMPOTENCY_KEY_PATTERN, PUBLIC_API_ROUTES, buildPublicApiDocument } fr
 import { AppError } from '../../lib/errors.js';
 import { assertScope, authenticateApiRequest } from './auth.js';
 import * as service from './service.js';
+import { scanAccess } from '../dormitory/access.js';
 
 /**
  * Açık API (modül 61), `/v1` altında. Uçlar sözleşmedeki tablodan kaydedilir (`PUBLIC_API_ROUTES`): şema ve kapsam
@@ -36,6 +37,11 @@ const HANDLERS = {
   cancelReservation: (request) => service.cancelPublicReservation(request.apiCaller, request.params.id, request.body),
   listGuests: (request) => service.listPublicGuests(request.apiCaller, request.query),
   getGuest: (request) => service.getPublicGuest(request.apiCaller, request.params.id),
+  // Yurt turnikesi (modül 65): cevapta öğrencinin yalnız adı. Kaydın aktörü uygulamanın adı (kimlik doğrulamada konur).
+  scanDormAccess: async (request) => {
+    const result = await scanAccess(request.apiCaller.hotelId, request.body, { method: 'API' });
+    return { result: result.result, reason: result.reason, direction: result.direction, late: result.late, studentName: result.student?.name ?? null, at: result.at };
+  },
 };
 
 /** Tablo ile işleyiciler birebir mi (açılışta). */

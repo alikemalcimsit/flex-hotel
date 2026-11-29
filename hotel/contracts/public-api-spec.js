@@ -1,3 +1,4 @@
+import { DORM_SCAN_DEBOUNCE_SECONDS, publicDormAccessResultSchema, publicDormAccessSchema } from './dormitory.js';
 import { z } from './locale.js';
 import {
   API_SCOPES,
@@ -191,6 +192,22 @@ export const PUBLIC_API_ROUTES = Object.freeze([
     description: 'Birleştirilen kartın eski kimliği 404 döner; `guest.merged` webhook olayı yeni kimliği söyler.',
     params: publicIdParamSchema,
     responses: { 200: { description: 'Misafir', schema: publicGuestSchema }, 404: { description: 'Bulunamadı' } },
+  },
+  {
+    id: 'scanDormAccess',
+    method: 'POST',
+    path: '/v1/dorm/access',
+    scope: 'dorm-access:write',
+    tag: 'Yurt',
+    summary: 'Turnikede kart okut (giriş-çıkış)',
+    description:
+      'Yalnız öğrenci yurdu türündeki tesiste. Kart tanımlı ve öğrencinin yurtta yerleşik kaydı varsa `ALLOWED` döner ve giriş-çıkış kaydı açılır; değilse `DENIED` (sebebiyle) döner ve reddedilen deneme de kaydedilir. Aynı kart ' +
+      `${DORM_SCAN_DEBOUNCE_SECONDS} sn içinde aynı yönde yeniden okutulursa yeni kayıt açılmaz, ilk kayıt döner. Cevapta öğrencinin yalnız adı bulunur.`,
+    body: publicDormAccessSchema,
+    responses: {
+      200: { description: 'Sonuç (geçti / reddedildi)', schema: publicDormAccessResultSchema },
+      409: { description: 'Tesis yurt değil (`NOT_DORMITORY`)' },
+    },
   },
 ]);
 

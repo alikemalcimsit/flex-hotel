@@ -11,8 +11,11 @@ export const GUEST_REASSIGN_MODELS = Object.freeze([
   'reservation', 'conversation', 'guestRequest', 'folio', 'lostItem', 'invoice', 'waitlistEntry', 'notification',
   'guestPreference', 'guestNote', 'lead', 'surveyInvitation', 'surveyResponse', 'spaAppointment', 'kbsNotification',
 ]);
-/** `mergeGuests`'in ayrıca (çakışma temizliğiyle) taşıdığı tablolar; sadakat hesabı birleştirilir (modül 56). */
-export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount']);
+/**
+ * `mergeGuests`'in ayrıca (çakışma temizliğiyle) taşıdığı tablolar; sadakat hesabı birleştirilir (modül 56); öğrenci
+ * kartı (modül 65) hedefte yoksa taşınır, iki kartta da varsa birleştirme reddedilir (iki ayrı yurt geçmişi).
+ */
+export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent']);
 
 /**
  * İki etiket listesini birleştirir: sıra korunur, tekrarlar (büyük/küçük harf
