@@ -140,12 +140,32 @@ export async function openBrowser({ base, email, password }) {
     await sleep(250);
   }
 
+  // Oturumun oteli (girişte ana otel). Ekran `otel` verirse o otele geçilir (zincir: modül 63; yurt: modül 65), vermezse
+  // ana otele dönülür — bir modülün oteli sonraki modüllerin görüntüsüne sızmasın.
+  const sessionHotel = () => evaluate("JSON.parse(localStorage.getItem('hotelos.auth') ?? '{}').hotel?.code ?? null");
+  const homeHotel = await sessionHotel();
+  const useHotel = async (code) => {
+    if (!code || (await sessionHotel()) === code) return;
+    if ((await evaluate('location.origin')) !== new URL(base).origin) await navigate(`${base}/`, 900);
+    const switched = await evaluate(`(async () => {
+      const { api, withQuery } = await import('/src/lib/api.js');
+      const { switchHotel } = await import('/src/lib/chain.js');
+      const list = await api(withQuery('/auth/hotels', { search: ${JSON.stringify(code)}, limit: 10 }));
+      const target = list.items.find((row) => row.code === ${JSON.stringify(code)});
+      if (!target) return false;
+      await switchHotel(target.id);
+      return true;
+    })()`);
+    if (!switched) throw new Error(`${code} oteline geçilemedi (zincir / yurt demosu yüklü mü, hesabın o otele erişimi var mı?)`);
+  };
+
   return {
     /**
-     * @param {{ dosya: string, yol?: string, bul?: string, bekle?: string, eylem?: string, sonraBekle?: string, yukseklik?: number, genislik?: number, alan?: 'tam' | 'icerik' }} spec
+     * @param {{ dosya: string, yol?: string, bul?: string, bekle?: string, eylem?: string, sonraBekle?: string, yukseklik?: number, genislik?: number, alan?: 'tam' | 'icerik', otel?: string }} spec
      * @param {string} outDir
      */
     async shoot(spec, outDir) {
+      await useHotel(spec.otel ?? homeHotel);
       // `bul`: kimliği önceden bilinmeyen sayfa — uygulamanın kendi API istemcisiyle (oturumlu) yol bulunur. Önceki
       // görüntü başka bir uygulamadaysa (misafir uygulaması, modül 53) önce panele dönülür: API istemcisi orada.
       if (spec.bul && (await evaluate('location.origin')) !== new URL(base).origin) await navigate(`${base}/`, 900);

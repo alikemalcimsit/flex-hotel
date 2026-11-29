@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { hotelInfoSchema } from '@hotelos/hotel-contracts';
-import { Card, Input } from '@hotelos/ui';
+import { HOTEL_VERTICALS, HOTEL_VERTICAL_HINTS, HOTEL_VERTICAL_LABELS, hotelInfoSchema } from '@hotelos/hotel-contracts';
+import { Card, Input, Select } from '@hotelos/ui';
 import { FormActions } from '../../components/FormActions.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { api, apiPut } from '../../lib/api.js';
@@ -19,7 +19,10 @@ const EMPTY_FORM = {
   timezone: 'Europe/Istanbul',
   checkInTime: '14:00',
   checkOutTime: '12:00',
+  vertical: 'HOTEL',
 };
+
+const VERTICAL_OPTIONS = HOTEL_VERTICALS.map((value) => ({ value, label: HOTEL_VERTICAL_LABELS[value] }));
 
 export function HotelInfoTab() {
   const queryClient = useQueryClient();
@@ -42,6 +45,7 @@ export function HotelInfoTab() {
       timezone: hotel.timezone ?? 'Europe/Istanbul',
       checkInTime: hotel.checkInTime ?? '14:00',
       checkOutTime: hotel.checkOutTime ?? '12:00',
+      vertical: hotel.vertical ?? 'HOTEL',
     });
     setErrors({});
   }, [hotel]);
@@ -149,6 +153,13 @@ export function HotelInfoTab() {
             error={errors.checkOutTime}
             placeholder="12:00"
           />
+        </div>
+      </Card>
+
+      <Card title="Tesis türü" description="Menüyü ve adlandırmayı belirler (dikey paket). Veri modeli aynıdır: rezervasyon, folyo, kasa, fatura ve KBS her türde çalışır.">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Select label="Tür" name="vertical" value={form.vertical} onChange={setField('vertical')} options={VERTICAL_OPTIONS} error={errors.vertical} />
+          <p className="text-sm text-ink-muted md:pt-7">{HOTEL_VERTICAL_HINTS[form.vertical]}</p>
         </div>
       </Card>
 

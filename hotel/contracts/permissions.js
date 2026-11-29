@@ -287,6 +287,20 @@ export const PERMISSIONS = Object.freeze({
   /** Merkezi kullanıcı yönetimi: zincirin kişileri, otel erişimi verme / kaldırma (hedef otelde kullanıcı yönetme izni de gerekir). */
   CHAIN_USERS: 'chain.users',
 
+  /**
+   * Öğrenci yurdu (modül 65, yalnız türü "yurt" olan tesiste): öğrenci kartları, kayıtlar, taksit durumu, yoklama,
+   * giriş-çıkış kaydı ve yemek listesi.
+   */
+  DORM_VIEW: 'dormitory.view',
+  /** Öğrenci kartı ve veliler, dönemlik kayıt, taksit planı, izin. */
+  DORM_ENROLL: 'dormitory.enroll',
+  /** Kapı: kart okutma ve elle giriş-çıkış kaydı. */
+  DORM_ACCESS: 'dormitory.access',
+  /** Yurt odaları ve yataklar, dönemler ve ücretler, indirim, yurt ayarları. */
+  DORM_MANAGE: 'dormitory.manage',
+  /** Haftalık yemek listesini düzenleme. */
+  DORM_MEALS: 'dormitory.meals',
+
   /** Aktör paneli (modül 12): aktörlerin durumu, bildirgesi, LLM harcaması. */
   ACTORS_VIEW: 'actors.view',
   /** Aktörü bu otelde açmak / kapatmak (kapalı aktörün işi personele düşer). */
@@ -462,6 +476,11 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.CHAIN_VIEW]: 'Zincir panosunu, zincir raporunu ve zincirin otellerini görüntüle',
   [PERMISSIONS.CHAIN_MANAGE]: 'Zincir kur, yeni otel aç (ayar kopyasıyla), oteli zincire ekle / çıkar',
   [PERMISSIONS.CHAIN_USERS]: 'Zincirin kullanıcılarını yönet: otel erişimi ver / kaldır, zincirden kullanıcı aç',
+  [PERMISSIONS.DORM_VIEW]: 'Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör',
+  [PERMISSIONS.DORM_ENROLL]: 'Yurt: öğrenci kartı ve veli, dönemlik kayıt, taksit planı, izin',
+  [PERMISSIONS.DORM_ACCESS]: 'Yurt: kapıda kart okut, elle giriş-çıkış kaydet',
+  [PERMISSIONS.DORM_MANAGE]: 'Yurt: oda ve yataklar, dönem ve ücretler, indirim, ayarlar',
+  [PERMISSIONS.DORM_MEALS]: 'Yurt: haftalık yemek listesini düzenle',
   [PERMISSIONS.ACTORS_VIEW]: 'Aktör panelini görüntüle',
   [PERMISSIONS.ACTORS_MANAGE]: 'Aktörleri aç / kapat',
 });
@@ -590,6 +609,11 @@ export const PERMISSION_GROUPS = Object.freeze([
   },
   { key: 'integrations', label: 'Entegrasyon (API ve webhook)', permissions: [PERMISSIONS.INTEGRATIONS_VIEW, PERMISSIONS.INTEGRATIONS_MANAGE] },
   { key: 'chain', label: 'Zincir', permissions: [PERMISSIONS.CHAIN_VIEW, PERMISSIONS.CHAIN_MANAGE, PERMISSIONS.CHAIN_USERS] },
+  {
+    key: 'dormitory',
+    label: 'Öğrenci yurdu',
+    permissions: [PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_ENROLL, PERMISSIONS.DORM_ACCESS, PERMISSIONS.DORM_MANAGE, PERMISSIONS.DORM_MEALS],
+  },
   { key: 'monitoring', label: 'İzleme', permissions: [PERMISSIONS.ACTIVITY_VIEW, PERMISSIONS.AUDIT_VIEW] },
   { key: 'actors', label: 'Aktörler', permissions: [PERMISSIONS.ACTORS_VIEW, PERMISSIONS.ACTORS_MANAGE] },
 ]);
@@ -771,6 +795,12 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.SPA_PAYMENT,
     PERMISSIONS.SPA_SUPERVISE,
     PERMISSIONS.SPA_SETUP,
+    // Öğrenci yurdu (modül 65): yurt müdürü her şeyi yapar (oda / yatak, dönem ücreti, indirim, ayar dahil).
+    PERMISSIONS.DORM_VIEW,
+    PERMISSIONS.DORM_ENROLL,
+    PERMISSIONS.DORM_ACCESS,
+    PERMISSIONS.DORM_MANAGE,
+    PERMISSIONS.DORM_MEALS,
   ]),
   FRONT_DESK: Object.freeze([
     // Sadakat (modül 56): misafirin puanını görür, folyoda kullanır, üye yapar.
@@ -839,6 +869,10 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.GUESTS_VIEW,
     PERMISSIONS.GUESTS_MANAGE,
     PERMISSIONS.GUESTS_MERGE,
+    // Yurtta ön büro: öğrenci kaydı, veli, izin ve kapı; ücret / indirim / oda tanımı müdürün.
+    PERMISSIONS.DORM_VIEW,
+    PERMISSIONS.DORM_ENROLL,
+    PERMISSIONS.DORM_ACCESS,
   ]),
   HOUSEKEEPING: Object.freeze([
     // İK (modül 52): kendi izin talebi, bakiyesi ve vardiyası.
@@ -942,10 +976,14 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.ASSETS_COUNT,
     PERMISSIONS.ASSETS_MANAGE,
     PERMISSIONS.ASSETS_FINANCE,
+    // Yurtta taksit takibi muhasebenin işi (tahsilat folyodan / kasadan).
+    PERMISSIONS.DORM_VIEW,
   ]),
   FNB: Object.freeze([
     // İK (modül 52): kendi izin talebi, bakiyesi ve vardiyası.
     PERMISSIONS.HR_SELF,
+    // Yurtta yemek listesini mutfak hazırlar.
+    PERMISSIONS.DORM_MEALS,
     PERMISSIONS.ROOMS_VIEW,
     // Mutfak ve servis etkinlik programını, kişi sayısını ve menü kalemlerini görür.
     PERMISSIONS.BANQUET_VIEW,

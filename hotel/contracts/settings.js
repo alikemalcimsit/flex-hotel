@@ -3,6 +3,7 @@ import { BOARD_TYPES, TAX_APPLIES_TO } from './constants.js';
 import { decimalField, dateField, EMAIL_PATTERN, expectedUpdatedAt, isHttpUrl, queryBoolean, TIME_PATTERN } from './fields.js';
 import { OVERBOOKING_POLICIES } from './reservations.js';
 import { IDENTITY_POLICIES, STAY_FEE_MODES, stayFeePolicyError } from './front-desk.js';
+import { HOTEL_VERTICALS } from './verticals.js';
 
 /**
  * Ayarlar modülünün girdi sözleşmeleri.
@@ -50,6 +51,8 @@ const hotelInfoBase = z.object({
     .string({ error: 'Çıkış saati zorunlu' })
     .trim()
     .regex(TIME_PATTERN, 'Çıkış saati SS:DD biçiminde olmalı'),
+  /** Tesisin türü (dikey paket, modül 65). Verilmezse değişmez (eski istemciler). */
+  vertical: z.enum(HOTEL_VERTICALS, { error: 'Tesis türü seçin' }).optional(),
 });
 
 /**

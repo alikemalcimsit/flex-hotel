@@ -263,6 +263,8 @@ enum StaffAlertKind {
   PAYMENT_GATEWAY
   /// Modül 54: misafir yorumlarında olumsuz konu artışı.
   REVIEW
+  /// Modül 65: yoklamada eksik öğrenci, gecikmiş taksit.
+  DORMITORY
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -742,6 +744,8 @@ model Hotel {
   code                          String            @unique
   /// Zincir (modül 63): otel en fazla bir zincirdedir. Zincir panosu / raporu ve otel seçici buna bakar.
   groupId                       String?
+  /// Tesisin türü (dikey paket, modül 65): menüyü ve adlandırmayı değiştirir; veri modeli aynı.
+  vertical                      HotelVertical     @default(HOTEL)
   timezone                      String            @default("Europe/Istanbul")
   currency                      String            @default("TRY")
   /// Ülke kodu yazılmamış telefonların yorumlandığı kod (Türkiye: 90). Misafiri
@@ -974,6 +978,18 @@ model Hotel {
   /// Modül 63: zincir ve kişilerin bu otele erişimleri.
   group       HotelGroup? @relation(fields: [groupId], references: [id], onDelete: Restrict)
   memberships UserHotel[]
+
+  /// Modül 65: öğrenci yurdu.
+  dormRooms        DormRoom[]
+  dormStudents     DormStudent[]
+  dormGuardians    DormGuardian[]
+  dormTerms        DormTerm[]
+  dormEnrollments  DormEnrollment[]
+  dormInstallments DormInstallment[]
+  dormAccessLogs   DormAccessLog[]
+  dormLeaves       DormLeave[]
+  dormMeals        DormMeal[]
+  dormSettings     DormSettings?
 
   @@index([groupId, name])
 }
@@ -1526,6 +1542,7 @@ model RoomType {
   priceAdjustments  PriceAdjustment[]
   leads             Lead[]
   quotes            Quote[]
+  dormTermFees      DormTermFee[]
 
   // Benzersizlik kısmi (partial) unique index ile veritabanında tanımlı:
   // `RoomType_hotelId_code_active_key ... WHERE "deletedAt" IS NULL`.
@@ -1548,12 +1565,16 @@ model Room {
   occupancy          RoomOccupancy      @default(VACANT)
   housekeepingStatus HousekeepingStatus @default(CLEAN)
   notes              String?
+  /// Yurtta (modül 65) bu oda bir YATAKTIR: bağlı olduğu yurt odası ve harfi ("101-A" → oda 101, yatak A).
+  dormRoomId         String?
+  bedLabel           String?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   deletedAt          DateTime?
 
   hotel               Hotel                @relation(fields: [hotelId], references: [id])
   roomType            RoomType             @relation(fields: [roomTypeId], references: [id])
+  dormRoom            DormRoom?            @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
   reservations        Reservation[]
   blocks              RoomBlock[]
   staySegments        RoomStaySegment[]
@@ -1576,6 +1597,8 @@ model Room {
   // Oda listesi ve kat hizmetleri ekranının filtreleri ("3. kattaki kirli odalar").
   @@index([hotelId, housekeepingStatus])
   @@index([hotelId, occupancy])
+  // Yurt odasının yatakları (modül 65).
+  @@index([dormRoomId])
 }
 
 /// Tarihli arıza kaydı: odanın belirli günlerde arızalı ya da hizmet dışı olması.
@@ -1680,6 +1703,7 @@ model Guest {
   leads             Lead[]
   loyaltyAccount    LoyaltyAccount?
   kbsNotifications  KbsNotification[]
+  dormStudent       DormStudent?
 
   @@index([phone])
   @@index([email])
@@ -1853,6 +1877,8 @@ model Reservation {
   quote                  Quote?
   kbsNotifications       KbsNotification[]
   paymentLinks           PaymentLink[]
+  /// Yurtta (modül 65) bu rezervasyon bir dönemlik kayıttır.
+  dormEnrollment         DormEnrollment?
 
   // Müsaitlik sorgusunun sıcak yolu: "şu otelde, şu oda tipinde, şu tarihlerde
   // envanteri tüketen rezervasyonlar". Dolu bir otelde saniyede onlarca kez çalışır.
@@ -9710,6 +9736,321 @@ model ExchangeRateSettings {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   updatedBy   String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/**
+ * ══════════════════ Öğrenci yurdu (modül 65 — ilk dikey paket) ══════════════════
+ * Yatak = çekirdeğin odası (`Room.dormRoomId`); dönemlik kayıt = o yatağa açılan rezervasyon + taksit planı. Taksitlerin
+ * ödenen kısmı folyonun ödemelerinden hesaplanır (ayrı ödeme defteri yok).
+ */
+
+/// Tesisin türü (dikey paket). Yeni paket buraya değer ve `contracts/verticals.js`'e bildirge ekler.
+enum HotelVertical {
+  HOTEL
+  DORMITORY
+}
+
+enum DormRoomGender {
+  FEMALE
+  MALE
+  MIXED
+}
+
+enum DormGuardianRelation {
+  MOTHER
+  FATHER
+  GUARDIAN
+  SIBLING
+  RELATIVE
+  OTHER
+}
+
+enum DormClassYear {
+  PREP
+  Y1
+  Y2
+  Y3
+  Y4
+  Y5
+  Y6
+  MASTERS
+  PHD
+  HIGH_SCHOOL
+  OTHER
+}
+
+enum DormTermStatus {
+  OPEN
+  CLOSED
+}
+
+enum DormPresence {
+  IN
+  OUT
+  UNKNOWN
+}
+
+enum DormAccessDirection {
+  IN
+  OUT
+}
+
+enum DormAccessMethod {
+  CARD
+  MANUAL
+  API
+}
+
+enum DormAccessResult {
+  ALLOWED
+  DENIED
+}
+
+enum DormMealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+/// Yurdun fiziksel odası; yatakları çekirdeğin `Room` satırlarıdır. Numara tesiste tekil (kısmi indeks, silinmemişler).
+model DormRoom {
+  id        String         @id @default(uuid())
+  hotelId   String
+  number    String
+  floor     Int            @default(1)
+  block     String?
+  gender    DormRoomGender
+  notes     String?
+  createdBy String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?
+
+  hotel Hotel  @relation(fields: [hotelId], references: [id])
+  beds  Room[]
+
+  @@index([hotelId, deletedAt, number])
+  @@index([hotelId, gender])
+}
+
+/// Öğrenci kartı: misafir kartının (ad, iletişim, kimlik, cinsiyet) yurda özgü eki. Bir misafir en fazla bir öğrenci kartı.
+model DormStudent {
+  id         String         @id @default(uuid())
+  hotelId    String
+  guestId    String         @unique
+  school     String
+  department String?
+  studentNo  String?
+  classYear  DormClassYear?
+  /// Giriş kartının numarası (büyük harf, ayraçsız). Tesiste tekil (kısmi indeks).
+  cardUid    String?
+  dietNote   String?
+  notes      String?
+  /// Son giriş-çıkış kaydına göre içeride mi (kapı yazar; yoklama okur).
+  presence   DormPresence   @default(UNKNOWN)
+  presenceAt DateTime?
+  createdBy  String
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  deletedAt  DateTime?
+
+  hotel       Hotel            @relation(fields: [hotelId], references: [id])
+  guest       Guest            @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  guardians   DormGuardian[]
+  enrollments DormEnrollment[]
+  accessLogs  DormAccessLog[]
+  leaves      DormLeave[]
+
+  @@index([hotelId, deletedAt, createdAt])
+  @@index([hotelId, presence])
+}
+
+/// Veli / yakın (acil durumda aranacak). Öğrenci başına en fazla 4; biri "ilk aranacak".
+model DormGuardian {
+  id        String               @id @default(uuid())
+  hotelId   String
+  studentId String
+  name      String
+  relation  DormGuardianRelation
+  phone     String
+  email     String?
+  isPrimary Boolean              @default(false)
+  notes     String?
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  hotel   Hotel       @relation(fields: [hotelId], references: [id])
+  student DormStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([hotelId, phone])
+}
+
+/// Kayıt dönemi: tarih aralığı (`endDate` ayrılış günü), pansiyon, varsayılan taksit planı, yatak tipine göre ücret.
+model DormTerm {
+  id               String         @id @default(uuid())
+  hotelId          String
+  name             String
+  startDate        DateTime       @db.Date
+  endDate          DateTime       @db.Date
+  boardType        BoardType      @default(HB)
+  installmentCount Int            @default(1)
+  firstDueDate     DateTime       @db.Date
+  intervalMonths   Int            @default(1)
+  status           DormTermStatus @default(OPEN)
+  createdBy        String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  hotel       Hotel            @relation(fields: [hotelId], references: [id])
+  fees        DormTermFee[]
+  enrollments DormEnrollment[]
+
+  @@index([hotelId, startDate])
+  @@index([hotelId, status, startDate])
+}
+
+/// Dönemin yatak tipine göre ücreti (otelin para biriminde, dönem boyu toplam).
+model DormTermFee {
+  id         String  @id @default(uuid())
+  termId     String
+  roomTypeId String
+  amount     Decimal @db.Decimal(12, 2)
+
+  term     DormTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id])
+
+  @@unique([termId, roomTypeId])
+  @@index([roomTypeId])
+}
+
+/// Öğrencinin bir dönem için bir yatağa kaydı = o yatağa dönem boyunca açılan rezervasyon (1:1).
+model DormEnrollment {
+  id             String   @id @default(uuid())
+  hotelId        String
+  termId         String
+  studentId      String
+  reservationId  String   @unique
+  /// Formun istek kimliği (çift gönderim ikinci kayıt açmaz).
+  requestId      String
+  /// Kayıt anındaki liste ücreti ve indirim (rezervasyonun toplamı = ücret − indirim).
+  feeAmount      Decimal  @db.Decimal(12, 2)
+  discountAmount Decimal  @default(0) @db.Decimal(12, 2)
+  discountReason String?
+  notes          String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  hotel        Hotel             @relation(fields: [hotelId], references: [id])
+  term         DormTerm          @relation(fields: [termId], references: [id])
+  student      DormStudent       @relation(fields: [studentId], references: [id])
+  reservation  Reservation       @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  installments DormInstallment[]
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, termId, createdAt])
+  @@index([studentId, createdAt])
+}
+
+/// Taksit planının satırı (ne zaman ne kadar). Ödenen kısmı ödemelerden hesaplanır; burada tutulmaz.
+model DormInstallment {
+  id           String   @id @default(uuid())
+  hotelId      String
+  enrollmentId String
+  seq          Int
+  dueDate      DateTime @db.Date
+  amount       Decimal  @db.Decimal(12, 2)
+  createdAt    DateTime @default(now())
+
+  hotel      Hotel          @relation(fields: [hotelId], references: [id])
+  enrollment DormEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, seq])
+  @@index([hotelId, dueDate])
+}
+
+/// Kapıdaki her okutma ve elle kayıt; reddedilen denemeler de (kart tanımsız, yerleşik kaydı yok).
+model DormAccessLog {
+  id         String               @id @default(uuid())
+  hotelId    String
+  studentId  String?
+  direction  DormAccessDirection?
+  result     DormAccessResult
+  denyReason String?
+  method     DormAccessMethod
+  cardUid    String?
+  gate       String?
+  note       String?
+  /// Giriş saati sınırından sonraki giriş.
+  late       Boolean              @default(false)
+  at         DateTime             @default(now())
+  recordedBy String
+
+  hotel   Hotel        @relation(fields: [hotelId], references: [id])
+  student DormStudent? @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, at])
+  @@index([studentId, at])
+  @@index([hotelId, result, at])
+}
+
+/// İzin (hafta sonu aile ziyareti vb.): bu aralıkta dışarıda olan öğrenci yoklamada "izinli" görünür.
+model DormLeave {
+  id               String    @id @default(uuid())
+  hotelId          String
+  studentId        String
+  startsAt         DateTime
+  endsAt           DateTime
+  reason           String
+  destination      String?
+  guardianInformed Boolean   @default(false)
+  createdBy        String
+  createdAt        DateTime  @default(now())
+  cancelledAt      DateTime?
+  cancelledBy      String?
+  cancelReason     String?
+
+  hotel   Hotel       @relation(fields: [hotelId], references: [id])
+  student DormStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, startsAt, endsAt])
+  @@index([studentId, startsAt])
+}
+
+/// Günün öğün menüsü (tesis + gün + öğün tekil).
+model DormMeal {
+  id        String       @id @default(uuid())
+  hotelId   String
+  date      DateTime     @db.Date
+  meal      DormMealType
+  items     String[]
+  calories  Int?
+  note      String?
+  updatedBy String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@unique([hotelId, date, meal])
+}
+
+/// Yurt ayarı: giriş saati sınırı, geç giriş hoşgörüsü, yoklama ve gecikmiş taksit zili. Son yoklama / taksit taraması
+/// (aynı sınır için ikinci zil olmasın).
+model DormSettings {
+  hotelId          String    @id
+  curfewTime       String    @default("23:00")
+  lateGraceMinutes Int       @default(0)
+  curfewAlert      Boolean   @default(true)
+  overdueAlert     Boolean   @default(true)
+  lastCurfewAt     DateTime?
+  lastOverdueDay   DateTime? @db.Date
+  updatedBy        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
 }

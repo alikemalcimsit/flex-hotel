@@ -108,7 +108,7 @@ export function HomePage() {
   ];
 
   const nav = useNavText();
-  const shortcutGroups = visibleSections(user?.role, permissions)
+  const shortcutGroups = visibleSections(user?.role, permissions, hotelQuery.data?.vertical)
     .flatMap((section) => section.items)
     .filter((item) => item.children?.length);
 

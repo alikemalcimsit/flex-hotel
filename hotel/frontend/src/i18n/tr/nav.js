@@ -1,5 +1,6 @@
+import { VERTICAL_MANIFESTS } from '@hotelos/hotel-contracts';
 import { NAV_SECTIONS } from '../../layout/navigation.js';
-import { navKey, navSectionKey } from '../keys.js';
+import { navKey, navSectionKey, navVerticalKey } from '../keys.js';
 
 /**
  * Menü (Türkçe): `layout/navigation.js`'teki etiketlerden türetilir — Türkçe metin tek yerde. Yeni menü maddesi
@@ -13,6 +14,10 @@ function entries() {
       pairs.push([navKey(item), item.label]);
       for (const child of item.children ?? []) pairs.push([navKey(child, item), child.label]);
     }
+  }
+  // Tesis türüne göre çekirdek maddelerin adı (modül 65): bildirgeden.
+  for (const [vertical, manifest] of Object.entries(VERTICAL_MANIFESTS)) {
+    for (const [to, label] of Object.entries(manifest.navLabels)) pairs.push([navVerticalKey(vertical, { to }), label]);
   }
   return pairs;
 }

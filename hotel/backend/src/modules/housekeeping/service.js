@@ -1,5 +1,6 @@
 import { addDays, toIsoDay } from '@hotelos/core';
 import {
+  HOTEL_VERTICALS,
   HOUSEKEEPING_CHECKOUT_PRIORITY,
   HOUSEKEEPING_CLEANING_TYPES,
   HOUSEKEEPING_DEFAULT_PRIORITY,
@@ -7,6 +8,7 @@ import {
   housekeepingInspectionError,
   housekeepingPriorityForRequest,
   housekeepingTaskTransitionError,
+  verticalManifest,
 } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
@@ -867,7 +869,9 @@ export async function cancelTask(hotelId, taskId, input) {
  * @returns {Promise<number>} açılan görev sayısı (bütün oteller)
  */
 export async function generateStayoverTasks({ now = new Date() } = {}) {
-  const hotels = await prisma.hotel.findMany({ select: { id: true } });
+  // Yurtta (modül 65, tür bildirgesi `skipsStayoverCleaning`) oda öğrencinindir: yatak başına günlük görev açılmaz.
+  const skipped = HOTEL_VERTICALS.filter((vertical) => verticalManifest(vertical).skipsStayoverCleaning);
+  const hotels = await prisma.hotel.findMany({ where: { vertical: { notIn: skipped } }, select: { id: true } });
   let createdTotal = 0;
 
   for (const { id: hotelId } of hotels) {

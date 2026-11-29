@@ -29,6 +29,8 @@ export const HOTEL_GENERAL_FIELDS = Object.freeze([
   'lostItemValuableRetentionDays',
   'forecastLowOccupancyPct',
   'forecastHighOccupancyPct',
+  // Tesis türü (modül 65): yurttan açılan tesis de yurt olur (yatak tipleri, sezonlar onunla anlamlı).
+  'vertical',
 ]);
 
 /**

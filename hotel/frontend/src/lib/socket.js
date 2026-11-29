@@ -110,6 +110,8 @@ export const KBS_CHANNEL = 'kbs.changed';
 export const PAYMENT_GATEWAY_CHANNEL = 'payment-gateway.changed';
 /** Misafir yorumları (modül 54): yorum, AI etiketi, yükleme, anomali. */
 export const REVIEWS_CHANNEL = 'reviews.changed';
+/** Öğrenci yurdu (modül 65). */
+export const DORMITORY_CHANNEL = 'dormitory.changed';
 /** Misafir portalı ve online check-in (modül 53): gönderim, onay, düzeltme, giriş, bağlantı, ayar. */
 export const GUEST_PORTAL_CHANNEL = 'guest-portal.changed';
 /** Anket ve memnuniyet (modül 55): cevap, takip, AI etiketi / özeti, tasarım, ayar. */

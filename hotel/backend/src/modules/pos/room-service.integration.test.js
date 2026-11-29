@@ -794,7 +794,7 @@ describe('oda servisi (entegrasyon)', { skip }, () => {
       assert.equal((await call('GET', '/settings/hotel', email)).statusCode, 403);
       const context = await call('GET', '/settings/hotel/context', email);
       assert.equal(context.statusCode, 200, context.body);
-      assert.deepEqual(Object.keys(context.json().data).sort(), ['code', 'currency', 'defaultBoardType', 'name', 'timezone', 'today']);
+      assert.deepEqual(Object.keys(context.json().data).sort(), ['code', 'currency', 'defaultBoardType', 'name', 'timezone', 'today', 'vertical']);
       assert.equal(context.json().data.timezone, ZONE);
     }
     assert.equal((await app.inject({ method: 'GET', url: '/settings/hotel/context' })).statusCode, 401);

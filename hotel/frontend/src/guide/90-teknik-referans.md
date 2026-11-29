@@ -14,6 +14,23 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | **Görevler** | `/gorevler` | şunlardan biri: Oda işlemleri (atama, durum); Bildirim ayarlarını yönet; Rezervasyonları yönet; Onayla / reddet; Mesaj yaz / yönet; Folyoya harcama işle, aktar, böl, birleştir; Tahsilat / ödeme / virman fişi gir, çek / senet işlemleri, cari kartı aç ve düzenle; Temizlik görevini başlat / bitir, sorun bildir; Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Depo tanımları, minimum stok seviyesi, elle hareket (çıkış / fire / transfer), sayım, satış noktası → depo eşlemesi; Sadakat programı ayarları ve seviyeler, elle puan düzeltmesi; Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle; Ayarları yönet |
 | **Kılavuz** | `/kilavuz` | herkes (giriş yapmış) |
 
+### Yurt
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Öğrenciler** | `/yurt/ogrenciler` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+| **Kayıt ve taksit** | `/yurt/kayit` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+| ↳ Kayıtlar | `/yurt/kayit/liste` | üst menüyle aynı |
+| ↳ Taksitler | `/yurt/kayit/taksitler` | üst menüyle aynı |
+| ↳ Dönemler | `/yurt/kayit/donemler` | üst menüyle aynı |
+| **Kapı ve yoklama** | `/yurt/kapi` | şunlardan biri: Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör; Yurt: kapıda kart okut, elle giriş-çıkış kaydet |
+| ↳ Kart okut | `/yurt/kapi/okut` | Yurt: kapıda kart okut, elle giriş-çıkış kaydet |
+| ↳ Yoklama | `/yurt/kapi/yoklama` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+| ↳ Giriş-çıkış kaydı | `/yurt/kapi/kayitlar` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+| ↳ İzinler | `/yurt/kapi/izinler` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+| **Yemek listesi** | `/yurt/yemek` | şunlardan biri: Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör; Yurt: haftalık yemek listesini düzenle |
+| **Odalar ve yataklar** | `/yurt/odalar` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
+
 ### Ön büro
 
 | Sayfa | Yol | Kim görür |
@@ -176,7 +193,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 138 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 143 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -537,6 +554,16 @@ Sistemde 138 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `chain.manage` | Zincir kur, yeni otel aç (ayar kopyasıyla), oteli zincire ekle / çıkar | ✓ |  |  |  |  |  |
 | `chain.users` | Zincirin kullanıcılarını yönet: otel erişimi ver / kaldır, zincirden kullanıcı aç | ✓ |  |  |  |  |  |
 
+### Öğrenci yurdu
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `dormitory.view` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör | ✓ | ✓ | ✓ |  | ✓ |  |
+| `dormitory.enroll` | Yurt: öğrenci kartı ve veli, dönemlik kayıt, taksit planı, izin | ✓ | ✓ | ✓ |  |  |  |
+| `dormitory.access` | Yurt: kapıda kart okut, elle giriş-çıkış kaydet | ✓ | ✓ | ✓ |  |  |  |
+| `dormitory.manage` | Yurt: oda ve yataklar, dönem ve ücretler, indirim, ayarlar | ✓ | ✓ |  |  |  |  |
+| `dormitory.meals` | Yurt: haftalık yemek listesini düzenle | ✓ | ✓ |  |  |  | ✓ |
+
 ### İzleme
 
 | İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
@@ -737,7 +764,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 213 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 214 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -832,6 +859,12 @@ Sistem 213 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | Olay | Açıklama |
 | --- | --- |
 | `data.import.completed` | Excel'den toplu yükleme yazıldı (misafir listesi / fiyat planı); fiyat planlarının kendi olayları ayrıca yayınlanır. |
+
+### dormitory.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `dormitory.changed` | Öğrenci yurdu (modül 65): ekranlar bununla tazelenir; `entityId` değişen kaydın kimliği (varsa). |
 
 ### employee.*
 
@@ -1330,6 +1363,21 @@ Misafir her durumda "ekibimiz dönecek" bilgisini alır; personelin ziline uyar�
 Kısmi index'li (`Conversation_ai_waiting_idx`): yalnızca AI'da bekleyen
 konuşmalar taranır.
 
+### dormitory
+
+Aralık sabitleri: `CURFEW_INTERVAL_MS` = 5 * 60_000 · `OVERDUE_INTERVAL_MS` = 30 * 60_000 · `CURFEW_ALERT_WINDOW_MS` = 2 * 3_600_000
+
+Yurdun zamanlanmış işleri (yalnız sunucu sürecinde, modül 65).
+
+| İş                 | Sıklık | Neden |
+|--------------------|--------|-------|
+| Yoklama zili       | 5 dk   | Giriş saati sınırı geçince yurtta yerleşik olup içeride olmayan, izinsiz öğrenci varsa zil (bir kez) |
+| Gecikmiş taksit    | 30 dk  | Günde bir kez: vadesi geçmiş ve ödenmemiş taksiti olan kayıt varsa zil |
+
+Her iş otel başına **sahiplenir** (ayar satırındaki son tarih koşullu yazılır; zil aynı transaction'da): iki süreç
+aynı anda çalışsa da tek zil çalar, zil yazılamazsa sahiplenme de geri alınır. Sunucu sınırdan çok sonra açıldıysa
+(`CURFEW_ALERT_WINDOW_MS`) bayat yoklama zili çalınmaz, yalnız işaretlenir.
+
 ### exchange-rates
 
 Kur işi (modül 60): saatte bir, otomatik çekme açık otellerin iş günü kurları TCMB'den yazılır (gün değişince ve gün kapanınca yeni
@@ -1554,11 +1602,11 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 
 ## Veri modeli
 
-Veritabanında 259 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 270 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
-| `Hotel` | 33 |  |
+| `Hotel` | 34 |  |
 | `User` | 12 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
 | `RefreshToken` | 8 |  |
 | `RolePermission` | 6 | Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki varsayılanlara düşer; matris kaydedilince tüm roller için satır yazılır ve DB kaynak olur. ADMIN satır tutmaz — kod her zaman ADMIN'e tüm izinleri verir. |
@@ -1579,7 +1627,7 @@ Veritabanında 259 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `StaffAlertRead` | 3 | Kişinin okuduğu uyarı. |
 | `StaffAlertState` | 5 | Kişinin zil durumu: son bakış (rozet bundan sonrasını sayar) ve susturduğu türler. |
 | `RoomType` | 12 |  |
-| `Room` | 11 | Oda durumu üç bağımsız bilgidir: `occupancy` (boş/dolu), `housekeepingStatus` (kirli/temiz...) ve tarihli arıza kaydı (`RoomBlock`). "Arızalı" bir kolon değildir; o günü kapsayan bloktan okunur — böylece ileri tarihli arıza kaydı günü gelince zamanlayıcı gerekmeden etkin olur ve bitince kendiliğinden kalkar. |
+| `Room` | 13 | Oda durumu üç bağımsız bilgidir: `occupancy` (boş/dolu), `housekeepingStatus` (kirli/temiz...) ve tarihli arıza kaydı (`RoomBlock`). "Arızalı" bir kolon değildir; o günü kapsayan bloktan okunur — böylece ileri tarihli arıza kaydı günü gelince zamanlayıcı gerekmeden etkin olur ve bitince kendiliğinden kalkar. |
 | `RoomBlock` | 11 | Tarihli arıza kaydı: odanın belirli günlerde arızalı ya da hizmet dışı olması. Tarihler UTC gün başıdır (veritabanı kısıtıyla zorunlu). `endDate` boşsa blok süresizdir. Geçmiş kayıt değiştirilmez: süren blok "bitirilir" (bitişi bugüne çekilir), başlamamış blok iptal edilir (soft-delete). Rezervasyonla çakışması veritabanı tetikleyicisiyle engellenir (`Reservation_room_blocked`, `RoomBlock_has_reservations`). |
 | `Guest` | 23 |  |
 | `GuestPreference` | 12 | Misafir tercihi (modül 22): kategori + değer + kaynak + güven + son teyit. Serbest metin değil yapılandırılmış; birleştirmede (`mergeGuests`) hedef misafire taşınır. VIP / sorunlu gibi işaretler `Guest.tags` üzerinde. |
@@ -1817,6 +1865,17 @@ Veritabanında 259 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `ReviewImport` | 9 | Dosyadan yükleme (idempotent: kimlik isteğin kimliği). |
 | `ReviewAnomaly` | 8 | Olumsuz konu artışı (haftalık; otel + konu + hafta tekil). |
 | `ExchangeRateSettings` | 10 | Otelin kur ayarı: TCMB'den günlük çekme, hangi kur türü, hangi dövizler. |
+| `DormRoom` | 11 | Yurdun fiziksel odası; yatakları çekirdeğin `Room` satırlarıdır. Numara tesiste tekil (kısmi indeks, silinmemişler). |
+| `DormStudent` | 16 | Öğrenci kartı: misafir kartının (ad, iletişim, kimlik, cinsiyet) yurda özgü eki. Bir misafir en fazla bir öğrenci kartı. |
+| `DormGuardian` | 11 | Veli / yakın (acil durumda aranacak). Öğrenci başına en fazla 4; biri "ilk aranacak". |
+| `DormTerm` | 13 | Kayıt dönemi: tarih aralığı (`endDate` ayrılış günü), pansiyon, varsayılan taksit planı, yatak tipine göre ücret. |
+| `DormTermFee` | 4 | Dönemin yatak tipine göre ücreti (otelin para biriminde, dönem boyu toplam). |
+| `DormEnrollment` | 13 | Öğrencinin bir dönem için bir yatağa kaydı = o yatağa dönem boyunca açılan rezervasyon (1:1). |
+| `DormInstallment` | 7 | Taksit planının satırı (ne zaman ne kadar). Ödenen kısmı ödemelerden hesaplanır; burada tutulmaz. |
+| `DormAccessLog` | 13 | Kapıdaki her okutma ve elle kayıt; reddedilen denemeler de (kart tanımsız, yerleşik kaydı yok). |
+| `DormLeave` | 13 | İzin (hafta sonu aile ziyareti vb.): bu aralıkta dışarıda olan öğrenci yoklamada "izinli" görünür. |
+| `DormMeal` | 10 | Günün öğün menüsü (tesis + gün + öğün tekil). |
+| `DormSettings` | 10 | Yurt ayarı: giriş saati sınırı, geç giriş hoşgörüsü, yoklama ve gecikmiş taksit zili. Son yoklama / taksit taraması (aynı sınır için ikinci zil olmasın). |
 
 ## Modül durumu
 

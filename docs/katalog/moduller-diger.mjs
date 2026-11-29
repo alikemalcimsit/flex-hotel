@@ -29,6 +29,22 @@ const SIHIRBAZ_ADIM2 = [
 /** Modül 63: listedeki son kişinin otel erişimleri penceresi. */
 const ERISIM_AC = "[...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Otel erişimleri').at(-1)?.click(); await new Promise((r) => setTimeout(r, 1000));";
 
+/** Modül 65: kaydı olmayan (kız) öğrencinin sayfasında dönemlik kayıt formu: güz dönemi, ilk uygun yatak. */
+const YURT_KAYIT_FORMU = [
+  "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Dönemlik kayıt')?.click(); await new Promise((r) => setTimeout(r, 1200));",
+  "const select = [...document.querySelectorAll('[role=dialog] select')][0]; const option = [...select.options].find((o) => o.textContent.includes('Güz'));",
+  "Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, option.value); select.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 1800));",
+  "document.querySelector('[role=dialog] input[type=radio][name=bed]')?.click(); await new Promise((r) => setTimeout(r, 900));",
+].join(' ');
+/** Modül 65: kapı ekranında yurtta kalan bir öğrencinin kartını okutur. */
+const YURT_KART_OKUT = [
+  "const { api } = await import('/src/lib/api.js');",
+  "const list = await api('/dormitory/students?filter=IN_HOUSE&limit=20'); const id = list.items.find((s) => s.hasCard)?.id;",
+  "const card = (await api('/dormitory/students/' + id)).cardUid;",
+  "const input = document.querySelector('main form input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, card); input.dispatchEvent(new Event('input', { bubbles: true }));",
+  "await new Promise((r) => setTimeout(r, 300)); document.querySelector('main form').requestSubmit(); await new Promise((r) => setTimeout(r, 1500));",
+].join(' ');
+
 export const DIGER = [
   {
     numara: 1,
@@ -749,6 +765,34 @@ export const DIGER = [
       { dosya: '63-sihirbaz', yol: '/zincir/oteller', bekle: 'Flex Bodrum Marina', eylem: SIHIRBAZ_ADIM2, sonraBekle: 'Kopyalanacaklar', yukseklik: 1000, aciklama: 'Yeni otel sihirbazı, 2. adım: kaynak otel ve kopyalanacak ayar grupları (genel parametreler, oda tipleri, vergiler, sezonlar, rol ve izin matrisi). Odalar, kullanıcılar, misafir ve rezervasyonlar, fatura / KBS / kanal ayarları kopyalanmaz.' },
       { dosya: '63-kullanicilar', yol: '/zincir/kullanicilar', bekle: 'Otel erişimleri', yukseklik: 700, aciklama: 'Merkezi kullanıcı listesi: zincirdeki herkes, ana oteli ve rolü, zincirdeki erişimleri; otele göre süzme ve arama, zincirden yeni kullanıcı.' },
       { dosya: '63-erisim', yol: '/zincir/kullanicilar', bekle: 'Otel erişimleri', eylem: ERISIM_AC, sonraBekle: 'Erişim ver', yukseklik: 800, aciklama: 'Kişinin otel erişimleri: zincirdeki her otel için rol seçip erişim verme, rolü değiştirme, kaldırma. Kendi erişiminize dokunamazsınız; yönetici rolünü yalnız o otelin yöneticisi verir.' },
+    ],
+  },
+  {
+    numara: 65,
+    slug: 'ogrenci-yurdu',
+    ad: 'Öğrenci yurdu',
+    slogan: 'İlk dikey paket: yatak bazında öğrenci yurdu. Öğrenci kartı ve veliler, yatağa dönemlik kayıt ve taksit planı, kart okutmalı giriş-çıkış ve gece yoklaması, haftalık yemek listesi — rezervasyon, folyo, kasa, fatura ve KBS aynı çekirdekten.',
+    arka: [`${B}dormitory`],
+    on: [`${F}dormitory`, 'hotel/frontend/src/lib/dormitory.js'],
+    sozlesme: [`${C}dormitory.js`, `${C}verticals.js`],
+    betik: ['hotel/backend/scripts/demo-dorm.mjs'],
+    rotalar: [/^\/dormitory/, /^\/v1\/dorm/],
+    migrationlar: ['20261128090000_dormitory', '20261128090100_dorm_alert_kind'],
+    izinGruplari: ['dormitory'],
+    olaylar: ['dormitory.'],
+    ekranlar: [
+      { dosya: '65-ogrenciler', yol: '/yurt/ogrenciler', bekle: 'Üniversitesi', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Öğrenciler: kaydı süren / yurtta / kaydı olmayan süzgeci, arama (ad, öğrenci no, okul, kart); şu anki yatak ve dönem, kayıt durumu, kapıdaki son durum.' },
+      { dosya: '65-ogrenci', bul: ilk('/dormitory/students?filter=IN_HOUSE&limit=1', '/yurt/ogrenciler/'), bekle: 'Dönemlik kayıtlar', yukseklik: 1100, otel: 'DEMO-YRT', aciklama: 'Öğrencinin sayfası: kart (okul, giriş kartı, beslenme notu, kimlik durumu), veliler (ilk aranacak), izinler, dönemlik kayıtlar ve taksit özeti, son giriş-çıkışlar.' },
+      { dosya: '65-kayit-formu', bul: "const page = await api('/dormitory/students?filter=NO_ENROLLMENT&limit=20'); const row = page.items.find((s) => s.gender === 'FEMALE') ?? page.items[0]; return row ? '/yurt/ogrenciler/' + row.id : null;", bekle: 'Dönemlik kayıtlar', eylem: YURT_KAYIT_FORMU, sonraBekle: 'Taksit planı', yukseklik: 1100, otel: 'DEMO-YRT', aciklama: 'Dönemlik kayıt formu: öğrencinin cinsiyetine uygun, dönem ücreti girilmiş ve tarihlerde boş yataklar oda arkadaşlarıyla; dönem başladıysa kalan geceye düşen ücret önerisi; taksit planı önizlemesi (geçmiş vadeler bugüne birleşir).' },
+      { dosya: '65-kayit', bul: "const terms = await api('/dormitory/terms?limit=10'); const fall = terms.items.find((t) => t.name.includes('Güz')); const page = await api('/dormitory/installments?termId=' + fall.id + '&filter=OVERDUE&limit=1'); return page.items[0] ? '/yurt/kayit/' + page.items[0].enrollmentId : null;", bekle: 'Taksit planı', yukseklik: 1000, otel: 'DEMO-YRT', aciklama: 'Kayıt sayfası: tutar (ücret − indirim), ödenen, gecikmiş; taksit planı satır satır (vade, ödenen, kalan, durum); folyolar; rezervasyona ve folyoya geçiş, planı yeniden kurma.' },
+      { dosya: '65-taksitler', yol: '/yurt/kayit/taksitler', bekle: '+90', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Taksit durumu: dönemin özeti (planlanan, ödenen, gecikmiş), gecikmişler en eski gecikmeden; ilk aranacak velinin telefonu, gecikme günü, sıradaki vade.' },
+      { dosya: '65-donemler', yol: '/yurt/kayit/donemler', bekle: 'Güz', yukseklik: 650, otel: 'DEMO-YRT', aciklama: 'Dönemler: tarih aralığı, pansiyon, varsayılan taksit planı, yatak tipine göre dönem ücreti, kayıt sayısı; kayda açma / kapama.' },
+      { dosya: '65-kapi', yol: '/yurt/kapi/okut', bekle: 'Kartsız giriş-çıkış', eylem: YURT_KART_OKUT, sonraBekle: 'Bu ekrandaki son okutmalar', yukseklik: 800, otel: 'DEMO-YRT', aciklama: 'Kart okutma: USB okuyucu kartı yazıp Enter\'a basar; sonuç büyük yazılır (giriş / çıkış, geç giriş ya da geçemez ve sebebi). Kartsız giriş-çıkış, bu ekrandaki son okutmalar.' },
+      { dosya: '65-yoklama', yol: '/yurt/kapi/yoklama', bekle: 'Yurtta yerleşik', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Yoklama: yurtta yerleşik öğrenciler içeride / izinli / yok; eksikler önce, öğrencinin ve velinin telefonu; izin yazma, giriş saati sınırı ayarı.' },
+      { dosya: '65-kapi-kayitlari', yol: '/yurt/kapi/kayitlar', bekle: 'Ana kapı', yukseklik: 800, otel: 'DEMO-YRT', aciklama: 'Giriş-çıkış kaydı: tarih, sonuç ve geç giriş süzgeci; reddedilen denemeler (tanımsız kart) dahil, kapı ve kaydı yazan.' },
+      { dosya: '65-yemek', yol: '/yurt/yemek', bekle: 'Kahvaltı', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Haftalık yemek listesi: kahvaltı, öğle ve akşam; hücreye tıklayıp düzenleme, geçen haftayı kopyalama, yazdırma.' },
+      { dosya: '65-odalar', yol: '/yurt/odalar', bekle: 'Oda 101', yukseklik: 900, otel: 'DEMO-YRT', aciklama: 'Odalar ve yataklar: kız / erkek / karma, kat ve blok, yatakta kalan ya da gelecek öğrenci, boş yatak; oda açma, yatak ekleme / kaldırma.' },
+      { dosya: '65-tur', yol: '/ayarlar/otel', bekle: 'Tesis türü', eylem: kaydir('Tesis türü'), yukseklik: 700, otel: 'DEMO-YRT', aciklama: 'Ayarlar → Otel bilgileri → Tesis türü: otel ya da öğrenci yurdu. Tür menüyü ve adlandırmayı değiştirir; yurtta süren kayıt varken değişmez.' },
     ],
   },
 ];

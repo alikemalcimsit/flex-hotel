@@ -617,69 +617,80 @@ export async function updateRoom(hotelId, id, input) {
  */
 export async function deleteRoom(hotelId, id) {
   const businessDate = await getBusinessDate(hotelId);
+  await writeWithEvents((tx, stage) => deleteRoomInTransaction(tx, stage, hotelId, id, businessDate));
+}
 
-  await writeWithEvents(async (tx, stage) => {
-    const current = await tx.room.findFirst({ where: { id, hotelId }, select: { roomTypeId: true } });
-    if (!current) throw new NotFoundError('Oda bulunamadı');
+/**
+ * `deleteRoom`'un çağıranın transaction'ında çalışan hâli (yurtta yatak kaldırma, modül 65): aynı kurallar (aktif
+ * rezervasyon, yeni fazla satış, açık arıza kaydı), aynı kilit sırası (oda tipi → oda), aynı denetim kaydı ve olay.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {string} hotelId
+ * @param {string} id
+ * @param {Date} businessDate
+ */
+export async function deleteRoomInTransaction(tx, stage, hotelId, id, businessDate) {
+  const current = await tx.room.findFirst({ where: { id, hotelId }, select: { roomTypeId: true } });
+  if (!current) throw new NotFoundError('Oda bulunamadı');
 
-    await lockRoomTypes(tx, hotelId, [current.roomTypeId]);
-    if (!(await lockRooms(tx, hotelId, [id])).has(id)) throw new NotFoundError('Oda bulunamadı');
+  await lockRoomTypes(tx, hotelId, [current.roomTypeId]);
+  if (!(await lockRooms(tx, hotelId, [id])).has(id)) throw new NotFoundError('Oda bulunamadı');
 
-    const existing = await loadRoomDto(tx, hotelId, id, businessDate);
+  const existing = await loadRoomDto(tx, hotelId, id, businessDate);
 
-    const activeReservations = await tx.reservation.count({
-      where: { roomId: id, hotelId, status: { in: INVENTORY_CONSUMING_STATUSES } },
-    });
-    if (activeReservations > 0) {
-      throw new InUseError(
-        `"${existing.number}" numaralı odanın ${activeReservations} aktif rezervasyonu var; silinemez. Önce misafirleri başka odaya taşıyın.`,
-        { aktifRezervasyon: activeReservations },
-      );
+  const activeReservations = await tx.reservation.count({
+    where: { roomId: id, hotelId, status: { in: INVENTORY_CONSUMING_STATUSES } },
+  });
+  if (activeReservations > 0) {
+    throw new InUseError(
+      `"${existing.number}" numaralı odanın ${activeReservations} aktif rezervasyonu var; silinemez. Önce misafirleri başka odaya taşıyın.`,
+      { aktifRezervasyon: activeReservations },
+    );
+  }
+
+  await assertNoNewOverbooking(tx, hotelId, {
+    roomTypeIds: [current.roomTypeId],
+    from: businessDate,
+    to: null,
+    apply: (snapshot) => ({ ...snapshot, rooms: snapshot.rooms.filter((room) => room.id !== id) }),
+    action: `"${existing.number}" numaralı odayı silmek`,
+  });
+
+  const openBlocks = await tx.roomBlock.findMany({
+    where: { roomId: id, hotelId, OR: [{ endDate: null }, { endDate: { gt: businessDate } }] },
+  });
+  for (const block of openBlocks) {
+    const before = blockSnapshot(toBlockDto(block));
+    if (blockRemovalMode(block, businessDate) === 'CANCEL') {
+      await tx.roomBlock.update({ where: { id: block.id }, data: { deletedAt: new Date() } });
+      await recordAudit(tx, { hotelId, entity: 'RoomBlock', entityId: block.id, action: 'DELETE', before });
+    } else {
+      const ended = await tx.roomBlock.update({ where: { id: block.id }, data: { endDate: businessDate } });
+      await recordAudit(tx, {
+        hotelId,
+        entity: 'RoomBlock',
+        entityId: block.id,
+        action: 'UPDATE',
+        before,
+        after: blockSnapshot(toBlockDto(ended)),
+      });
     }
+  }
 
-    await assertNoNewOverbooking(tx, hotelId, {
-      roomTypeIds: [current.roomTypeId],
-      from: businessDate,
-      to: null,
-      apply: (snapshot) => ({ ...snapshot, rooms: snapshot.rooms.filter((room) => room.id !== id) }),
-      action: `"${existing.number}" numaralı odayı silmek`,
-    });
-
-    const openBlocks = await tx.roomBlock.findMany({
-      where: { roomId: id, hotelId, OR: [{ endDate: null }, { endDate: { gt: businessDate } }] },
-    });
-    for (const block of openBlocks) {
-      const before = blockSnapshot(toBlockDto(block));
-      if (blockRemovalMode(block, businessDate) === 'CANCEL') {
-        await tx.roomBlock.update({ where: { id: block.id }, data: { deletedAt: new Date() } });
-        await recordAudit(tx, { hotelId, entity: 'RoomBlock', entityId: block.id, action: 'DELETE', before });
-      } else {
-        const ended = await tx.roomBlock.update({ where: { id: block.id }, data: { endDate: businessDate } });
-        await recordAudit(tx, {
-          hotelId,
-          entity: 'RoomBlock',
-          entityId: block.id,
-          action: 'UPDATE',
-          before,
-          after: blockSnapshot(toBlockDto(ended)),
-        });
-      }
-    }
-
-    await tx.room.update({ where: { id }, data: { deletedAt: new Date() } });
-    await recordAudit(tx, {
-      hotelId,
-      entity: 'Room',
-      entityId: id,
-      action: 'DELETE',
-      before: roomSnapshot(existing),
-    });
-    await stage('inventory.room.deleted', {
-      hotelId,
-      id,
-      label: existing.number,
-      roomTypeId: existing.roomTypeId,
-    });
+  await tx.room.update({ where: { id }, data: { deletedAt: new Date() } });
+  await recordAudit(tx, {
+    hotelId,
+    entity: 'Room',
+    entityId: id,
+    action: 'DELETE',
+    before: roomSnapshot(existing),
+  });
+  await stage('inventory.room.deleted', {
+    hotelId,
+    id,
+    label: existing.number,
+    roomTypeId: existing.roomTypeId,
   });
 }
 
