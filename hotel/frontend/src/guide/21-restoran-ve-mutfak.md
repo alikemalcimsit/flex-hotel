@@ -58,6 +58,7 @@ Ad, sıra, aktif; **satıldığı satış noktaları** (boşsa her yerde). Örne
 | Mutfak istasyonu | **Sıcak / Soğuk / Bar / Pastane / Yok**. Mutfak ekranındaki süzgeç bunu kullanır; "Yok" mutfağa gitmez |
 | Aktif, sıra | Terminal düzeni |
 | Tükendi | Geçici kapatma; terminalde düğme kapalı görünür, tanım bozulmaz |
+| Görsel | Ürün başına **tek** fotoğraf; listede küçük önizleme. QR menüde ve oda servisi sayfasında misafire görünür (bkz. **QR menü ve ürün görseli**) |
 
 **Sistem ürünleri:** "Oda servisi ücreti" (tepsi ücreti) ve "Paket servis ücreti" **gizli sistem ürünleridir**. Tanım ekranında ve terminalde görünmez, düzenlenmez; sistem kendisi ekler. İstasyonu "Yok"tur (mutfağa gitmez) ve **reçetesi olmadığı için stok düşümünde atlanır**.
 
@@ -69,8 +70,74 @@ Ad, sıra, aktif; **satıldığı satış noktaları** (boşsa her yerde). Örne
 | Kasa farkı uyarısı | Vardiya kapanışında beklenen ile sayılan nakit farkı bu sınırı aşarsa şef garsona uyarı |
 | Oda servisi: tepsi ücreti, teslim hedefi (dk), hazırlık payı (dk), tepsi uyarısı (dk), misafir siparişi açık mı | Oda servisi bölümünde anlatılır |
 | Paket servis: paket ücreti, en az sipariş tutarı, teslim hedefi (dk) | Paket servis bölümünde anlatılır |
+| QR menü herkese açık | Açıkken menü otel koduyla oturumsuz okunur (masadaki QR, web sitesi). Varsayılan **kapalı**. Politikanın altındaki **QR menü** kartı bağlantıyı, QR kodunu ve masa kartını verir |
 
 **Örnek tanım seti:** Satış noktası "Ana Restoran" (salon, odaya yaz açık), bölümler "İç salon" (T1–T12) ve "Teras" (T13–T20). Gruplar: Çorbalar, Ana yemekler, İçecekler. Ürün "Izgara köfte": 380 TL, vergi kategorisi yiyecek, istasyon Sıcak. Politika: dört göz eşiği 500 TL, kasa farkı uyarısı 100 TL.
+
+## QR menü ve ürün görseli
+
+**Nerede:** Restoran → **Menü ve tanımlar** (`/pos/tanimlar`). Görsel: **Ürünler** bölümünde ürünün **Düzenle** penceresi. QR menü: **Politika** bölümündeki "QR menü herkese açık" anahtarı ve altındaki **QR menü** kartı. Tanım yetkisi (müdür) ister.
+
+**Ne yapar:** İki şey. (1) Her menü ürününe bir fotoğraf eklenir. (2) Menü — ürün adı, açıklama, vergi dahil fiyat, fotoğraf, alerjenler ve "tükendi" — misafirin telefonunda, **giriş gerektirmeden**, dört dilde (Türkçe, İngilizce, Almanca, Rusça) açılan bir sayfada yayımlanır. Masaya konan QR kodu ya da otelin web sitesindeki bağlantı bu sayfayı açar. **QR menüden sipariş verilmez**; sipariş garsona verilir (odadaki misafirin siparişi kendi oda servisi bağlantısıyla yapılır, bkz. **Misafir QR siparişi**).
+
+### Ürün görseli — adım adım
+
+1. Menü ve tanımlar → **Ürünler** → ürünün satırında **Düzenle**.
+2. Pencerenin altındaki **Görsel** alanında **Görsel yükle**. Telefonda galeri / kamera, bilgisayarda dosya seçici açılır.
+3. Fotoğraf **tarayıcıda** küçültülür: uzun kenarı en fazla 1280 piksel, en fazla ~800 KB; liste ve menü için ayrıca 480 piksellik bir önizleme üretilir. Fotoğraf JPEG'e çevrilir; bu sırada telefonun eklediği **konum ve cihaz bilgisi (EXIF) silinir**.
+4. Sunucu dosyanın gerçekten JPEG ya da WebP olduğunu **dosyanın içinden** denetler (uzantıya bakmaz). Fotoğraf hemen kaydedilir — "Kaydet"e basmak gerekmez; formdaki diğer değişiklikler (fiyat, ad…) için yine **Kaydet**.
+5. Değiştirmek için **Görseli değiştir**: yenisi eskisinin yerini alır, eski dosya sunucudan silinir. Kaldırmak için **Görseli kaldır** → **Evet, kaldır**.
+
+**Örnek:** "Izgara köfte" ürününe telefonla çekilmiş 4032 × 3024 piksellik, 3,8 MB'lık bir fotoğraf seçilir. Tarayıcı onu 1280 × 960 piksele (~350 KB) ve 480 × 360 piksellik önizlemeye çevirir; sunucuya yalnızca bu ikisi gider. Ürünler listesinde köftenin solunda küçük fotoğraf belirir. Ertesi hafta daha iyi bir fotoğraf yüklenince misafirin menüsünde **hemen** yenisi görünür (eskisi tarayıcı önbelleğinde takılı kalmaz: her fotoğrafın adresi farklıdır).
+
+**Dikkat:**
+
+- Yeni ürüne görsel, ürün **kaydedildikten sonra** (Düzenle ile) eklenir.
+- Ürün başına tek görsel vardır; galeri yoktur.
+- PNG / HEIC gibi biçimler tarayıcı açabildiği sürece JPEG'e çevrilir; açılamayan dosyada "Bu fotoğraf biçimi açılamadı" uyarısı çıkar.
+- Görsel yüklemek ürünün sürümünü ilerletir; açık ürün penceresi bunu kendisi takip eder. Başka bir sekmede aynı ürün açıksa orada "kayıt değişti" uyarısı alırsınız — sayfayı yenileyin.
+- Görseli personelden tanım yetkilisi ve garson açabilir; misafire QR menü ve oda servisi sayfası gösterir. Pasif ürünün (ya da pasif gruptaki ürünün) görseli misafire **gösterilmez**.
+
+### QR menüyü açmak — adım adım
+
+1. Menü ve tanımlar → **Politika** → **QR menü** başlığı altında **QR menü herkese açık** anahtarını açın → **Kaydet**. (Varsayılan kapalıdır: kapalıyken bağlantı misafire "bağlantı geçerli değil" gösterir ve otelin var olup olmadığı bile söylenmez.)
+2. Sayfanın altındaki **QR menü** kartında **Satış noktası** seçin:
+   - **Bütün menü (web sitesi)** — bütün aktif gruplar. Otelin web sitesine konacak bağlantı budur.
+   - **Ana Restoran (masa QR'ı)** gibi bir **salon** noktası — yalnızca o noktada satılan gruplar (menü grubundaki "satıldığı yerler" kısıtı POS'taki gibi uygulanır). Oda servisi ve paket servis noktaları burada listelenmez.
+3. Kart bağlantıyı ve QR kodunu gösterir. **Kopyala** bağlantıyı panoya alır; **Misafir gibi aç** misafirin göreceği sayfayı yeni sekmede açar; **Masa kartı yazdır** otel adı, nokta adı, QR ve "Menü · Menu · Speisekarte · Меню" yazılı 9 cm'lik bir kart basar.
+
+**Bağlantının biçimi:** `https://<panel adresi>/misafir/menu/<OTEL KODU>?nokta=<NOKTA KODU>` — örnek: `https://otel.example.com/misafir/menu/ANK-01?nokta=REST`. Bağlantı **kalıcıdır**: içinde yalnızca otel kodu ve satış noktası kodu vardır. Fiyat, ürün, görsel ya da "tükendi" değişince basılı QR'ı yenilemek gerekmez. Otel kodu ya da satış noktası kodu değişirse eski QR'lar çalışmaz.
+
+**Masa QR'ı basmak — örnek:** "Ana Restoran"da 20 masa var. Satış noktası olarak **Ana Restoran (masa QR'ı)** seçilir, **Masa kartı yazdır** ile bir kart basılır ve 20 kopya alınır; QR masaya göre değişmez (menü masaya değil satış noktasına bağlıdır). "Havuz Bar" için ayrı bir kart basılır: "Kokteyller" grubu yalnız barda satıldığı için o QR'da kokteyller görünür, restoranınkinde görünmez.
+
+### Misafir ne görür
+
+QR'ı okutan misafir telefonunda şu sayfayı görür:
+
+- Üstte otel adı, "Menü · Ana Restoran" ve **dil seçici** (telefonun diline göre açılır; misafir değiştirebilir, seçimi hatırlanır).
+- Grupların kısayol çipleri (dokununca o gruba kayar) ve birden çok salon noktası varsa nokta seçici ("Tümü", "Ana Restoran", "Havuz Bar").
+- Her ürün için **küçük fotoğraf** (dokununca büyür), ad, açıklama, **vergi dahil fiyat** (otelin para biriminde, misafirin dilinin biçimiyle: 450,00 ₺ / ₺450.00), **Tükendi** etiketi ve **alerjen** çipleri (ör. "Gluten", "Süt (laktoz)" — misafirin dilinde).
+- Altta "Fiyatlara KDV dahildir" ve alerjen uyarısı.
+
+Ürün adları ve açıklamaları **otelin girdiği dildedir** (çevrilmez); sayfanın kendi metinleri ve alerjen adları misafirin dilindedir.
+
+Misafire **gitmeyen** bilgiler: ürün kodu, maliyet, mutfak istasyonu, vergi kategorisi, pasif ürünler, sistem ürünleri (oda servisi / paket ücreti), boş gruplar.
+
+**Tükendi:** Şef garson ürünü "tükendi" işaretleyince QR menüde ürün soluk ve **Tükendi** etiketli görünür. Açık sayfa dakikada bir tazelenir; menü bilgisi en geç ~1 dakikada misafire yansır.
+
+**Alerjenler nereden gelir:** Ürüne bağlı **aktif reçetenin** malzemelerinden (ara reçeteler dahil) toplanır — mutfakta **Malzeme kartı → alerjenler** işaretlenir, reçete ürüne bağlanır (bkz. **Reçeteler ve malzeme kartları → Alerjen**). Örnek: "Izgara köfte" reçetesinde un (Gluten) ve ara reçete beşamel (süt: Süt) var → QR menüde köftenin altında "Gluten · Süt (laktoz)". Reçetesi olmayan üründe alerjen çipi **gösterilmez** — bu "alerjen yok" demek değildir, "bilgi yok" demektir; sayfanın altındaki uyarı misafirden alerjisini personele söylemesini ister. Bu yüzden menüdeki her yiyeceğe reçete bağlamak hem stok hem misafir güvenliği için önemlidir.
+
+### Web sitesi ve teknik bilgi
+
+- Misafir sayfası şu veriyi okur: `GET /public/menu/<OTEL KODU>?outlet=<NOKTA KODU>` (oturumsuz, salt okunur JSON). Otelin web sitesi bu adresi doğrudan da okuyabilir: başka siteden okumaya (CORS) açıktır, çerez / oturum taşımaz. Yanıt 60 saniye önbelleklenir ve ETag taşır.
+- Görseller `GET /public/menu/images/<görsel kimliği>?size=thumb` adresinden gelir. Adres görselin kimliğini taşıdığından tarayıcıda bir yıl önbellekte kalır; görsel değişince adres değişir.
+- İstekler IP başına sınırlıdır (menü dakikada 120, görsel dakikada 600; üstünde bütün misafir sayfalarının ortak IP tavanı). Otel Wi-Fi'ında aynı anda çok sayıda misafir menüyü açsa da görseller önbellekten geldiği için sınıra takılmaz.
+
+**Dikkat:**
+
+- QR menüyü kapatmak (politikada anahtar) bütün QR'ları ve web sitesi bağlantısını hemen "bulunamadı"ya düşürür; misafir tarayıcısında açık kalmış sayfa en geç bir dakika eski menüyü gösterebilir.
+- Fiyat değişikliği menüye hemen yansır ama masadaki adisyonda gönderilmiş kalem eski fiyatla kalır (bkz. ilkeler).
+- Pasif satış noktasının QR'ı "bulunamadı" verir.
 
 ## Vardiyalar
 
@@ -366,7 +433,7 @@ Reçetenin alerjenleri satırlardaki malzemelerden (ara reçeteler dahil) toplan
 
 - Reçetesi olmayan menü ürünü satılır ama stoktan **düşmez** ve maliyet raporunda maliyetsiz görünür.
 - Kullanılan reçetenin verim ailesi değişemez; banket menüsündeki yemek ara ürüne çevrilemez.
-- Ürün görseli ve QR menü JSON çıktısı yol haritasındadır.
+- Menü ürününe bağlı reçetenin alerjenleri **QR menüde** misafire de gösterilir (bkz. **QR menü ve ürün görseli**); reçetesi olmayan üründe alerjen bilgisi görünmez.
 
 ## Etkinlikler / banket
 
@@ -446,7 +513,8 @@ Etkinlikler → **Mutfak planı** (≤ 7 gün): kesin menülerden, servis saatin
 | Vardiya açmak / kapatmak, adisyon açmak, sipariş göndermek, ödeme almak, odaya yazmak, servis edildi demek | Garson (F&B rolü — "işletme" yetkisi) |
 | İkram, iptal + zayi, indirim, mutfaktaki oda servisi / paket siparişini iptal | Şef garson ("gözetim" yetkisi) + gerekçe |
 | Eşik üstü düzeltme / tahsilat onayı | Onay karar yetkisi olan **başka** kişi (dört göz) |
-| Menü, masa, satış noktası, politika tanımları | Müdür ("tanım" yetkisi) |
+| Menü, masa, satış noktası, politika tanımları; ürün görseli; QR menüyü açmak / kapatmak, masa kartı | Müdür ("tanım" yetkisi) |
+| QR menüyü görmek | Herkes (giriş gerekmez) — politikada açıksa |
 | Satış raporu, oda servisi raporu, vardiyaların tamamı | Muhasebe ve müdür ("rapor" yetkisi) |
 | Mutfak ekranı | Garsonla aynı yetki (mutfak tableti) |
 | Tepsi toplama, oda servisi bağlantısı verme | Garson **veya** istek yönetimi (kat hizmetleri, ön büro) |
@@ -484,6 +552,14 @@ Etkinlikler → **Mutfak planı** (≤ 7 gün): kesin menülerden, servis saatin
 
 **Misafir QR ile sipariş veremiyor.** Politikada "misafir siparişi açık" kapalı olabilir; konaklamada 3 açık sipariş sınırı dolmuş olabilir; oda değişmiş ya da çıkış yapılmışsa bağlantı geçersizdir (rezervasyondan yenileyin).
 
+**QR menü "bağlantı geçerli değil" diyor.** Politikada "QR menü herkese açık" kapalı olabilir (açıp **Kaydet**); ya da QR basıldıktan sonra otel kodu / satış noktası kodu değişmiş ya da nokta pasife alınmıştır — kartı yeniden basın.
+
+**QR menüde bir ürün görünmüyor.** Ürün ya da grubu pasif olabilir; grup o satış noktasında satılmıyor olabilir ("satıldığı yerler"); sistem ürünleri (oda servisi / paket ücreti) hiç görünmez.
+
+**QR menüde alerjen yazmıyor.** Ürüne reçete bağlı değil, reçete pasif ya da malzeme kartlarında alerjen işaretlenmemiş. Reçeteyi bağlayıp malzemelerin alerjenlerini işaretleyin; menü en geç bir dakikada güncellenir.
+
+**Görseli değiştirdim, misafir hâlâ eskisini görüyor.** Açık sayfa dakikada bir tazelenir; sayfayı yenilemesi yeter. Yeni görselin adresi farklıdır, eski önbellek kullanılmaz.
+
 **Odaya yaz "kuruşu tutmuyor" diyor.** Hariç vergili kalem (servis ücreti) yüzünden; ekranın önerdiği iki tutardan birini seçin.
 
 **Paket siparişin tamamı önceden ödendi ama adisyon açık.** Bilinçli: paket siparişi teslim edilene kadar adisyon açık kalır ki mutfak ve kurye görsün. Teslimde kapanır.
@@ -502,6 +578,8 @@ Etkinlikler → **Mutfak planı** (≤ 7 gün): kesin menülerden, servis saatin
 - **"İptal" yerine "iptal + zayi"yi ya da tersini seçmek.** Hazırlanmış ürün için zayi seçilmelidir; stok düşümü ve maliyet raporu buna göre çalışır. Hazırlanmamış ürün için zayi seçmek stoğu gereksiz düşürür.
 - **İkramı indirim gibi kullanmak.** İkram kalem bazında bedavadır, indirim adisyon toplamına uygulanır; raporda ayrı sütunlardır.
 - **Odaya yazmadan önce misafirin odasını kontrol etmemek.** Arama soyadıyla yapılır; aynı soyadlı iki konaklama varsa oda numarasıyla doğrulayın.
+- **QR menüyü açıp reçeteleri bağlamamak.** Misafir alerjen çipi görmeyince "alerjen yok" sanabilir; menüdeki her yiyeceğe reçete bağlayın ve malzeme kartlarında alerjenleri işaretleyin.
+- **Her masa için ayrı QR basmaya çalışmak.** QR satış noktasına bağlıdır, masaya değil; aynı kart bütün masalarda kullanılır.
 - **Tepsi ücretini elle ürün olarak eklemek.** Sistem ücreti kendisi ekler; elle eklemek çift ücret yazar.
 - **Kahvaltı kartına geçmiş saat ya da çıkış sonrası saat yazmak.** Sistem reddeder (en az 10 dk sonra, en fazla 3 gün, çıkış gününden önce).
 - **Kuryeye vardiya açtırmadan "yola çıkar" demek.** Kapıda para varsa kuryenin açık vardiyası şarttır; para onun kasasına girer.

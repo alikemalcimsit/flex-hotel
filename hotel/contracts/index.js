@@ -167,6 +167,7 @@ export * from './payment-gateway.js';
 export * from './invoicing.js';
 export * from './pos.js';
 export * from './room-service.js';
+export * from './menu-public.js';
 export * from './delivery.js';
 export * from './channel-manager.js';
 export * from './payroll.js';

@@ -58,6 +58,7 @@ import { publicSpaRoutes, spaRoutes } from './modules/spa/routes.js';
 import { registerSpaSubscribers } from './modules/spa/subscribers.js';
 import { recipeRoutes } from './modules/recipes/routes.js';
 import { publicRoomServiceRoutes } from './modules/pos/room-service-routes.js';
+import { publicMenuRoutes } from './modules/pos/menu-public-routes.js';
 import { registerPosSubscribers } from './modules/pos/subscribers.js';
 import { promotionRoutes } from './modules/promotions/routes.js';
 import { channelManagerRoutes, channexWebhookRoutes, icalExportRoutes } from './modules/channel-manager/routes.js';
@@ -466,6 +467,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
     applyGuestIpCeiling(guestApp);
     // Oda servisi (modül 41): QR sipariş uçları (sayfası modül 53).
     await guestApp.register(publicRoomServiceRoutes, { prefix: '/public/room-service' });
+    // QR menü (modül 38): otel koduyla herkese açık menü ve ürün görselleri.
+    await guestApp.register(publicMenuRoutes, { prefix: '/public/menu' });
     // Misafir portalı (modül 53): online check-in, folyo, istek, oda servisine geçiş.
     await guestApp.register(publicGuestPortalRoutes, { prefix: '/public/portal' });
     // Spa (modül 57): portaldan randevu ve ders kaydı (aynı portal bağlantısıyla).

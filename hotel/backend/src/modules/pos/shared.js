@@ -32,6 +32,7 @@ export const DEFAULT_POS_SETTINGS = Object.freeze({
   deliveryFee: '0.00',
   deliveryMinOrder: '0.00',
   deliveryOrderMinutes: 45,
+  publicMenuEnabled: false,
   updatedAt: null,
 });
 
@@ -63,6 +64,7 @@ export async function loadPosSettings(client, hotelId) {
     deliveryFee: money(row.deliveryFee),
     deliveryMinOrder: money(row.deliveryMinOrder),
     deliveryOrderMinutes: row.deliveryOrderMinutes,
+    publicMenuEnabled: row.publicMenuEnabled,
     updatedAt: iso(row.updatedAt),
   };
 }

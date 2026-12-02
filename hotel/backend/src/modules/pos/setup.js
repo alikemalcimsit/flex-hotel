@@ -34,7 +34,7 @@ const SYSTEM_ITEM_TAX_CATEGORY = 'FNB';
 const OUTLET_SELECT = Object.freeze({ id: true, code: true, name: true, kind: true, allowRoomCharge: true, isActive: true, sortOrder: true, updatedAt: true });
 const TABLE_SELECT = Object.freeze({ id: true, outletId: true, name: true, seats: true, zone: true, isActive: true, sortOrder: true, updatedAt: true });
 const CATEGORY_SELECT = Object.freeze({ id: true, name: true, sortOrder: true, isActive: true, outletIds: true, updatedAt: true, _count: { select: { items: true } } });
-const ITEM_SELECT = Object.freeze({
+export const ITEM_SELECT = Object.freeze({
   id: true,
   categoryId: true,
   code: true,
@@ -46,6 +46,10 @@ const ITEM_SELECT = Object.freeze({
   isActive: true,
   soldOut: true,
   sortOrder: true,
+  imageId: true,
+  imageContentType: true,
+  imageBytes: true,
+  imageUpdatedAt: true,
   updatedAt: true,
   category: { select: { name: true } },
 });
@@ -57,7 +61,7 @@ const tableDto = (row) => ({ ...row, updatedAt: iso(row.updatedAt) });
 /** @param {any} row */
 const categoryDto = (row) => ({ id: row.id, name: row.name, sortOrder: row.sortOrder, isActive: row.isActive, outletIds: row.outletIds, itemCount: row._count?.items ?? 0, updatedAt: iso(row.updatedAt) });
 /** @param {any} row */
-const itemDto = (row) => ({
+export const itemDto = (row) => ({
   id: row.id,
   categoryId: row.categoryId,
   categoryName: row.category?.name ?? null,
@@ -70,6 +74,8 @@ const itemDto = (row) => ({
   isActive: row.isActive,
   soldOut: row.soldOut,
   sortOrder: row.sortOrder,
+  /** Ürün görseli (modül 38): kimlik her değişimde yenilenir. */
+  image: row.imageId ? { id: row.imageId, contentType: row.imageContentType, sizeBytes: row.imageBytes, updatedAt: iso(row.imageUpdatedAt) } : null,
   updatedAt: iso(row.updatedAt),
 });
 
@@ -87,7 +93,7 @@ function assertVersion(row, expected) {
  * @param {string} [uniqueMessage]
  * @returns {Promise<T>}
  */
-async function writeSetup(hotelId, entity, work, uniqueMessage) {
+export async function writeSetup(hotelId, entity, work, uniqueMessage) {
   try {
     return await writeWithEvents(async (tx, stage) => {
       const { id, audit, result } = await work(tx);
@@ -415,6 +421,7 @@ export async function updateSettings(hotelId, input) {
             deliveryFee: money(row.deliveryFee),
             deliveryMinOrder: money(row.deliveryMinOrder),
             deliveryOrderMinutes: row.deliveryOrderMinutes,
+            publicMenuEnabled: row.publicMenuEnabled,
           }
         : null;
     return { id: hotelId, audit: { entity: 'PosSettings', action: before ? 'UPDATE' : 'CREATE', before: snapshot(before), after: snapshot(after) }, result: null };

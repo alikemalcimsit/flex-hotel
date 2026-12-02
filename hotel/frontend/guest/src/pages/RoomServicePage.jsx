@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, Icon, Input, Spinner, Textarea } from '@hotelos/ui';
-import { guestApi, roomServicePath } from '../api.js';
+import { assetUrl, guestApi, roomServicePath } from '../api.js';
 import { FullPageMessage, LanguageSwitch } from '../App.jsx';
 import { errorText, useI18n } from '../i18n.jsx';
 import { MAX_ORDER_LINES } from '../limits.js';
@@ -125,7 +125,8 @@ export function RoomServicePage() {
                 const quantity = cart.get(item.id) ?? 0;
                 return (
                   <li key={item.id} className={`flex items-center justify-between gap-3 rounded-panel border border-line bg-surface p-3 ${item.soldOut ? 'opacity-50' : ''}`}>
-                    <span className="min-w-0">
+                    {item.image && <img src={assetUrl(item.image.thumb)} alt="" loading="lazy" decoding="async" className="size-14 shrink-0 rounded-item object-cover" />}
+                    <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{item.name}</span>
                       {item.description && <span className="block text-xs text-ink-muted">{item.description}</span>}
                       <span className="text-sm tabular-nums">{fmt.money(item.price, data.currency)}</span>

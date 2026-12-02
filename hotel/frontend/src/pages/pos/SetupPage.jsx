@@ -28,6 +28,7 @@ import { formatMoney } from '../../lib/format.js';
 import { posKeys, useDebounced, usePosOutlets } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { validateWith } from '../../lib/validate.js';
+import { MenuImageField, MenuThumb, PublicMenuCard } from './MenuMedia.jsx';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
@@ -138,10 +139,13 @@ function ItemsSection() {
       key: 'name',
       header: 'Ürün',
       render: (row) => (
-        <span className="block">
-          <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">
-            {row.code ? <span className="font-mono">{row.code}</span> : 'kodsuz'} · {row.categoryName}
+        <span className="flex items-center gap-3">
+          <MenuThumb item={row} />
+          <span className="block min-w-0">
+            <span className="block font-semibold text-ink">{row.name}</span>
+            <span className="block text-xs text-ink-muted">
+              {row.code ? <span className="font-mono">{row.code}</span> : 'kodsuz'} · {row.categoryName}
+            </span>
           </span>
         </span>
       ),
@@ -215,7 +219,9 @@ function ItemsSection() {
 }
 
 /** @param {{ item: any, categories: Array<{ value: string, label: string }>, onClose: () => void }} props */
-function ItemDialog({ item, categories, onClose }) {
+function ItemDialog({ item: initial, categories, onClose }) {
+  // Görsel yüklenince ürünün sürümü ilerler: form güncel sürümle kaydeder.
+  const [item, setItem] = useState(initial);
   const isNew = !item.id;
   const [values, setValues] = useState({
     categoryId: item.categoryId ?? categories[0]?.value ?? '',
@@ -262,6 +268,7 @@ function ItemDialog({ item, categories, onClose }) {
         <Input label="Sıra" name="pos-item-sort" type="number" min={0} value={values.sortOrder} onChange={set('sortOrder')} error={errors.sortOrder} disabled={busy} />
         <Checkbox label="Satışta (aktif)" checked={values.isActive} onChange={(event) => setValues((current) => ({ ...current, isActive: event.target.checked }))} disabled={busy} />
       </div>
+      {isNew ? <p className="text-xs text-ink-muted">Görseli ürünü kaydettikten sonra “Düzenle” ile ekleyin.</p> : <MenuImageField item={item} disabled={busy} onChanged={setItem} />}
     </EditDialog>
   );
 }
@@ -585,7 +592,7 @@ function SettingsSection() {
   const save = useSave(() => {}, setErrors);
   useEffect(() => {
     if (settings.data) {
-      const { adjustmentApprovalAmount, cashVarianceAlert, trayCharge, deliveryTargetMinutes, prepLeadMinutes, trayAlertMinutes, guestOrderingEnabled, deliveryFee, deliveryMinOrder, deliveryOrderMinutes } = settings.data;
+      const { adjustmentApprovalAmount, cashVarianceAlert, trayCharge, deliveryTargetMinutes, prepLeadMinutes, trayAlertMinutes, guestOrderingEnabled, deliveryFee, deliveryMinOrder, deliveryOrderMinutes, publicMenuEnabled } = settings.data;
       setValues({
         adjustmentApprovalAmount,
         cashVarianceAlert,
@@ -594,6 +601,7 @@ function SettingsSection() {
         prepLeadMinutes: String(prepLeadMinutes),
         trayAlertMinutes: String(trayAlertMinutes),
         guestOrderingEnabled,
+        publicMenuEnabled: Boolean(publicMenuEnabled),
         deliveryFee: deliveryFee ?? '0.00',
         deliveryMinOrder: deliveryMinOrder ?? '0.00',
         deliveryOrderMinutes: String(deliveryOrderMinutes ?? DELIVERY_POLICY_LIMITS.deliveryOrderMinutes.min),
@@ -614,87 +622,95 @@ function SettingsSection() {
 
   const busy = save.isPending;
   return (
-    <Card title="Restoran, oda servisi ve paket servis politikası" description="Dört göz eşiği, kasa farkı uyarısı, oda servisi ve paket servis kuralları. Tutarlar otelin para biriminde.">
-      <form onSubmit={submit} noValidate className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
-          label="Onay eşiği (ikram / iptal / indirim)"
-          name="pos-approval-amount"
-          inputMode="decimal"
-          value={values.adjustmentApprovalAmount}
-          onChange={(event) => setValues((current) => ({ ...current, adjustmentApprovalAmount: event.target.value }))}
-          error={errors.adjustmentApprovalAmount}
-          disabled={busy}
-        />
-        <Input
-          label="Kasa farkı uyarısı"
-          name="pos-variance-alert"
-          inputMode="decimal"
-          value={values.cashVarianceAlert}
-          onChange={(event) => setValues((current) => ({ ...current, cashVarianceAlert: event.target.value }))}
-          error={errors.cashVarianceAlert}
-          disabled={busy}
-        />
-        <p className="text-xs text-ink-muted sm:col-span-2">
-          Eşiğe eşit ya da üstündeki düzeltme başka bir yetkili onaylayınca uygulanır (0: onay istenmez). Vardiya kapanışında bu tutarı aşan kasa farkı şef garson / müdüre bildirilir.
-        </p>
-        <h3 className="mt-2 text-sm font-bold text-ink sm:col-span-2">Oda servisi</h3>
-        <Input
-          label="Oda servisi ücreti (sipariş başına, 0 = yok)"
-          name="pos-tray-charge"
-          inputMode="decimal"
-          value={values.trayCharge}
-          onChange={(event) => setValues((current) => ({ ...current, trayCharge: event.target.value }))}
-          error={errors.trayCharge}
-          disabled={busy}
-        />
-        <Input
-          label="Teslim hedefi (dakika)"
-          name="pos-delivery-target"
-          type="number"
-          inputMode="numeric"
-          min={ROOM_SERVICE_POLICY_LIMITS.deliveryTargetMinutes.min}
-          max={ROOM_SERVICE_POLICY_LIMITS.deliveryTargetMinutes.max}
-          value={values.deliveryTargetMinutes}
-          onChange={(event) => setValues((current) => ({ ...current, deliveryTargetMinutes: event.target.value }))}
-          error={errors.deliveryTargetMinutes}
-          disabled={busy}
-        />
-        <Input
-          label="Hazırlık payı (ileri saatli sipariş teslimden kaç dakika önce mutfağa düşer)"
-          name="pos-prep-lead"
-          type="number"
-          inputMode="numeric"
-          min={ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.min}
-          max={ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.max}
-          value={values.prepLeadMinutes}
-          onChange={(event) => setValues((current) => ({ ...current, prepLeadMinutes: event.target.value }))}
-          error={errors.prepLeadMinutes}
-          disabled={busy}
-        />
-        <Input
-          label="Toplanmayan tepsi uyarısı (teslimden sonra, dakika)"
-          name="pos-tray-alert"
-          type="number"
-          inputMode="numeric"
-          min={ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.min}
-          max={ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.max}
-          value={values.trayAlertMinutes}
-          onChange={(event) => setValues((current) => ({ ...current, trayAlertMinutes: event.target.value }))}
-          error={errors.trayAlertMinutes}
-          disabled={busy}
-        />
-        <div className="sm:col-span-2">
-          <Switch label="Misafir QR bağlantısıyla sipariş verebilir" showLabel checked={values.guestOrderingEnabled} onChange={(guestOrderingEnabled) => setValues((current) => ({ ...current, guestOrderingEnabled }))} disabled={busy} />
-          <p className="mt-1 text-xs text-ink-muted">Misafirin siparişi panoda kabul bekler; aynı anda en fazla 3 açık siparişi olur. Oda servisi ücreti adisyonda ayrı kalem olarak görünür; şef garson ikram edebilir.</p>
-        </div>
-        <DeliveryPolicyFields values={values} setValues={setValues} errors={errors} busy={busy} />
-        <div className="sm:col-span-2">
-          <Button type="submit" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
-          </Button>
-        </div>
-      </form>
-    </Card>
+    <div className="flex flex-col gap-4">
+      <Card title="Restoran, oda servisi ve paket servis politikası" description="Dört göz eşiği, kasa farkı uyarısı, oda servisi ve paket servis kuralları. Tutarlar otelin para biriminde.">
+        <form onSubmit={submit} noValidate className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            label="Onay eşiği (ikram / iptal / indirim)"
+            name="pos-approval-amount"
+            inputMode="decimal"
+            value={values.adjustmentApprovalAmount}
+            onChange={(event) => setValues((current) => ({ ...current, adjustmentApprovalAmount: event.target.value }))}
+            error={errors.adjustmentApprovalAmount}
+            disabled={busy}
+          />
+          <Input
+            label="Kasa farkı uyarısı"
+            name="pos-variance-alert"
+            inputMode="decimal"
+            value={values.cashVarianceAlert}
+            onChange={(event) => setValues((current) => ({ ...current, cashVarianceAlert: event.target.value }))}
+            error={errors.cashVarianceAlert}
+            disabled={busy}
+          />
+          <p className="text-xs text-ink-muted sm:col-span-2">
+            Eşiğe eşit ya da üstündeki düzeltme başka bir yetkili onaylayınca uygulanır (0: onay istenmez). Vardiya kapanışında bu tutarı aşan kasa farkı şef garson / müdüre bildirilir.
+          </p>
+          <h3 className="mt-2 text-sm font-bold text-ink sm:col-span-2">Oda servisi</h3>
+          <Input
+            label="Oda servisi ücreti (sipariş başına, 0 = yok)"
+            name="pos-tray-charge"
+            inputMode="decimal"
+            value={values.trayCharge}
+            onChange={(event) => setValues((current) => ({ ...current, trayCharge: event.target.value }))}
+            error={errors.trayCharge}
+            disabled={busy}
+          />
+          <Input
+            label="Teslim hedefi (dakika)"
+            name="pos-delivery-target"
+            type="number"
+            inputMode="numeric"
+            min={ROOM_SERVICE_POLICY_LIMITS.deliveryTargetMinutes.min}
+            max={ROOM_SERVICE_POLICY_LIMITS.deliveryTargetMinutes.max}
+            value={values.deliveryTargetMinutes}
+            onChange={(event) => setValues((current) => ({ ...current, deliveryTargetMinutes: event.target.value }))}
+            error={errors.deliveryTargetMinutes}
+            disabled={busy}
+          />
+          <Input
+            label="Hazırlık payı (ileri saatli sipariş teslimden kaç dakika önce mutfağa düşer)"
+            name="pos-prep-lead"
+            type="number"
+            inputMode="numeric"
+            min={ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.min}
+            max={ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.max}
+            value={values.prepLeadMinutes}
+            onChange={(event) => setValues((current) => ({ ...current, prepLeadMinutes: event.target.value }))}
+            error={errors.prepLeadMinutes}
+            disabled={busy}
+          />
+          <Input
+            label="Toplanmayan tepsi uyarısı (teslimden sonra, dakika)"
+            name="pos-tray-alert"
+            type="number"
+            inputMode="numeric"
+            min={ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.min}
+            max={ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.max}
+            value={values.trayAlertMinutes}
+            onChange={(event) => setValues((current) => ({ ...current, trayAlertMinutes: event.target.value }))}
+            error={errors.trayAlertMinutes}
+            disabled={busy}
+          />
+          <div className="sm:col-span-2">
+            <Switch label="Misafir QR bağlantısıyla sipariş verebilir" showLabel checked={values.guestOrderingEnabled} onChange={(guestOrderingEnabled) => setValues((current) => ({ ...current, guestOrderingEnabled }))} disabled={busy} />
+            <p className="mt-1 text-xs text-ink-muted">Misafirin siparişi panoda kabul bekler; aynı anda en fazla 3 açık siparişi olur. Oda servisi ücreti adisyonda ayrı kalem olarak görünür; şef garson ikram edebilir.</p>
+          </div>
+          <DeliveryPolicyFields values={values} setValues={setValues} errors={errors} busy={busy} />
+          <h3 className="mt-2 text-sm font-bold text-ink sm:col-span-2">QR menü</h3>
+          <div className="sm:col-span-2">
+            <Switch label="QR menü herkese açık" showLabel checked={values.publicMenuEnabled} onChange={(publicMenuEnabled) => setValues((current) => ({ ...current, publicMenuEnabled }))} disabled={busy} />
+            <p className="mt-1 text-xs text-ink-muted">Açıkken menü (aktif ürünler, vergi dahil fiyat, görsel, alerjen, tükendi) otel koduyla oturumsuz okunur: masadaki QR ve web sitesi. Kod, maliyet ve mutfak bilgisi gösterilmez.</p>
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" icon="check" disabled={busy}>
+              {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+      <PublicMenuCard enabled={Boolean(settings.data.publicMenuEnabled)} />
+    </div>
   );
 }
 

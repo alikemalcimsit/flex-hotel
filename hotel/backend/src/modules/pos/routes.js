@@ -9,6 +9,9 @@ import {
   kitchenBoardQuerySchema,
   kitchenOrderParamSchema,
   menuCategoryParamSchema,
+  MENU_IMAGE_BODY_LIMIT,
+  menuImageQuerySchema,
+  menuItemImageSchema,
   menuItemListQuerySchema,
   menuItemParamSchema,
   menuItemSoldOutSchema,
@@ -50,6 +53,7 @@ import { withHotelContext } from '../../lib/tenant.js';
 import * as checks from './checks.js';
 import { deliveryRoutes } from './delivery-routes.js';
 import * as kitchen from './kitchen.js';
+import * as menuImages from './menu-images.js';
 import * as payments from './payments.js';
 import * as reports from './reports.js';
 import { roomServiceRoutes } from './room-service-routes.js';
@@ -81,6 +85,8 @@ export async function posRoutes(app) {
   const configure = guard(PERMISSIONS.POS_SETUP);
   const report = guard(PERMISSIONS.POS_REPORT);
   /** Okuma: garson ya da raporcu (muhasebe kapanmış adisyonu ve vardiya raporunu görür). */
+  /** Ürün görseli: tanımcı ya da garson (terminal). */
+  const imageView = { preValidation: [withHotelContext, requireAnyPermission(PERMISSIONS.POS_SETUP, PERMISSIONS.POS_OPERATE)] };
   const read = { preValidation: [withHotelContext, requireAnyPermission(PERMISSIONS.POS_OPERATE, PERMISSIONS.POS_REPORT)] };
   const ok = (data) => ({ success: true, data });
   /** @param {any} request */
@@ -281,6 +287,27 @@ export async function posRoutes(app) {
   app.put('/menu/items/:itemId/sold-out', { ...supervise, schema: { params: menuItemParamSchema, body: menuItemSoldOutSchema } }, async (request) =>
     ok(await setup.setSoldOut(request.hotelId, request.params.itemId, request.body)),
   );
+
+  /* ── Ürün görseli (modül 38): yükle / değiştir, kaldır, oku (personel; herkese açık adres `/public/menu/images`) ── */
+
+  app.post('/menu/items/:itemId/image', { ...configure, bodyLimit: MENU_IMAGE_BODY_LIMIT, schema: { params: menuItemParamSchema, body: menuItemImageSchema } }, async (request) =>
+    ok(await menuImages.setItemImage(request.hotelId, request.params.itemId, request.body, request.log)),
+  );
+
+  app.delete('/menu/items/:itemId/image', { ...configure, schema: { params: menuItemParamSchema } }, async (request) =>
+    ok(await menuImages.removeItemImage(request.hotelId, request.params.itemId, request.log)),
+  );
+
+  app.get('/menu/items/:itemId/image', { ...imageView, schema: { params: menuItemParamSchema, querystring: menuImageQuerySchema } }, async (request, reply) => {
+    const file = await menuImages.openItemImage(request.hotelId, request.params.itemId, request.query.size);
+    reply
+      .header('Content-Type', file.contentType)
+      .header('Content-Length', file.size)
+      // Adres ürüne bağlı (görsel değişebilir): tarayıcı her seferinde sorar; ekran görseli sorgu önbelleğinde tutar.
+      .header('Cache-Control', 'private, no-cache')
+      .header('X-Content-Type-Options', 'nosniff');
+    return reply.send(file.stream);
+  });
 
   app.get('/settings', configure, async (request) => ok(await setup.getSettings(request.hotelId)));
 

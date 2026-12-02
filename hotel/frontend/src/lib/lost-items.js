@@ -48,6 +48,14 @@ export const placeText = (item) => (item.roomNumber ? `Oda ${item.roomNumber}` :
 
 /* ─────────────── Fotoğraf hazırlama (tarayıcıda) ─────────────── */
 
+/** Kayıp eşya fotoğrafının sınırları (varsayılan). */
+const LOST_ITEM_PHOTO_LIMITS = Object.freeze({
+  maxEdge: LOST_ITEM_PHOTO_MAX_EDGE,
+  maxBytes: LOST_ITEM_PHOTO_MAX_BYTES,
+  thumbEdge: LOST_ITEM_THUMB_MAX_EDGE,
+  thumbBytes: LOST_ITEM_THUMB_MAX_BYTES,
+});
+
 /** Telefonun ham fotoğrafı için üst sınır (bundan büyük dosya büyük ihtimalle fotoğraf değil). */
 const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
 /** Sıkıştırma kalitesi: önce bu, sınırı aşarsa adım adım düşer. */
@@ -132,10 +140,13 @@ function toBase64(blob) {
  * sınırına küçültür, JPEG'e çevirir (konum ve cihaz bilgisi — EXIF — bu sırada
  * düşer) ve liste önizlemesini üretir.
  *
+ * Sınırlar verilmezse kayıp eşya fotoğrafınınkiler; menü görseli (modül 38) kendi sınırlarını verir.
+ *
  * @param {File} file
+ * @param {{ maxEdge: number, maxBytes: number, thumbEdge: number, thumbBytes: number }} [limits]
  * @returns {Promise<{ contentType: 'image/jpeg', image: string, thumbnail: string }>}
  */
-export async function preparePhoto(file) {
+export async function preparePhoto(file, limits = LOST_ITEM_PHOTO_LIMITS) {
   if (!file.type.startsWith('image/')) throw new Error('Seçilen dosya bir fotoğraf değil');
   if (file.size > MAX_SOURCE_BYTES) throw new Error('Fotoğraf dosyası çok büyük');
   let source;
@@ -146,8 +157,8 @@ export async function preparePhoto(file) {
   }
   try {
     const [image, thumbnail] = await Promise.all([
-      encodeWithin(source, LOST_ITEM_PHOTO_MAX_EDGE, LOST_ITEM_PHOTO_MAX_BYTES, JPEG_QUALITY_STEPS),
-      encodeWithin(source, LOST_ITEM_THUMB_MAX_EDGE, LOST_ITEM_THUMB_MAX_BYTES, [THUMB_QUALITY]),
+      encodeWithin(source, limits.maxEdge, limits.maxBytes, JPEG_QUALITY_STEPS),
+      encodeWithin(source, limits.thumbEdge, limits.thumbBytes, [THUMB_QUALITY]),
     ]);
     return { contentType: 'image/jpeg', image: await toBase64(image), thumbnail: await toBase64(thumbnail) };
   } finally {

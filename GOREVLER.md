@@ -2936,12 +2936,12 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 
 ### 38. Menü & reçete — Ali Kemal
 **Gün sonu:** Restoran menüsü ve her ürünün reçetesi tanımlı; ürün maliyeti otomatik hesaplanıyor.
-- [ ] Backend: MenuCategory, MenuItem, Recipe, RecipeLine tabloları + API — **MenuCategory / MenuItem + API modül 39'da yapıldı** (aşağıdaki not); **Recipe / RecipeLine + API modül 43'te yapıldı** (aşağıdaki not)
-- [ ] Backend: maliyet hesabı (reçete satırları × stok birim maliyeti) — **modül 43'te yapıldı** (malzeme kartının birim maliyetiyle; 44 hareketli ortalamayı yazar)
-- [ ] Ekran: Menü grupları ve ürünler (ad, fiyat, KDV, görsel, aktif) — **görsel dışında modül 39'da yapıldı** (`/pos/tanimlar`)
-- [ ] Ekran: Reçete editörü (ürün → malzeme + miktar + birim) — **modül 43'te yapıldı** (`/mutfak`)
-- [ ] Ekran: Maliyet / kâr marjı tablosu — **modül 43'te yapıldı** (reçete listesi, "yalnız menü ürünleri")
-- [ ] Ekran: QR menü için public JSON çıktısı (53 kullanır)
+- [x] Backend: MenuCategory, MenuItem, Recipe, RecipeLine tabloları + API — **MenuCategory / MenuItem + API modül 39'da yapıldı** (aşağıdaki not); **Recipe / RecipeLine + API modül 43'te yapıldı** (aşağıdaki not)
+- [x] Backend: maliyet hesabı (reçete satırları × stok birim maliyeti) — **modül 43'te yapıldı** (malzeme kartının birim maliyetiyle; 44 hareketli ortalamayı yazar)
+- [x] Ekran: Menü grupları ve ürünler (ad, fiyat, KDV, görsel, aktif) — **görsel dışında modül 39'da yapıldı** (`/pos/tanimlar`); **görsel 2 Aralık 2026'da eklendi** (aşağıdaki not)
+- [x] Ekran: Reçete editörü (ürün → malzeme + miktar + birim) — **modül 43'te yapıldı** (`/mutfak`)
+- [x] Ekran: Maliyet / kâr marjı tablosu — **modül 43'te yapıldı** (reçete listesi, "yalnız menü ürünleri")
+- [x] Ekran: QR menü için public JSON çıktısı (53 kullanır) — **2 Aralık 2026** (aşağıdaki not)
 
 > **📌 Ali'ye not (modül 39, 20 Ekim 2026 — Ahmet):** kullanıcı kararıyla 38'in **menü kısmı** POS'la birlikte yapıldı:
 > `MenuCategory` (ad, sıra, aktif, satıldığı satış noktaları — boşsa her yer) ve `MenuItem` (grup, kod, ad, açıklama, **vergi dahil**
@@ -2955,6 +2955,20 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 > banket F&B ile birlikte yapıldı (modül 43 notu). Reçete satırı malzeme ya da ara reçete, fire yüzdeli; reçete restoran ürününe
 > (`Recipe.menuItemId`) bağlanır. **Sende kalan:** ürün görseli, QR menü JSON'u; 44'te depo / hareket / sayım ve hareketli ortalama
 > maliyetin `StockItem.unitCost`'u güncellemesi, `fnb.order.paid` ile reçeteden stok düşümü.
+
+> **📌 Not (2 Aralık 2026 — modül 38 tamamlandı):** kalan iki madde yapıldı.
+> **Ürün görseli:** ürün başına tek görsel (`MenuItem.image*` alanları, CHECK kuralıyla birlikte dolu / boş; migration
+> `20261202090000_menu_image_public_menu`). Kayıp eşya fotoğrafının kalıbı: tarayıcı küçültür (1280 px / 800 KB + 480 px
+> önizleme, EXIF düşer), sunucu imzadan JPEG / WebP doğrular, önce dosya sonra kayıt, kayıt yazılamazsa dosya silinir; değiştirince
+> **yeni görsel kimliği** (eski dosya commit'ten sonra silinir). Personel: `POST / DELETE / GET /pos/menu/items/:id/image`
+> (`pos.setup`; okuma `pos.setup` ya da `pos.operate`), `/pos/tanimlar` ürün formunda yükle / değiştir / kaldır, listede küçük görsel.
+> **QR menü:** `PosSettings.publicMenuEnabled` (varsayılan kapalı). `GET /public/menu/:hotelCode?outlet=<kod>` oturumsuz JSON
+> (otel adı, para birimi, salon noktaları, POS gibi süzülen gruplar; ürün: ad, açıklama, vergi dahil fiyat, tükendi, görsel
+> adresleri, reçeteden alerjen — reçete yoksa `null`; kod / maliyet / istasyon / vergi kategorisi yok; kapalıyken 404, 60 sn
+> önbellek + ETag, CORS `*`), `GET /public/menu/images/:imageId?size=thumb` (yalnız satıştaki ürünün güncel görseli; 1 yıl
+> değişmez önbellek). Misafir kapsamında, IP başına sınır + ortak IP tavanı. Misafir uygulamasında `/misafir/menu/:kod?nokta=`
+> sayfası (4 dil, alerjen adları), oda servisi sayfasında da görsel; politika bölümünde **QR menü** kartı (bağlantı, QR, masa
+> kartı). Testler: `pos/menu-public-rules.test.js`, `pos/menu-public.integration.test.js`, `contracts/menu-public.test.js`.
 
 ### 39. Restoran POS — arkadaşın
 **Gün sonu:** Garson masayı açıp sipariş giriyor, adisyon kapatıyor, ödeme alıyor veya odaya yazıyor.

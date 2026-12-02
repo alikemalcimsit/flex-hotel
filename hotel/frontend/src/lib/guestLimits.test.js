@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  ALLERGENS,
+  ALLERGEN_LABELS,
   GUEST_PORTAL_LANGUAGES,
   ID_DOCUMENT_TYPES,
   MAX_GUEST_ACTIVE_ORDERS,
@@ -66,5 +68,11 @@ describe('misafir uygulaması ↔ sözleşme', () => {
       assert.deepEqual(Object.keys(MESSAGES[language]).sort(), reference, language);
       for (const [key, text] of Object.entries(MESSAGES[language])) assert.ok(text.trim(), `${language}.${key}`);
     }
+  });
+
+  it('QR menü: her alerjenin dört dilde adı var; Türkçesi sözleşmeyle aynı', () => {
+    for (const allergen of ALLERGENS) assert.equal(MESSAGES.tr[`allergen.${allergen}`], ALLERGEN_LABELS[allergen], allergen);
+    const extra = Object.keys(MESSAGES.tr).filter((key) => key.startsWith('allergen.') && !ALLERGENS.includes(key.slice('allergen.'.length)));
+    assert.deepEqual(extra, []);
   });
 });

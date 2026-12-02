@@ -4844,24 +4844,32 @@ model MenuCategory {
 
 /// Menü ürünü: vergi dahil fiyat, vergi kategorisi (otelin vergi ayarı), mutfak istasyonu.
 model MenuItem {
-  id          String         @id @default(uuid())
-  hotelId     String
-  categoryId  String
-  code        String?
-  name        String
-  description String?
-  price       Decimal        @db.Decimal(12, 2)
-  taxCategory String         @default("FNB")
-  station     PosStation     @default(HOT)
-  isActive    Boolean        @default(true)
+  id               String         @id @default(uuid())
+  hotelId          String
+  categoryId       String
+  code             String?
+  name             String
+  description      String?
+  price            Decimal        @db.Decimal(12, 2)
+  taxCategory      String         @default("FNB")
+  station          PosStation     @default(HOT)
+  isActive         Boolean        @default(true)
   /// Servis sırasında "tükendi" (şef garson açar / kapatır); siparişe eklenemez.
-  soldOut     Boolean        @default(false)
+  soldOut          Boolean        @default(false)
   /// Sistem ürünü (menüde ve tanımlarda görünmez; fiyatı politikadan): türü başına otelde tek.
-  system      PosSystemItem?
-  sortOrder   Int            @default(0)
-  createdBy   String
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  system           PosSystemItem?
+  sortOrder        Int            @default(0)
+  /// Ürün görseli (modül 38; tek görsel): dosya sunucu diskinde (`menu-items/<otel>/<imageId>`), kimlik her
+  /// değişimde yenilenir (herkese açık adresin sürümü). Alanlar birlikte dolu ya da birlikte boştur.
+  imageId          String?        @unique
+  imageContentType String?
+  imageBytes       Int?
+  imageThumbBytes  Int?
+  imageUpdatedAt   DateTime?
+  imageUpdatedBy   String?
+  createdBy        String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   hotel          Hotel           @relation(fields: [hotelId], references: [id])
   category       MenuCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -4898,6 +4906,8 @@ model PosSettings {
   deliveryOrderMinutes     Int      @default(45)
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
+  /// QR menü (modül 38): menü otel koduyla herkese açık okunur (`/public/menu/<kod>`); kapalıyken yok sayılır.
+  publicMenuEnabled        Boolean  @default(false)
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
 }

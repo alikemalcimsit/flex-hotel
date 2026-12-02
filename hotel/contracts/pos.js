@@ -288,6 +288,8 @@ export const updatePosSettingsSchema = z.object({
   prepLeadMinutes: intField('Hazırlık payı', ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.min, ROOM_SERVICE_POLICY_LIMITS.prepLeadMinutes.max).optional(),
   trayAlertMinutes: intField('Tepsi uyarısı', ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.min, ROOM_SERVICE_POLICY_LIMITS.trayAlertMinutes.max).optional(),
   guestOrderingEnabled: z.boolean().optional(),
+  /** QR menü (modül 38): menü otel koduyla herkese açık okunur (masadaki QR, web sitesi). */
+  publicMenuEnabled: z.boolean().optional(),
   /* Paket servis (modül 42); verilmeyen alan değişmez. Ücret sipariş başına (0 = yok), en az tutar ürün toplamı (0 = sınır yok). */
   deliveryFee: cashField('Paket servis ücreti').optional(),
   deliveryMinOrder: cashField('En az sipariş tutarı').optional(),

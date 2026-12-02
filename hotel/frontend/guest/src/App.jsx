@@ -7,6 +7,7 @@ import { PORTAL_LANGUAGES } from './limits.js';
 import { CheckInPage } from './pages/CheckInPage.jsx';
 import { FolioPage } from './pages/FolioPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
+import { MenuPage } from './pages/MenuPage.jsx';
 import { PayPage } from './pages/PayPage.jsx';
 import { RequestsPage } from './pages/RequestsPage.jsx';
 import { RoomServicePage } from './pages/RoomServicePage.jsx';
@@ -40,6 +41,8 @@ export function App() {
             {PORTAL_PAGES.map(({ key, path, Component }) => (path ? <Route key={key} path={path} element={<Component />} /> : <Route key={key} index element={<Component />} />))}
           </Route>
           <Route path="oda-servisi/:token" element={<RoomServicePage />} />
+          {/* QR menü (modül 38): masadaki QR ve web sitesi; otel koduyla, oturumsuz, salt okunur. */}
+          <Route path="menu/:hotelCode" element={<MenuPage />} />
           {/* Anket (modül 55): çıkış sonrası ve ara anket. */}
           <Route path="a/:token" element={<SurveyPage />} />
           {/* Sanal POS (modül 50): ödeme linki sayfası. */}

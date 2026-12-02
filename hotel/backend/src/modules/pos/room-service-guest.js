@@ -17,6 +17,7 @@ import { PERMISSIONS } from '../../lib/permissions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { getHotelSettings } from '../settings/service.js';
+import { publicImage } from './menu-public-rules.js';
 import { inHouseStay, nextOrderNumber, parseDeliverAt, quoteLines, roomServiceOutlet } from './room-service.js';
 import { hotelContext, iso, loadPosSettings, money, prisma } from './shared.js';
 
@@ -206,7 +207,7 @@ export async function publicMenu(token) {
       where: { hotelId, isActive: true, system: null, category: { isActive: true } },
       orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { name: 'asc' }],
       take: MAX_MENU_ITEMS,
-      select: { id: true, categoryId: true, name: true, description: true, price: true, soldOut: true },
+      select: { id: true, categoryId: true, name: true, description: true, price: true, soldOut: true, imageId: true },
     }),
     guestOrders(hotelId, link.reservationId),
   ]);
@@ -230,7 +231,7 @@ export async function publicMenu(token) {
           .map((category) => ({
             id: category.id,
             name: category.name,
-            items: items.filter((item) => item.categoryId === category.id).map((item) => ({ id: item.id, name: item.name, description: item.description, price: money(item.price), soldOut: item.soldOut })),
+            items: items.filter((item) => item.categoryId === category.id).map((item) => ({ id: item.id, name: item.name, description: item.description, price: money(item.price), soldOut: item.soldOut, image: publicImage(item) })),
           }))
           .filter((category) => category.items.length),
       };

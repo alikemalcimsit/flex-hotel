@@ -51,5 +51,12 @@ export const surveyPath = (token) => `/public/survey/${encodeURIComponent(token)
 /** Sanal POS (50) misafir ödeme sayfası uçları. @param {string} code */
 export const payPath = (code) => `/public/pay/${encodeURIComponent(code)}`;
 
+/** QR menü (38): otel koduyla herkese açık menü. @param {string} hotelCode @param {string | null} [outletCode] */
+export const publicMenuPath = (hotelCode, outletCode = null) =>
+  `/public/menu/${encodeURIComponent(hotelCode)}${outletCode ? `?outlet=${encodeURIComponent(outletCode)}` : ''}`;
+
+/** Sunucunun verdiği göreli adres (menü görseli) → tam adres. @param {string} path `/public/...` */
+export const assetUrl = (path) => `${API_URL}${path}`;
+
 /** Web sohbeti balonunun betiği (8) — aynı API sunucusundan. */
 export const webchatScriptUrl = () => `${API_URL}/webchat/widget.js`;

@@ -93,6 +93,31 @@ export function sniffImageType(buffer) {
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /**
+ * Base64 görselleri çözüp doğrular (kayıp eşya fotoğrafı, menü görseli): boş değil, sınırın altında, imzası JPEG /
+ * WebP ve bildirilen türle aynı. Hata varsa kullanıcıya gösterilecek sebep döner.
+ *
+ * @param {Record<string, any> & { contentType: string }} input
+ * @param {ReadonlyArray<readonly [field: string, label: string, maxBytes: number]>} fields
+ * @returns {{ error: string } | { buffers: Record<string, Buffer>, contentType: 'image/jpeg' | 'image/webp' }}
+ */
+export function decodeImages(input, fields) {
+  /** @type {Record<string, Buffer>} */
+  const buffers = {};
+  for (const [field, label, maxBytes] of fields) {
+    const text = input[field];
+    if (typeof text !== 'string' || !BASE64.test(text)) return { error: `${label} okunamadı (bozuk veri)` };
+    const buffer = Buffer.from(text, 'base64');
+    if (buffer.length === 0) return { error: `${label} boş` };
+    if (buffer.length > maxBytes) return { error: `${label} çok büyük (en fazla ${Math.floor(maxBytes / 1000)} KB)` };
+    const type = sniffImageType(buffer);
+    if (!type) return { error: `${label} JPEG ya da WebP değil` };
+    if (type !== input.contentType) return { error: `${label} türü bildirilenle uyuşmuyor` };
+    buffers[field] = buffer;
+  }
+  return { buffers, contentType: /** @type {'image/jpeg' | 'image/webp'} */ (input.contentType) };
+}
+
+/**
  * Yüklenen fotoğrafı ve önizlemesini çözüp doğrular. Hata varsa kullanıcıya
  * gösterilecek sebep döner.
  *
@@ -100,32 +125,22 @@ const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
  * @returns {{ error: string } | { image: Buffer, thumbnail: Buffer, contentType: 'image/jpeg' | 'image/webp' }}
  */
 export function decodePhoto(input) {
-  const decoded = {};
-  for (const [field, label, maxBytes] of [
+  const decoded = decodeImages(input, [
     ['image', 'Fotoğraf', LOST_ITEM_PHOTO_MAX_BYTES],
     ['thumbnail', 'Önizleme', LOST_ITEM_THUMB_MAX_BYTES],
-  ]) {
-    const text = input[field];
-    if (!BASE64.test(text)) return { error: `${label} okunamadı (bozuk veri)` };
-    const buffer = Buffer.from(text, 'base64');
-    if (buffer.length === 0) return { error: `${label} boş` };
-    if (buffer.length > maxBytes) return { error: `${label} çok büyük (en fazla ${Math.floor(maxBytes / 1000)} KB)` };
-    const type = sniffImageType(buffer);
-    if (!type) return { error: `${label} JPEG ya da WebP değil` };
-    if (type !== input.contentType) return { error: `${label} türü bildirilenle uyuşmuyor` };
-    decoded[field] = buffer;
-  }
-  return { image: decoded.image, thumbnail: decoded.thumbnail, contentType: input.contentType };
+  ]);
+  if ('error' in decoded) return decoded;
+  return { image: decoded.buffers.image, thumbnail: decoded.buffers.thumbnail, contentType: decoded.contentType };
 }
 
-const EXTENSIONS = Object.freeze({ 'image/jpeg': 'jpg', 'image/webp': 'webp' });
+export const IMAGE_EXTENSIONS = Object.freeze({ 'image/jpeg': 'jpg', 'image/webp': 'webp' });
 
 /**
  * Fotoğrafın disk anahtarları (otel başına klasör).
  * @param {{ id: string, hotelId: string, contentType: string }} photo
  */
 export function photoKeys(photo) {
-  const extension = EXTENSIONS[photo.contentType];
+  const extension = IMAGE_EXTENSIONS[photo.contentType];
   if (!extension) throw new Error(`Bilinmeyen fotoğraf türü: ${photo.contentType}`);
   const base = `lost-items/${photo.hotelId}/${photo.id}`;
   return { full: `${base}.${extension}`, thumb: `${base}.thumb.${extension}` };
