@@ -17,6 +17,7 @@ import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 import { partyLabel } from '../reservations/reservationTheme.js';
 import { EMPTY_IDENTITY, IdentityFields, identityBody, toIdentityForm } from './IdentityFields.jsx';
+import { DoorKeyFields } from './DoorKeyFields.jsx';
 import { KbsIdentityFields } from './KbsIdentityFields.jsx';
 import { RoomChoice } from './RoomChoice.jsx';
 
@@ -68,6 +69,8 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
   const [guestExtras, setGuestExtras] = useState(EMPTY_KBS_EXTRAS);
   const [companions, setCompanions] = useState([]);
   const [plate, setPlate] = useState('');
+  // Kapı kartı (modül 62): null = cihazın varsayılanı (kilit yoksa yok sayılır).
+  const [doorKeys, setDoorKeys] = useState(null);
   const [deposit, setDeposit] = useState({ method: 'NONE', amount: '', reference: '' });
   const [pickedRoom, setPickedRoom] = useState(null);
   const [choosingRoom, setChoosingRoom] = useState(false);
@@ -190,6 +193,7 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
           : { method: deposit.method, amount: deposit.amount, reference: deposit.reference.trim() || null },
       waiveEarlyFee: Boolean(earlyFee && waiveEarlyFee),
       expectedEarlyFee: earlyFee && !waiveEarlyFee ? earlyFee : null,
+      doorKeys,
     };
     const result = validateWith(checkInSchema, body);
     if (!result.ok) {
@@ -441,6 +445,8 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
             </fieldset>
           ))}
         </section>
+
+        <DoorKeyFields value={doorKeys} onChange={setDoorKeys} disabled={busy} />
 
         <section className="grid gap-3 sm:grid-cols-2" aria-label={t('frontDesk.checkIn.vehicleDeposit')}>
           <Input label={t('frontDesk.checkIn.plate')} value={plate} onChange={(e) => setPlate(e.target.value)} error={errors.vehiclePlate} placeholder="34 ABC 123" maxLength={20} disabled={busy} />

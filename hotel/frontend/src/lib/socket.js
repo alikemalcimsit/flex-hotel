@@ -106,6 +106,8 @@ export const HR_CHANNEL = 'hr.changed';
 export const LOYALTY_CHANNEL = 'loyalty.changed';
 /** KBS (modül 58): kimlik bildirimi kuyruğu, mutabakat, ayar. */
 export const KBS_CHANNEL = 'kbs.changed';
+/** Donanım (modül 62): cihazlar, köprüler, kart / santral komutları. */
+export const DEVICE_CHANNEL = 'devices.changed';
 /** Sanal POS (modül 50): ödeme linkleri, işlemler, ayar. */
 export const PAYMENT_GATEWAY_CHANNEL = 'payment-gateway.changed';
 /** Misafir yorumları (modül 54): yorum, AI etiketi, yükleme, anomali. */

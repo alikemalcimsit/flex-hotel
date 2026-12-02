@@ -200,6 +200,10 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Rapor | `/zincir/rapor` | üst menüyle aynı |
 | ↳ Oteller | `/zincir/oteller` | üst menüyle aynı |
 | ↳ Kullanıcılar | `/zincir/kullanicilar` | Zincirin kullanıcılarını yönet: otel erişimi ver / kaldır, zincirden kullanıcı aç |
+| **Donanım** | `/donanim` | Donanım: cihazları, köprüleri ve kart / santral komutlarını görüntüle |
+| ↳ Cihazlar | `/donanim/cihazlar` | üst menüyle aynı |
+| ↳ Köprüler | `/donanim/kopruler` | üst menüyle aynı |
+| ↳ Komutlar | `/donanim/komutlar` | üst menüyle aynı |
 | **Entegrasyon** | `/entegrasyonlar` | API uygulamalarını, anahtar listesini, webhook aboneliklerini ve teslimat logunu görüntüle |
 | ↳ Uygulamalar | `/entegrasyonlar/uygulamalar` | üst menüyle aynı |
 | ↳ Webhook teslimatları | `/entegrasyonlar/teslimatlar` | üst menüyle aynı |
@@ -816,7 +820,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 216 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -918,11 +922,26 @@ Sistem 216 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | --- | --- |
 | `data.import.completed` | Excel'den toplu yükleme yazıldı (misafir listesi / fiyat planı); fiyat planlarının kendi olayları ayrıca yayınlanır. |
 
+### device.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `device.command.changed` | Komut sıraya girdi, cihaza gitti, tamamlandı, yapılamadı, iptal edildi ya da elle yapıldı işaretlendi. |
+| `device.status.changed` | Cihaz çevrim içi / dışı oldu ya da hata verdi (köprünün bildirdiği bağlantı durumu, bağlantı denemesi). |
+| `device.bridge.changed` | Köprü bağlandı, koptu, iptal edildi ya da anahtarı yenilendi. |
+| `device.settings.changed` | Cihaz tanımı eklendi / değişti / silindi. |
+
 ### dormitory.*
 
 | Olay | Açıklama |
 | --- | --- |
 | `dormitory.changed` | Öğrenci yurdu (modül 65): ekranlar bununla tazelenir; `entityId` değişen kaydın kimliği (varsa). |
+
+### edefter.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `edefter.changed` | Durum olayı (modül 49, e-Defter): ayın defteri oluşturuldu / gönderildi / berat geldi / gönderilemedi ya da e-Defter ayarı değişti. Genel muhasebe ekranları (`ledger.changed` kanalı) bununla tazelenir. |
 
 ### employee.*
 
@@ -984,7 +1003,7 @@ Sistem 216 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `guest.checked_out` |  |
 | `guest.check_in_reverted` |  |
 | `guest.check_out_reverted` |  |
-| `guest.message.received` | Erken giriş ücreti (politikadan; personel uygulamadıysa null). */ earlyCheckInFee: z.string().nullable().default(null), /** Girişte alınan teminat (tahsilat değil; kasaya girişi ödeme modülünde). */ deposit: z .object({ method: z.enum(['CASH', 'CARD_PREAUTH', 'TRANSFER']), amount: z.string(), reference: z.string().nullable().default(null), }) .nullable() .default(null), }), 'guest.checked_out': reservationStay.extend({ roomId: z.string().uuid(), guestId: z.string().uuid(), lateCheckOutFee: z.string().nullable().default(null), /** Çıkış tarihinden önce ayrıldı: `checkOut` kısaltılmış tarihtir, kalan geceler bırakıldı. */ earlyDeparture: z.boolean().default(false), /** Bakiyesi kapanmadan çıkış yapıldıysa o anki açık tutar (yetkili onayıyla). */ openBalance: z.string().nullable().default(null), }), /** Yanlışlıkla yapılan giriş geri alındı (aynı gün): oda yeniden boş. */ 'guest.check_in_reverted': reservationStay.extend({ roomId: z.string().uuid(), reason: z.string().min(1), }), /** Yanlışlıkla yapılan çıkış geri alındı (aynı gün): misafir yine içeride, oda dolu. */ 'guest.check_out_reverted': reservationStay.extend({ roomId: z.string().uuid(), reason: z.string().min(1), }), /* ── Misafir mesajları ve istekleri (modül 7) ── Kanallar (WhatsApp, web chat) modül 8'de. Sözleşme: - Kanal gelen mesajı `messaging/service.js → receiveInboundMessage` ile teslim eder; servis kaydeder ve `guest.message.received` yayınlar (router/concierge ajanları bunu dinler). - Personelin ya da AI'ın cevabı `guest.message.reply` yayınlar; kanal bunu dinleyip gönderir ve `markMessageDelivery` ile sonucu bildirir. |
+| `guest.message.received` | Erken giriş ücreti (politikadan; personel uygulamadıysa null). */ earlyCheckInFee: z.string().nullable().default(null), /** Girişte alınan teminat (tahsilat değil; kasaya girişi ödeme modülünde). */ deposit: z .object({ method: z.enum(['CASH', 'CARD_PREAUTH', 'TRANSFER']), amount: z.string(), reference: z.string().nullable().default(null), }) .nullable() .default(null), /** Kapı kartı (modül 62): personelin girişte seçtiği kart sayısı (0 = kart verilmedi) ve kodlayıcı. Kilit tanımlı değilse ya da toplu girişte null: cihazın varsayılanı kullanılır. / doorKeys: z .object({ count: z.number().int().min(0).max(10), encoderCode: z.string().max(24).nullable().default(null) }) .nullable() .default(null), }), 'guest.checked_out': reservationStay.extend({ roomId: z.string().uuid(), guestId: z.string().uuid(), lateCheckOutFee: z.string().nullable().default(null), /** Çıkış tarihinden önce ayrıldı: `checkOut` kısaltılmış tarihtir, kalan geceler bırakıldı. */ earlyDeparture: z.boolean().default(false), /** Bakiyesi kapanmadan çıkış yapıldıysa o anki açık tutar (yetkili onayıyla). */ openBalance: z.string().nullable().default(null), }), /** Yanlışlıkla yapılan giriş geri alındı (aynı gün): oda yeniden boş. */ 'guest.check_in_reverted': reservationStay.extend({ roomId: z.string().uuid(), reason: z.string().min(1), }), /** Yanlışlıkla yapılan çıkış geri alındı (aynı gün): misafir yine içeride, oda dolu. */ 'guest.check_out_reverted': reservationStay.extend({ roomId: z.string().uuid(), reason: z.string().min(1), }), /* ── Misafir mesajları ve istekleri (modül 7) ── Kanallar (WhatsApp, web chat) modül 8'de. Sözleşme: - Kanal gelen mesajı `messaging/service.js → receiveInboundMessage` ile teslim eder; servis kaydeder ve `guest.message.received` yayınlar (router/concierge ajanları bunu dinler). - Personelin ya da AI'ın cevabı `guest.message.reply` yayınlar; kanal bunu dinleyip gönderir ve `markMessageDelivery` ile sonucu bildirir. |
 | `guest.message.reply` |  |
 | `guest.intent.detected` | Konuşma "manuele alınmış"sa AI asistanı cevap vermemeli. */ mode: z.enum(['AI', 'MANUAL']), }), 'guest.message.reply': hotelScoped.extend({ conversationId: z.string().uuid(), messageId: z.string().uuid(), channel: z.string(), /** Kanaldaki alıcı: telefon numarası, web chat oturumu. */ recipient: z.string(), author: z.enum(['STAFF', 'AI', 'SYSTEM']), }), /** Router ajanı gelen misafir mesajının niyetini belirledi (modül 8). Concierge ajanı bunu dinler; şikâyet ve "personelle görüşmek istiyorum" konuşmayı personele devreder. `affirmative`: mesaj, misafire sunulmuş bir teklife açık bir "evet" mi (rezervasyon isteği ancak bununla gönderilir). |
 | `guest.message.delivery` |  |
@@ -1691,7 +1710,7 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 
 ## Veri modeli
 
-Veritabanında 286 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 290 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1940,6 +1959,10 @@ Veritabanında 286 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `KbsSettings` | 17 | Otelin KBS ayarı. Parola secret-box ile mühürlü saklanır, hiçbir cevapta dönmez. |
 | `KbsNotification` | 26 | Bir kişinin bir bildirimi (giriş / çıkış / oda değişikliği). Kimlik gönderim anında kartın güncel halinden kurulur; burada yalnız ekran için maskeli özet tutulur. |
 | `KbsLog` | 8 | Her deneme ve personel işlemi (iz). |
+| `DeviceBridge` | 14 | Donanım köprüsü (modül 62): otelin yerel ağındaki bilgisayarda çalışan süreç. Anahtarın yalnız özeti tutulur (önek ile bulunur, SHA-256 sabit sürede karşılaştırılır); anahtar ekranda bir kez gösterilir. |
+| `Device` | 17 | Donanım cihazı (modül 62): otelin kilit sistemi, santrali ya da POS cihazı. `provider` sözleşmedeki sağlayıcı kataloğunun kodu; `config` sır olmayan bağlantı alanları, `secretsSealed` sırlar (secret-box ile şifreli JSON). `options`: girişte varsayılan kart sayısı, kodlayıcılar, oda → dahili kalıbı, konaklamada kendiliğinden çalışma. Kategori başına tek açık cihaz. |
+| `DeviceCommand` | 24 | Donanım komutu (modül 62): kuyruk. `idempotencyKey` otelde tekil (aynı olay iki kez gelse de ikinci komut açılmaz). Aynı cihaz + konaklamanın komutları sırayla çalışır (önceki bitmeden sonraki gönderilmez). `payload` cihaza giden yük (oda, geçerlilik, kart sayısı, misafir adı…); `result` cihazın cevabı. Denemeler bitince "yapılamadı" + manuel görev. |
+| `DeviceLog` | 12 | Donanım günlüğü (modül 62): yalnız durum değişimleri — komutun durumu, cihazın / köprünün çevrim içi-dışı olması, cihazdan gelen olay (konuşma kaydı, uyandırma sonucu). Ham cihaz akışı yazılmaz. |
 | `ApiClient` | 12 | Açık API uygulaması (modül 61): otele bağlanan dış sistem (CRM, kurumsal seyahat aracı, acente yazılımı). Anahtarlar ve webhook abonelikleri uygulamaya bağlıdır; uygulama kapatılınca hepsi durur. Silme yumuşaktır (geçmiş teslimat ve rezervasyon bağı kalsın). Ad otelde tekildir (silinmemişler arasında; kısmi tekil indeks migration'da). |
 | `ApiKey` | 14 | API anahtarı: `fhk_<önek>_<sır>`. Yalnız SHA-256 özeti saklanır; anahtar bir kez, oluşturulunca gösterilir. Önek tekildir ve anahtarı bulmak içindir (ekranda da görünür). İptal geri alınmaz; yerine yeni anahtar açılır. |
 | `WebhookSubscription` | 19 | Webhook aboneliği: seçilen olaylar uygulamanın adresine imzalı gider. İmza sırrı şifreli saklanır (imzalamak için açılması gerekir; `SETTINGS_SECRET_KEY`). Sır yenilenince eskisi kısa süre ikinci imza olarak gönderilir (geçiş). Art arda başarısız teslimatlar sınırı aşarsa abonelik kendiliğinden kapanır (`DISABLED`, sebebiyle). |
@@ -2049,7 +2072,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 59 | Kimlik / pasaport okuma (OCR) | arkadaşın | tamamlandı |
 | 60 | Çoklu dil & çoklu para birimi | Ali Kemal | kısmi (4/5) |
 | 61 | Webhook & açık API | arkadaşın | tamamlandı |
-| 62 | Donanım entegrasyonları | Ali Kemal | planlı |
+| 62 | Donanım entegrasyonları | Ali Kemal | tamamlandı |
 | 63 | Multi-tenant zincir konsolu | arkadaşın | tamamlandı |
 | 64 | Apart / rezidans | Ali Kemal | tamamlandı |
 | 65 | Yurt yönetimi | arkadaşın | tamamlandı |

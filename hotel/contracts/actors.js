@@ -119,6 +119,8 @@ export const MANUAL_TASK_MODULE_PERMISSIONS = Object.freeze({
   // Modül 56: sadakat aktörü kapalıyken / işleyemeyince folyonun puanı elle (Sadakat → hesap → düzeltme) ya da yeniden işlenir.
   Sadakat: PERMISSIONS.LOYALTY_MANAGE,
   KBS: PERMISSIONS.KBS_SEND,
+  // Modül 62: kart kodlanamadı / hat açılamadı (yeniden denemeler bitti) → resepsiyon elle yapar ya da tekrar dener.
+  Donanım: PERMISSIONS.DEVICES_OPERATE,
 });
 
 export const MANUAL_TASK_KNOWN_MODULES = Object.freeze(Object.keys(MANUAL_TASK_MODULE_PERMISSIONS));

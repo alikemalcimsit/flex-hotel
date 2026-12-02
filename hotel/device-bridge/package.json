@@ -1,0 +1,18 @@
+{
+  "name": "@hotelos/device-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "flexhotel-device-bridge": "cli.js"
+  },
+  "description": "Donanım köprüsü (modül 62): otelin yerel ağındaki kapı kilidi / santral sunucusuyla konuşan küçük Node süreci; buluta dışarı doğru bağlanır, komut çeker, sonucu bildirir. Protokol adaptörleri (FIAS, Salto, Asterisk AMI, Test) burada; arka uç da Test adaptörünü buradan çalıştırır.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node cli.js",
+    "test": "node --test \"**/*.test.js\""
+  }
+}

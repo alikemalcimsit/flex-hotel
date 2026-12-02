@@ -4482,12 +4482,12 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 
 ### 62. Donanım entegrasyonları — Ali Kemal
 **Gün sonu:** Check-in'de kapı kartı kodlanıyor, oda telefonu açılıyor; check-out'ta kapanıyor; POS cihazından ödeme sonucu geliyor.
-- [ ] Backend: Device, DeviceLog tabloları; ortak adaptör arayüzü (`encodeKey`, `revokeKey`, `openLine`, `closeLine`, `chargeCard`)
-- [ ] Adaptör: 1 kapı kilidi markası
-- [ ] Adaptör: 1 santral
-- [ ] Adaptör: 1 POS cihazı
-- [ ] Ekran: Cihaz tanımları + bağlantı testi
-- [ ] Check-in / check-out akışına cihaz adımları; hata olursa manuel görev
+- [x] Backend: Device, DeviceLog tabloları; ortak adaptör arayüzü (`encodeKey`, `revokeKey`, `openLine`, `closeLine`, `chargeCard`)
+- [x] Adaptör: 1 kapı kilidi markası
+- [x] Adaptör: 1 santral
+- [x] Adaptör: 1 POS cihazı
+- [x] Ekran: Cihaz tanımları + bağlantı testi
+- [x] Check-in / check-out akışına cihaz adımları; hata olursa manuel görev
 
 > **FlexAI 2.0'dan not (3 Kasım 2026 — Ahmet):** cihaz çerçevesi 2.0'da iki tür daha taşıyacak: 74 yazarkasa (ÖKC, GMP3: fiş
 > bas, iptal, Z raporu) ve 89 oda yönetim sistemi (GRMS: sensör olayları, klima / sahne komutları). Adaptör arayüzünü
@@ -4496,6 +4496,43 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 
 > **Modül 53'ten not (4 Kasım 2026 — Ahmet):** portal ana sayfasında "Dijital anahtar" kutusu pasif bekliyor (`features.digitalKey`);
 > anahtar, içerideki konaklamanın odasına ve portal bağlantısına bağlanmalı (oda değişince / çıkışta geçersiz).
+
+> **✅ Modül 62 tamamlandı (2 Aralık 2026 — Ali Kemal).** Kararlar: kullanıcı kuralı "her cihaz türü için birden çok sistem hazır
+> olsun; dokümanı herkese açık olan gerçek yazılsın, olmayan listede **doküman bekliyor** olarak dursun, uydurma uç nokta yok";
+> POS cihazında karar verilmedi → yalnız yetenek + Test.
+>
+> **Kurulan:** *Yetenek tabanlı arayüz* — sabit yöntem listesi yok; sağlayıcı kataloğu (`contracts/devices.js`) her sistemin
+> yeteneklerini, bağlantı formu alanlarını, durumunu (Hazır / Yazıldı — saha denemesi bekliyor / Doküman bekliyor) ve kaynak
+> belgesini taşır; kuyruk eylemi yetenek yoksa eşdeğeriyle kurar (taşıma yoksa kapat + aç). 74 (ÖKC) ve 89 (GRMS) yeni kategori +
+> yetenekle aynı çerçeveye eklenir; 101 çağrı devri santral adaptörüne yetenek ekler. *Köprü* (`hotel/device-bridge`, bağımlılıksız
+> Node paketi): otelin bilgisayarında çalışır, buluta dışarı doğru bağlanır (`/device-bridge/config`, uzun bekleme `/poll`,
+> `/commands/:id/result`), anahtar `fdb_…` (yalnız SHA-256 özeti saklanır, bir kez gösterilir, yenile / iptal). Test cihazları
+> köprüsüz sunucuda çalışır. *Veri:* DeviceBridge, Device (sırlar secret-box ile şifreli JSON, kategori başına tek açık cihaz —
+> kısmi tekil indeks), DeviceCommand (olay kimliğinden tekil anahtar, aynı cihaz + konaklama sırayla, 15 sn / 1 dk / 5 dk yeniden
+> deneme, takılı kurtarma 5 dk), DeviceLog (yalnız durum değişimi). Migration `20261202160000_devices`. *Akış* (abone):
+> giriş → yeni kart (girişte seçilen sayı + kodlayıcı; 0 = kart yok) + hat aç; oda değişikliği → taşı (ya da kapat + aç);
+> çıkış / giriş geri alma → iptal / kapat (gitmemiş açma komutu iptal edilir); çıkış geri alma → yeniden kart + hat. Hata:
+> denemeler bitince "Yapılamadı" + **Donanım** manuel görevi + zil (DEVICE); tekrar dene / elle yapıldı / iptal görevi kapatır;
+> görev ekranından tamamlanan görev komutu "elle yapıldı" yapar. Girişi hiç engellemez. *Ekranlar:* Yönetim → Donanım →
+> Cihazlar (sistem kartları, bağlantı formu, Bağlantıyı test et), Köprüler (anahtar + Windows / Linux komutu), Komutlar (süzgeç,
+> ayrıntı / durum geçmişi, tekrar dene, elle yapıldı, iptal); check-in'de kart sayısı + kodlayıcı; rezervasyonda "Kapı kartı ve
+> telefon" kartı (kart kopyala / yeniden kodla, rahatsız etmeyin, uyandırma). İzinler `devices.view / operate / manage`, olaylar
+> `device.*`, canlı kanal `devices.changed`. Kılavuz: yeni bölüm 17-donanim.md.
+>
+> **Gerçek (herkese açık belgeden yazıldı, sahte sunucularla test edildi; gerçek donanımla saha denemesi bekliyor):** FIAS kilit
+> arayüzü (Oracle FIAS 2.20.25: LS/LD/LR/LA el sıkışma, KR/KD/KM/KZ → KA, PMS tarafı TCP sunucusu, STX/ETX) — Vingcard Visionline /
+> Salto / dormakaba / Onity'nin FIAS lisanslı kurulumları; Salto PMS Industry Standard (TCP, STX/ETX/LRC, 0xB3 ayırıcı; CN / CC / CO —
+> resmî doküman iş ortağına verildiği için herkese açık MIT lisanslı istemci github.com/bookingexperts/salto başvuru alındı);
+> Asterisk / FreePBX / Issabel AMI (Login, DBPut / DBDel AstDB `HOTEL/<dahili>/state|class|name|lang`, FreePBX `DND/<dahili>`,
+> Originate uyandırma; kılavuzda arama planı kod parçası); FIAS santral (GI / GO / GC / RE / WR, santralden PS → PA + konuşma
+> kaydı) — Alcatel, Panasonic, Avaya, Yeastar, Grandstream ve 3CX Otel Modülü (Fidelio uyumlu). **Hazır:** Test kilit / santral /
+> POS. **Doküman bekliyor (listede, açılamaz):** Vingcard Visionline doğrudan, dormakaba Ambiance / Saflok doğrudan, Onity
+> doğrudan, Karel. **POS cihazı:** yalnız `chargeCard` yeteneği + Test (banka / marka kararı bekliyor).
+>
+> **Kalan:** sahada gerçek donanımla deneme (önce Salto ve FreePBX); doküman gelen markaların doğrudan adaptörü; santralden gelen
+> konuşma ücretinin folyoya kendiliğinden işlenmesi (folyoda telefon kalemi + tarife; bugün DeviceLog'da görünür); Asterisk CDR
+> (sürekli AMI bağlantısı); köprünün Windows hizmeti olarak kuran paketi; POS cihazı seçimi ve folyoya ödeme; 53'ün "Dijital
+> anahtar" kutusu pasif kalır (mobil anahtar kilit üreticisinin ayrı hizmeti — kapsam dışı).
 
 ### 63. Multi-tenant zincir konsolu — arkadaşın
 **Gün sonu:** Zincir yöneticisi birden çok oteli tek panelden görüyor; otel arası geçiş yapıyor; zincir raporu alıyor.

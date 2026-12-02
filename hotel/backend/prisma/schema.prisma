@@ -262,6 +262,8 @@ enum StaffAlertKind {
   /// Modül 56: sadakat seviyesi yükseldi, puanın süresi doluyor.
   LOYALTY
   KBS
+  /// Modül 62: kart kodlanamadı / hat açılamadı (denemeler bitti), köprü ya da cihaz çevrim dışı.
+  DEVICE
   /// Modül 61: webhook aboneliği art arda başarısız teslimat yüzünden kendiliğinden kapandı (entegrasyon yetkilisine).
   INTEGRATION
   PAYMENT_GATEWAY
@@ -961,6 +963,10 @@ model Hotel {
   kbsSettings            KbsSettings?
   kbsNotifications       KbsNotification[]
   kbsLogs                KbsLog[]
+  deviceBridges          DeviceBridge[]
+  devices                Device[]
+  deviceCommands         DeviceCommand[]
+  deviceLogs             DeviceLog[]
   assetCategories        AssetCategory[]
   assetAreas             AssetArea[]
   assets                 Asset[]
@@ -975,14 +981,14 @@ model Hotel {
   webhookSubscriptions   WebhookSubscription[]
   webhookDeliveries      WebhookDelivery[]
   paymentGatewaySettings PaymentGatewaySettings?
+  edefterSettings        EDefterSettings?
+  edefterPeriods         EDefterPeriod[]
   paymentLinks           PaymentLink[]
   paymentLinkEvents      PaymentLinkEvent[]
   gatewayRefunds         GatewayRefund[]
   reviews                Review[]
   reviewImports          ReviewImport[]
   reviewAnomalies        ReviewAnomaly[]
-  edefterSettings        EDefterSettings?
-  edefterPeriods         EDefterPeriod[]
   exchangeRateSettings   ExchangeRateSettings?
 
   /// Modül 63: zincir ve kişilerin bu otele erişimleri.
@@ -1909,6 +1915,8 @@ model Reservation {
   leads                  Lead[]
   quote                  Quote?
   kbsNotifications       KbsNotification[]
+  /// Donanım komutları (modül 62): kart kodla / iptal, hat aç / kapat.
+  deviceCommands         DeviceCommand[]
   paymentLinks           PaymentLink[]
   /// Yurtta (modül 65) bu rezervasyon bir dönemlik kayıttır.
   dormEnrollment         DormEnrollment?
@@ -4906,10 +4914,10 @@ model PosSettings {
   deliveryFee              Decimal  @default(0) @db.Decimal(12, 2)
   deliveryMinOrder         Decimal  @default(0) @db.Decimal(12, 2)
   deliveryOrderMinutes     Int      @default(45)
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
   /// QR menü (modül 38): menü otel koduyla herkese açık okunur (`/public/menu/<kod>`); kapalıyken yok sayılır.
   publicMenuEnabled        Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
 }
@@ -9291,6 +9299,160 @@ model KbsLog {
   notification KbsNotification @relation(fields: [notificationId], references: [id])
 
   @@index([notificationId, createdAt])
+}
+
+/// Donanım cihaz türü (modül 62). 2.0'da yazarkasa (ÖKC, modül 74) ve oda yönetim sistemi (GRMS, modül 89) eklenecek.
+enum DeviceCategory {
+  LOCK
+  PBX
+  PAYMENT_TERMINAL
+}
+
+/// Cihazın son bilinen bağlantı durumu (köprünün bildirdiği ya da bağlantı denemesinin sonucu).
+enum DeviceStatus {
+  UNKNOWN
+  ONLINE
+  OFFLINE
+  ERROR
+}
+
+enum DeviceBridgeStatus {
+  NEW
+  ONLINE
+  OFFLINE
+  REVOKED
+}
+
+/// Komutun yolculuğu: sırada → cihazda (köprüye gitti) → tamam / yapılamadı; gerek kalmadıysa iptal; personel elle yaptıysa elle.
+enum DeviceCommandStatus {
+  PENDING
+  SENT
+  DONE
+  FAILED
+  CANCELLED
+  MANUAL
+}
+
+/// Donanım köprüsü (modül 62): otelin yerel ağındaki bilgisayarda çalışan süreç. Anahtarın yalnız özeti tutulur (önek ile
+/// bulunur, SHA-256 sabit sürede karşılaştırılır); anahtar ekranda bir kez gösterilir.
+model DeviceBridge {
+  id          String             @id @default(uuid())
+  hotelId     String
+  name        String
+  tokenPrefix String             @unique
+  tokenHash   String
+  status      DeviceBridgeStatus @default(NEW)
+  lastSeenAt  DateTime?
+  lastIp      String?
+  version     String?
+  hostname    String?
+  revokedAt   DateTime?
+  createdBy   String
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  hotel   Hotel       @relation(fields: [hotelId], references: [id])
+  devices Device[]
+  logs    DeviceLog[]
+
+  @@index([hotelId, createdAt])
+}
+
+/// Donanım cihazı (modül 62): otelin kilit sistemi, santrali ya da POS cihazı. `provider` sözleşmedeki sağlayıcı kataloğunun
+/// kodu; `config` sır olmayan bağlantı alanları, `secretsSealed` sırlar (secret-box ile şifreli JSON). `options`: girişte
+/// varsayılan kart sayısı, kodlayıcılar, oda → dahili kalıbı, konaklamada kendiliğinden çalışma. Kategori başına tek açık cihaz.
+model Device {
+  id            String         @id @default(uuid())
+  hotelId       String
+  category      DeviceCategory
+  provider      String
+  name          String
+  bridgeId      String?
+  isEnabled     Boolean        @default(false)
+  config        Json           @default("{}")
+  secretsSealed String?
+  options       Json           @default("{}")
+  status        DeviceStatus   @default(UNKNOWN)
+  statusMessage String?
+  statusAt      DateTime?
+  deletedAt     DateTime?
+  updatedBy     String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  hotel    Hotel           @relation(fields: [hotelId], references: [id])
+  bridge   DeviceBridge?   @relation(fields: [bridgeId], references: [id])
+  commands DeviceCommand[]
+  logs     DeviceLog[]
+
+  @@index([hotelId, category])
+  @@index([bridgeId])
+}
+
+/// Donanım komutu (modül 62): kuyruk. `idempotencyKey` otelde tekil (aynı olay iki kez gelse de ikinci komut açılmaz).
+/// Aynı cihaz + konaklamanın komutları sırayla çalışır (önceki bitmeden sonraki gönderilmez). `payload` cihaza giden yük
+/// (oda, geçerlilik, kart sayısı, misafir adı…); `result` cihazın cevabı. Denemeler bitince "yapılamadı" + manuel görev.
+model DeviceCommand {
+  id                 String              @id @default(uuid())
+  hotelId            String
+  deviceId           String
+  reservationId      String?
+  action             String
+  status             DeviceCommandStatus @default(PENDING)
+  idempotencyKey     String
+  payload            Json                @default("{}")
+  roomNumber         String?
+  previousRoomNumber String?
+  attempts           Int                 @default(0)
+  nextAttemptAt      DateTime?
+  sentAt             DateTime?
+  sentToBridgeId     String?
+  completedAt        DateTime?
+  result             Json?
+  errorCode          String?
+  errorMessage       String?
+  manualTaskId       String?
+  resolvedBy         String?
+  resolvedNote       String?
+  requestedBy        String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  hotel       Hotel        @relation(fields: [hotelId], references: [id])
+  device      Device       @relation(fields: [deviceId], references: [id])
+  reservation Reservation? @relation(fields: [reservationId], references: [id])
+  logs        DeviceLog[]
+
+  @@unique([hotelId, idempotencyKey])
+  @@index([deviceId, reservationId, createdAt])
+  @@index([hotelId, createdAt])
+  @@index([reservationId, createdAt])
+}
+
+/// Donanım günlüğü (modül 62): yalnız durum değişimleri — komutun durumu, cihazın / köprünün çevrim içi-dışı olması,
+/// cihazdan gelen olay (konuşma kaydı, uyandırma sonucu). Ham cihaz akışı yazılmaz.
+model DeviceLog {
+  id        String   @id @default(uuid())
+  hotelId   String
+  deviceId  String?
+  bridgeId  String?
+  commandId String?
+  kind      String
+  fromState String?
+  toState   String?
+  message   String?
+  data      Json?
+  actor     String
+  createdAt DateTime @default(now())
+
+  hotel   Hotel          @relation(fields: [hotelId], references: [id])
+  device  Device?        @relation(fields: [deviceId], references: [id])
+  bridge  DeviceBridge?  @relation(fields: [bridgeId], references: [id])
+  command DeviceCommand? @relation(fields: [commandId], references: [id])
+
+  @@index([hotelId, createdAt])
+  @@index([commandId, createdAt])
+  @@index([deviceId, createdAt])
 }
 
 /// Açık API uygulaması (modül 61): otele bağlanan dış sistem (CRM, kurumsal seyahat aracı, acente yazılımı). Anahtarlar

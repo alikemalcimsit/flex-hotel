@@ -10,6 +10,7 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { GuestPortalCard } from '../guest-portal/GuestPortalCard.jsx';
 import { LoyaltyReservationCard } from '../loyalty/LoyaltyReservationCard.jsx';
 import { KbsReservationCard } from '../kbs/KbsReservationCard.jsx';
+import { DeviceReservationCard } from '../devices/DeviceReservationCard.jsx';
 import { GatewayReservationCard } from '../payment-gateway/GatewayReservationCard.jsx';
 import { reservationKeys } from '../../lib/reservations.js';
 import { RESERVATIONS_CHANNEL } from '../../lib/socket.js';
@@ -271,6 +272,8 @@ export function ReservationDetailPage() {
           {can(PERMISSIONS.LOYALTY_VIEW) && <LoyaltyReservationCard reservationId={detail.id} />}
 
           {can(PERMISSIONS.KBS_VIEW) && <KbsReservationCard reservationId={detail.id} />}
+
+          {can(PERMISSIONS.DEVICES_VIEW) && <DeviceReservationCard reservationId={detail.id} inHouse={detail.status === 'CHECKED_IN'} />}
 
           {can(PERMISSIONS.PAYMENT_GATEWAY_VIEW) && <GatewayReservationCard reservationId={detail.id} />}
 

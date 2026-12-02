@@ -692,6 +692,8 @@ export async function checkIn(hotelId, reservationId, input, { now = new Date() 
         deposit: deposit
           ? { method: deposit.method, amount: toMoneyString(deposit.amount), reference: deposit.reference ?? null }
           : null,
+        // Kapı kartı (modül 62): personelin seçtiği kart sayısı / kodlayıcı; yoksa cihazın varsayılanı.
+        doorKeys: input.doorKeys ? { count: input.doorKeys.count, encoderCode: input.doorKeys.encoderCode ?? null } : null,
       });
     });
   } catch (error) {

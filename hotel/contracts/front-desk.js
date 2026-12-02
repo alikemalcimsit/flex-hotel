@@ -1,3 +1,4 @@
+import { checkInDoorKeysSchema } from './devices.js';
 import { z } from './locale.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { MAX_PARTY_ADULTS, MAX_PARTY_CHILDREN, moneyInputField } from './reservations.js';
@@ -422,6 +423,8 @@ export const checkInSchema = z.object({
    * farklıysa (saat geçti) yazmaz, yeni tutarı gösterir.
    */
   expectedEarlyFee: moneyInputField.nullish(),
+  /** Kapı kartı (modül 62): kart sayısı ve kodlayıcı; kilit tanımlı değilse yok sayılır, boşsa cihazın varsayılanı. */
+  doorKeys: checkInDoorKeysSchema.nullish(),
 });
 
 export const checkOutSchema = z

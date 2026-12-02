@@ -236,6 +236,10 @@ const KbsNotificationsPage = lazy(() => import('./pages/kbs/NotificationsPage.js
 const KbsNotificationPage = lazy(() => import('./pages/kbs/NotificationPage.jsx').then((m) => ({ default: m.NotificationPage })));
 const KbsReconciliationPage = lazy(() => import('./pages/kbs/ReconciliationPage.jsx').then((m) => ({ default: m.ReconciliationPage })));
 const KbsSettingsPage = lazy(() => import('./pages/kbs/KbsSettingsPage.jsx').then((m) => ({ default: m.KbsSettingsPage })));
+const DevicesLayout = lazy(() => import('./pages/devices/DevicesLayout.jsx').then((m) => ({ default: m.DevicesLayout })));
+const DevicesPage = lazy(() => import('./pages/devices/DevicesPage.jsx').then((m) => ({ default: m.DevicesPage })));
+const DeviceBridgesPage = lazy(() => import('./pages/devices/BridgesPage.jsx').then((m) => ({ default: m.BridgesPage })));
+const DeviceCommandsPage = lazy(() => import('./pages/devices/CommandsPage.jsx').then((m) => ({ default: m.CommandsPage })));
 const GatewayLayout = lazy(() => import('./pages/payment-gateway/GatewayLayout.jsx').then((m) => ({ default: m.GatewayLayout })));
 const GatewayLinksPage = lazy(() => import('./pages/payment-gateway/LinksPage.jsx').then((m) => ({ default: m.LinksPage })));
 const GatewayLinkPage = lazy(() => import('./pages/payment-gateway/LinkPage.jsx').then((m) => ({ default: m.LinkPage })));
@@ -1514,6 +1518,20 @@ export default function App() {
               <Route path="bildirimler/:notificationId" element={<KbsNotificationPage />} />
               <Route path="mutabakat" element={<KbsReconciliationPage />} />
               <Route path="ayarlar" element={<KbsSettingsPage />} />
+            </Route>
+            {/* Donanım (modül 62): cihazlar (kilit, santral, POS), köprüler, kart / hat komutları. */}
+            <Route
+              path="donanim"
+              element={
+                <RequirePermission permission={PERMISSIONS.DEVICES_VIEW}>
+                  <DevicesLayout />
+                </RequirePermission>
+              }
+            >
+              <Route index element={<Navigate to="/donanim/cihazlar" replace />} />
+              <Route path="cihazlar" element={<DevicesPage />} />
+              <Route path="kopruler" element={<DeviceBridgesPage />} />
+              <Route path="komutlar" element={<DeviceCommandsPage />} />
             </Route>
             {/* Sanal POS (modül 50): ödeme linkleri (ayrıntı dahil), ayarlar. */}
             <Route

@@ -24,6 +24,7 @@ Yönetim ekranları çoğunlukla yöneticinin ve müdürün işidir; ama Görevl
 | Stok | Depo ve stok yönetimi | Stok aktörü |
 | Rapor talebi | Gelir raporlarını görüntüle | Rapor ajanı |
 | Teknik servis | Oda işlemleri | Kat hizmeti "sorun var" bildirimi |
+| Donanım | Donanım işlemleri (`devices.operate`: ön büro, müdür) | Donanım kuyruğu: kapı kartı kodlanamadı, oda telefonu açılamadı (bkz. Donanım bölümü) |
 | Listede olmayan modül (Bütçe, Anket, Fiyatlandırma…) | Ayarları yönet (yönetici) | Bütçe, geri bildirim, fiyat ajanları |
 
 ### Ekran

@@ -19,6 +19,7 @@ import {
   HR_EVENTS,
   LOYALTY_EVENTS,
   KBS_EVENTS,
+  DEVICE_EVENTS,
   PAYMENT_GATEWAY_EVENTS,
   REVIEW_EVENTS,
   DORM_EVENTS,
@@ -170,6 +171,8 @@ export const HR_CHANNEL = 'hr.changed';
 export const LOYALTY_CHANNEL = 'loyalty.changed';
 /** KBS (modül 58): kimlik bildirimleri, mutabakat, ayar. */
 export const KBS_CHANNEL = 'kbs.changed';
+/** Donanım (modül 62): cihazlar, köprüler, kart / hat komutları. */
+export const DEVICE_CHANNEL = 'devices.changed';
 /** Sanal POS (modül 50): ödeme linkleri ve işlemler. */
 export const PAYMENT_GATEWAY_CHANNEL = 'payment-gateway.changed';
 /** Misafir yorumları (modül 54). */
@@ -240,6 +243,7 @@ const CHANNEL_EVENTS = Object.freeze({
   [HR_CHANNEL]: HR_EVENTS,
   [LOYALTY_CHANNEL]: LOYALTY_EVENTS,
   [KBS_CHANNEL]: KBS_EVENTS,
+  [DEVICE_CHANNEL]: DEVICE_EVENTS,
   [PAYMENT_GATEWAY_CHANNEL]: PAYMENT_GATEWAY_EVENTS,
   [REVIEWS_CHANNEL]: REVIEW_EVENTS,
   [DORMITORY_CHANNEL]: DORM_EVENTS,

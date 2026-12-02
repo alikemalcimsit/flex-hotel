@@ -45,6 +45,9 @@ import { hrRoutes } from './modules/hr/routes.js';
 import { registerHrSubscribers } from './modules/hr/subscribers.js';
 import { loyaltyRoutes } from './modules/loyalty/routes.js';
 import { kbsRoutes } from './modules/kbs/routes.js';
+import { deviceBridgeRoutes } from './modules/devices/bridge-routes.js';
+import { deviceRoutes } from './modules/devices/routes.js';
+import { registerDeviceSubscribers } from './modules/devices/subscribers.js';
 import { reviewRoutes } from './modules/reviews/routes.js';
 import { paymentGatewayRoutes, publicPaymentRoutes } from './modules/payment-gateway/routes.js';
 import { registerPaymentGatewaySubscribers } from './modules/payment-gateway/subscribers.js';
@@ -219,6 +222,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   registerHousekeepingSubscribers();
   registerSpaSubscribers(app.log);
   registerPricingSubscribers();
+  // Donanım (modül 62): giriş / çıkış / oda değişikliği → kart ve hat komutları.
+  registerDeviceSubscribers();
   // Webhook (modül 61): dışarıya açılan iş olayları teslimat kuyruğuna.
   registerWebhookSubscribers();
 
@@ -434,12 +439,15 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(stockRoutes, { prefix: '/stock' });
   await app.register(accountingRoutes, { prefix: '/accounting' });
   await app.register(ledgerRoutes, { prefix: '/ledger' });
+  await app.register(edefterRoutes, { prefix: '/edefter' });
   await app.register(hrRoutes, { prefix: '/hr' });
   await app.register(loyaltyRoutes, { prefix: '/loyalty' });
   await app.register(kbsRoutes, { prefix: '/kbs' });
+  // Donanım (modül 62): panel uçları ve otelin köprüsünün anahtarla bağlandığı uçlar.
+  await app.register(deviceRoutes, { prefix: '/devices' });
+  await app.register(deviceBridgeRoutes, { prefix: '/device-bridge' });
   await app.register(reviewRoutes, { prefix: '/reviews' });
   await app.register(paymentGatewayRoutes, { prefix: '/payment-gateway' });
-  await app.register(edefterRoutes, { prefix: '/edefter' });
   await app.register(invoiceRoutes, { prefix: '/invoices' });
   await app.register(payrollRoutes, { prefix: '/payroll' });
   await app.register(guestPortalRoutes, { prefix: '/guest-portal' });

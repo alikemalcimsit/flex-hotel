@@ -557,6 +557,18 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Kullanıcılar', to: '/zincir/kullanicilar', icon: 'users', permission: PERMISSIONS.CHAIN_USERS },
         ],
       },
+      // Donanım (modül 62): kapı kilidi, santral, POS cihazı; otelin ağındaki köprüler; kart / hat komut kuyruğu.
+      {
+        label: 'Donanım',
+        to: '/donanim',
+        icon: 'key',
+        permission: PERMISSIONS.DEVICES_VIEW,
+        children: [
+          { label: 'Cihazlar', to: '/donanim/cihazlar', icon: 'key' },
+          { label: 'Köprüler', to: '/donanim/kopruler', icon: 'server' },
+          { label: 'Komutlar', to: '/donanim/komutlar', icon: 'list' },
+        ],
+      },
       // Entegrasyon (modül 61): dış sistemlerin API anahtarları ve webhook abonelikleri.
       {
         label: 'Entegrasyon',

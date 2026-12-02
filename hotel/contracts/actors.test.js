@@ -44,7 +44,7 @@ describe('manuel görev kimi ilgilendirir', () => {
     // `rooms.operate` yetkisine bağlı; o yetki resepsiyonda da var. KBS bildirimi (modül 58) de resepsiyonun.
     assert.deepEqual(
       [...scope.modules].sort(),
-      ['Folyo', 'KBS', 'Kanal rezervasyonu', 'Misafir mesajları', 'Oda atama', 'Rezervasyon', 'Teknik servis'],
+      ['Donanım', 'Folyo', 'KBS', 'Kanal rezervasyonu', 'Misafir mesajları', 'Oda atama', 'Rezervasyon', 'Teknik servis'],
     );
   });
 

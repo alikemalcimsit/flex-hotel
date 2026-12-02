@@ -354,6 +354,14 @@ export const EVENT_CATALOG = Object.freeze({
       })
       .nullable()
       .default(null),
+    /**
+     * Kapı kartı (modül 62): personelin girişte seçtiği kart sayısı (0 = kart verilmedi) ve kodlayıcı. Kilit tanımlı değilse ya
+     * da toplu girişte null: cihazın varsayılanı kullanılır.
+     */
+    doorKeys: z
+      .object({ count: z.number().int().min(0).max(10), encoderCode: z.string().max(24).nullable().default(null) })
+      .nullable()
+      .default(null),
   }),
 
   'guest.checked_out': reservationStay.extend({
@@ -546,6 +554,7 @@ export const EVENT_CATALOG = Object.freeze({
       'HR',
       'LOYALTY',
       'KBS',
+      'DEVICE',
       'INTEGRATION',
       'PAYMENT_GATEWAY',
       'REVIEW',
@@ -990,6 +999,14 @@ export const EVENT_CATALOG = Object.freeze({
     journalIds: z.array(z.string().uuid()).max(50).default([]),
   }),
   /**
+   * Durum olayı (modül 49, e-Defter): ayın defteri oluşturuldu / gönderildi / berat geldi / gönderilemedi ya da e-Defter
+   * ayarı değişti. Genel muhasebe ekranları (`ledger.changed` kanalı) bununla tazelenir.
+   */
+  'edefter.changed': hotelScoped.extend({
+    period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable(),
+    change: z.enum(['SETTINGS', 'GENERATED', 'SENT', 'BERAT', 'UPLOADED', 'FAILED']),
+  }),
+  /**
    * İş olayı (modül 16 / 49): fatura kesildi. Ön muhasebe folyo ve etkinlik faturasını **ikinci alacak
    * olarak yazmaz** — alacak operasyondan doğmuştur (folyo cariye aktarıldığında, etkinlik gerçekleştiğinde);
    * fatura numarası o cari harekete bağlanır. Serbest fatura (kaynağı yok) cariye alacak yazar.
@@ -998,14 +1015,6 @@ export const EVENT_CATALOG = Object.freeze({
     invoiceId: z.string().uuid(),
     number: z.string().min(1).max(40),
     source: z.enum(['FOLIO', 'EVENT', 'MANUAL']),
-  /**
-   * Durum olayı (modül 49, e-Defter): ayın defteri oluşturuldu / gönderildi / berat geldi / gönderilemedi ya da e-Defter
-   * ayarı değişti. Genel muhasebe ekranları (`ledger.changed` kanalı) bununla tazelenir.
-   */
-  'edefter.changed': hotelScoped.extend({
-    period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable(),
-    change: z.enum(['SETTINGS', 'GENERATED', 'SENT', 'BERAT', 'UPLOADED', 'FAILED']),
-  }),
     documentType: z.enum(['E_FATURA', 'E_ARSIV']),
     folioId: z.string().uuid().nullable().default(null),
     eventId: z.string().uuid().nullable().default(null),
@@ -1094,6 +1103,34 @@ export const EVENT_CATALOG = Object.freeze({
     state: z.enum(['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED', 'MANUAL']),
   }),
   'kbs.settings.changed': hotelScoped.extend({ isEnabled: z.boolean(), provider: z.string() }),
+
+  /* ── Donanım (modül 62) ──
+     Durum değişince yazılır (ham cihaz akışı değil). Misafir adı / kart verisi taşımaz. */
+  /** Komut sıraya girdi, cihaza gitti, tamamlandı, yapılamadı, iptal edildi ya da elle yapıldı işaretlendi. */
+  'device.command.changed': hotelScoped.extend({
+    commandId: z.string().uuid(),
+    deviceId: z.string().uuid(),
+    reservationId: z.string().uuid().nullable(),
+    action: z.string().min(1).max(40),
+    status: z.enum(['PENDING', 'SENT', 'DONE', 'FAILED', 'CANCELLED', 'MANUAL']),
+  }),
+  /** Cihaz çevrim içi / dışı oldu ya da hata verdi (köprünün bildirdiği bağlantı durumu, bağlantı denemesi). */
+  'device.status.changed': hotelScoped.extend({
+    deviceId: z.string().uuid(),
+    status: z.enum(['UNKNOWN', 'ONLINE', 'OFFLINE', 'ERROR']),
+    previousStatus: z.enum(['UNKNOWN', 'ONLINE', 'OFFLINE', 'ERROR']),
+  }),
+  /** Köprü bağlandı, koptu, iptal edildi ya da anahtarı yenilendi. */
+  'device.bridge.changed': hotelScoped.extend({
+    bridgeId: z.string().uuid(),
+    status: z.enum(['NEW', 'ONLINE', 'OFFLINE', 'REVOKED']),
+    change: z.enum(['CREATED', 'RENAMED', 'TOKEN_ROTATED', 'REVOKED', 'ONLINE', 'OFFLINE']),
+  }),
+  /** Cihaz tanımı eklendi / değişti / silindi. */
+  'device.settings.changed': hotelScoped.extend({
+    deviceId: z.string().uuid(),
+    change: z.enum(['CREATED', 'UPDATED', 'DELETED']),
+  }),
 
   /* ── Sanal POS (modül 50) ──
      Ödeme linki açıldı, gönderildi, ödeme başladı / sonuçlandı, süresi doldu, iptal edildi, iade istendi / sonuçlandı. Kart bilgisi taşımaz.
@@ -1703,6 +1740,8 @@ export const HR_EVENTS = Object.freeze(['hr.leave.changed', 'hr.changed', 'emplo
 export const LOYALTY_EVENTS = Object.freeze(['loyalty.points.changed', 'loyalty.tier.changed', 'loyalty.changed']);
 /** KBS (modül 58): bildirim listesi, mutabakat, ayar (`kbs.changed` kanalı). */
 export const KBS_EVENTS = Object.freeze(['kbs.notification.changed', 'kbs.settings.changed']);
+/** Donanım (modül 62): cihazlar, köprüler, komutlar, rezervasyondaki kart / hat kartı (`devices.changed` kanalı). */
+export const DEVICE_EVENTS = Object.freeze(['device.command.changed', 'device.status.changed', 'device.bridge.changed', 'device.settings.changed']);
 /** Sanal POS (modül 50): ödeme linkleri, işlemler, ayar (`payment-gateway.changed` kanalı). */
 export const PAYMENT_GATEWAY_EVENTS = Object.freeze(['payment_gateway.link.changed', 'payment_gateway.settings.changed']);
 

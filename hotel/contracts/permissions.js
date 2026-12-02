@@ -231,6 +231,13 @@ export const PERMISSIONS = Object.freeze({
   /** KBS ayarları (tesis kodu, kullanıcı, parola, zorunlu alanlar), bağlantı denemesi. */
   KBS_MANAGE: 'kbs.manage',
 
+  /** Donanım (modül 62): cihazlar, köprüler, komut kuyruğu (salt okunur). */
+  DEVICES_VIEW: 'devices.view',
+  /** İçerideki misafire kart kopyala / yeniden kodla, rahatsız etmeyin / uyandırma; yapılamayan komutu tekrar dene, elle yapıldı. */
+  DEVICES_OPERATE: 'devices.operate',
+  /** Cihaz ve köprü tanımları (sistem seçimi, bağlantı bilgileri, köprü anahtarı), bağlantı denemesi. */
+  DEVICES_MANAGE: 'devices.manage',
+
   /** Sanal POS (modül 50): ödeme linkleri ve işlemler. */
   PAYMENT_GATEWAY_VIEW: 'payment_gateway.view',
   /** Ödeme linki oluşturmak, misafire göndermek, iptal etmek. */
@@ -468,6 +475,9 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.KBS_VIEW]: 'KBS kimlik bildirimlerini ve mutabakatı görüntüle',
   [PERMISSIONS.KBS_SEND]: 'Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle',
   [PERMISSIONS.KBS_MANAGE]: 'KBS ayarları (tesis kodu, kullanıcı, parola, zorunlu alanlar) ve bağlantı denemesi',
+  [PERMISSIONS.DEVICES_VIEW]: 'Donanım: cihazları, köprüleri ve kart / santral komutlarını görüntüle',
+  [PERMISSIONS.DEVICES_OPERATE]: 'Misafire kart kopyala / yeniden kodla, rahatsız etmeyin ve uyandırma; yapılamayan komutu tekrar dene ya da elle yapıldı işaretle',
+  [PERMISSIONS.DEVICES_MANAGE]: 'Donanım tanımları: kilit / santral / POS sistemi, bağlantı bilgileri, köprü anahtarı ve bağlantı denemesi',
   [PERMISSIONS.PAYMENT_GATEWAY_VIEW]: 'Sanal POS ödeme linklerini ve işlemlerini görüntüle',
   [PERMISSIONS.PAYMENT_GATEWAY_SEND]: 'Ödeme linki oluştur, misafire gönder, iptal et',
   [PERMISSIONS.PAYMENT_GATEWAY_SETUP]: 'Sanal POS ayarları: sağlayıcı, anahtarlar, widget ön ödemesi',
@@ -615,6 +625,7 @@ export const PERMISSION_GROUPS = Object.freeze([
   { key: 'hr', label: 'İK', permissions: [PERMISSIONS.HR_VIEW, PERMISSIONS.HR_MANAGE, PERMISSIONS.HR_SELF] },
   { key: 'loyalty', label: 'Sadakat programı', permissions: [PERMISSIONS.LOYALTY_VIEW, PERMISSIONS.LOYALTY_REDEEM, PERMISSIONS.LOYALTY_MANAGE] },
   { key: 'kbs', label: 'KBS kimlik bildirimi', permissions: [PERMISSIONS.KBS_VIEW, PERMISSIONS.KBS_SEND, PERMISSIONS.KBS_MANAGE] },
+  { key: 'devices', label: 'Donanım (kilit, santral, POS cihazı)', permissions: [PERMISSIONS.DEVICES_VIEW, PERMISSIONS.DEVICES_OPERATE, PERMISSIONS.DEVICES_MANAGE] },
   { key: 'payment_gateway', label: 'Sanal POS', permissions: [PERMISSIONS.PAYMENT_GATEWAY_VIEW, PERMISSIONS.PAYMENT_GATEWAY_SEND, PERMISSIONS.PAYMENT_GATEWAY_SETUP] },
   { key: 'reviews', label: 'Misafir yorumları', permissions: [PERMISSIONS.REVIEWS_VIEW, PERMISSIONS.REVIEWS_REPLY, PERMISSIONS.REVIEWS_MANAGE] },
   { key: 'guest_portal', label: 'Misafir portalı ve online check-in', permissions: [PERMISSIONS.GUEST_PORTAL_VIEW, PERMISSIONS.GUEST_PORTAL_MANAGE, PERMISSIONS.GUEST_PORTAL_SETUP] },
@@ -677,6 +688,10 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.KBS_VIEW,
     PERMISSIONS.KBS_SEND,
     PERMISSIONS.KBS_MANAGE,
+    // Donanım (modül 62): cihaz / köprü tanımları ve kart / santral işlemleri.
+    PERMISSIONS.DEVICES_VIEW,
+    PERMISSIONS.DEVICES_OPERATE,
+    PERMISSIONS.DEVICES_MANAGE,
     PERMISSIONS.PAYMENT_GATEWAY_VIEW,
     PERMISSIONS.PAYMENT_GATEWAY_SEND,
     PERMISSIONS.PAYMENT_GATEWAY_SETUP,
@@ -847,6 +862,9 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     // Sadakat (modül 56): misafirin puanını görür, folyoda kullanır, üye yapar.
     PERMISSIONS.KBS_VIEW,
     PERMISSIONS.KBS_SEND,
+    // Donanım (modül 62): misafire kart kopyala / yeniden kodla, uyandırma; yapılamayan kart / hat işini tekrar dener.
+    PERMISSIONS.DEVICES_VIEW,
+    PERMISSIONS.DEVICES_OPERATE,
     PERMISSIONS.PAYMENT_GATEWAY_VIEW,
     PERMISSIONS.PAYMENT_GATEWAY_SEND,
     PERMISSIONS.REVIEWS_VIEW,
