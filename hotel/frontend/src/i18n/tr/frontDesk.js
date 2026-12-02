@@ -263,6 +263,8 @@ export default Object.freeze({
   'frontDesk.checkOut.takePayment': 'Ödeme al',
   'frontDesk.checkOut.balanceDueMulti': 'Hesap kapanmadan çıkış yapılmaz. Konaklamanın {count} açık folyosu var: ödemeyi folyo ekranından ilgili folyoya alın.',
   'frontDesk.checkOut.balanceDueBody': 'Hesap kapanmadan çıkış yapılmaz. Ödemeyi alın; hesap tazelenir.',
+  'frontDesk.checkOut.leaseCarriesTitle': 'Kira sözleşmesi: bakiye kiracının carisine aktarılacak',
+  'frontDesk.checkOut.leaseCarriesBody': 'Çıkış bakiyeyi beklemez. Kalan kira, aidat ve sayaç tutarı aylık döngüde kiracının carisine aktarılır, folyo kapanır ve fatura taslağı açılır. İsterseniz ödemeyi şimdi de alabilirsiniz.',
   'frontDesk.checkOut.refundDueBody': 'Hesap kapanmadan çıkış yapılmaz. İadeyi folyo ekranından isteyin (onaya gider).',
   'frontDesk.checkOut.allowOpenBalance': 'Bakiyeyle çıkış yap',
   'frontDesk.checkOut.allowOpenBalanceHint': 'Şirket faturası, acente ödemesi gibi. Yönetime uyarı düşer, denetim izine yazılır.',

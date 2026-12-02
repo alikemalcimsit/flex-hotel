@@ -262,6 +262,9 @@ describe('apart / rezidans (modül 64, entegrasyon)', { skip }, () => {
     await fastForward(leaveOn);
     await folios.runRoomCharges(hotelId, {});
 
+    const preview = json(await call('GET', `/front-desk/stays/${created.reservationId}/check-out`, DESK));
+    assert.equal(preview.leaseCarriesBalance, true);
+    assert.ok(Number(preview.due) > 0);
     const stay = await db.reservation.findUnique({ where: { id: created.reservationId } });
     const out = await call('POST', `/front-desk/stays/${created.reservationId}/check-out`, DESK, { expectedUpdatedAt: stay.updatedAt.toISOString(), confirmEarlyDeparture: true });
     assert.equal(out.statusCode, 200, out.body);

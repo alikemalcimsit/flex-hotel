@@ -1982,7 +1982,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 3 | Oda tipi müsaitlik & oda atama | arkadaşın | tamamlandı |
 | 4 | Rezervasyon yönetimi | Ali Kemal | tamamlandı |
 | 5 | Oda planı / takvim | arkadaşın | kısmi (8/9) |
-| 6 | Check-in / Check-out | Ali Kemal | kısmi (6/7) |
+| 6 | Check-in / Check-out | Ali Kemal | tamamlandı |
 | 7 | Misafir mesajları / istek takibi | arkadaşın | tamamlandı |
 | 8 | WhatsApp / web chat ile konuşarak rezervasyon | Ali Kemal | tamamlandı |
 | 9 | Bildirim merkezi | arkadaşın | tamamlandı |

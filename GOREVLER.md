@@ -521,8 +521,9 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 - [x] Backend: `checkOut(reservationId)` servisi (folyo bakiyesi 0 mı kontrolü → CHECKED_OUT → `guest.checked_out`)
 - [x] Backend: erken giriş / geç çıkış ücreti parametresi
 - [x] Ekran: Bugün gelecekler listesi (rezervasyon, oda, durum) + "Check-in" butonu → kısa form (kimlik no, uyruk, plaka, kart/depozito)
-- [ ] Ekran: Bugün gidecekler listesi + "Check-out" butonu → bakiye gösterimi, bakiye varsa ödeme ekranına yönlendir
-      — liste, çıkış ve bakiye gösterimi hazır; **"ödeme ekranına yönlendir" modül 17'yi bekliyor** (ekran yok)
+- [x] Ekran: Bugün gidecekler listesi + "Check-out" butonu → bakiye gösterimi, bakiye varsa ödeme ekranına yönlendir
+      — ödeme modül 17'de çıkış penceresinin içinden alınıyor ("Ödeme al"; çok pencerede folyo ekranına bağlantı). Kira
+      sözleşmeli konaklamada (modül 64) artı bakiye çıkışı beklemez: pencere bilgi verir, ödeme isteğe bağlı (2 Aralık 2026).
 - [x] Ekran: Konaklayanlar listesi (şu an içeride kim var)
 - [x] Aktör: room-worker'a `guest.checked_in` → dolu, `guest.checked_out` → boş + kirli kuralları — **modül 3'te yapıldı**
 

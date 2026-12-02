@@ -726,12 +726,13 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
           lastNightAmount: listedAmount(nights.at(-1)),
         })
       : { applies: false, fee: null };
-  const [balances, pending, payments, openLaundry, lostItems] = await Promise.all([
+  const [balances, pending, payments, openLaundry, lostItems, leases] = await Promise.all([
     stayBalances(prisma, hotelId, [stay.id]),
     pendingStayCharges(prisma, hotelId, stay, { keptNights, lateFee: late.fee }),
     stayPaymentStatus(prisma, hotelId, stay),
     openLaundryForStay(prisma, hotelId, stay.id),
     includeLostItems ? lostItemsForCheckOut(prisma, hotelId, stay) : null,
+    prisma.lease.count({ where: { hotelId, reservationId: stay.id } }),
   ]);
   const folio = balances.get(stay.id) ?? null;
   const pendingWithoutLateFee = pending.own.filter((line) => line.source !== 'LATE_CHECK_OUT').map((line) => line.total);
@@ -766,6 +767,8 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
     openLaundry,
     // Kayıp eşya (modül 21): misafire eşleşmiş, teslim bekleyen; odasında bulunup henüz eşleşmemiş.
     lostItems,
+    // Kira sözleşmesi (modül 64): artı bakiye çıkışı beklemez, aylık döngü kiracının carisine aktarır.
+    leaseCarriesBalance: leases > 0,
     currency: stay.currency,
     businessDate: toIsoDay(businessDate),
   };

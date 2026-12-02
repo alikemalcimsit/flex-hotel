@@ -264,6 +264,8 @@ export default Object.freeze({
   'frontDesk.checkOut.takePayment': 'Take payment',
   'frontDesk.checkOut.balanceDueMulti': 'Check-out is not possible until the bill is settled. The stay has {count} open folios: take the payment to the right folio from the folio screen.',
   'frontDesk.checkOut.balanceDueBody': 'Check-out is not possible until the bill is settled. Take the payment; the bill will refresh.',
+  'frontDesk.checkOut.leaseCarriesTitle': 'Lease: the balance will be moved to the tenant account',
+  'frontDesk.checkOut.leaseCarriesBody': 'Check-out does not wait for the balance. Remaining rent, dues and meter charges are moved to the tenant account by the monthly cycle, the folio closes and an invoice draft is created. You can still take the payment now.',
   'frontDesk.checkOut.refundDueBody': 'Check-out is not possible until the bill is settled. Request the refund from the folio screen (it goes for approval).',
   'frontDesk.checkOut.allowOpenBalance': 'Check out with open balance',
   'frontDesk.checkOut.allowOpenBalanceHint': 'E.g. company invoice or travel agency payment. Management is alerted and it is recorded in the audit trail.',

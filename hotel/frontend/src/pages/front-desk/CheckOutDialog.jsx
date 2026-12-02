@@ -123,6 +123,8 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
   // Ödenecek: sunucunun hesabı (bakiye + çıkışta işlenecekler); ücret uygulanmazsa geç çıkışsız hesap.
   const due = appliedLateFee ? data.due : data.dueWithoutLateFee;
   const balanceOpen = Number(due) !== 0;
+  // Kira sözleşmesi (modül 64): artı bakiye çıkışı beklemez, aylık döngü kiracının carisine aktarır.
+  const leaseCarries = Boolean(data.leaseCarriesBalance) && Number(due) > 0;
   const pendingLines = pendingCharges.own.filter((line) => line.source !== 'LATE_CHECK_OUT' || appliedLateFee);
 
   function submit(event) {
@@ -145,7 +147,7 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
     mutation.mutate(body);
   }
 
-  const blockedByBalance = balanceOpen && !(allowOpenBalance && canOpenBalance);
+  const blockedByBalance = balanceOpen && !leaseCarries && !(allowOpenBalance && canOpenBalance);
   // Birden fazla açık folyoda (pencere) para doğru pencereye düşmeli: ödeme folyo ekranından alınır.
   const multiWindow = (folio?.openFolios ?? 0) > 1;
   const blockedByEarly = early && !confirmEarly;
@@ -274,7 +276,22 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
               })}
             </p>
           )}
-          {balanceOpen && (
+          {leaseCarries && (
+            <Alert
+              tone="info"
+              title={t('frontDesk.checkOut.leaseCarriesTitle')}
+              action={
+                canReceive && !multiWindow && (
+                  <Button size="sm" variant="secondary" icon="wallet" onClick={() => setPaying(true)} disabled={busy}>
+                    {t('frontDesk.checkOut.takePayment')}
+                  </Button>
+                )
+              }
+            >
+              {t('frontDesk.checkOut.leaseCarriesBody')}
+            </Alert>
+          )}
+          {balanceOpen && !leaseCarries && (
             <Alert
               tone="danger"
               title={Number(due) > 0 ? t('frontDesk.checkOut.balanceDueTitle') : t('frontDesk.checkOut.refundDueTitle')}
@@ -293,7 +310,7 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
                 : t('frontDesk.checkOut.refundDueBody')}
             </Alert>
           )}
-          {balanceOpen && canOpenBalance && (
+          {balanceOpen && !leaseCarries && canOpenBalance && (
             <div className="flex flex-col gap-2">
               <Checkbox
                 label={t('frontDesk.checkOut.allowOpenBalance')}
