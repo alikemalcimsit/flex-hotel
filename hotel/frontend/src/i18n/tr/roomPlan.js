@@ -184,6 +184,31 @@ export default Object.freeze({
   'roomPlan.moveConfirm.body':
     '{guest} {from} numaralı odadan {toRoom} numaralı odaya taşınacak. {from} numaralı oda boş ve kirli olarak işaretlenecek; bu geceden itibaren {to} dolu sayılacak. Önceki geceler geçmişte {from} odasında kalır.',
 
+  // ── Sürükle-bırakla tarih değiştirme (modül 5) ──
+  'roomPlan.dateDrag.shiftTitle': 'Tarihleri kaydır · {code}',
+  'roomPlan.dateDrag.resizeTitle': 'Çıkışı değiştir · {code}',
+  'roomPlan.dateDrag.who': '{guest} · oda {room}',
+  'roomPlan.dateDrag.before': 'Şu an',
+  'roomPlan.dateDrag.after': 'Yeni',
+  'roomPlan.dateDrag.save': 'Tarihleri kaydet',
+  'roomPlan.dateDrag.loading': 'Rezervasyon yükleniyor…',
+  'roomPlan.dateDrag.failed': 'Tarih değiştirilemedi',
+  'roomPlan.dateDrag.inHouseHint': 'Misafir içeride: giriş tarihi kilitli, yalnızca çıkış uzatılır ya da kısaltılır. Geçmiş geceler değişmez.',
+  'roomPlan.dateDrag.roomConflictTitle': 'Oda yeni tarihlerde dolu görünüyor',
+  'roomPlan.dateDrag.roomConflict': '{room} numaralı odada yeni tarihlerde {label} var. Kaydederseniz oda ataması kalkar ve rezervasyon "oda bekleyenler" şeridine düşer.',
+  'roomPlan.dateDrag.roomConflictInHouse': '{room} numaralı odada yeni tarihlerde {label} var. Misafir içeride olduğu için sunucu uzatmayı reddeder; önce misafiri başka odaya taşıyın.',
+  'roomPlan.dateDrag.saved': 'Tarihler güncellendi: {checkIn} → {checkOut} · toplam {total}',
+  'roomPlan.dateDrag.roomReleased': 'Yeni tarihlerde {room} numaralı oda dolu olduğu için oda ataması kaldırıldı; rezervasyon oda bekleyenler şeridinde.',
+  'roomPlan.dateDrag.handleTitle': 'Çıkışı değiştirmek için sürükleyin',
+  'roomPlan.dateDrag.noDatePermission': 'Tarih değiştirmek için rezervasyon yönetimi yetkisi gerekir.',
+  'roomPlan.dateDrag.noRoomPermission': 'Oda değiştirmek için oda işlemleri yetkisi gerekir.',
+  'roomPlan.dateDrag.refused.ROOM_AND_DATES': 'Oda ve tarih tek sürüklemede değiştirilemez. Önce barı aynı gün hizasında başka odaya taşıyın, sonra yeni satırında yatay kaydırın (ya da tersi).',
+  'roomPlan.dateDrag.refused.IN_HOUSE_SHIFT': 'Misafir içeride: giriş tarihi değiştirilemez. Yalnızca çıkışı değiştirmek için barın sağ kenarındaki tutamacı sürükleyin.',
+  'roomPlan.dateDrag.refused.ENDED': 'Bitmiş konaklamanın tarihleri değiştirilemez.',
+  'roomPlan.dateDrag.refused.PAST_ARRIVAL': 'Giriş tarihi otelin bugününden önceye alınamaz.',
+  'roomPlan.dateDrag.refused.CHECKOUT_TOO_EARLY': 'Çıkış en erken {min} olabilir (girişten ve otelin bugününden sonra).',
+  'roomPlan.dateDrag.refused.OTHER_ROOM_RESIZE': 'Çıkışı değiştirmek için tutamacı barın kendi satırında bırakın.',
+
   // ── Odalar bölümü ──
   'roomPlan.rooms.title': 'Odalar',
   'roomPlan.rooms.description': 'Oda envanteri, müsaitlik takvimi ve rezervasyonlara oda atama.',

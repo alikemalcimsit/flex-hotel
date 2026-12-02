@@ -440,7 +440,7 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 - [x] Frontend: socket ile canlı güncelleme; bağlantı kopunca "canlı değil" rozeti ve periyodik tazeleme
 - [x] Sürükle-bırak ile **oda** değiştirme (içerideki misafir dahil, onaylı)
 - [x] Ekran: Boş hücreye tıkla → o oda ve tarihle yeni rezervasyon formu — modül 4 ile açıldı
-- [ ] Sürükle-bırak ile **tarih** değiştirme — modül 4'ün `updateReservation`'ı gelince
+- [x] Sürükle-bırak ile **tarih** değiştirme — *(2 Aralık 2026)* barı aynı satırda yatay bırakmak giriş + çıkışı N gece kaydırır (uzunluk sabit; tutulan gece ile bırakılan sütun farkı; içerideki / bitmiş konaklamada kapalı), sağ kenar tutamacı yalnızca çıkışı uzatır / kısaltır (gelecek + içeride; çıkış > max(giriş, iş günü)). Başka satıra aynı gün = eski oda değişikliği; başka satır + başka gün reddedilir. Onay penceresi (`DateChangeDialog`) eski / yeni tarih ve gece, `POST /reservations/:id/preview` ile yeni toplam, düzenlemeyle ortak fiyat kararı (`PriceDecisionFields`; 422 `PRICE_DECISION_REQUIRED`, elle fiyat yetkisi), `expectedUpdatedAt`, sunucu hataları (yer yok, 409 `LEASE_MANAGED`); kayıt `PATCH /reservations/:id`. Saf kurallar `pages/plan/dateDrag.js` (+ test). Backend değişmedi.
 
 > **📌 Modül 5 tamamlandı (16 Eylül 2026 — Ahmet). Diğer modüller için:**
 >

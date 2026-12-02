@@ -15,6 +15,7 @@ import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
+import { PriceDecisionFields, priceBody } from './PriceDecisionFields.jsx';
 import { boardLong } from './reservationTheme.js';
 
 const QUOTE_DEBOUNCE_MS = 250;
@@ -88,8 +89,7 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
     if (form.boardType !== reservation.boardType) body.boardType = form.boardType;
     if (form.notes !== (reservation.notes ?? '')) body.notes = form.notes;
     if (agencyChanged) body.agencyId = agency?.id ?? null;
-    if (priceMode === 'CALCULATED') body.price = { mode: 'CALCULATED' };
-    if (priceMode === 'MANUAL') body.price = { mode: 'MANUAL', total: manual.total, note: manual.note };
+    Object.assign(body, priceBody(priceMode, manual));
     if (discount) body.discount = discount;
     return body;
   }
@@ -325,41 +325,23 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
           </div>
         )}
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-bold text-ink">{t('reservations.detail.priceCard')}</legend>
-          {decisionRequired && (
-            <Alert tone="warning" title={t('reservations.edit.decisionTitle')}>
-              {t('reservations.edit.decisionText')}
-            </Alert>
-          )}
-          <PriceOption checked={priceMode === 'KEEP'} onChange={() => setPriceMode('KEEP')} disabled={busy} label={t('reservations.edit.keepPrice')} hint={agencyChanged || (agency && boardChanged) ? t('reservations.edit.keepPriceAgencyHint') : t('reservations.edit.keepPriceHint')} />
-          <PriceOption checked={priceMode === 'CALCULATED'} onChange={() => setPriceMode('CALCULATED')} disabled={busy} label={agency ? t('reservations.edit.recalcContract') : t('reservations.edit.recalcSystem')} hint={inHouse ? t('reservations.edit.recalcInHouseHint') : agency ? t('reservations.edit.recalcContractHint', { agency: agency.name }) : t('reservations.edit.recalcSystemHint')} />
-          {canOverridePrice && (
-            <PriceOption checked={priceMode === 'MANUAL'} onChange={() => setPriceMode('MANUAL')} disabled={busy} label={t('reservations.edit.manualPrice')} hint={t('reservations.edit.manualPriceHint')} />
-          )}
-          {priceMode === 'MANUAL' && (
-            <div className="flex flex-wrap gap-3 pl-6">
-              <Input label={t('reservations.form.totalWithCurrency', { currency: reservation.currency })} inputMode="decimal" value={manual.total} onChange={(e) => setManual((c) => ({ ...c, total: e.target.value }))} error={errors['price.total']} disabled={busy} className="w-40" />
-              <Input label={t('reservations.form.justification')} value={manual.note} onChange={(e) => setManual((c) => ({ ...c, note: e.target.value }))} error={errors['price.note']} disabled={busy} className="w-full sm:w-72" />
-            </div>
-          )}
-        </fieldset>
+        <PriceDecisionFields
+          priceMode={priceMode}
+          onModeChange={setPriceMode}
+          manual={manual}
+          onManualChange={setManual}
+          currency={reservation.currency}
+          errors={errors}
+          disabled={busy}
+          decisionRequired={decisionRequired}
+          canOverridePrice={canOverridePrice}
+          inHouse={inHouse}
+          agency={agency}
+          sourceChanged={agencyChanged || Boolean(agency && boardChanged)}
+        />
 
         <Textarea label={t('reservations.form.notes')} rows={3} maxLength={2000} value={form.notes} onChange={set('notes')} disabled={busy} error={errors.notes} />
       </form>
     </Modal>
-  );
-}
-
-/** @param {{ checked: boolean, onChange: () => void, disabled: boolean, label: string, hint: string }} props */
-function PriceOption({ checked, onChange, disabled, label, hint }) {
-  return (
-    <label className={`flex cursor-pointer items-start gap-2 rounded-item border p-2.5 ${checked ? 'border-ink' : 'border-line'}`}>
-      <input type="radio" name="price-mode" className="mt-1" checked={checked} onChange={onChange} disabled={disabled} />
-      <span className="flex flex-col">
-        <span className="text-sm font-semibold text-ink">{label}</span>
-        <span className="text-xs text-ink-muted">{hint}</span>
-      </span>
-    </label>
   );
 }

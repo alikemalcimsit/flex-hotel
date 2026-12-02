@@ -12,6 +12,7 @@ import {
   occupancyTone,
   remainingStay,
 } from './planTheme.js';
+import { canResize, dayIndexAt, ghostFor } from './dateDrag.js';
 
 /**
  * Oda planı ızgarası: satır oda, sütun gece.
@@ -36,6 +37,14 @@ import {
  * `dragleave` iç öğeler arasında geçerken de tetiklenir; hedefin gerçekten
  * satırdan çıkıp çıkmadığına bakılır, yoksa satır yanıp söner.
  *
+ * ### Tarih sürükleme (modül 5)
+ *
+ * Bar **aynı satırda** yatay bırakılırsa tarihler kayar; sağ kenardaki
+ * tutamaç yalnızca çıkışı değiştirir. Hangi sütuna bırakıldığı fare konumundan
+ * hesaplanır (`dayIndexAt`): gece sütunları eşit genişlikte olduğu için satırın
+ * genişliğinden sütun genişliği çıkar. Sürüklerken hedef satırda kesik çizgili
+ * "hayalet" bar yeni tarihleri gösterir. Kurallar saf: `dateDrag.js`.
+ *
  * ### Sürükle-bırak bir kısayol, tek yol değil
  *
  * Dokunmatik ekranda ve klavyeyle sürükleme çalışmaz; her bar odaklanabilir ve
@@ -52,6 +61,28 @@ const ROOM_COLUMN_PX = 188;
 
 /** Taşınabilir durumlar: çıkış yapmış konaklama artık hareket ettirilemez. */
 const MOVABLE_STATUSES = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN']);
+
+/**
+ * Olayın fare konumu, verilen satırın hangi gece sütununa düşüyor?
+ * @param {{ clientX: number }} event @param {Element | null} rowElement @param {number} dayCount
+ */
+function dayIndexFromEvent(event, rowElement, dayCount) {
+  if (!rowElement) return null;
+  const rect = rowElement.getBoundingClientRect();
+  return dayIndexAt({ clientX: event.clientX, rowLeft: rect.left, rowWidth: rect.width, roomColumnPx: ROOM_COLUMN_PX, dayCount });
+}
+
+/**
+ * Sürükleme sırasında satırın ipucu: `valid` / `invalid` / `null` (çerçevesiz).
+ * Oda değişikliğinde kendi satırı geçersizdir ama aynı satırda tarih kaydırılabilir:
+ * orada yalnızca hayalet bar varsa yeşil çerçeve.
+ */
+function rowHint({ dragging, room, stay, ghost }) {
+  if (!dragging) return null;
+  if (dragging.mode === 'RESIZE') return dragging.roomId === room.id ? 'valid' : 'invalid';
+  if (dragging.roomId === room.id) return ghost ? 'valid' : null;
+  return conflictOnRow(room, stay, dragging.reservationId) ? 'invalid' : 'valid';
+}
 
 const HOUSEKEEPING_DOTS = Object.freeze({
   DIRTY: 'bg-warning',
@@ -96,27 +127,32 @@ function summaryTitle(t, date, stats) {
  *   summary: Array<object>,
  *   rooms: Array<object>,
  *   canOperate: boolean,
- *   dragging: { reservationId: string, checkIn: string, checkOut: string, status: string, roomId: string | null } | null,
- *   dropTargetId: string | null,
+ *   canEditDates: boolean,
+ *   dragging: { mode?: 'MOVE' | 'RESIZE', reservationId: string, checkIn: string, checkOut: string, status: string, roomId: string | null, grabIndex?: number | null } | null,
+ *   dropTarget: { roomId: string, dayIndex: number | null } | null,
  *   search: string,
  *   onDragStartReservation: (payload: object) => void,
  *   onDragEnd: () => void,
- *   onDropOnRoom: (room: object) => void,
- *   onHoverRoom: (roomId: string | null) => void,
+ *   onDropOnRoom: (room: object, dayIndex: number | null) => void,
+ *   onHoverRoom: (roomId: string | null, dayIndex?: number | null) => void,
  *   onSelectReservation: (reservationId: string) => void,
  *   onCreateReservation?: (room: object, date: string) => void,
  * }} props
  *
  * `onCreateReservation` verilirse (rezervasyon açma yetkisi) bugünden itibaren
  * boş hücreler tıklanabilir: o odaya o gün girişli yeni rezervasyon formu açılır.
+ *
+ * `canOperate` (oda işlemleri) oda değişikliğini, `canEditDates` (rezervasyon
+ * yönetimi) tarih sürüklemeyi açar; ikisinden biri varsa bar sürüklenebilir.
  */
 export function PlanGrid({
   window: planWindow,
   summary,
   rooms,
   canOperate,
+  canEditDates,
   dragging,
-  dropTargetId,
+  dropTarget,
   search,
   onDragStartReservation,
   onDragEnd,
@@ -198,11 +234,12 @@ export function PlanGrid({
         </div>
 
         {rooms.map((room) => {
-          const hint = stay
-            ? dragging.roomId === room.id || conflictOnRow(room, stay, dragging.reservationId)
-              ? 'invalid'
-              : 'valid'
-            : null;
+          const isTarget = dropTarget?.roomId === room.id;
+          const ghost =
+            isTarget && dragging
+              ? ghostFor({ payload: dragging, roomId: room.id, dropIndex: dropTarget.dayIndex, dates, today })
+              : null;
+          const hint = rowHint({ dragging, room, stay, ghost });
           return (
             <RoomRow
               key={room.id}
@@ -210,8 +247,10 @@ export function PlanGrid({
               days={days}
               template={template}
               hint={hint}
-              isTarget={dropTargetId === room.id}
+              isTarget={isTarget}
+              ghost={ghost}
               canOperate={canOperate}
+              canEditDates={canEditDates}
               draggingKey={dragging?.key ?? null}
               tokens={tokens}
               onDragStartReservation={onDragStartReservation}
@@ -234,7 +273,9 @@ const RoomRow = memo(function RoomRow({
   template,
   hint,
   isTarget,
+  ghost,
   canOperate,
+  canEditDates,
   draggingKey,
   tokens,
   onDragStartReservation,
@@ -246,6 +287,7 @@ const RoomRow = memo(function RoomRow({
 }) {
   const t = useT();
   const stateLabel = roomStateLabel(t, room);
+  const canDrop = canOperate || canEditDates;
   return (
     <div
       style={{ display: 'grid', gridTemplateColumns: template }}
@@ -255,10 +297,10 @@ const RoomRow = memo(function RoomRow({
         hint === 'invalid' && !isTarget ? 'opacity-50' : ''
       }`}
       onDragOver={(event) => {
-        if (!canOperate) return;
+        if (!canDrop) return;
         // preventDefault olmadan tarayıcı "bırakılamaz" der.
         event.preventDefault();
-        onHoverRoom(room.id);
+        onHoverRoom(room.id, dayIndexFromEvent(event, event.currentTarget, days.length));
       }}
       onDragLeave={(event) => {
         // İç öğeler arasında geçmek satırdan çıkmak değildir.
@@ -266,11 +308,11 @@ const RoomRow = memo(function RoomRow({
         onHoverRoom(null);
       }}
       onDrop={(event) => {
-        if (!canOperate) return;
+        if (!canDrop) return;
         event.preventDefault();
         // Sürüklenen kaydın ne olduğuna ebeveyn karar verir (ref'ten okur):
         // bu kapanış, sürükleme başladığı anda çizilmiş olabilir.
-        onDropOnRoom(room);
+        onDropOnRoom(room, dayIndexFromEvent(event, event.currentTarget, days.length));
       }}
     >
       <div className="sticky left-0 z-10 flex items-center gap-2 border-r border-line bg-surface px-4 py-2">
@@ -347,12 +389,26 @@ const RoomRow = memo(function RoomRow({
         </div>
       ))}
 
+      {ghost && (
+        <div
+          aria-hidden="true"
+          style={{ gridColumn: `${ghost.startIndex + 2} / span ${ghost.span}`, gridRow: 1 }}
+          className="pointer-events-none z-30 m-1 flex h-8 items-center justify-center self-center overflow-hidden rounded-item border-2 border-dashed border-sec bg-sec/10 px-2 text-[0.7rem] font-bold tabular-nums text-sec-strong"
+        >
+          <span className="truncate">
+            {formatDate(ghost.checkIn)} → {formatDate(ghost.checkOut)}
+          </span>
+        </div>
+      )}
+
       {room.reservations.map((bar) => (
         <ReservationBar
           key={bar.key}
           bar={bar}
           room={room}
+          dayCount={days.length}
           canOperate={canOperate}
+          canEditDates={canEditDates}
           isDragging={draggingKey === bar.key}
           isMatch={barMatches(bar, tokens)}
           onDragStart={onDragStartReservation}
@@ -364,11 +420,23 @@ const RoomRow = memo(function RoomRow({
   );
 });
 
-function ReservationBar({ bar, room, canOperate, isDragging, isMatch, onDragStart, onDragEnd, onSelect }) {
+function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragging, isMatch, onDragStart, onDragEnd, onSelect }) {
   const t = useT();
   const tone = RESERVATION_TONES[bar.status] ?? RESERVATION_TONES.CONFIRMED;
   // Kapanmış dilim (misafir buradan taşındı) geçmiştir; sürüklenemez.
-  const draggable = canOperate && !bar.movedOut && MOVABLE_STATUSES.has(bar.status);
+  const draggable = (canOperate || canEditDates) && !bar.movedOut && MOVABLE_STATUSES.has(bar.status);
+  const resizable = canEditDates && canResize(bar);
+  const basePayload = {
+    key: bar.key,
+    reservationId: bar.id,
+    roomId: room.id,
+    checkIn: bar.checkIn,
+    checkOut: bar.checkOut,
+    status: bar.status,
+    guestName: bar.guestName,
+    confirmationCode: bar.confirmationCode,
+    roomNumber: room.number,
+  };
   const summary = [
     `${bar.guestName ?? t('roomPlan.shared.guest')} · ${bar.confirmationCode} · ${t(tone.labelKey)}`,
     t('roomPlan.grid.barDates', {
@@ -406,24 +474,16 @@ function ReservationBar({ bar, room, canOperate, isDragging, isMatch, onDragStar
         // Bazı tarayıcılar veri taşımayan sürüklemeyi başlatmıyor.
         event.dataTransfer.setData('text/plain', bar.id);
         event.dataTransfer.effectAllowed = 'move';
-        onDragStart({
-          key: bar.key,
-          reservationId: bar.id,
-          roomId: room.id,
-          checkIn: bar.checkIn,
-          checkOut: bar.checkOut,
-          status: bar.status,
-          guestName: bar.guestName,
-          confirmationCode: bar.confirmationCode,
-          roomNumber: room.number,
-        });
+        // Barın hangi gecesinden tutulduğu: bırakılan sütunla farkı kaç gece kayacağını verir.
+        const grabIndex = dayIndexFromEvent(event, event.currentTarget.parentElement, dayCount);
+        onDragStart({ ...basePayload, mode: 'MOVE', grabIndex });
       }}
       onDragEnd={onDragEnd}
       onClick={() => onSelect(bar.id)}
       style={{ gridColumn: `${bar.startIndex + 2} / span ${bar.span}`, gridRow: 1 }}
       title={summary}
       aria-label={summary.replaceAll('\n', ' · ')}
-      className={`z-20 m-1 flex h-8 items-center gap-1 self-center overflow-hidden rounded-item px-2 text-left text-xs font-semibold shadow-soft transition-all duration-150 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sec ${
+      className={`group relative z-20 m-1 flex h-8 items-center gap-1 self-center overflow-hidden rounded-item px-2 text-left text-xs font-semibold shadow-soft transition-all duration-150 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sec ${
         tone.bar
       } ${bar.movedOut ? 'opacity-60' : ''} ${isMatch ? 'ring-2 ring-sec ring-offset-1' : ''} ${
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
@@ -450,6 +510,27 @@ function ReservationBar({ bar, room, canOperate, isDragging, isMatch, onDragStar
         <span aria-hidden="true" className="ml-auto">
           ›
         </span>
+      )}
+      {resizable && (
+        // Fare işi; klavye ve dokunmatikte aynı değişiklik rezervasyon sayfasındaki
+        // "Düzenle" ile yapılır (bkz. kılavuz). Barın kendi sürüklemesini başlatmasın diye olay yukarı çıkmaz.
+        <span
+          aria-hidden="true"
+          draggable
+          title={t('roomPlan.dateDrag.handleTitle')}
+          onClick={(event) => event.stopPropagation()}
+          onDragStart={(event) => {
+            event.stopPropagation();
+            event.dataTransfer.setData('text/plain', bar.id);
+            event.dataTransfer.effectAllowed = 'move';
+            onDragStart({ ...basePayload, key: `${bar.key}:resize`, mode: 'RESIZE', grabIndex: null });
+          }}
+          onDragEnd={(event) => {
+            event.stopPropagation();
+            onDragEnd();
+          }}
+          className="absolute inset-y-0 right-0 w-2.5 cursor-ew-resize rounded-r-item bg-black/10 opacity-0 transition-opacity duration-150 group-hover:opacity-100 hover:bg-black/25 hover:opacity-100"
+        />
       )}
     </div>
   );

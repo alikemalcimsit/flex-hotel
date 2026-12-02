@@ -291,7 +291,9 @@ Düzenleme, geri alma ve **kanaldan gelen istekler** (WhatsApp, OTA, widget) ona
 
 - **Boş hücreye tıklamak** o oda ve tarihle yeni rezervasyon formunu açar (form adresten ön dolar).
 - **Oda değiştirmek:** barı başka satıra sürükleyin. Sürüklerken yeşil/kırmızı çerçeve yalnızca ipucudur; kararı (arıza, kapasite, overbooking) sunucu verir. **İçerideki misafiri** taşırken onay ve **sebep** istenir (arıza mı, misafir talebi mi, upgrade mi) — gece kapanışında ve şikâyette ilk sorulan şey budur.
-- Dokunmatik ekranda ve klavyeyle sürükleme yoktur; her bar Enter ile çekmeceyi açar, oda değişikliği oradan yapılır.
+- **Tarihleri kaydırmak:** barı **aynı satırda** sağa / sola sürükleyin (ayrıntı ve örnekler aşağıda, "Sürükle-bırakla tarih değiştirme").
+- **Çıkışı uzatmak / kısaltmak:** barın **sağ kenarındaki tutamacı** (fareyle üstüne gelince koyulaşan ince şerit, imleç ↔ olur) sürükleyin.
+- Dokunmatik ekranda ve klavyeyle sürükleme yoktur; her bar Enter ile çekmeceyi açar, oda değişikliği oradan yapılır. Tarih değişikliğinin sürüklemesiz yolu: çekmecede **Rezervasyon sayfası** → **Düzenle** (giriş / çıkış alanları; aynı kurallar, aynı fiyat kararı).
 - Görünüm (tarih, gün sayısı, süzgeçler) adres çubuğunda durur: sayfa yenilenince kaybolmaz, "şu tarihe bak" diye bağlantı paylaşılabilir.
 
 ### Arka planda
@@ -323,7 +325,63 @@ Düzenleme, geri alma ve **kanaldan gelen istekler** (WhatsApp, OTA, widget) ona
 
 **Örnek:** 14 Kasım, 14 günlük pencere. Satır 305: 12–15 Kasım "Demir, A. (2)" barı (içeride, yeşil), 15 Kasım boş, 16–19 Kasım "Yılmaz, B." (kesin, mavi). Satır 311: 14–16 Kasım kırmızı şerit "Arızalı — klima". Şeritte "Kaya, C. · Deluxe · 15–17 Kasım" kartı. Resepsiyon kartı 305'e sürükler: 15 Kasım'da 305 boş ama 16'da Yılmaz var → çerçeve kırmızı, sunucu "15–17 Kasım'da 305 başkasına ait" der. 404'e sürükler → yeşil → atanır. Demir, A. 14 Kasım'da "klima gürültülü" der → barı 305'ten 307'ye sürükle → onay penceresi, sebep "misafir talebi" → 305 boş + kirli (sabah listesine düşer), 307 dolu; 305 satırında 12–13 Kasım "Demir, A. — taşındı" barı kalır, 307'de 14 Kasım'dan başlayan bar. Çekmecede "Oda geçmişi: 305 (12–14), 307 (14–)".
 
-**Dikkat:** sürükle-bırakla **tarih** değiştirme yoktur; tarih değişikliği rezervasyon ayrıntısındaki Düzenle ile yapılır. Bitmiş konaklamanın oda ataması kaldırılamaz.
+**Dikkat:** bitmiş konaklamanın oda ataması kaldırılamaz, tarihleri de sürüklenemez.
+
+### Sürükle-bırakla tarih değiştirme
+
+Oda planında tarih iki hareketle değişir. İkisi de rezervasyon ayrıntısındaki **Düzenle** ile **aynı işlemdir** (aynı sunucu kuralı, aynı fiyat hesabı, aynı denetim izi kaydı); sürükleme yalnızca kısayoldur.
+
+| Hareket | Nasıl | Ne değişir | Kimde açık |
+| --- | --- | --- | --- |
+| **Kaydırma** | Barı tutup **aynı satırda** yatay bırakın | Giriş ve çıkış aynı sayıda gece kayar; gece sayısı aynı kalır | Opsiyonlu ve kesin (gelecek) rezervasyon. İçerideki misafirde **kapalı** |
+| **Uzatma / kısaltma** | Barın **sağ kenarındaki tutamacı** sürükleyin | Yalnızca çıkış. Bıraktığınız sütun **son gece** olur; çıkış onun ertesi sabahıdır | Opsiyonlu, kesin **ve içerideki** misafir |
+
+**Kaç gece kayacağı nasıl hesaplanır:** sürüklemeye başlarken barın **hangi gecesinden** tuttuğunuz kaydedilir. Bıraktığınız sütun ile tuttuğunuz gece arasındaki fark kaydırma miktarıdır. 15–18 barını 16 sütunundan tutup 18 sütununa bırakırsanız fark +2 gecedir: 15–18 → 17–20. Barın neresinden tuttuğunuz önemli değildir, yalnızca ne kadar sürüklediğiniz önemlidir.
+
+**Sürüklerken:** hedef satırda kesik çizgili bir **hayalet bar** yeni tarihleri gösterir (ör. "17.12 → 20.12"); satır yeşil çerçeve alır. Hayalet çıkmıyorsa bırakma tarih değişikliği değildir (aynı yere bıraktınız ya da kural izin vermiyor).
+
+**Onay penceresi** (her tarih değişikliğinde açılır, sürükleme kazara olabilir):
+
+1. **Şu an / Yeni:** eski ve yeni tarihler ile gece sayıları alt alta.
+2. **Yeni toplam:** kaydetmeden önce sunucu, kayıtta kullanacağı hesabın aynısıyla yeni toplamı hesaplar ("Şu an 9.000 TL" → "Yeni toplam 9.600 TL"). Promosyon varsa indirimin ne olacağı (korunur / yeniden hesaplanır / kalkar) altında yazar.
+3. **Fiyat kararı** (Düzenle penceresindekiyle aynı alan):
+   - **Anlaşılan fiyatı koru** (varsayılan): değişmeyen geceler eski fiyatında kalır, eklenen geceler güncel fiyatla.
+   - **Güncel sistem fiyatıyla yeniden hesapla** (acenteli rezervasyonda "kontrat fiyatıyla"): bütün geceler bugünün fiyatıyla; içerideki misafirin geçmiş geceleri değişmez.
+   - **Elle fiyat gir:** yalnızca "fiyatı elle değiştirme" yetkisi olana görünür; toplam ve gerekçe istenir.
+   - Rezervasyonun fiyatı **daha önce elle girilmişse** konaklama değişince sistem karar ister: "Fiyat kararı gerekli" uyarısı çıkar, "koru" seçeneği kalkar; sistem fiyatı ya da yeni elle fiyat seçmeden **Tarihleri kaydet** açılmaz.
+4. **Tarihleri kaydet** → "Tarihler güncellendi: 17.12 → 20.12 · toplam 9.600 TL"; plan, rezervasyon listesi ve ayrıntı tazelenir, başka ekranlara canlı yansır.
+
+**Kurallar (sürüklerken ekran, kaydederken sunucu denetler):**
+
+- **Oda ve tarih tek sürüklemede değişmez.** Barı başka satıra **aynı gün hizasında** bırakmak eskisi gibi oda değişikliğidir. Başka satıra **ve** başka güne bırakırsanız işlem yapılmaz: "Oda ve tarih tek sürüklemede değiştirilemez…" uyarısı çıkar. Önce birini, sonra ötekini yapın.
+- **İçerideki misafir kaydırılamaz** (giriş tarihi kilitli); yalnızca sağ kenar tutamacıyla çıkış değişir. Uzatma için oda yeni gecelerde boş olmalı; doluysa sunucu reddeder — misafiri önce oda planından başka odaya taşıyın.
+- **Giriş otelin bugününden önceye alınamaz.**
+- **Çıkış en erken giriş ile otelin bugününden sonraki gündür.** İçerideki misafiri bugün çıkarmak tarih düzenlemesi değil, **çıkış (check-out)** işidir.
+- **Bitmiş konaklama** (çıkış yapmış) ve taşınmış misafirin **eski odadaki dilimi** sürüklenemez.
+- Pencerenin sağından taşan barda (› işareti) tutamaç görünmez — görünen kenar gerçek çıkış değildir. Pencereyi ileri alın ya da Düzenle'yi kullanın.
+- **Müsaitlik:** yeni gecelerde oda tipinde yer yoksa sunucu reddeder.
+- **Gelecek rezervasyonun odası** yeni tarihlerde doluysa: pencerede "Oda yeni tarihlerde dolu görünüyor" uyarısı çıkar; kaydederseniz tarih değişir ama **oda ataması kalkar** ve rezervasyon üstteki "oda bekleyenler" şeridine düşer (kayıttan sonra ayrıca uyarı verilir). Oda aktörü uygun odayı bulursa yeniden atar; yoksa şeritten sürükleyin.
+- **Kira sözleşmeli rezervasyon** (Apart, modül 64): tarih buradan değişmez; sunucu "Bu rezervasyon bir kira sözleşmesi…" (LEASE_MANAGED) der ve **Tarihleri kaydet** kapanır. Uzatma Apart → Kira sözleşmeleri'nden **yeni ardışık sözleşme**yle, erken bitiş ön büroda **erken çıkış**la yapılır.
+- **Yetki:** tarih değişikliği "rezervasyon yönetimi" ister (Düzenle ile aynı); oda değişikliği "oda işlemleri". Yalnızca birine sahipseniz bar yine sürüklenir ama yetkiniz olmayan işlem "… yetkisi gerekir" uyarısıyla durur. Elle fiyat ayrıca "fiyatı elle değiştirme" yetkisi ister.
+- **Aynı anda başkası değiştirdiyse** (ör. başka resepsiyonist fiyatı düzeltti) kayıt "kayıt bu arada değişti" hatası verir; pencere rezervasyonu yeniden yükler, tekrar **Tarihleri kaydet** deyin.
+
+**Örnek 1 — kaydırma (15–18 → 17–20):** 12 Aralık, 14 günlük pencere. Satır 204: "Kaya, C." 15–18 Aralık (kesin, 3 gece, 9.000 TL; geceler 3.000). Misafir "iki gün geç geleceğiz" diye arıyor. Resepsiyon barı 16 sütunundan tutup 18 sütununa sürükler: 204 satırında "17.12 → 20.12" hayaleti görünür, satır yeşil. Bırakınca pencere: Şu an 15.12 → 18.12 (3 gece), Yeni 17.12 → 20.12 (3 gece). Fiyat "koru": 17'si anlaşılan 3.000'de kalır, 18 ve 19 eklenen gecedir; 19 Aralık hafta sonu sezonunda 3.600 → **Yeni toplam 9.600 TL** (Şu an 9.000 TL). Kaydet → "Tarihler güncellendi: 17.12 → 20.12 · toplam 9.600 TL". 204 18–19 gecelerinde boş olduğu için oda ataması korunur; 15 ve 16 geceleri satışa açılır, bekleme listesi taranır.
+
+**Örnek 2 — içerideki misafirin çıkışını uzatma, fiyat kararıyla (18 → 20):** Satır 305: "Demir, A." 14–18 Aralık, içeride; fiyat check-in'de müdür tarafından **elle** girilmiş (4 gece 10.000 TL, "kurumsal anlaşma"). Misafir iki gece daha kalmak istiyor. Resepsiyon barın sağ kenarındaki tutamacı 19 sütununa sürükler (son gece 19 → çıkış 20): hayalet "14.12 → 20.12". Pencere: Şu an 14.12 → 18.12 (4 gece), Yeni 14.12 → 20.12 (6 gece); "Misafir içeride: giriş tarihi kilitli…" bilgisi; **"Fiyat kararı gerekli"** uyarısı, "koru" seçeneği yok. Resepsiyon "Güncel sistem fiyatıyla yeniden hesapla"yı seçer → geçmiş geceler (14–16) değişmez, 17–19 güncel fiyatla → yeni toplam gösterilir. Fiyatı elle değiştirme yetkisi olan müdür ise "Elle fiyat gir" → toplam 15.000, gerekçe "kurumsal anlaşma, 2 gece uzatma" seçebilir. Kaydet → çıkış 20 Aralık; 305'in 18 ve 19 geceleri dolu sayılır.
+
+**Örnek 3 — başarısız: yer yok.** Deluxe 20–21 Aralık'ta tamamen dolu. Kaya, C.'yi (Deluxe) 17–20'den 19–22'ye kaydırmak isteyen resepsiyon kaydette "Deluxe için 20.12.2026 gecesi yer yok: 8 satılabilir odanın hepsi dolu…" hatası görür (pencerede kırmızı kutu, kayıt değişmez). Çözüm: başka tarih, başka oda tipi (Düzenle'den) ya da bekleme listesi.
+
+**Örnek 4 — başarısız: içerideki misafiri kaydırma.** Demir, A.'nın barını (içeride) yatay sürükleyip 2 gün sağa bırakmak pencere açmaz: "Misafir içeride: giriş tarihi değiştirilemez. Yalnızca çıkışı değiştirmek için barın sağ kenarındaki tutamacı sürükleyin." Aynı satıra **aynı sütuna** bırakmak hiçbir şey yapmaz; başka satıra aynı gün hizasında bırakmak eskisi gibi oda taşıma onayını açar.
+
+**Örnek 5 — başarısız: kira sözleşmesi (LEASE_MANAGED).** Apart dairesi A-12'de 1 Ekim–1 Ocak kira sözleşmeli rezervasyonun çıkışını tutamaçla 15 Ocak'a çekmek: pencere açılır ama önizleme "Bu rezervasyon bir kira sözleşmesi: tarih, tip ve fiyat Apart → Kira sözleşmeleri ekranından yönetilir (uzatma = yeni ardışık sözleşme, erken bitiş = çıkış)." der, fiyat seçenekleri gizlenir, **Tarihleri kaydet** kapalıdır. Uzatma 1 Ocak'ta başlayan yeni sözleşmeyle yapılır.
+
+**Örnek 6 — başarısız: oda ve tarih birlikte.** Kaya, C.'nin barını 204'ten 210 satırına **ve** iki gün sağa bırakmak: "Oda ve tarih tek sürüklemede değiştirilemez…" Önce 210'a aynı gün hizasında bırakın (oda değişir), sonra 210 satırında sağa kaydırın.
+
+| Tetikleyici | Aktör / kim | Sonuç | Nerede görünür | Kapalıysa |
+| --- | --- | --- | --- | --- |
+| Tarih sürüklendi + kaydedildi | Sunucu (rezervasyon düzenleme) | Tarih, geceler ve fiyat; müsaitlik ve kira sözleşmesi denetimi; denetim izi "düzenlendi" | Plan (bar yeni yerinde), rezervasyon geçmişi | — |
+| Yeni tarihte oda dolu (gelecek rezervasyon) | Sunucu | Oda ataması kalkar | Plan şeridi ("oda bekleyenler"), uyarı | Oda aktörü yeniden atamayı dener; olmazsa elle |
+| Kısaltma / kaydırma ile geceler boşaldı | Bekleme listesi taraması | Yer açılınca bekleyen kayıt "Yer var" olur | Bekleme listesi | 5 dakikalık güvenlik taraması |
 
 ## Giriş / çıkış
 

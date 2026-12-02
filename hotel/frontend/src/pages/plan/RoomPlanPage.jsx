@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { addDaysIso } from '../../lib/reservations.js';
+import { addDaysIso, reservationKeys } from '../../lib/reservations.js';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   HOUSEKEEPING_STATUSES,
@@ -15,11 +15,14 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost, apiPut, withQuery } from '../../lib/api.js';
+import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { useLiveInventory } from '../../lib/useLiveInventory.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
+import { DateChangeDialog } from './DateChangeDialog.jsx';
+import { decideDrop } from './dateDrag.js';
 import { MoveConfirmDialog } from './MoveConfirmDialog.jsx';
 import { MoveRoomDialog } from './MoveRoomDialog.jsx';
 import { PlanGrid } from './PlanGrid.jsx';
@@ -55,6 +58,14 @@ import { BLOCK_TONES, RESERVATION_TONES, addDays, conflictOnRow, remainingStay }
  * İçerideki misafiri taşımak fiziksel bir iştir (eşya taşınır, anahtar
  * değişir) ve oda durumlarını değiştirir. Sürükle-bırak kazara olabilir; bu
  * yüzden yalnızca bu durumda onay (ve sebep) isteniyor.
+ *
+ * ### Tarih sürükleme
+ *
+ * Aynı satırda yatay bırakma tarihleri kaydırır, barın sağ kenarı çıkışı
+ * uzatır / kısaltır (kurallar `dateDrag.js`). Tarih değişikliği her zaman onay
+ * penceresinden geçer (`DateChangeDialog`): fiyat değişebilir ve fiyat kararı
+ * gerekebilir. Başka satıra başka güne bırakmak reddedilir — oda ve tarih ayrı
+ * kararlardır.
  */
 
 /** Socket kopukken ekranın kendini tazeleme sıklığı. */
@@ -122,7 +133,8 @@ export function RoomPlanPage() {
   const queryClient = useQueryClient();
   const can = useCan();
   const canOperate = can(PERMISSIONS.ROOMS_OPERATE);
-  const canCreateReservation = can(PERMISSIONS.RESERVATIONS_MANAGE);
+  // Rezervasyon yönetimi: yeni rezervasyon ve tarih değişikliği (düzenlemeyle aynı yetki).
+  const canManageReservations = can(PERMISSIONS.RESERVATIONS_MANAGE);
   const navigate = useNavigate();
   const { today } = useHotelToday();
   const { options: roomTypeOptions } = useRoomTypes();
@@ -168,10 +180,12 @@ export function RoomPlanPage() {
   // o an state'i okuyan bir kapanış boş görür — bırakma sessizce kaybolurdu.
   const draggingRef = useRef(null);
   const [dragging, setDragging] = useState(null);
-  const [dropTargetId, setDropTargetId] = useState(null);
+  /** `{ roomId, dayIndex }`: üzerine gelinen satır ve gece sütunu (hayalet bar için). */
+  const [dropTarget, setDropTarget] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [moveTarget, setMoveTarget] = useState(null);
   const [pendingMove, setPendingMove] = useState(null);
+  const [pendingDates, setPendingDates] = useState(null);
   const [unassignTarget, setUnassignTarget] = useState(null);
 
   const { isLive } = useLiveInventory([['plan'], ['rooms']]);
@@ -237,17 +251,69 @@ export function RoomPlanPage() {
   const endDrag = useCallback(() => {
     draggingRef.current = null;
     setDragging(null);
-    setDropTargetId(null);
+    setDropTarget(null);
+  }, []);
+
+  // dragover saniyede onlarca kez gelir: aynı hücrede durum (ve çizim) değişmesin.
+  const hoverRoom = useCallback((roomId, dayIndex = null) => {
+    setDropTarget((current) => {
+      if (!roomId) return null;
+      if (current?.roomId === roomId && current.dayIndex === dayIndex) return current;
+      return { roomId, dayIndex };
+    });
   }, []);
 
   const mutateChangeRoom = changeRoomMutation.mutate;
+  const windowDates = planQuery.data?.window.dates;
 
-  /** Sürüklenen kaydı bir odanın satırına bırakma. */
+  /**
+   * Sürüklenen kaydı bir odanın satırına (bir gece sütununa) bırakma: oda
+   * değişikliği mi, tarih değişikliği mi, yoksa reddedilen bir karışım mı —
+   * karar `decideDrop`'ta.
+   */
   const handleDrop = useCallback(
-    (room) => {
+    (room, dayIndex) => {
       const payload = draggingRef.current;
       endDrag();
-      if (!payload || payload.roomId === room.id) return;
+      if (!payload) return;
+      const decision = decideDrop({ payload, roomId: room.id, dropIndex: dayIndex, dates: windowDates ?? [], today });
+      if (decision.type === 'NONE') return;
+      if (decision.type === 'REFUSED') {
+        toastError(
+          t(`roomPlan.dateDrag.refused.${decision.reason}`, {
+            min: decision.minCheckOut ? formatDate(decision.minCheckOut) : '',
+          }),
+        );
+        return;
+      }
+      if (decision.type === 'DATES') {
+        if (!canManageReservations) {
+          toastError(t('roomPlan.dateDrag.noDatePermission'));
+          return;
+        }
+        const conflict = conflictOnRow(
+          room,
+          remainingStay({ ...payload, checkIn: decision.checkIn, checkOut: decision.checkOut }, today),
+          payload.reservationId,
+        );
+        setPendingDates({
+          reservationId: payload.reservationId,
+          mode: decision.mode,
+          guestName: payload.guestName,
+          confirmationCode: payload.confirmationCode,
+          roomNumber: payload.roomNumber,
+          fromCheckIn: payload.checkIn,
+          fromCheckOut: payload.checkOut,
+          checkIn: decision.checkIn,
+          checkOut: decision.checkOut,
+          roomConflict: conflict?.label ?? null,
+        });
+        return;
+      }
+      if (!canOperate) {
+        toastError(t('roomPlan.dateDrag.noRoomPermission'));
+        return;
+      }
 
       // Ekrandaki veriyle görülebilen çakışmayı sunucuya sormadan söylüyoruz:
       // kullanıcı "neden olmadı" cevabını bir tık beklemeden almalı. Görünmeyen
@@ -270,7 +336,7 @@ export function RoomPlanPage() {
       }
       mutateChangeRoom({ reservationId: payload.reservationId, roomId: room.id });
     },
-    [endDrag, mutateChangeRoom, today, t],
+    [endDrag, mutateChangeRoom, today, t, windowDates, canManageReservations, canOperate],
   );
 
   const setFilter = (key) => (event) => updateView({ [key]: event.target.value });
@@ -444,16 +510,17 @@ export function RoomPlanPage() {
             summary={data.summary}
             rooms={data.items}
             canOperate={canOperate}
+            canEditDates={canManageReservations}
             dragging={dragging}
-            dropTargetId={dropTargetId}
+            dropTarget={dropTarget}
             search={filters.search}
             onDragStartReservation={startDrag}
             onDragEnd={endDrag}
-            onHoverRoom={setDropTargetId}
+            onHoverRoom={hoverRoom}
             onDropOnRoom={handleDrop}
             onSelectReservation={setDetailId}
             onCreateReservation={
-              canCreateReservation
+              canManageReservations
                 ? (room, date) =>
                     navigate(
                       `/rezervasyonlar/yeni?oda=${room.id}&tip=${room.roomTypeId}&giris=${date}&cikis=${addDaysIso(date, 1)}`,
@@ -542,6 +609,30 @@ export function RoomPlanPage() {
           onConfirm={(reason) =>
             changeRoomMutation.mutate({ reservationId: pendingMove.reservationId, roomId: pendingMove.room.id, reason })
           }
+        />
+      )}
+
+      {pendingDates && (
+        <DateChangeDialog
+          key={`${pendingDates.reservationId}-${pendingDates.checkIn}-${pendingDates.checkOut}`}
+          change={pendingDates}
+          onClose={() => setPendingDates(null)}
+          onSaved={(updated) => {
+            toastSuccess(
+              t('roomPlan.dateDrag.saved', {
+                checkIn: formatDate(updated.checkIn),
+                checkOut: formatDate(updated.checkOut),
+                total: formatMoney(updated.totalPrice, updated.currency),
+              }),
+            );
+            // Yeni tarihlerde oda doluysa sunucu atamayı kaldırır (kayıt şeride düşer).
+            if (pendingDates.roomNumber && !updated.room) {
+              toastError(t('roomPlan.dateDrag.roomReleased', { room: pendingDates.roomNumber }));
+            }
+            setPendingDates(null);
+            queryClient.invalidateQueries({ queryKey: reservationKeys.all });
+            refresh();
+          }}
         />
       )}
 
