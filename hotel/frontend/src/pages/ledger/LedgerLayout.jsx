@@ -4,7 +4,7 @@ import { TabNav } from '../../components/TabNav.jsx';
 import { useLedgerLive } from '../../lib/ledger.js';
 
 /**
- * Genel muhasebe sayfalarının kabuğu (modül 48): mizan, yevmiye, hesap planı, kurallar, ayarlar.
+ * Genel muhasebe sayfalarının kabuğu (modül 48): mizan, yevmiye, hesap planı, kurallar, e-Defter (49), ayarlar.
  * Hepsi `ledger.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
  */
 export function LedgerLayout() {
@@ -22,6 +22,7 @@ export function LedgerLayout() {
           { to: '/genel-muhasebe/yevmiye', label: 'Yevmiye', icon: 'clipboard' },
           { to: '/genel-muhasebe/hesap-plani', label: 'Hesap planı', icon: 'list' },
           { to: '/genel-muhasebe/kurallar', label: 'Kurallar', icon: 'sliders' },
+          { to: '/genel-muhasebe/e-defter', label: 'e-Defter', icon: 'fileText' },
           { to: '/genel-muhasebe/ayarlar', label: 'Ayarlar', icon: 'settings' },
         ]}
       />

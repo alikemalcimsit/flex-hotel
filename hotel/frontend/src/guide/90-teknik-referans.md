@@ -11,7 +11,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | Sayfa | Yol | Kim görür |
 | --- | --- | --- |
 | **Panel** | `/` | herkes (giriş yapmış) |
-| **Görevler** | `/gorevler` | şunlardan biri: Oda işlemleri (atama, durum); Bildirim ayarlarını yönet; Rezervasyonları yönet; Onayla / reddet; Mesaj yaz / yönet; Folyoya harcama işle, aktar, böl, birleştir; Tahsilat / ödeme / virman fişi gir, çek / senet işlemleri, cari kartı aç ve düzenle; Temizlik görevini başlat / bitir, sorun bildir; Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Depo tanımları, minimum stok seviyesi, elle hareket (çıkış / fire / transfer), sayım, satış noktası → depo eşlemesi; Sadakat programı ayarları ve seviyeler, elle puan düzeltmesi; Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle; Ayarları yönet |
+| **Görevler** | `/gorevler` | şunlardan biri: Oda işlemleri (atama, durum); Bildirim ayarlarını yönet; Rezervasyonları yönet; Onayla / reddet; Mesaj yaz / yönet; Folyoya harcama işle, aktar, böl, birleştir; Tahsilat / ödeme / virman fişi gir, çek / senet işlemleri, cari kartı aç ve düzenle; Temizlik görevini başlat / bitir, sorun bildir; Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Depo tanımları, minimum stok seviyesi, elle hareket (çıkış / fire / transfer), sayım, satış noktası → depo eşlemesi; Sadakat programı ayarları ve seviyeler, elle puan düzeltmesi; Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle; Misafire kart kopyala / yeniden kodla, rahatsız etmeyin ve uyandırma; yapılamayan komutu tekrar dene ya da elle yapıldı işaretle; Ayarları yönet |
 | **Kılavuz** | `/kilavuz` | herkes (giriş yapmış) |
 
 ### Yurt
@@ -171,6 +171,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Mizan | `/genel-muhasebe/mizan` | üst menüyle aynı |
 | ↳ Yevmiye | `/genel-muhasebe/yevmiye` | üst menüyle aynı |
 | ↳ Hesap planı | `/genel-muhasebe/hesap-plani` | üst menüyle aynı |
+| ↳ e-Defter | `/genel-muhasebe/e-defter` | üst menüyle aynı |
 | **Toplanacak tepsiler** | `/oda-servisi/tepsiler` | şunlardan biri: POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; İstekleri yönet |
 | **Odalar** | `/odalar` | herkes (giriş yapmış) |
 | ↳ Oda listesi | `/odalar/liste` | üst menüyle aynı |
@@ -219,7 +220,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 150 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 153 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -507,6 +508,14 @@ Sistemde 150 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `kbs.view` | KBS kimlik bildirimlerini ve mutabakatı görüntüle | ✓ | ✓ | ✓ |  |  |  |
 | `kbs.send` | Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle | ✓ | ✓ | ✓ |  |  |  |
 | `kbs.manage` | KBS ayarları (tesis kodu, kullanıcı, parola, zorunlu alanlar) ve bağlantı denemesi | ✓ | ✓ |  |  |  |  |
+
+### Donanım (kilit, santral, POS cihazı)
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `devices.view` | Donanım: cihazları, köprüleri ve kart / santral komutlarını görüntüle | ✓ | ✓ | ✓ |  |  |  |
+| `devices.operate` | Misafire kart kopyala / yeniden kodla, rahatsız etmeyin ve uyandırma; yapılamayan komutu tekrar dene ya da elle yapıldı işaretle | ✓ | ✓ | ✓ |  |  |  |
+| `devices.manage` | Donanım tanımları: kilit / santral / POS sistemi, bağlantı bilgileri, köprü anahtarı ve bağlantı denemesi | ✓ | ✓ |  |  |  |  |
 
 ### Sanal POS
 
@@ -1682,7 +1691,7 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 
 ## Veri modeli
 
-Veritabanında 284 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 286 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1797,8 +1806,8 @@ Veritabanında 284 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `PosOutlet` | 11 | Satış noktası (restoran, lobi bar, havuz bar). |
 | `PosTable` | 10 |  |
 | `MenuCategory` | 10 | Menü grubu (modül 38'in menü kısmı). `outletIds` boşsa bütün satış noktalarında satılır. |
-| `MenuItem` | 16 | Menü ürünü: vergi dahil fiyat, vergi kategorisi (otelin vergi ayarı), mutfak istasyonu. |
-| `PosSettings` | 13 | POS politikası (otel başına tek satır). |
+| `MenuItem` | 22 | Menü ürünü: vergi dahil fiyat, vergi kategorisi (otelin vergi ayarı), mutfak istasyonu. |
+| `PosSettings` | 14 | POS politikası (otel başına tek satır). |
 | `PosSequence` | 4 | Adisyon numara serisi (otel × tür × yıl). |
 | `PosShift` | 16 | Garson vardiyası: kasa avansıyla açılır; kapanışta nakit sayılır, beklenenle fark kaydedilir. |
 | `PosCheck` | 35 | Adisyon: masada (ya da masasız) açılır, sipariş turlarıyla dolar, ödemeyle kapanır. |
@@ -1970,6 +1979,8 @@ Veritabanında 284 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `Lease` | 13 | Kira sözleşmesi = daireye açılan rezervasyon (kira gecelere ay ay). Kiracının carisi aylık dönemin bakiyesini taşır. |
 | `LeaseBillingPeriod` | 15 | Aylık dönemin döngüsü (aidat, cariye aktarım, folyo kapanışı). Sözleşme + dönem tekil. |
 | `ApartmentMeterReading` | 19 | Sayaç okuması (daire + tür); oturan kiracının folyosuna kalem. |
+| `EDefterSettings` | 28 | e-Defter ayarı (modül 49): defter sahibi (boş alanlar fatura ayarından), SM / SMMM / YMM, sağlayıcı ve kimlik bilgileri (şifreli, yalnız yazılır), başlangıç ayı ve yıl ortasında geçişte önceki sistemden devreden son numaralar. |
+| `EDefterPeriod` | 30 | Bir ayın e-Defteri: numara aralıkları (sonraki ay buradan devam eder), parçalar ve dosyaları (`file-storage`), kaynak fişlerin özeti (gönderimde yeniden hesaplanır; fiş değiştiyse gönderilmez), kontrol raporu, gönderim ve berat izi. |
 
 ## Modül durumu
 
@@ -1981,7 +1992,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 2 | Kullanıcı, rol, yetki (RBAC) | Ali Kemal | tamamlandı |
 | 3 | Oda tipi müsaitlik & oda atama | arkadaşın | tamamlandı |
 | 4 | Rezervasyon yönetimi | Ali Kemal | tamamlandı |
-| 5 | Oda planı / takvim | arkadaşın | kısmi (8/9) |
+| 5 | Oda planı / takvim | arkadaşın | tamamlandı |
 | 6 | Check-in / Check-out | Ali Kemal | tamamlandı |
 | 7 | Misafir mesajları / istek takibi | arkadaşın | tamamlandı |
 | 8 | WhatsApp / web chat ile konuşarak rezervasyon | Ali Kemal | tamamlandı |
@@ -2014,7 +2025,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 35 | Acente bonus / sadakat | arkadaşın | tamamlandı |
 | 36 | Call center & satış CRM | Ali Kemal | tamamlandı |
 | 37 | Satış projeleri & banket / etkinlik | arkadaşın | tamamlandı |
-| 38 | Menü & reçete | Ali Kemal | planlı |
+| 38 | Menü & reçete | Ali Kemal | tamamlandı |
 | 39 | Restoran POS | arkadaşın | kısmi (7/8) |
 | 40 | Mutfak ekranı (KDS) | Ali Kemal | tamamlandı |
 | 41 | Oda servisi | arkadaşın | tamamlandı |
@@ -2025,7 +2036,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 46 | Demirbaş & amortisman | Ali Kemal | tamamlandı |
 | 47 | Ön muhasebe | arkadaşın | tamamlandı |
 | 48 | Genel muhasebe | Ali Kemal | tamamlandı |
-| 49 | e-Fatura / e-Arşiv / e-Defter | arkadaşın | kısmi (4/6) |
+| 49 | e-Fatura / e-Arşiv / e-Defter | arkadaşın | tamamlandı |
 | 50 | Sanal POS / ödeme geçidi | Ali Kemal | tamamlandı |
 | 51 | Personel & bordro | arkadaşın | tamamlandı |
 | 52 | İK | Ali Kemal | tamamlandı |

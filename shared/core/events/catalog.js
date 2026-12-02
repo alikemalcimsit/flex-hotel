@@ -998,6 +998,14 @@ export const EVENT_CATALOG = Object.freeze({
     invoiceId: z.string().uuid(),
     number: z.string().min(1).max(40),
     source: z.enum(['FOLIO', 'EVENT', 'MANUAL']),
+  /**
+   * Durum olayı (modül 49, e-Defter): ayın defteri oluşturuldu / gönderildi / berat geldi / gönderilemedi ya da e-Defter
+   * ayarı değişti. Genel muhasebe ekranları (`ledger.changed` kanalı) bununla tazelenir.
+   */
+  'edefter.changed': hotelScoped.extend({
+    period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).nullable(),
+    change: z.enum(['SETTINGS', 'GENERATED', 'SENT', 'BERAT', 'UPLOADED', 'FAILED']),
+  }),
     documentType: z.enum(['E_FATURA', 'E_ARSIV']),
     folioId: z.string().uuid().nullable().default(null),
     eventId: z.string().uuid().nullable().default(null),
@@ -1679,8 +1687,8 @@ export const ASSET_EVENTS = Object.freeze(['asset.changed', 'asset.count.changed
 /** Ön muhasebe (modül 47): cari, kasa / banka, çek / senet ve fiş ekranları (`accounting.changed` kanalı). */
 export const ACCOUNTING_EVENTS = Object.freeze(['accounting.account.changed', 'accounting.treasury.changed', 'accounting.posted', 'accounting.voucher.changed', 'accounting.instrument.changed', 'accounting.settings.changed']);
 
-/** Genel muhasebe (modül 48): hesap planı, yevmiye, mizan ekranları (`ledger.changed` kanalı). */
-export const LEDGER_EVENTS = Object.freeze(['ledger.changed']);
+/** Genel muhasebe (modül 48) ve e-Defter (49): hesap planı, yevmiye, mizan, e-Defter ekranları (`ledger.changed` kanalı). */
+export const LEDGER_EVENTS = Object.freeze(['ledger.changed', 'edefter.changed']);
 
 /** Fatura ve e-belge (modül 16 / 49): ekranlar bunlarla tazelenir (`invoices.changed` kanalı). */
 export const INVOICE_EVENTS = Object.freeze(['invoice.changed', 'invoice.settings.changed']);

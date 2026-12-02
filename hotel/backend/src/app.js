@@ -39,6 +39,7 @@ import { stockRoutes } from './modules/stock/routes.js';
 import { accountingRoutes } from './modules/accounting/routes.js';
 import { registerAccountingSubscribers } from './modules/accounting/subscribers.js';
 import { ledgerRoutes } from './modules/ledger/routes.js';
+import { edefterRoutes } from './modules/edefter/routes.js';
 import { registerLedgerSubscribers } from './modules/ledger/subscribers.js';
 import { hrRoutes } from './modules/hr/routes.js';
 import { registerHrSubscribers } from './modules/hr/subscribers.js';
@@ -438,6 +439,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(kbsRoutes, { prefix: '/kbs' });
   await app.register(reviewRoutes, { prefix: '/reviews' });
   await app.register(paymentGatewayRoutes, { prefix: '/payment-gateway' });
+  await app.register(edefterRoutes, { prefix: '/edefter' });
   await app.register(invoiceRoutes, { prefix: '/invoices' });
   await app.register(payrollRoutes, { prefix: '/payroll' });
   await app.register(guestPortalRoutes, { prefix: '/guest-portal' });

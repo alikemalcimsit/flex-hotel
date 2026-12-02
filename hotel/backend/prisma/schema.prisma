@@ -981,6 +981,8 @@ model Hotel {
   reviews                Review[]
   reviewImports          ReviewImport[]
   reviewAnomalies        ReviewAnomaly[]
+  edefterSettings        EDefterSettings?
+  edefterPeriods         EDefterPeriod[]
   exchangeRateSettings   ExchangeRateSettings?
 
   /// Modül 63: zincir ve kişilerin bu otele erişimleri.
@@ -10502,4 +10504,96 @@ model ApartmentMeterReading {
 
   @@unique([hotelId, requestId])
   @@index([roomId, kind, readOn])
+}
+
+/// e-Defter ayarı (modül 49): defter sahibi (boş alanlar fatura ayarından), SM / SMMM / YMM, sağlayıcı ve kimlik bilgileri
+/// (şifreli, yalnız yazılır), başlangıç ayı ve yıl ortasında geçişte önceki sistemden devreden son numaralar.
+model EDefterSettings {
+  hotelId               String   @id
+  /// TEST | MANUAL | TURKCELL | UYUMSOFT | IZIBIZ | LOGO | SOVOS | EDM (`EDEFTER_PROVIDERS`)
+  provider              String   @default("TEST")
+  /// TEST | LIVE
+  environment           String   @default("TEST")
+  username              String?
+  credentialsSealed     String?
+  taxNumber             String?
+  title                 String?
+  buildingNumber        String?
+  street                String?
+  street2               String?
+  city                  String?
+  postalCode            String?
+  country               String?
+  phone                 String?
+  fax                   String?
+  email                 String?
+  website               String?
+  naceCode              String?
+  creatorName           String?
+  sourceApplication     String?
+  /// "2026-04": bu aydan önce e-Defter yok (önceki sistemde).
+  startPeriod           String?
+  /// Başlangıç ayı yılın ilk ayı değilse: önceki sistemin o yılki son madde no, son satır no, son belge (YEV / KEB) sıra no.
+  carryEntryCounter     Int      @default(0)
+  carryLineCounter      Int      @default(0)
+  carryDocumentSequence Int      @default(0)
+  /// [{ name, engagement, buildingNumber, street, street2, city, postalCode, country, phone, fax, email }]
+  accountants           Json     @default("[]")
+  updatedBy             String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+enum EDefterPeriodStatus {
+  GENERATED
+  SENDING
+  SENT
+  BERAT_RECEIVED
+  FAILED
+}
+
+/// Bir ayın e-Defteri: numara aralıkları (sonraki ay buradan devam eder), parçalar ve dosyaları (`file-storage`), kaynak
+/// fişlerin özeti (gönderimde yeniden hesaplanır; fiş değiştiyse gönderilmez), kontrol raporu, gönderim ve berat izi.
+model EDefterPeriod {
+  id                   String              @id @default(uuid())
+  hotelId              String
+  /// "2026-04"
+  period               String
+  status               EDefterPeriodStatus
+  provider             String
+  environment          String
+  /// Defter sahibinin VKN / TCKN'si (dosya adlarında).
+  taxNumber            String
+  entryCount           Int
+  lineCount            Int
+  entryCounterFrom     Int
+  entryCounterTo       Int
+  lineCounterFrom      Int
+  lineCounterTo        Int
+  documentSequenceFrom Int
+  documentSequenceTo   Int
+  reportSequence       Int
+  totalDebit           Decimal             @db.Decimal(18, 2)
+  totalCredit          Decimal             @db.Decimal(18, 2)
+  /// Kaynak fişlerin (kimlik, güncelleme, tutar) SHA-256 özeti.
+  sourceHash           String
+  /// [{ part, start, end, entryFrom, entryTo, lineFrom, lineTo, entryCount, uniqueIds, uuids, tax, files: { Y, K, YB, KB } }]
+  parts                Json
+  /// { DR: { name, key, size, sha256 }, signed?: {...}, gib?: {...} }
+  files                Json
+  checks               Json                @default("{}")
+  creationDate         DateTime            @db.Date
+  providerRef          String?
+  lastError            String?
+  sentAt               DateTime?
+  beratReceivedAt      DateTime?
+  generatedBy          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@unique([hotelId, period])
 }

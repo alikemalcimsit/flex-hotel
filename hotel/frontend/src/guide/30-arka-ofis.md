@@ -203,7 +203,7 @@ Bu konuda beklenti yönetimi önemlidir:
 - Fatura, numara, UBL-TR belgesi, karekod, mükellef ayrımı, gönderim sırası, durum sorgusu, yeniden deneme, iptal akışları ve ekranlar **tamamdır ve testlidir**.
 - Entegratör tarafında bir **adaptör sözleşmesi** ve **test entegratörü** vardır. Test ortamında "test mükellefleri" listesi (Ayarlar sekmesinde) ile e-Fatura / e-Arşiv ayrımı ve ret senaryoları denenir.
 - **Gerçek bir özel entegratör adaptörü henüz yoktur.** Firma seçimi yapılmamıştır; canlı ortam gerçek adaptör yazılıp bağlanınca açılır. Yani bugün kesilen fatura GİB'e **fiilen gitmez**; test ortamında PDF'de "mali değeri yoktur" yazar. Ayarlar canlı ortam + test entegratörü birleşimine izin vermez.
-- **e-Defter** (aylık yevmiye / kebir XML dosyası) yoktur; yevmiye ve kebir genel muhasebe (48) ekranlarında vardır, GİB biçiminde dosya üretimi planlıdır.
+- **e-Defter** aylık dosyaları (yevmiye / kebir XML, berat taslakları, defter raporu) **üretilir**: Genel muhasebe → **e-Defter** (`/genel-muhasebe/e-defter`, aşağıda ayrı bölüm). Gönderim Test sağlayıcısıyla uçtan uca çalışır, gerçek entegratörler doküman bekliyor; canlıda bugünkü yol "Elle yükleme / mali müşavir"dir.
 - **Döviz faturası** yoktur: otelin para birimi TRY değilse kesim durur.
 - e-Arşiv faturanın alıcıya **e-posta ile gönderimi** entegratör adaptörüyle gelecektir.
 
@@ -507,7 +507,7 @@ Kasa / banka tanımları Kasa / banka sekmesindedir; cari seçici folyo ödeme p
 - **Açılış bakiyesi yanlış girildi**: açılış fişini iptal edip yenisini açın (hesap başına tek açılış).
 - **Hesap türü / para birimi değişmiyor**: hareket görmüş hesabın türü ve para birimi değişmez; yeni hesap açın.
 - **Yevmiye fişi eksik / "Fişlenmemiş hareket var"**: ön muhasebe kaydı yazılmış ama genel muhasebe kuralı / hesabı sorunlu (Görevler'de "… yevmiye fişine çevrilecek"). Genel muhasebe → Kurallar'ı düzeltip Genel muhasebe → Ayarlar → Eşitle çalıştırın. Ayrıntı bir sonraki bölümde.
-- **Dış muhasebe programına aktarım** (96) ve **e-Defter** dosyası henüz yoktur; müşavire veri için yevmiye listesi, mizan, ekstreler, Excel çıktıları ve bordro müşavir tablosu kullanılır.
+- **Dış muhasebe programına aktarım** (96) henüz yoktur; müşavire veri için yevmiye listesi, mizan, ekstreler, Excel çıktıları ve bordro müşavir tablosu kullanılır. **e-Defter** dosyaları Genel muhasebe → e-Defter'den üretilir (aşağıda).
 - Bütçede **gider gerçekleşeni** elle girilir (Bütçe → Gerçekleşen); satın alma ve ön muhasebeden otomatik beslenmesi yol haritasındadır. Gelir, doluluk ve tahsilat gerçekleşeni sistemden gelir.
 
 ## Genel muhasebe (hesap planı, yevmiye, mizan)
@@ -537,6 +537,7 @@ Yan menüde **Genel muhasebe** (`/genel-muhasebe`), Ön muhasebe maddesinin heme
 - **Yevmiye** (`/genel-muhasebe/yevmiye`), fiş sayfası `/genel-muhasebe/yevmiye/:journalId`
 - **Hesap planı** (`/genel-muhasebe/hesap-plani`), hesap ekstresi `/genel-muhasebe/hesaplar/:accountId`
 - **Kurallar** (`/genel-muhasebe/kurallar`)
+- **e-Defter** (`/genel-muhasebe/e-defter`, ayarları `/genel-muhasebe/e-defter/ayarlar`) — aylık yevmiye ve büyük defter dosyaları, berat, GİB'e gönderim (ayrı bölüm)
 - **Ayarlar** (`/genel-muhasebe/ayarlar`)
 
 İzinler: `ledger.view` (bütün sekmeleri ve ekstreyi görür), `ledger.manage` (elle fiş girer, Eşitle çalıştırır), `ledger.setup` (hesap açar / düzenler, kuralları ve dönem kilidini değiştirir, fiş iptal eder). Varsayılanda **Müdür** ve **Muhasebe** rolleri üçüne de sahiptir; ön büro ve diğer roller menüde Genel muhasebe'yi görmez.
@@ -861,7 +862,203 @@ Okuma kuralı: varlık hesapları (100, 102, 120, 150, 191) borçla **artar**; b
 - **Otomatik fişi iptal ettim ama Eşitle yeniden yazmadı**: beklenen davranış; kaynak kayıt fişli kalır. Doğru fişi elle girin.
 - **Ön muhasebe fişini iptal ettim, yevmiyede iki fiş var**: doğru; asıl fiş "işlendi" kalır, ters kayıt ayrı fiştir. Net sıfır.
 - **Amortisman, tahakkuk, reeskont, dönem kapanış fişleri** otomatik yazılmaz; elle fiş girilir (Demirbaş → Amortisman tablosundaki yıllık payı `770` / `257` ile).
-- **e-Defter** (yevmiye / kebir XML) henüz üretilmez; yevmiye listesi ve ekstreler müşavire veri kaynağıdır.
+- **e-Defter**: ay kapanıp kilitlenince Genel muhasebe → e-Defter'den üretilir (bir sonraki bölüm). Kilitli ayın fişi iptal edilemediği için e-Defter'i gönderilmiş aya düzeltme fişi **içinde bulunulan aya** girilir.
+
+## e-Defter (aylık yevmiye ve büyük defter)
+
+### Ne işe yarar
+
+e-Defter kullanan mükellef yevmiye defterini ve büyük defteri (kebir) kâğıtta değil, GİB'in belirlediği **XBRL-GL** biçiminde aylık XML dosyası olarak tutar. Dosya mali mühürle (şirket) ya da e-imzayla (şahıs) imzalanır, her dosya için bir **berat** hazırlanır, berat GİB'e yüklenir; GİB beratı kendi mührüyle onaylar. İmzalı defter + GİB onaylı berat birlikte saklanır: defterin hukuken geçerli olması bu ikisine bağlıdır. Ay bitince bütün kebirlerin toplamı olan **defter raporu** (DR) da yüklenir.
+
+HotelOS bu dosyaları **genel muhasebenin yevmiye fişlerinden** üretir. Ayrı bir veri girişi yoktur: ay içinde ön muhasebe ve gün kapanışı yevmiye fişlerini zaten yazmıştır (önceki bölüm); e-Defter bu fişleri GİB'in istediği sıraya, numaraya ve biçime çevirir.
+
+> **Otel sahibi için kısa özet:** Ay bitti, muhasebeci ayı kilitledi → e-Defter ekranında "Oluştur" → kontrol raporu temizse dosyalar hazır → sağlayıcı ne ise onunla GİB'e gider (bugün: mali müşavir yükler) → GİB onaylı berat gelince ay "Berat alındı" olur. Sonraki ay ancak bundan sonra oluşturulabilir.
+
+**Dayanak:** GİB e-Defter paketi — e-Defter Uygulaması Teknik Kılavuzu v1.7 (Eylül 2025), Yevmiye Defteri Kılavuzu v1.5, Büyük Defter Kılavuzu v1.5, Berat Kılavuzu (Eylül 2025), Defter Raporu Beratı Kılavuzu, XBRL-GL Genel Açıklamalar (Eylül 2025), şemalar (`edefter.xsd`, XBRL GL 2006-10-25) ve Schematron kuralları (`edefter_yevmiye.sch`, `edefter_kebir.sch`, `edefter_berat.sch`, `edefter_rapor.sch`). Şema dosyalarının kopyası sunucuda `hotel/backend/src/modules/edefter/schema/` klasöründedir.
+
+### Hangi dosyalar üretilir
+
+| Kod | Dosya | Ne içerir | Kim imzalar |
+| --- | --- | --- | --- |
+| **Y** | Yevmiye defteri | Ayın bütün yevmiye maddeleri (fişleri), gün sırasıyla; her satırda hesap, tutar, borç / alacak | Mükellef (mali mühür / e-imza) |
+| **K** | Büyük defter (kebir) | Aynı satırlar **hesap hesap** gruplanmış; her hesabın ay içi borç − alacak farkı | Mükellef |
+| **YB** | Yevmiye beratı | Yevmiyenin kimlik bilgileri, madde sayısı, dosya boyutu, **vergi detayı** (391, 191, 600, 601, 602 hesaplarının ay içi borç ve alacağı) ve yevmiyenin imza değeri | Mükellef, sonra GİB onaylar (GIB-…-YB) |
+| **KB** | Kebir beratı | Aynısı, kebir için (madde sayısı yok) | Mükellef, sonra GİB onaylar (GIB-…-KB) |
+| **DR** | Defter raporu | Ayın bütün kebirlerinin birleşimi: her **ana hesap** için ay içi borç toplamı, alacak toplamı ve işlem sayısı | Mükellef (GİB ayrıca onaylamaz) |
+
+**Dosya adı** (Teknik Kılavuz 2.4.1): `[VKN]-[YYYYAA]-[Y|K|YB|KB|DR]-[parça].xml`, ör. `1234567808-202604-Y-000000.xml`. Parça 6 hanedir: defter bölünmediyse `000000`, bölündüyse `000001`, `000002`… (`000000` ile `000001` bir arada olmaz). GİB'in onayladığı berat `GIB-` önekiyle iner: `GIB-1234567808-202604-YB-000000.xml`. Defter raporunun parça numarası her zaman `000000`'dır.
+
+**Zorunluluk durumu (pakete göre):** yevmiye, kebir ve beratları her ay zorunlu. **Defter raporu beratı** 2019/01 döneminden beri zorunlu (Versiyonlar.txt, 01.11.2018 notu); HotelOS her ay üretir. **Envanter defteri** (E / EB) pakete Eylül 2025'te eklendi ve Ocak 2026 tarihli örnekle geliyor; envanter defteri aylık değil **yıl sonu** defteridir ve paketteki kılavuzlar başlangıç dönemini yazmaz — bu sürümde **üretilmez** (yıl sonu kapanışıyla birlikte ayrı iş; ilk envanter defteri 2026 hesap döneminin kapanışında gerekecektir, mali müşavirinizle teyit edin).
+
+### Nerede bulunur, kim kullanır
+
+Genel muhasebe → **e-Defter** sekmesi (`/genel-muhasebe/e-defter`); ayarlar aynı sekmedeki **e-Defter ayarları** düğmesinden (`/genel-muhasebe/e-defter/ayarlar`). Genel muhasebenin izinleri geçerlidir:
+
+| İzin | Ne yapar |
+| --- | --- |
+| `ledger.view` | Ayları, kontrol raporunu görür; dosyaları ve arşivi indirir |
+| `ledger.manage` | Defteri **oluşturur / yeniden oluşturur**, sağlayıcıyla **gönderir**, berat durumunu sorar, **GİB onaylı beratı yükler** |
+| `ledger.setup` | Sağlayıcıyı seçer, kimlik bilgilerini girer, **Bağlantıyı test et**, defter sahibi / SM-SMMM / başlangıç ayı bilgilerini değiştirir |
+
+Varsayılanda **Müdür** ve **Muhasebe** üçüne de sahiptir; ön büro e-Defter'i görmez.
+
+### Kurulum: e-Defter ayarları adım adım
+
+1. **Sağlayıcı** kartlarından birini seçin. Her kartta durum rozeti vardır:
+
+   | Sağlayıcı | Durum | Ne olur |
+   | --- | --- | --- |
+   | **Test ortamı (simülasyon)** | Hazır | Dışarı hiçbir şey göndermez. Defteri **test mührüyle** "imzalar", beratı kurar, GİB onayını taklit eder ve beratı hemen verir. Dosyalar GİB şemasından geçer ama **imzalar geçersizdir**; yalnız akışı denemek içindir. Canlı ortam seçilemez. |
+   | **Elle yükleme / mali müşavir** | Hazır | Bağlantı yoktur. Dosyaları indirirsiniz; mali mühür / e-imza aracınızla (ya da mali müşaviriniz) imzalanıp GİB e-Defter uygulamasına (edefter.gib.gov.tr) yüklenir; GİB onaylı beratı buraya geri yüklersiniz. **Bugün canlıda kullanılacak yol budur.** |
+   | **Turkcell e-Şirket, Uyumsoft, İzibiz, Logo e-Defter, Sovos (Foriba), EDM Bilişim** | **Doküman bekliyor** | Entegratörlerin e-Defter servisleri herkese açık değildir; otelin sözleşmesi, test hesabı ve firmanın servis dokümanı gerekir. Doküman gelmeden uç uydurulmaz: kart seçilebilir, kullanıcı adı / parola / API anahtarı **şimdiden kaydedilebilir**, ama **canlı ortam seçilemez**, "Bağlantıyı test et" "doküman bekleniyor" der, gönderim yapılmaz. |
+
+2. **Ortam:** Test / Canlı. Test sağlayıcısında ve doküman bekleyen entegratörlerde yalnız Test.
+3. **Kimlik bilgileri** (yalnız entegratörlerde): kullanıcı adı, parola, varsa API anahtarı. Parola ve anahtar **şifreli** saklanır (sunucunun şifreleme anahtarıyla), ekrana hiç geri gelmez; "Kimlik bilgisi kayıtlı" rozeti görünür, değiştirmek için yeniden yazılır, "Kimlik bilgilerini sil" ile silinir. Sunucuda şifreleme anahtarı yoksa ekran uyarır.
+4. **Bağlantıyı test et:** kayıtlı ayarla sağlayıcıya bağlanır, defter göndermez. Test → "Test ortamı hazır"; Elle yükleme → "bağlantı gerekmez"; doküman bekleyen entegratör → "servis dokümanı ve test hesabı bekleniyor".
+5. **Defter sahibi:** boş bıraktığınız alanlarda **fatura ayarındaki satıcı** bilgisi kullanılır (alan içinde gri ipucu olarak görünür). Doldurulması gerekenler (GİB Schematron kuralları):
+   - **VKN** (şirket, 10 hane) ya da **TCKN** (şahıs işletmesi, 11 hane). VKN girilirse unvan "Kurum Unvanı", TCKN girilirse "Adı Soyadı" olarak yazılır.
+   - **Unvan:** ticaret sicil gazetesindeki gibi, kısaltmasız ("Deniz Turizm Otelcilik Anonim Şirketi").
+   - **Adres:** bina / kapı no, cadde, şehir, posta kodu (5 hane), ülke **zorunlu**; sokak / mahalle isteğe bağlı. Fatura ayarında bina no alanı olmadığı için bina no her zaman burada girilir.
+   - **Telefon** ve **e-posta** zorunlu; faks isteğe bağlı; web sitesi boşsa öğe boş yazılır (uyarı).
+   - **NACE kodu** zorunlu (konaklama için ör. `55.10.02`; vergi levhanızdaki faaliyet kodunu yazın).
+   - **Defteri oluşturan** (ad soyad) — defterin "oluşturan" alanı.
+   - **Kaynak uygulama:** boşsa `HotelOS e-Defter##1.0`. Bkz. aşağıdaki "yazılım uyumluluk onayı" notu.
+6. **SM / SMMM / YMM:** en az bir meslek mensubu zorunlu (en çok 3): adı soyadı ve unvanı ("SMMM Ali Can"), **sözleşme** bilgisi virgülle "tür, tarih, numara" ("SMMM sözleşmesi, 2026-01-01, M10120"); adres, telefon, e-posta isteğe bağlı. YMM ile de sözleşme varsa ikinci kayıt olarak ekleyin.
+7. **Başlangıç ve numaralar:** e-Defter'in HotelOS'ta başladığı ay. Ocak değilse, o yılın önceki aylarını hangi sistem tuttuysa onun **son yevmiye madde numarasını**, **son satır numarasını** ve **son belge sıra numarasını** (YEV / KEB kontrol numarasının son 6 hanesi) "devreden" alanlarına yazın. Ocak'ta başlıyorsanız devreden olmaz (ekran izin vermez). **İlk defter oluşturulduktan sonra bu alanlar değiştirilemez** (numara zinciri kopar).
+
+### Numaralar nasıl verilir
+
+GİB'e göre numaralar **hesap dönemi (takvim yılı) boyunca müteselsildir** — her ay yeniden başlamaz:
+
+| Numara | GİB öğesi | Kural | HotelOS'ta nereden |
+| --- | --- | --- | --- |
+| **Yevmiye madde no** | `entryNumberCounter` | Yılın ilk maddesi 1, sonra her madde +1 | Ayın fişleri gün, sonra fiş no sırasıyla dizilir; önceki ayın son madde numarasından devam |
+| **Satır no** | `lineNumber` | Yılın ilk satırı 1, yıl boyunca her satır +1 | Fişin satır sırası |
+| **Satırın madde no'su** | `lineNumberCounter` | Satırın ait olduğu madde | — |
+| **Fiş no** | `entryNumber`, `documentReference` | Kaydın dayandığı muhasebe fişi | HotelOS fiş numarası (`YEV-2026-00412`) |
+| **Belge kontrol no** | `uniqueID` | `YEV` / `KEB` + YYYYAA + 6 hane; yıl içinde her parçada +1; yevmiye ile kebir aynı sırayı paylaşır | Önceki ayın son sıra numarasından |
+| **Defter raporu no** | `uniqueID` | `EDR` + YYYYAA + 6 hane, ayda bir | Ayın yıl içindeki sırası |
+| **Berat kimliği** | `uniqueID` (segment) | Her berat için ayrı UUID | Oluştururken üretilir |
+
+Yeni yılın ilk ayında (Ocak) hepsi 1'den başlar. İptal edilen fiş de ters kaydı da yevmiyede kalır (ikisi de kendi gününde yazılmış maddelerdir); silinen fiş olmadığı için numara boşluğu oluşmaz.
+
+**Belge bilgisi:** fişte **belge no** (`reference`) varsa satırlara belge türü, numarası ve tarihi yazılır: kaynak "Serbest fatura" ise `invoice` (fatura), diğerlerinde `other` + açıklama ("Elle fiş belgesi", "Ön muhasebe fişi belgesi"…). GİB kuralı: `other` için açıklama, fatura / çek için numara ve tarih zorunludur — HotelOS bunları birlikte yazar. Belge no'su olmayan fişte belge türü yazılmaz (GİB zorunlu tutmaz).
+
+**Hesaplar:** her satırda **ana hesap** (3 hane, ör. `600`) ve adı; yaprak hesap alt hesapsa **alt hesap** tam koduyla (`600.01`) ve adıyla. Fişler zaten yalnız yaprak hesaba yazıldığı için ek bir eşleme gerekmez. Kebirde her yaprak hesap ayrı başlıktır ve başlıklar ana hesap koduna göre sıralıdır.
+
+### Örnek: Nisan 2026, adım adım
+
+Antalya'da bir otel (VKN `1234567808`) Ocak'tan beri e-Defter tutuyor. Ocak–Mart'ta 1.180 madde ve 5.402 satır yazılmış, her ay tek parça (YEV …000001, …000002, …000003). Nisan'da 3.016 fiş var.
+
+1. **2 Mayıs, muhasebe:** Ön muhasebe → Eşitle; Genel muhasebe → Mizan'ı Nisan için kontrol eder; Ayarlar → Dönem kilidi → **30.04.2026**. (Kilit en geç dünü kapsar; Nisan'ın tamamı kilitlenince Nisan'a fiş girilemez, otomatik fişler Mayıs'a düşer.)
+2. **e-Defter** sekmesi: aylar listesinde "Nisan 2026 · Oluşturulmadı · Kilitli". Ayı seçince panel: "Bu ayda 3.016 yevmiye maddesi, 13.874 satır. Numaralar 1181. maddeden, 5403. satırdan, belge sıra no 4'den başlar." ve **Kontrol raporu: hata yok**.
+3. **Oluştur:** sonuç "Defter oluşturuldu: 3.016 madde, 1 parça". Panelde: madde no **1181 – 4196**, satır no **5403 – 19276**, belge kontrol no **YEV202604000004**, borç = alacak toplamı, oluşturma günü 02.05.2026. Dosyalar: `1234567808-202604-Y-000000.xml`, `…-K-000000.xml`, `…-YB-000000.xml`, `…-KB-000000.xml`, `…-DR-000000.xml` (taslak, imzasız).
+4. Bir maddenin yevmiyedeki görünümü (kısaltılmış; 12 Nisan, 1.100,00 TL nakit tahsilat, fiş `YEV-2026-03412`):
+
+   ```xml
+   <gl-cor:entryHeader>
+     <gl-cor:enteredBy contextRef="journal_context">HotelOS otomatik fiş</gl-cor:enteredBy>
+     <gl-cor:enteredDate contextRef="journal_context">2026-04-12</gl-cor:enteredDate>
+     <gl-cor:entryNumber contextRef="journal_context">YEV-2026-03412</gl-cor:entryNumber>
+     <gl-cor:entryComment contextRef="journal_context">Ön büro tahsilatı — Oda 204</gl-cor:entryComment>
+     <gl-bus:totalDebit contextRef="journal_context" decimals="INF" unitRef="try">1100.00</gl-bus:totalDebit>
+     <gl-bus:totalCredit contextRef="journal_context" decimals="INF" unitRef="try">1100.00</gl-bus:totalCredit>
+     <gl-cor:entryNumberCounter contextRef="journal_context" decimals="INF" unitRef="countable">2214</gl-cor:entryNumberCounter>
+     <gl-cor:entryDetail>
+       <gl-cor:lineNumber contextRef="journal_context">10187</gl-cor:lineNumber>
+       <gl-cor:lineNumberCounter contextRef="journal_context" decimals="INF" unitRef="countable">2214</gl-cor:lineNumberCounter>
+       <gl-cor:account>
+         <gl-cor:accountMainID contextRef="journal_context">100</gl-cor:accountMainID>
+         <gl-cor:accountMainDescription contextRef="journal_context">Kasa</gl-cor:accountMainDescription>
+         <gl-cor:accountSub>
+           <gl-cor:accountSubDescription contextRef="journal_context">Ön büro kasası (TRY)</gl-cor:accountSubDescription>
+           <gl-cor:accountSubID contextRef="journal_context">100.01</gl-cor:accountSubID>
+         </gl-cor:accountSub>
+       </gl-cor:account>
+       <gl-cor:amount contextRef="journal_context" decimals="INF" unitRef="try">1100.00</gl-cor:amount>
+       <gl-cor:debitCreditCode contextRef="journal_context">D</gl-cor:debitCreditCode>
+       <gl-cor:postingDate contextRef="journal_context">2026-04-12</gl-cor:postingDate>
+       <gl-cor:documentReference contextRef="journal_context">YEV-2026-03412</gl-cor:documentReference>
+       <gl-cor:detailComment contextRef="journal_context">Ön büro tahsilatı — Oda 204</gl-cor:detailComment>
+     </gl-cor:entryDetail>
+     <!-- ikinci satır: 10188, 120.01 Misafir ve adisyon hesapları, 1100.00, C -->
+   </gl-cor:entryHeader>
+   ```
+
+   Kebirde aynı satır `100.01` başlığının altında, aynı satır no (10187) ve madde no (2214) ile yer alır. Başlığın toplamı: `100.01`'in Nisan'daki borcu 412.000,00, alacağı 395.500,00 ise başlıkta **borç 16.500,00 / alacak 0** (fark pozitif tarafa, Büyük Defter Kılavuzu 2.1.1.3).
+5. **Berat taslağında vergi detayı** (her zaman 10 satır, hareket yoksa 0): 391 borç / alacak, 191 borç / alacak, 600, 601, 602. Örneğin Nisan'da 391'e 182.400,00 alacak ve 0 borç; 191'e 41.250,00 borç; 600'e 1.824.000,00 alacak. Tek Düzen hesap planında bu hesaplar olduğu için **vergi detaysız berat** kullanılmaz (Versiyonlar.txt 08.08.2017: planda bu kodlar varsa vergi detayı zorunlu).
+6. **Gönderim** sağlayıcıya göre (aşağıda). Test ortamında "Test ortamı (simülasyon) ile gönder" → saniyeler içinde "Berat alındı". Elle yüklemede arşiv indirilir, mali müşavir yükler, GİB onaylı YB ve KB geri yüklenir.
+7. **Mayıs** ancak Nisan "Berat alındı" olduktan sonra oluşturulabilir; Mayıs madde 4197'den, satır 19277'den, belge sıra 5'ten başlar.
+
+### Parçalar (200 MB kuralı)
+
+GİB'e göre 200 MB'ı aşan defter **bölünür** (Teknik Kılavuz 2.2). HotelOS her fişin yevmiyede ve kebirde kaplayacağı yeri ölçer, imza payını düşer ve ~199 MB'ta yeni parçaya geçer; **fiş iki parçaya bölünmez**, yevmiye ve kebir aynı fişlerle eşleşen parçalardır, her parçanın kendi beratı vardır. Kapsam tarihleri GİB örneğindeki gibi: ilk parça ayın 1'inden, son parça ayın son gününe kadar; aradaki parçaların kapsadığı günler arasında boşluk yoktur (bir gün iki parçaya yayılabilir; boş gün sonraki parçaya yazılır). Panelde "Bölme sınırı (MB, isteğe bağlı)" ile daha küçük parçalar istenebilir (GİB isteğe bağlı bölmeye izin verir). Bir otelin ayı pratikte birkaç MB tutar (3.000 fiş ve 14.000 satır ≈ 20 MB), yani bölme nadirdir.
+
+**Bu sürümde yok:** ay ortasında "kıst dönem" defteri (denetim elemanı ayın 16'sında defter isterse). Ay bitmeden defter oluşturulmaz.
+
+### Sağlayıcıya göre berat akışı
+
+**Test ortamı (simülasyon):**
+
+1. **Gönder** → sunucu fişlerin oluşturmadan beri değişmediğini doğrular (değiştiyse "önce yeniden oluşturun").
+2. Y ve K test mührüyle imzalanır (XAdES-BES biçiminde ama **geçersiz**), berat imzalı defterin boyutu ve imza değeriyle yeniden kurulup imzalanır, GİB onayı karşı imza olarak taklit edilir (`GIB-…-YB / KB`), defter raporu imzalanır.
+3. Ay "Berat alındı"; dosya listesinde "İmzalı (TEST — geçersiz)" ve "GİB onaylı berat" satırları, arşivde `yukleme/` klasöründe GİB paket biçiminde zip'ler. Bunlar **GİB'e yüklenemez**; amaç ekipmanı, akışı ve müşaviri alıştırmaktır.
+
+**Elle yükleme / mali müşavir (canlıda bugünkü yol):**
+
+1. **Oluştur** → **Arşivi indir (zip)**: `taslak/` (imzasız Y, K, YB, KB, DR) ve `BENIOKU.txt`.
+2. Mali mühür / e-imza aracıyla (ya da mali müşavirin kullandığı uyumlu e-Defter yazılımıyla) **Y ve K imzalanır**; berat, imzalı defterin imza değeriyle (`ds:SignatureValue`) ve imzalı dosyanın boyutuyla tamamlanıp imzalanır; paketler `VKN-YYYYAA-YB-000000.zip` (berat + defter) biçiminde hazırlanır. Taslak berattaki boyut imzasız dosyanınkidir; imzalama aracı bunu imzalı boyutla güncellemelidir.
+3. Paketler **edefter.gib.gov.tr** e-Defter uygulamasına yüklenir (mali mühür, e-imza ya da yetkili meslek mensubunun / yazılım firmasının Dijital Vergi Dairesi bilgileriyle giriş — Teknik Kılavuz 2.5.1). Ayın bütün beratları yüklendikten sonra **defter raporu** paketi yüklenir.
+4. GİB'in onayladığı `GIB-…-YB-000000.xml` ve `GIB-…-KB-000000.xml` indirilir ve e-Defter panelindeki **GİB onaylı beratı yükle** alanından tek tek yüklenir. Sunucu dosyanın bu ayın bu parçasına ait olduğunu denetler: dosya adı, VKN, dönem, parça, belge kontrol no (`YEV…` / `KEB…`), yevmiye beratında madde sayısı, defterin imza değeri ve **GİB karşı imzası**. **İmzanın kriptografik doğrulaması yapılmaz** (bu sürümde yok); beratın aslı GİB'dedir, burada yüklenen kopya otelin arşivi içindir.
+5. Bütün parçaların YB ve KB'si gelince ay "Berat alındı" olur; eksik varsa ekran hangi dosyaların beklendiğini yazar.
+
+**Entegratörler (doküman bekliyor):** adaptör iskeleti hazırdır ve aynı arayüzü uygular: bağlantı testi, gönderim (imzasız Y / K / YB / KB ve DR'yi entegratöre verir; mali mühür entegratörde saklanıyorsa imzayı entegratör atar), durum sorgusu ("Berat durumunu sor" düğmesi), GİB onaylı beratın geri alınması. Servis dokümanı ve test hesabı gelince yalnız ilgili adaptör yazılır ve sağlayıcının durumu "Hazır" olur. **Canlı entegratör gönderimi bugün denenmemiştir.**
+
+### Yazılım uyumluluk onayı (dürüst not)
+
+GİB, defteri oluşturan yazılımın **e-Defter yazılım uyumluluk onayı** almış olmasını ister; `gl-bus:sourceApplication` alanına onaylı yazılımın adı "resmi belgelerde geçtiği şekliyle" yazılır (Genel Açıklamalar 4.1.9). **HotelOS'un bu onayı yoktur.** Bu yüzden canlı kullanımda iki yol vardır: (a) mali müşavirinizin / entegratörünüzün onaylı yazılımı HotelOS'un ürettiği dosyaları kendi adıyla imzalar ve yükler — "Kaynak uygulama" alanına o yazılımın onaylı adını yazın; (b) HotelOS onay sürecinden (GİB test ortamı / Testmatik senaryoları) geçer. Testler HotelOS dosyalarının GİB şemasından ve Schematron kurallarının karşılıklarından geçtiğini doğrular; GİB'in canlı ortamında yükleme denenmemiştir.
+
+### Süreler
+
+Paketteki kılavuzlar yükleme süresi yazmaz; süre **1 Sıra No.lu Elektronik Defter Genel Tebliği**'ndedir. Genel bilgi (mali müşavirinizle teyit edin): berat, ilgili ayı izleyen **üçüncü ayın sonuna** kadar yüklenir (Nisan → 31 Temmuz); kurumlar vergisi mükelleflerinde hesap döneminin son ayının beratı yıllık beyannamenin verildiği ayın sonuna kadar. Defter raporu, ayın bütün beratları yüklendikten sonra yüklenir. HotelOS süre takibi yapmaz; aylar listesinde "Berat" sütunu boş olan geçmiş aylar takip edilmelidir.
+
+### Ay kapandıktan sonra ne korunur
+
+- **Dönem kilidi geri çekilemez:** GİB'e gönderilmiş (gönderiliyor / gönderildi / berat alındı) son ayın son gününün altına kilit indirilemez ("e-Defter'i GİB'e gönderilmiş aylar kilitli kalmalı"). Gönderilmiş aya düzeltme, **içinde bulunulan ayda** düzeltme fişiyle yapılır.
+- **Yeniden oluşturma** yalnız "Oluşturuldu" ve "Gönderilemedi" durumunda; gönderilmiş ay yeniden oluşturulamaz.
+- **Fiş değişti uyarısı:** oluşturmadan sonra ayın fişleri değişirse (kilit kaldırılıp fiş girildiyse) panel "Fişler değişmiş" der ve gönderim reddedilir; yeniden oluşturun.
+- **Başlangıç ayı ve devreden numaralar** ilk defterden sonra değişmez.
+
+### Kontrol raporu: sık hatalar ve çözümleri
+
+Oluşturmadan önce sunucu GİB Schematron kurallarının bizim veriden doğabilecek ihlallerini Türkçe çıkarır. **Hata** varsa defter oluşturulmaz; **uyarı** durdurmaz.
+
+| Mesaj (özet) | Sebep | Çözüm |
+| --- | --- | --- |
+| "e-Defter başlangıç ayı seçilmemiş" | Ayar yok | e-Defter ayarları → Başlangıç ayı |
+| "… henüz bitmedi" | Ay bitmeden defter yok | Ay bitince |
+| "… dönem kilidiyle kapatılmamış: kilit …-30 gününü kapsamalı" | Kilit ayın sonuna gelmiyor | Genel muhasebe → Ayarlar → Dönem kilidi |
+| "Önceki ayın … beratı alınmamış … ay atlanmaz" | Önceki ay gönderilmemiş / berat gelmemiş | Önce önceki ayı tamamlayın |
+| "… defteri GİB'e gönderilmiş; yeniden oluşturulamaz" | Ay kapanmış | Düzeltme fişini bu aya girin |
+| "… içinde yevmiye fişi yok … boş defter" | Ay boş (GİB bütün ayın boş defterine izin vermez) | Ön muhasebe / gün kapanışı fişleri yazılmış mı; Eşitle |
+| "VKN (10 hane) ya da TCKN (11 hane) … yok" | Defter sahibi / fatura ayarında VKN yok | e-Defter ayarları → VKN |
+| "Adreste eksik: bina / kapı no …" | Zorunlu adres alanı boş | e-Defter ayarları → Defter sahibi |
+| "NACE kodu zorunlu" | Faaliyet kodu yok | Vergi levhasındaki kod (ör. 55.10.02) |
+| "En az bir SM / SMMM / YMM bilgisi zorunlu" | Meslek mensubu girilmemiş ya da sözleşme boş | e-Defter ayarları → SM / SMMM / YMM |
+| "…: borç toplamı alacak toplamına eşit değil" / "en az iki satır" | Bozuk fiş (normalde olmaz; fiş yazıcı engeller) | Fişi Yevmiye'den inceleyin, teknik ekibe bildirin |
+| "… ana hesap kodu 3–4 haneli sayı değil" | Fiş satırı grup hesabına yazılmış | Hesap planını kontrol edin |
+| "belge türü "other" için belge türü açıklaması zorunlu" | — | Fişin belge no'su kontrol |
+| Uyarı: "Fişlenmemiş … ön muhasebe hareketi var" | Ön muhasebede fişlenmemiş hareket | Eşitle; kilitli aya düşmez, kilit sonrasına yazılır |
+| Uyarı: "Web sitesi boş" | — | İsterseniz girin |
+
+Gönderimde görülebilecekler: "Elle yükleme seçili: dosyaları indirip … yükleyin" (Elle yüklemede Gönder yoktur); "… bağlantısı henüz yazılmadı (servis dokümanı bekleniyor)"; "Defter oluşturulduktan sonra bu ayın fişleri değişmiş"; "Gönderilemedi: …" (ay "Gönderilemedi" olur, mesaj panelde kalır, yeniden gönderilebilir ya da yeniden oluşturulabilir). Berat yüklemede: "Dosya adındaki VKN … aynı değil", "Bu ayda 000001 numaralı parça yok", "Beratta defterin imza değeri yok; imzalanmamış bir taslak yüklenmiş olabilir", "Beratta GİB onayı (karşı imza) yok: … GIB- önekli dosyayı yükleyin", "belge kontrol numarası bu parçanınkiyle eşleşmiyor".
+
+### Arka planda
+
+- Oluşturma: aynı ay için iki eşzamanlı istek sıralanır; her üretimin dosyaları ayrı klasöre yazılır, kayıt tek işlemde güncellenir, eski üretimin dosyaları sonra silinir. Dosyalar sunucunun dosya deposunda (`FILE_STORAGE_DIR`, `edefter/<otel>/<ay>/…`) durur; yalnız yetki denetleyen uçtan indirilir.
+- Gönderim "Gönderiliyor" durumunu koşullu güncellemeyle üstlenir (çift tıklama iki gönderim yapmaz); 10 dakikadan uzun "Gönderiliyor" yeniden denenebilir.
+- Olay `edefter.changed` (oluşturuldu / gönderildi / berat / yüklendi / gönderilemedi / ayar) genel muhasebe kanalında yayınlanır; açık ekranlar tazelenir.
+- Denetim kaydı: ayar değişikliği (kimlik bilgisinin kendisi değil, "değişti" bilgisi), oluşturma, gönderim, berat yükleme.
 
 ## Personel ve bordro
 

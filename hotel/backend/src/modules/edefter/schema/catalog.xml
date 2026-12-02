@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Çevrimdışı şema doğrulaması: GİB şemalarının internetten çektiği XBRL ve XAdES dosyaları bu klasördeki kopyalardır. -->
+<catalog xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+  <rewriteSystem systemIdStartString="http://www.xbrl.org/2003/" rewritePrefix="./"/>
+  <rewriteURI uriStartString="http://www.xbrl.org/2003/" rewritePrefix="./"/>
+  <rewriteSystem systemIdStartString="http://uri.etsi.org/01903/v1.3.2/" rewritePrefix="./"/>
+  <rewriteURI uriStartString="http://uri.etsi.org/01903/v1.3.2/" rewritePrefix="./"/>
+</catalog>

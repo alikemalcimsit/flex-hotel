@@ -462,6 +462,7 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Mizan', to: '/genel-muhasebe/mizan', icon: 'chart' },
           { label: 'Yevmiye', to: '/genel-muhasebe/yevmiye', icon: 'clipboard' },
           { label: 'Hesap planı', to: '/genel-muhasebe/hesap-plani', icon: 'list' },
+          { label: 'e-Defter', to: '/genel-muhasebe/e-defter', icon: 'fileText' },
         ],
       },
       // Oda servisi tepsileri (modül 41): kat görevlisi ve oda servisi toplar.

@@ -4,7 +4,8 @@ import { recordAudit } from '../../lib/audit.js';
 import { NotFoundError, StaleWriteError, ValidationError } from '../../lib/errors.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { unpostedCounts } from './journalize.js';
-import { dateOnly, ensureChart, ledgerContext, prisma } from './shared.js';
+import { edefterLockFloor } from '../edefter/settings.js';
+import { dateOnly, dotted, ensureChart, ledgerContext, prisma } from './shared.js';
 
 /**
  * Genel muhasebe ayarları ve kuralları (modül 48): dönem kilidi, fişlenmemiş hareket sayısı, otomatik fiş kuralları.
@@ -34,6 +35,11 @@ export async function saveLedgerSettings(hotelId, input) {
   }
   // Bugün kilitlenemez: kilitli güne düşen otomatik fiş kilit sonrası ilk güne (en geç bugüne) yazılır; yarına fiş yazılmaz.
   if (input.glLockedThrough && input.glLockedThrough >= context.today) throw new ValidationError('Dönem kilidi en geç dünü kapsayabilir', { fields: { glLockedThrough: 'Bugün ve sonrası kilitlenemez' } });
+  // e-Defter (49): GİB'e gönderilmiş ayın fişleri değişemez; kilit o ayın sonunun altına inemez.
+  const floor = await edefterLockFloor(hotelId);
+  if (floor && (!input.glLockedThrough || input.glLockedThrough < floor)) {
+    throw new ValidationError(`e-Defter'i GİB'e gönderilmiş aylar kilitli kalmalı: kilit en az ${dotted(floor)} olmalı`, { fields: { glLockedThrough: `En az ${dotted(floor)}` } });
+  }
   await writeWithEvents(async (tx, stage) => {
     const changed = await tx.accountingSettings.updateMany({ where: { hotelId }, data: { glLockedThrough: input.glLockedThrough ? dateOnly(input.glLockedThrough) : null, updatedBy: currentActor() } });
     if (changed.count !== 1) throw new NotFoundError('Muhasebe ayarı bulunamadı');

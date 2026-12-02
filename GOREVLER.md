@@ -3690,10 +3690,52 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 - [x] Backend: EInvoiceConfig, EInvoiceLog tabloları; entegratör adaptörü (1 firma ile başla) — `InvoiceSettings`, `InvoiceLog`,
   `InvoiceDocument`; adaptör sözleşmesi + **test entegratörü** (firma henüz belli değil — kullanıcı kararı; gerçek adaptör devirde)
 - [x] Backend: UBL XML üretimi, gönderim, durum sorgulama; alıcı mükellef mi kontrolü (e-Fatura / e-Arşiv ayrımı)
-- [ ] Backend: e-Defter aylık yevmiye / kebir dosyası — **48'den sonraya bırakıldı** (kullanıcı kararı: e-Defter yevmiyeden üretilir)
+- [x] Backend: e-Defter aylık yevmiye / kebir dosyası — 48'in yevmiye fişlerinden; Y / K / YB / KB / DR + sağlayıcı katmanı (2 Aralık 2026)
 - [x] Ekran: Entegratör ayarları (hesap, test / canlı)
 - [x] Ekran: Fatura listesine "GİB durumu" kolonu + gönder / tekrar gönder
-- [ ] Ekran: e-Defter aylık üretim + indirme — **48'den sonra**
+- [x] Ekran: e-Defter aylık üretim + indirme — Genel muhasebe → e-Defter (2 Aralık 2026)
+
+> **✅ Modül 49'un kalanı: e-Defter tamamlandı (2 Aralık 2026).** Kararlar (kullanıcı): e-Defter **genel muhasebenin
+> yevmiye fişlerinden** üretilir; gönderim / berat **sağlayıcı katmanıyla** — her otel sağlayıcısını ayardan seçer, kimlik
+> bilgisini kendisi girer (şifreli, `secret-box`), "Bağlantıyı test et". Sağlayıcılar: **Test** (tam çalışır; mali mühür ve GİB
+> onayını taklit eder, imzalar geçersiz), **Elle yükleme / mali müşavir** (dosyalar indirilir, GİB onaylı berat geri yüklenir —
+> canlıda bugünkü yol), **Turkcell e-Şirket, Uyumsoft, İzibiz, Logo, Sovos (Foriba), EDM** adaptör iskeleti `DOCS_PENDING`
+> (servis dokümanı yok; uç uydurulmadı, canlı seçilemez, gönderim yapmaz). **Canlı entegratör gönderimi denenmedi.**
+>
+> **Dayanak:** GİB e-Defter paketi (Teknik Kılavuz v1.7 Eylül 2025, Yevmiye / Büyük Defter v1.5, Berat Kılavuzu, Defter Raporu
+> Beratı Kılavuzu, şema + Schematron). Zorunlu: Y, K, YB, KB her ay; **DR** 2019/01'den beri (her ay üretilir). Vergi detayı
+> (391 / 191 / 600 / 601 / 602, 10 satır) her beratta (Tek Düzen planında bu hesaplar var → vergi detaysız berat yok).
+> **Envanter defteri** (E / EB, Eylül 2025 paketine eklendi, yıl sonu defteri) bu sürümde yok — yıl sonu kapanışıyla devir.
+>
+> **Kurallar:** ay **dönem kilidiyle** kapanmış olmalı; **ay atlanmaz** (önceki ayın beratı alınmadan sonraki ay oluşturulmaz);
+> gönderilmiş ay yeniden oluşturulmaz ve **dönem kilidi gönderilmiş ayın altına inemez** (48'in ayar kaydına eklendi); boş ay
+> defteri yok; ay bitmeden (kıst dönem) defter yok. Madde no / satır no / belge kontrol no (`YEV|KEB` + YYYYAA + 6 hane, parça
+> başına) ve EDR **yıl boyunca müteselsil**; yıl ortasında başlayan otel önceki sistemin son numaralarını "devreden" girer (ilk
+> defterden sonra kilitlenir). Fiş sırası gün + fiş no; fiş no `entryNumber` / `documentReference`; belge no'lu fişte belge türü
+> (`invoice` / `other` + açıklama). Kebir: yaprak hesap başına başlık, ana koda göre sıralı, toplam = ay içi fark (pozitif tarafta).
+> **Parça:** ~199 MB'ta (imza payı düşülür) fiş bölmeden; Y / K parçaları eşleşir; kapsam günleri GİB örneğindeki gibi boşluksuz;
+> isteğe bağlı küçük bölme sınırı. Gönderimden önce ayın fişleri yeniden özetlenir (`sourceHash`), değiştiyse gönderilmez.
+> **Kontrol raporu** (Türkçe, düzeltme yoluyla): defter sahibi (VKN / TCKN, unvan, adres, telefon, e-posta, NACE, SM / SMMM),
+> ay kısıtları, fiş kuralları (Schematron karşılıkları). GİB onaylı berat yüklemede biçim denetimi (ad, VKN, dönem, parça, kontrol
+> no, madde sayısı, imza değeri, GİB karşı imzası) — **imzanın kriptografik doğrulaması yok**.
+>
+> **Doğrulama:** üretilen Y / K / YB / KB / GIB-YB / DR (test mührüyle) GİB `edefter.xsd` + XBRL GL 2006-10-25 şemalarından
+> `xmllint` ile geçer (çevrimdışı katalog, şemalar `modules/edefter/schema/`); Schematron XSLT 2 olduğundan (xsltproc 1.0) JS
+> karşılığı yazıldı. Yerel veritabanındaki gerçek Kasım fişleriyle de şemadan geçti. HotelOS'un **GİB e-Defter yazılım uyumluluk
+> onayı yok** — `sourceApplication` ayardan (müşavirin / entegratörün onaylı yazılımı); kılavuzda dürüst not.
+>
+> **Veri** (migration `20261202130000_edefter`): `EDefterSettings` (sağlayıcı, ortam, kullanıcı, şifreli kimlik, defter sahibi,
+> SM / SMMM JSON, başlangıç ayı, devreden numaralar), `EDefterPeriod` (ay, durum GENERATED / SENDING / SENT / BERAT_RECEIVED /
+> FAILED, numara aralıkları, toplamlar, parçalar + dosya anahtarları + SHA-256, kaynak özeti, kontrol uyarıları, gönderim / berat
+> izi). CHECK: sağlayıcı / ortam (Test canlı olmaz), VKN, dönem biçimi, numara aralıkları ve sayılar, borç = alacak > 0, parça
+> sayısı, gönderim / berat izi. Dosyalar `file-storage` (`edefter/<otel>/<ay>/<üretim>/…`). **API** `/edefter`: `settings`
+> (+ `test`), `periods`, `periods/:period` (+ `generate`, `send`, `refresh`, `berat`, `files/:fileName?variant=`, `archive` zip).
+> İzinler 48'inkiler (görmek `ledger.view`, oluştur / gönder / berat `ledger.manage`, ayar `ledger.setup`); olay `edefter.changed`
+> (`ledger.changed` kanalı). **Ekran:** Genel muhasebe → e-Defter (aylar, kontrol raporu, oluştur, gönder, durum sor, berat
+> yükle, dosyalar ve arşiv) ve e-Defter ayarları (sağlayıcı kartları + rozet, kimlik, bağlantı testi, defter sahibi, SM / SMMM,
+> numaralar). **Test:** saf üreticiler 25 (yapı, numaralar, aylar arası, bölme, kapsam, kontrol raporu, test mührü, zip,
+> xmllint şema 7) + berat yükleme 2 + sözleşme 5; entegrasyon `edefter.integration.test.js` (4 senaryo) yazıldı.
+> **Devir:** envanter defteri; kıst dönem defteri; gerçek entegratör adaptörleri (doküman gelince); imza doğrulaması; süre takibi.
 
 > **✅ Modül 49 tamamlandı — e-Defter hariç (2 Kasım 2026 — Ahmet).** Kararlar (kullanıcı): **16'nın çekirdeği burada** (fatura ile
 > e-belge birlikte), **entegratör henüz belli değil** (adaptör sözleşmesi + test ortamı; canlı ortam gerçek adaptörle açılır),

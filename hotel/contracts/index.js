@@ -160,6 +160,7 @@ export * from './purchasing.js';
 export * from './stock.js';
 export * from './accounting.js';
 export * from './ledger.js';
+export * from './edefter.js';
 export * from './hr.js';
 export * from './loyalty.js';
 export * from './kbs.js';
