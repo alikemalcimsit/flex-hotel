@@ -1391,6 +1391,11 @@ async function planUpdate(db, context, current, input) {
   assertLineFits(typeById, next);
 
   const changedStay = stayChanged(current, next);
+  // Kira sözleşmesi (modül 64): kira gecelere ay ay dağıtılmıştır; tarih / tip / fiyat buradan değişirse dağılım bozulur
+  // (geçmiş gecelere fark kalemi, faturalanmış dönemlere dokunur). Uzatma yeni ardışık sözleşmeyle, erken bitiş çıkışla.
+  if ((changedStay || input.price !== undefined) && (await db.lease.count({ where: { hotelId, reservationId: current.id } })) > 0) {
+    throw new ConflictError('Bu rezervasyon bir kira sözleşmesi: tarih, tip ve fiyat Apart → Kira sözleşmeleri ekranından yönetilir (uzatma = yeni ardışık sözleşme, erken bitiş = çıkış).', 'LEASE_MANAGED');
+  }
   const roomTypeIds = [...new Set([current.roomTypeId, next.roomTypeId])];
   if (changedStay && lock) await lockRoomTypes(db, hotelId, roomTypeIds);
 

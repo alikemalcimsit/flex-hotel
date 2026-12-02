@@ -7,7 +7,7 @@ import { errorText, useI18n } from '../i18n.jsx';
 
 /**
  * Portalın ana sayfası: karşılama, rezervasyon özeti, online check-in durumu ve konaklamaya göre açılan kutular
- * (hesap, istek, oda servisi, sohbet, kartla ödeme; dijital anahtar "yakında").
+ * (hesap, istek, oda servisi, sohbet, kartla ödeme; dijital anahtar "yakında"). Apart'ta (modül 64) kiracının sözleşme kartı.
  */
 export function HomePage() {
   const { token, overview } = usePortal();
@@ -81,6 +81,8 @@ export function HomePage() {
 
       {features.checkin && <CheckinCard checkin={checkin} token={token} />}
 
+      {overview.lease && <LeaseCard lease={overview.lease} currency={hotel.currency} />}
+
       {overview.loyalty && <LoyaltyCard loyalty={overview.loyalty} currency={hotel.currency} />}
 
       <section className="grid grid-cols-2 gap-3">
@@ -151,6 +153,99 @@ function CheckinCard({ checkin, token }) {
           {action.label} <Icon name="arrowRight" className="size-4" />
         </Link>
       )}
+    </section>
+  );
+}
+
+/** Ay adı ("Aralık 2026"), portalın dilinde. @param {string} period "YYYY-AA" @param {string} language */
+function monthLabel(period, language) {
+  return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
+}
+
+/** Apart kiracısının sözleşmesi (modül 64): daire, tarihler, kira / aidat / depozito, cari bakiyesi, aylık dönemler, son sayaçlar. */
+function LeaseCard({ lease, currency }) {
+  const { t, fmt, language } = useI18n();
+  const balance = Number(lease.balance);
+  return (
+    <section className="rounded-card border border-line bg-surface p-5 shadow-soft">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Icon name="building" className="size-5" />
+          <div>
+            <h2 className="font-bold text-ink">{t('lease.title')}</h2>
+            <p className="text-xs text-ink-muted">{t('home.dates', { from: fmt.day(lease.startDate), to: fmt.day(lease.endDate) })}</p>
+          </div>
+        </div>
+        {lease.unit && <Badge tone="info">{t('lease.unit', { number: lease.unit })}</Badge>}
+      </div>
+      <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+        <div>
+          <dt className="text-xs text-ink-muted">{t('lease.rent')}</dt>
+          <dd className="font-semibold tabular-nums">{fmt.money(lease.monthlyRent, currency)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">{t('lease.dues')}</dt>
+          <dd className="font-semibold tabular-nums">{fmt.money(lease.monthlyDues, currency)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-ink-muted">{t('lease.deposit')}</dt>
+          <dd className="font-semibold tabular-nums">{fmt.money(lease.depositAmount, currency)}</dd>
+        </div>
+      </dl>
+      <div className={`mt-4 rounded-item px-3 py-2 text-sm ${balance > 0 ? 'bg-warning-soft' : 'bg-surface-muted'}`}>
+        {balance > 0 ? (
+          <>
+            <span className="text-ink-soft">{t('lease.balance')}: </span>
+            <span className="font-bold tabular-nums text-ink">{fmt.money(lease.balance, currency)}</span>
+          </>
+        ) : balance < 0 ? (
+          <span className="text-ink-soft">{t('lease.balanceCredit', { amount: fmt.money(-balance, currency) })}</span>
+        ) : (
+          <span className="text-ink-soft">{t('lease.balanceNone')}</span>
+        )}
+      </div>
+      {lease.periods.length > 0 && (
+        <>
+          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('lease.periods')}</h3>
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {lease.periods.map((period) => (
+              <li key={period.period} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  <span className="font-semibold text-ink">{monthLabel(period.period, language)}</span>
+                  {period.invoiceNumber && <span className="block text-xs text-ink-muted">{t('lease.invoice', { number: period.invoiceNumber })}</span>}
+                </span>
+                <span className="text-right">
+                  {period.billed ? (
+                    <>
+                      <span className="font-semibold tabular-nums">{fmt.money(period.total, currency)}</span>
+                      <span className="block text-xs text-success-ink">{t('lease.billed')}</span>
+                    </>
+                  ) : (
+                    <span className="text-xs text-ink-muted">{t('lease.notBilled')}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {lease.readings.length > 0 && (
+        <>
+          <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('lease.readings')}</h3>
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {lease.readings.map((reading, index) => (
+              <li key={`${reading.kind}-${reading.readOn}-${index}`} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  <span className="font-semibold text-ink">{t(`lease.kind.${reading.kind}`)}</span>
+                  <span className="block text-xs text-ink-muted">{fmt.day(reading.readOn)} · {reading.consumption}</span>
+                </span>
+                <span className="font-semibold tabular-nums">{fmt.money(reading.amount, currency)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="mt-3 text-xs text-ink-muted">{t('lease.hint')}</p>
     </section>
   );
 }

@@ -108,6 +108,8 @@ enum FolioItemSource {
   SPA
   /// Marina sayaç okuması / kara hizmeti (modül 67).
   MARINA
+  /// Apart: aidat ve sayaç (modül 64).
+  APARTMENT
 }
 
 enum PaymentMethod {
@@ -269,6 +271,8 @@ enum StaffAlertKind {
   DORMITORY
   /// Modül 67: bitmek üzere olan sözleşme, sigortası bitmiş tekne.
   MARINA
+  /// Modül 64: aylık dönem elle bakılmalı, biten kira sözleşmesi.
+  APARTMENT
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -1005,6 +1009,11 @@ model Hotel {
   marinaServices      MarinaService[]
   marinaOrders        MarinaServiceOrder[]
   marinaSettings      MarinaSettings?
+  apartmentSettings   ApartmentSettings?
+  apartmentUnits      ApartmentUnit[]
+  leases              Lease[]
+  leasePeriods        LeaseBillingPeriod[]
+  apartmentReadings   ApartmentMeterReading[]
 
   @@index([groupId, name])
 }
@@ -1588,9 +1597,9 @@ model Room {
   updatedAt          DateTime           @updatedAt
   deletedAt          DateTime?
 
-  hotel               Hotel                @relation(fields: [hotelId], references: [id])
-  roomType            RoomType             @relation(fields: [roomTypeId], references: [id])
-  dormRoom            DormRoom?            @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
+  hotel               Hotel                   @relation(fields: [hotelId], references: [id])
+  roomType            RoomType                @relation(fields: [roomTypeId], references: [id])
+  dormRoom            DormRoom?               @relation(fields: [dormRoomId], references: [id], onDelete: Restrict)
   /// Marinada (modül 67) bu oda bir BAĞLAMA YERİDİR: ölçüleri ve sayaçları.
   marinaBerth         MarinaBerth?
   reservations        Reservation[]
@@ -1607,6 +1616,8 @@ model Room {
   roomServiceLinks    RoomServiceLink[]
   assets              Asset[]
   assetCounts         AssetCount[]
+  apartmentUnit       ApartmentUnit?
+  apartmentReadings   ApartmentMeterReading[]
 
   // Oda numarası benzersizliği de kısmi index ile (bkz. RoomType açıklaması):
   // silinen 101 numaralı oda sonradan tekrar açılabilmeli.
@@ -1723,6 +1734,7 @@ model Guest {
   kbsNotifications  KbsNotification[]
   dormStudent       DormStudent?
   marinaBoats       MarinaBoat[]
+  leases            Lease[]
 
   @@index([phone])
   @@index([email])
@@ -1900,6 +1912,7 @@ model Reservation {
   dormEnrollment         DormEnrollment?
   /// Marinada (modül 67) bu rezervasyon bir bağlama sözleşmesidir.
   marinaContract         MarinaContract?
+  lease                  Lease?
 
   // Müsaitlik sorgusunun sıcak yolu: "şu otelde, şu oda tipinde, şu tarihlerde
   // envanteri tüketen rezervasyonlar". Dolu bir otelde saniyede onlarca kez çalışır.
@@ -6158,6 +6171,7 @@ model LedgerAccount {
   treasuryMovements TreasuryMovement[]
   payments          Payment[]
   journalLines      JournalLine[]
+  leases            Lease[]
 
   @@unique([hotelId, code])
   // Cari listesi: türe ve duruma göre ada göre; bakiyeye göre sıralı (en borçlu).
@@ -9772,6 +9786,8 @@ enum HotelVertical {
   HOTEL
   DORMITORY
   MARINA
+  /// Apart / rezidans (modül 64).
+  APARTMENT
 }
 
 enum DormRoomGender {
@@ -10355,4 +10371,125 @@ model MarinaSettings {
   updatedAt        DateTime             @updatedAt
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/**
+ * ══════════════════ Apart / rezidans (modül 64) ══════════════════
+ */
+
+/// Apart ayarı: sayaç birim fiyatları (4 ondalık), otomatik aylık döngü.
+model ApartmentSettings {
+  hotelId     String   @id
+  autoBilling Boolean  @default(true)
+  meterPrices Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/// Dairenin bilgileri (daire = çekirdeğin odası).
+model ApartmentUnit {
+  roomId       String   @id
+  hotelId      String
+  block        String?
+  floor        Int?
+  layout       String?
+  grossM2      Decimal? @db.Decimal(8, 2)
+  netM2        Decimal? @db.Decimal(8, 2)
+  furnished    Boolean  @default(false)
+  meterNumbers Json     @default("{}")
+  defaultRent  Decimal? @db.Decimal(12, 2)
+  defaultDues  Decimal? @db.Decimal(12, 2)
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  updatedBy    String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+  room  Room  @relation(fields: [roomId], references: [id])
+
+  @@index([hotelId])
+}
+
+/// Kira sözleşmesi = daireye açılan rezervasyon (kira gecelere ay ay). Kiracının carisi aylık dönemin bakiyesini taşır.
+model Lease {
+  id              String   @id @default(uuid())
+  hotelId         String
+  reservationId   String   @unique
+  guestId         String
+  ledgerAccountId String
+  monthlyRent     Decimal  @db.Decimal(12, 2)
+  monthlyDues     Decimal  @default(0) @db.Decimal(12, 2)
+  depositAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  requestId       String
+  notes           String?
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  hotel         Hotel                @relation(fields: [hotelId], references: [id])
+  reservation   Reservation          @relation(fields: [reservationId], references: [id])
+  guest         Guest                @relation(fields: [guestId], references: [id])
+  ledgerAccount LedgerAccount        @relation(fields: [ledgerAccountId], references: [id])
+  periods       LeaseBillingPeriod[]
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, guestId])
+}
+
+/// Aylık dönemin döngüsü (aidat, cariye aktarım, folyo kapanışı). Sözleşme + dönem tekil.
+model LeaseBillingPeriod {
+  id          String   @id @default(uuid())
+  hotelId     String
+  leaseId     String
+  /// "2026-12"
+  period      String
+  fromDate    DateTime @db.Date
+  toDate      DateTime @db.Date
+  folioId     String?
+  duesAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  transferred Decimal  @default(0) @db.Decimal(12, 2)
+  total       Decimal  @default(0) @db.Decimal(12, 2)
+  status      String
+  message     String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+  lease Lease @relation(fields: [leaseId], references: [id])
+
+  @@unique([leaseId, period])
+  @@index([hotelId, status])
+}
+
+/// Sayaç okuması (daire + tür); oturan kiracının folyosuna kalem.
+model ApartmentMeterReading {
+  id            String    @id @default(uuid())
+  hotelId       String
+  roomId        String
+  kind          String
+  value         Decimal   @db.Decimal(14, 2)
+  previousValue Decimal?  @db.Decimal(14, 2)
+  consumption   Decimal   @default(0) @db.Decimal(14, 2)
+  unitPrice     Decimal   @db.Decimal(12, 4)
+  amount        Decimal   @default(0) @db.Decimal(12, 2)
+  meterReplaced Boolean   @default(false)
+  readOn        DateTime  @db.Date
+  reservationId String?
+  folioItemId   String?
+  requestId     String
+  undoneAt      DateTime?
+  undoneBy      String?
+  undoReason    String?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+  room  Room  @relation(fields: [roomId], references: [id])
+
+  @@unique([hotelId, requestId])
+  @@index([roomId, kind, readOn])
 }

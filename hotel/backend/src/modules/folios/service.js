@@ -1037,6 +1037,9 @@ async function moveItems(tx, { hotelId, source, itemIds, targetId, actor }) {
   });
 }
 
+/** Kalemleri taşır, çağıranın transaction'ında (apart'ın aylık döngüsü, modül 64: sonraki ayın kalemleri yeni folyoya). */
+export const moveFolioItemsLocked = (tx, input) => moveItems(tx, input);
+
 /**
  * Böl: aynı konaklamada yeni folyo (pencere) açar, seçilen kalemleri ona
  * taşır; istenirse sonraki sistem kalemlerini (ör. oda ücreti) yeni folyoya
@@ -1329,6 +1332,13 @@ async function closeLocked(tx, stage, { hotelId, folioId, actorLabel }) {
     await stage('folio.routes.changed', { hotelId, reservationId });
   }
 }
+
+/**
+ * Kilitli folyoyu kapatır (çağıranın transaction'ında; rezervasyon ve folyo kilitli olmalı). Apart'ın aylık döngüsü (modül 64)
+ * kullanır: kurallar personelin kapatmasıyla aynı (bakiye sıfır, bekleyen iş yok, içerideki misafirin son açık folyosu değil).
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {Function} stage @param {{ hotelId: string, folioId: string, actorLabel: string }} input
+ */
+export const closeFolioLocked = (tx, stage, input) => closeLocked(tx, stage, input);
 
 /** Konaklaması bitmiş sayılan durumlar: folyo ödemeyle sıfırlanınca kendiliğinden kapanır. */
 const ENDED_STAY_STATUSES = Object.freeze(['CHECKED_OUT', 'CANCELLED', 'NO_SHOW']);

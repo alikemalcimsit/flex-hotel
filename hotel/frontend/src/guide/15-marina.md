@@ -8,7 +8,7 @@ Her ekran aynı düzende anlatılır: **nerede bulunur**, **ne yapar**, **ekrand
 
 ### Tesis türü
 
-Tesis türü Ayarlar → Otel bilgileri → **Tesis türü** alanından seçilir (Otel, Öğrenci yurdu, Marina). Tür menüyü ve adlandırmayı değiştirir; veri modeli aynıdır. Marinada menüdeki "Odalar" **Bağlama yerleri**, "Oda planı" **Bağlama takvimi** adını alır. Rezervasyon, folyo, kasa, fatura ve KBS kimlik bildirimi marinada da aynen çalışır.
+Tesis türü Ayarlar → Otel bilgileri → **Tesis türü** alanından seçilir (Otel, Öğrenci yurdu, Marina, Apart / rezidans). Tür menüyü ve adlandırmayı değiştirir; veri modeli aynıdır. Marinada menüdeki "Odalar" **Bağlama yerleri**, "Oda planı" **Bağlama takvimi** adını alır. Rezervasyon, folyo, kasa, fatura ve KBS kimlik bildirimi marinada da aynen çalışır.
 
 - Marinada süren ya da başlayacak bağlama sözleşmesi varken tür değiştirilemez (sayaç, kara hizmeti ve sözleşme uyarıları sessizce dururdu).
 

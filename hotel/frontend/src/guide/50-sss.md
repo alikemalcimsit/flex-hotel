@@ -586,8 +586,12 @@ Durum sözlüğü: **Tamam** = görev listesindeki maddelerin tümü işaretli v
 | 60 | Çoklu dil & çoklu para birimi | Tamam | Kullanıcı başına arayüz dili (tr / en; kullanıcı menüsü ve giriş ekranı) ve gösterim para birimi (yaklaşık karşılık, kayıt otelin para biriminde); TCMB'den otomatik kur (önceki son bülten, kur türü, saatlik iş, şimdi çek, elle girilen ezilmez, 100 birimlik kurlar); faturada döviz karşılığı notu (fatura TL, tam dövizli e-fatura yok); widget'ta döviz seçici ve yaklaşık fiyat. **Arayüz çevirisi ana ekranlarda; kalanlar kademeli** |
 | 61 | Webhook & açık API | — | Tamam | Anahtarlı okuma + rezervasyon yazma, imzalı webhook, OpenAPI 3.1 |
 | 62 | Donanım entegrasyonları | **Planlı** | |
-| 63 | Multi-tenant zincir konsolu | **Planlı** | Veri modeli otel kapsamlı; konsol yok |
-| 64–68 | Apart, yurt, devremülk, marina, klinik | **Planlı** | |
+| 63 | Multi-tenant zincir konsolu | Tamam | Çok otelli oturum ve geçiş, zincir panosu ve raporu, şablondan yeni otel sihirbazı, merkezi kullanıcı erişimi |
+| 64 | Apart / rezidans | Tamam | Dikey paket: daire bilgileri, en çok 12 aylık kira sözleşmesi (daireye rezervasyon, kira ay ay), aylık döngü (aidat, kiracının carisine aktarım, folyo kapanışı → fatura taslağı, fazla ödemede zil), sayaç (elektrik, su, doğalgaz, ısınma) folyoya, kiracı portalı. Yeni kiracının kartı sözleşmeyle açılır (aynı telefon / e-postada başka ad varsa aday kart seçimi) |
+| 65 | Öğrenci yurdu | Tamam | Dikey paket: yatak = oda, dönemlik kayıt + taksit, kapı ve yoklama, yemek listesi |
+| 66 | Devremülk | **Planlı** | |
+| 67 | Marina | Tamam | Dikey paket: iskele / bağlama yeri, tekne kartı, bağlama sözleşmesi, sayaç ve kara hizmetleri |
+| 68 | Klinik | **Planlı** | |
 
 ### FLEXAI 2.0 (69–104)
 
@@ -595,6 +599,6 @@ Tamamı **planlı**dır; kod yok. Başlıklar: 69–74 sağlam zemin (göç sihi
 
 ### Özet sayılar
 
-- 1–68 arası: **57 tamam**, **6 kısmi** (9, 38, 42, 49, 53 ve e-posta bağımlılığıyla 32'nin bildirim adımı), **5 planlı** (62, 63, 64–68 dikey paketler tek satırda sayılırsa). 58 (KBS) tamam sayılır ama gerçek Emniyet / Jandarma servis bağlantısını bekler; 50 (Sanal POS) tamam sayılır ama iyzico sandbox'ında uçtan uca denemeyi ve canlı için üye iş yeri sözleşmesini bekler; 54 (misafir yorumları) tamam sayılır ama yorumları Google / Booking'den otomatik çekmez, elle ya da dosyayla alır ve cevabı platforma göndermez; 60 (çoklu dil & para birimi) tamam sayılır ama arayüzün İngilizcesi şimdilik ana ekranlardadır (menü, giriş, ön büro, rezervasyon, oda planı, folyo, kasa ve kurlar), diğer ekranlar kademeli çevrilecek; fatura dövizle değil TL kesilir, döviz karşılığı not olarak yazılır.
+- 1–68 arası: **59 tamam**, **6 kısmi** (9, 38, 42, 49, 53 ve e-posta bağımlılığıyla 32'nin bildirim adımı), **3 planlı** (62 donanım, 66 devremülk, 68 klinik). 58 (KBS) tamam sayılır ama gerçek Emniyet / Jandarma servis bağlantısını bekler; 50 (Sanal POS) tamam sayılır ama iyzico sandbox'ında uçtan uca denemeyi ve canlı için üye iş yeri sözleşmesini bekler; 54 (misafir yorumları) tamam sayılır ama yorumları Google / Booking'den otomatik çekmez, elle ya da dosyayla alır ve cevabı platforma göndermez; 60 (çoklu dil & para birimi) tamam sayılır ama arayüzün İngilizcesi şimdilik ana ekranlardadır (menü, giriş, ön büro, rezervasyon, oda planı, folyo, kasa ve kurlar), diğer ekranlar kademeli çevrilecek; fatura dövizle değil TL kesilir, döviz karşılığı not olarak yazılır.
 - Otelin **günlük operasyonu** (rezervasyon → giriş → folyo → ödeme → çıkış → fatura → muhasebe; restoran → stok → satın alma; kat hizmetleri, teknik servis, anket, misafir yorumları, spa) uçtan uca çalışır.
 - **Dış dünyaya bağlanan** parçaların bir kısmı taslaktır: e-posta gönderimi, e-belge entegratörü, online kart ödemesi (iyzico bağlantısı yazıldı ve imzaları resmî test vektörleriyle sınandı, ama sandbox'ta uçtan uca denenmedi; bugün uçtan uca Test ortamı çalışır), KBS (gerçek servis bağlantısı; bugün test ortamı, otel resmî ekrandan elle bildirip işaretler), misafir yorumları (Google / Booking API bağlantısı yok; elle / dosya, cevap elle yayınlanır). Ekranlar bunu açıkça söyler; "gönderildi" gibi görünen ama gitmeyen hiçbir şey yoktur.

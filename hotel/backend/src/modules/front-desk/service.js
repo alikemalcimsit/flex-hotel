@@ -917,7 +917,9 @@ export async function checkOut(hotelId, reservationId, input, { now = new Date()
       const pending = await pendingStayCharges(tx, hotelId, stay, { keptNights: kept, lateFee });
       const due = amountDue(folio, [pending.ownTotal]);
       let openBalance = null;
-      if (!isZero(due)) {
+      // Kira sözleşmesi (modül 64): son dönemin borcu aylık döngüde kiracının carisine aktarılır; çıkışı bekletmez.
+      const leaseCarries = !isZero(due) && toDecimal(due).isPositive() && (await tx.lease.count({ where: { hotelId, reservationId: stay.id } })) > 0;
+      if (!isZero(due) && !leaseCarries) {
         if (!input.allowOpenBalance) {
           const owes = toDecimal(due).isPositive();
           throw new ConflictError(

@@ -72,6 +72,7 @@ export const FOLIO_ITEM_SOURCES = Object.freeze([
   'REVERSAL',
   'SPA',
   'MARINA',
+  'APARTMENT',
 ]);
 
 export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
@@ -87,6 +88,7 @@ export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
   REVERSAL: 'İptal kaydı',
   SPA: 'Spa randevusu',
   MARINA: 'Marina (sayaç / kara hizmeti)',
+  APARTMENT: 'Apart (aidat / sayaç)',
 });
 
 /**

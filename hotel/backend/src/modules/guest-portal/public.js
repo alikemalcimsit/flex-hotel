@@ -25,6 +25,7 @@ import { decodeSignature, detachReplacedDocuments, signatureKey } from './docume
 import { resolvePortalToken, touchPortalLink } from './links.js';
 import { loadSpaSettings } from '../spa/shared.js';
 import { surveyPath } from '../surveys/shared.js';
+import { portalLease } from '../apartment/portal.js';
 import { portalLoyalty } from '../loyalty/accounts.js';
 import { portalPayOnline } from '../payment-gateway/integrations.js';
 import { iso, prisma, shortGuestName } from './shared.js';
@@ -65,7 +66,7 @@ async function webchatKeyFor(hotelId, publicBaseUrl) {
 export async function portalOverview(token) {
   const { link, reservation, settings, today } = await resolvePortalToken(prisma, token);
   const hotelId = link.hotelId;
-  const [hotel, submission, posSettings, webchatKey, survey, spaSettings, loyalty, payOnline] = await Promise.all([
+  const [hotel, submission, posSettings, webchatKey, survey, spaSettings, loyalty, payOnline, lease] = await Promise.all([
     getHotelSettings(hotelId),
     prisma.onlineCheckin.findUnique({ where: { reservationId: reservation.id }, select: { status: true, rejectReason: true, submittedAt: true } }),
     loadPosSettings(prisma, hotelId),
@@ -77,6 +78,8 @@ export async function portalOverview(token) {
     portalLoyalty(hotelId, reservation.guestId),
     // Sanal POS (50): kartla ödeme açık mı.
     portalPayOnline(hotelId, reservation.status),
+    // Apart (64): kiracının sözleşmesi, dönemleri, cari bakiyesi, sayaçları.
+    portalLease(hotelId, reservation.id),
   ]);
   const days = reservationDays(reservation);
   const window = onlineCheckinWindow(days, { today, openDays: settings.checkinOpenDays, submission, enabled: settings.enabled });
@@ -99,6 +102,7 @@ export async function portalOverview(token) {
       roomNumber: inHouse ? (reservation.room?.number ?? null) : null,
     },
     loyalty,
+    lease,
     checkin: { ...window, status: submission?.status ?? null, rejectReason: submission?.status === 'REJECTED' ? submission.rejectReason : null, submittedAt: iso(submission?.submittedAt) },
     features: {
       checkin: !['CHECKED_IN', 'CHECKED_OUT'].includes(reservation.status),

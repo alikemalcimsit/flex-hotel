@@ -310,6 +310,13 @@ export const PERMISSIONS = Object.freeze({
   /** İskeleler ve bağlama yerleri, tarifeler, hizmet listesi, marina ayarı; sözleşmede indirim. */
   MARINA_MANAGE: 'marina.manage',
 
+  /** Apart / rezidans (modül 64, yalnız türü "apart" olan tesiste): daireler, kira sözleşmeleri, dönemler, sayaç. */
+  APARTMENT_VIEW: 'apartment.view',
+  /** Kira sözleşmesi açmak, sayaç okumak (folyoya kalem düşer). */
+  APARTMENT_LEASE: 'apartment.lease',
+  /** Daire bilgileri, sayaç birim fiyatları, otomatik döngü ayarı, döngüyü elle çalıştırma. */
+  APARTMENT_MANAGE: 'apartment.manage',
+
   /** Aktör paneli (modül 12): aktörlerin durumu, bildirgesi, LLM harcaması. */
   ACTORS_VIEW: 'actors.view',
   /** Aktörü bu otelde açmak / kapatmak (kapalı aktörün işi personele düşer). */
@@ -494,6 +501,9 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.MARINA_CONTRACT]: 'Marina: tekne kartı ve bağlama sözleşmesi',
   [PERMISSIONS.MARINA_OPERATE]: 'Marina: sayaç oku, kara hizmeti siparişi ver ve tamamla (folyoya kalem)',
   [PERMISSIONS.MARINA_MANAGE]: 'Marina: iskele ve bağlama yerleri, tarifeler, hizmet listesi, ayar, indirim',
+  [PERMISSIONS.APARTMENT_VIEW]: 'Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör',
+  [PERMISSIONS.APARTMENT_LEASE]: 'Apart: kira sözleşmesi aç, sayaç oku (folyoya kalem)',
+  [PERMISSIONS.APARTMENT_MANAGE]: 'Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır',
   [PERMISSIONS.ACTORS_VIEW]: 'Aktör panelini görüntüle',
   [PERMISSIONS.ACTORS_MANAGE]: 'Aktörleri aç / kapat',
 });
@@ -632,6 +642,7 @@ export const PERMISSION_GROUPS = Object.freeze([
     label: 'Marina',
     permissions: [PERMISSIONS.MARINA_VIEW, PERMISSIONS.MARINA_CONTRACT, PERMISSIONS.MARINA_OPERATE, PERMISSIONS.MARINA_MANAGE],
   },
+  { key: 'apartment', label: 'Apart / rezidans', permissions: [PERMISSIONS.APARTMENT_VIEW, PERMISSIONS.APARTMENT_LEASE, PERMISSIONS.APARTMENT_MANAGE] },
   { key: 'monitoring', label: 'İzleme', permissions: [PERMISSIONS.ACTIVITY_VIEW, PERMISSIONS.AUDIT_VIEW] },
   { key: 'actors', label: 'Aktörler', permissions: [PERMISSIONS.ACTORS_VIEW, PERMISSIONS.ACTORS_MANAGE] },
 ]);
@@ -824,8 +835,15 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.MARINA_CONTRACT,
     PERMISSIONS.MARINA_OPERATE,
     PERMISSIONS.MARINA_MANAGE,
+    // Apart (modül 64): müdür her şeyi yapar.
+    PERMISSIONS.APARTMENT_VIEW,
+    PERMISSIONS.APARTMENT_LEASE,
+    PERMISSIONS.APARTMENT_MANAGE,
   ]),
   FRONT_DESK: Object.freeze([
+    // Apart (modül 64): sözleşme açar, sayaç okur.
+    PERMISSIONS.APARTMENT_VIEW,
+    PERMISSIONS.APARTMENT_LEASE,
     // Sadakat (modül 56): misafirin puanını görür, folyoda kullanır, üye yapar.
     PERMISSIONS.KBS_VIEW,
     PERMISSIONS.KBS_SEND,
@@ -933,6 +951,7 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.MAINTENANCE_OPERATE,
   ]),
   ACCOUNTING: Object.freeze([
+    PERMISSIONS.APARTMENT_VIEW,
     PERMISSIONS.PAYMENT_GATEWAY_VIEW,
     // Sadakat (modül 56): puan yükümlülüğünü ve indirimleri izler.
     PERMISSIONS.LOYALTY_VIEW,

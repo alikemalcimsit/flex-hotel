@@ -10,6 +10,8 @@
 export const GUEST_REASSIGN_MODELS = Object.freeze([
   'reservation', 'conversation', 'guestRequest', 'folio', 'lostItem', 'invoice', 'waitlistEntry', 'notification',
   'guestPreference', 'guestNote', 'lead', 'surveyInvitation', 'surveyResponse', 'spaAppointment', 'kbsNotification',
+  // Kira sözleşmesi (modül 64): kiracı birleştirilince sözleşmeleri kalan karta geçer.
+  'lease',
 ]);
 /**
  * `mergeGuests`'in ayrıca (çakışma temizliğiyle) taşıdığı tablolar; sadakat hesabı birleştirilir (modül 56); öğrenci

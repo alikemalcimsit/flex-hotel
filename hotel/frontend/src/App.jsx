@@ -285,6 +285,11 @@ const DormAccessLogTab = lazy(() => import('./pages/dormitory/GatePages.jsx').th
 const DormLeavesTab = lazy(() => import('./pages/dormitory/GatePages.jsx').then((m) => ({ default: m.LeavesTab })));
 const DormMealsPage = lazy(() => import('./pages/dormitory/MealsPage.jsx').then((m) => ({ default: m.MealsPage })));
 const DormRoomsPage = lazy(() => import('./pages/dormitory/RoomsPage.jsx').then((m) => ({ default: m.RoomsPage })));
+const ApartmentUnitsPage = lazy(() => import('./pages/apartment/UnitsPage.jsx').then((m) => ({ default: m.UnitsPage })));
+const ApartmentLeasesPage = lazy(() => import('./pages/apartment/LeasesPage.jsx').then((m) => ({ default: m.LeasesPage })));
+const ApartmentLeaseDetailPage = lazy(() => import('./pages/apartment/LeaseDetailPage.jsx').then((m) => ({ default: m.LeaseDetailPage })));
+const ApartmentMetersPage = lazy(() => import('./pages/apartment/MetersPage.jsx').then((m) => ({ default: m.MetersPage })));
+const ApartmentSettingsPage = lazy(() => import('./pages/apartment/SettingsPage.jsx').then((m) => ({ default: m.ApartmentSettingsPage })));
 const MarinaPlanPage = lazy(() => import('./pages/marina/PlanPage.jsx').then((m) => ({ default: m.PlanPage })));
 const MarinaBoatsPage = lazy(() => import('./pages/marina/BoatsPage.jsx').then((m) => ({ default: m.BoatsPage })));
 const MarinaBoatDetailPage = lazy(() => import('./pages/marina/BoatDetailPage.jsx').then((m) => ({ default: m.BoatDetailPage })));
@@ -479,6 +484,13 @@ export default function App() {
             </Route>
             <Route path="yurt/yemek" element={<RequireAnyPermission permissions={[PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_MEALS]}><DormMealsPage /></RequireAnyPermission>} />
             <Route path="yurt/odalar" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormRoomsPage /></RequirePermission>} />
+            {/* Apart / rezidans (modül 64): ekranlar tesisin türünü de denetler (apart değilse açıklama). */}
+            <Route path="apart" element={<Navigate to="/apart/daireler" replace />} />
+            <Route path="apart/daireler" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentUnitsPage /></RequirePermission>} />
+            <Route path="apart/sozlesmeler" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentLeasesPage /></RequirePermission>} />
+            <Route path="apart/sozlesmeler/:id" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentLeaseDetailPage /></RequirePermission>} />
+            <Route path="apart/sayaclar" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentMetersPage /></RequirePermission>} />
+            <Route path="apart/ayar" element={<RequirePermission permission={PERMISSIONS.APARTMENT_MANAGE}><ApartmentSettingsPage /></RequirePermission>} />
             {/* Marina (modül 67): ekranlar tesisin türünü de denetler (marina değilse açıklama). */}
             <Route path="marina" element={<Navigate to="/marina/plan" replace />} />
             <Route path="marina/plan" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaPlanPage /></RequirePermission>} />

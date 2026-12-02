@@ -31,6 +31,15 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | **Yemek listesi** | `/yurt/yemek` | şunlardan biri: Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör; Yurt: haftalık yemek listesini düzenle |
 | **Odalar ve yataklar** | `/yurt/odalar` | Yurt: öğrencileri, kayıtları, taksit durumunu, yoklamayı, giriş-çıkışı ve yemek listesini gör |
 
+### Apart
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Daireler** | `/apart/daireler` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör |
+| **Kira sözleşmeleri** | `/apart/sozlesmeler` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör |
+| **Sayaçlar** | `/apart/sayaclar` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör |
+| **Apart ayarı** | `/apart/ayar` | Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır |
+
 ### Marina
 
 | Sayfa | Yol | Kim görür |
@@ -210,7 +219,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 147 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 150 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -590,6 +599,14 @@ Sistemde 147 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `marina.operate` | Marina: sayaç oku, kara hizmeti siparişi ver ve tamamla (folyoya kalem) | ✓ | ✓ | ✓ | ✓ |  |  |
 | `marina.manage` | Marina: iskele ve bağlama yerleri, tarifeler, hizmet listesi, ayar, indirim | ✓ | ✓ |  |  |  |  |
 
+### Apart / rezidans
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `apartment.view` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör | ✓ | ✓ | ✓ |  | ✓ |  |
+| `apartment.lease` | Apart: kira sözleşmesi aç, sayaç oku (folyoya kalem) | ✓ | ✓ | ✓ |  |  |  |
+| `apartment.manage` | Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır | ✓ | ✓ |  |  |  |  |
+
 ### İzleme
 
 | İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
@@ -790,7 +807,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 215 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 216 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -821,6 +838,12 @@ Sistem 215 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `agency.bonus.changed` | Hak ediş hesaplandı / onaya gitti / karar verildi / ödendi / yeniden açıldı. |
 | `agency.bonus.tier_reached` | Acente dönem içinde bir prim kademesine ulaştı (gerçekleşen üretimle; kademe başına bir kez). |
 | `agency.bonus.progress.refreshed` | Zamanlanmış iş kuralların ilerleme özetini tazeledi (değişen kural sayısı). |
+
+### apartment.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `apartment.changed` | Apart / rezidans (modül 64): ekranlar bununla tazelenir. |
 
 ### approval.*
 
@@ -1310,6 +1333,18 @@ Acente bonusunun zamanlanmış işi (modül 35, yalnızca sunucu sürecinde).
 Yürürlükte kuralı olan oteller sırayla işlenir; bir otelin hatası diğerlerini
 durdurmaz.
 
+### apartment
+
+Aralık sabitleri: `BILLING_INTERVAL_MS` = 30 * 60_000
+
+Apart'ın zamanlanmış işi (yalnız sunucu sürecinde, modül 64).
+
+| İş            | Sıklık | Neden |
+|---------------|--------|-------|
+| Aylık döngü   | 30 dk  | Vadesi gelmiş kira dönemlerini kapatır (aidat, cariye aktarım, folyo kapanışı → fatura taslağı) |
+
+Dönem sözleşmenin rezervasyonu kilitlenerek işlenir; iki süreç aynı dönemi iki kez işleyemez (dönem satırı + anahtarlı kalem).
+
 ### approvals
 
 Aralık sabitleri: `EXPIRE_INTERVAL_MS` = 60_000
@@ -1647,7 +1682,7 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 
 ## Veri modeli
 
-Veritabanında 279 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 284 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1930,6 +1965,11 @@ Veritabanında 279 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `MarinaService` | 9 | Kara hizmeti (çekme, indirme, yıkama, karada bekleme…): adet ya da tekne metresi başına fiyat. |
 | `MarinaServiceOrder` | 22 | Kara hizmeti siparişi: planlanır, yapılınca teknenin sözleşmesinin folyosuna kalem düşer. |
 | `MarinaSettings` | 9 | Marina ayarı: elektrik / su birim fiyatı, boy yuvarlama, sözleşme bitiş uyarısı (son zil günü). |
+| `ApartmentSettings` | 6 | Apart ayarı: sayaç birim fiyatları (4 ondalık), otomatik aylık döngü. |
+| `ApartmentUnit` | 15 | Dairenin bilgileri (daire = çekirdeğin odası). |
+| `Lease` | 13 | Kira sözleşmesi = daireye açılan rezervasyon (kira gecelere ay ay). Kiracının carisi aylık dönemin bakiyesini taşır. |
+| `LeaseBillingPeriod` | 15 | Aylık dönemin döngüsü (aidat, cariye aktarım, folyo kapanışı). Sözleşme + dönem tekil. |
+| `ApartmentMeterReading` | 19 | Sayaç okuması (daire + tür); oturan kiracının folyosuna kalem. |
 
 ## Modül durumu
 
@@ -2000,7 +2040,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 61 | Webhook & açık API | arkadaşın | tamamlandı |
 | 62 | Donanım entegrasyonları | Ali Kemal | planlı |
 | 63 | Multi-tenant zincir konsolu | arkadaşın | tamamlandı |
-| 64 | Apart / rezidans | Ali Kemal | planlı |
+| 64 | Apart / rezidans | Ali Kemal | tamamlandı |
 | 65 | Yurt yönetimi | arkadaşın | tamamlandı |
 | 66 | Devremülk | Ali Kemal | planlı |
 | 67 | Marina | arkadaşın | tamamlandı |
@@ -2041,3 +2081,4 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 102 | Kalite ve standart denetimi | Ali Kemal | planlı |
 | 103 | Sürdürülebilirlik | arkadaşın | planlı |
 | 104 | Anonim pazar karşılaştırması | Ali Kemal | planlı |
+| 105 | İlk kurulum sihirbazı ve self-servis demo |  | planlı |

@@ -783,6 +783,31 @@ export async function recordGatewayRefundInTx(tx, stage, input) {
   return outcome.paymentId;
 }
 
+/**
+ * Folyonun bakiyesini bir cariye aktarır ("Acente / cari" yöntemi; modül 64 apart'ın aylık döngüsü). Sistem aktarımıdır: para
+ * kasaya girmez, büyük ödeme onayına gitmez. Folyo kilitli olmalı. Aynı anahtar ikinci kez yazılmaz.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {Function} stage
+ * @param {{ hotelId: string, folioId: string, ledgerAccountId: string, amount: string, sourceKey: string, note: string }} input
+ * @returns {Promise<string>} ödeme kimliği
+ */
+export async function transferFolioToLedgerInTx(tx, stage, input) {
+  const [businessDate, hotel] = await Promise.all([businessDay(input.hotelId), getHotelSettings(input.hotelId)]);
+  const folio = await findFolio(tx, input.hotelId, input.folioId);
+  const outcome = await writePayment(tx, stage, {
+    hotelId: input.hotelId,
+    folio,
+    kind: 'PAYMENT',
+    source: paymentSourceForStay(folio.reservation.status),
+    input: { method: 'AGENCY', amount: input.amount, currency: folio.currency, reference: null, note: input.note, ledgerAccountId: input.ledgerAccountId },
+    sourceKey: input.sourceKey,
+    receivedBy: 'system:apartment',
+    businessDate,
+    hotel,
+    settled: true,
+  });
+  return outcome.paymentId;
+}
+
 /** Ödeme alınabilen (folyosu açılabilen) konaklama durumları. */
 const PAYABLE_STAY_STATUSES = Object.freeze(['PENDING', 'CONFIRMED', 'CHECKED_IN']);
 

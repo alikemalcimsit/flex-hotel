@@ -23,6 +23,7 @@ import {
   REVIEW_EVENTS,
   DORM_EVENTS,
   MARINA_EVENTS,
+  APARTMENT_EVENTS,
   GUEST_PORTAL_EVENTS,
   SURVEY_EVENTS,
   SPA_EVENTS,
@@ -177,6 +178,8 @@ export const REVIEWS_CHANNEL = 'reviews.changed';
 export const DORMITORY_CHANNEL = 'dormitory.changed';
 /** Marina (modül 67). */
 export const MARINA_CHANNEL = 'marina.changed';
+/** Apart / rezidans (modül 64). */
+export const APARTMENT_CHANNEL = 'apartment.changed';
 
 /** Misafir portalı ve online check-in (modül 53). */
 export const GUEST_PORTAL_CHANNEL = 'guest-portal.changed';
@@ -241,6 +244,7 @@ const CHANNEL_EVENTS = Object.freeze({
   [REVIEWS_CHANNEL]: REVIEW_EVENTS,
   [DORMITORY_CHANNEL]: DORM_EVENTS,
   [MARINA_CHANNEL]: MARINA_EVENTS,
+  [APARTMENT_CHANNEL]: APARTMENT_EVENTS,
   [GUEST_PORTAL_CHANNEL]: GUEST_PORTAL_EVENTS,
   [SURVEY_CHANNEL]: SURVEY_EVENTS,
   [SPA_CHANNEL]: SPA_EVENTS,

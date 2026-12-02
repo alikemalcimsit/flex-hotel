@@ -26,6 +26,10 @@ const VERTICAL_LIVE_RECORDS = Object.freeze({
     count: (tx, hotelId) => tx.marinaContract.count({ where: { hotelId, reservation: { deletedAt: null, status: { in: VERTICAL_LIVE_STATUSES } } } }),
     label: (active) => `Marinada süren ya da başlayacak ${active} bağlama sözleşmesi var`,
   },
+  APARTMENT: {
+    count: (tx, hotelId) => tx.lease.count({ where: { hotelId, reservation: { deletedAt: null, status: { in: VERTICAL_LIVE_STATUSES } } } }),
+    label: (active) => `Apartta süren ya da başlayacak ${active} kira sözleşmesi var`,
+  },
 });
 
 /**

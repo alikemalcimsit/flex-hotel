@@ -574,6 +574,7 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'REVIEW',
   'DORMITORY',
   'MARINA',
+  'APARTMENT',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -610,6 +611,7 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   REVIEW: 'Misafir yorumları (olumsuz konu artışı)',
   DORMITORY: 'Yurt (yoklamada eksik öğrenci, gecikmiş taksit)',
   MARINA: 'Marina (biten sözleşme, sigortası bitmiş tekne)',
+  APARTMENT: 'Apart (aylık dönem elle bakılmalı, biten kira sözleşmesi)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

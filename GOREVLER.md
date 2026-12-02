@@ -4502,10 +4502,27 @@ Hepsi aynı çekirdeği kullanır. Her paket: kendi manifest'i, birkaç ek tablo
 
 ### 64. Apart / rezidans — Ali Kemal
 **Gün sonu:** Daireler uzun dönem kiralanıyor, aylık fatura ve aidat kesiliyor, sayaç okuması giriliyor.
-- [ ] Oda → daire; uzun dönem sözleşme tablosu
-- [ ] Aylık otomatik faturalama (kira + aidat + sayaç)
-- [ ] Sayaç okuma ekranı (elektrik / su)
-- [ ] Kiracı portalı (53'ün uyarlaması)
+- [x] Oda → daire; uzun dönem sözleşme tablosu
+- [x] Aylık otomatik faturalama (kira + aidat + sayaç)
+- [x] Sayaç okuma ekranı (elektrik / su)
+- [x] Kiracı portalı (53'ün uyarlaması)
+
+> **Yapıldı (2 Aralık 2026):** üçüncü dikey paket (65 / 67 deseni): `Hotel.vertical = APARTMENT`, bildirge (menü "Apart",
+> "Odalar" → "Daireler", gecelik kalem "Kira", konaklama temizliği yok). **Daire = çekirdeğin odası** + `ApartmentUnit` (blok,
+> kat, tip, m², eşya, sayaç numaraları, varsayılan kira / aidat). **Kira sözleşmesi = daireye açılan rezervasyon** (`Lease`; en
+> çok 12 ay, uzatma ardışık yeni sözleşme; yeni kiracı formdan, çekirdeğin `GUEST_MATCH` kuralıyla). Kira gecelere **takvim
+> ayına göre** dağılır (`rentNights`: tam ay = aylık kira, kısmi ay orantılı, kuruş farkı son gecede); varsayılan kira dışı kira
+> `apartment.manage` ya da fiyat yetkisi ister. Çekirdeğin rezervasyon ekranından tarih / tip / fiyat değişmez (409
+> `LEASE_MANAGED`). **Aylık döngü** (`apartment/billing.js`, 30 dk'lık iş + "Döngüyü şimdi çalıştır"): dönem = takvim ayı ∩
+> sözleşme, sırayla; dönem bitince aidat (orantılı) yazılır, son dönem değilse yeni folyo penceresi açılıp sonraki ayın
+> kalemleri oraya taşınır, dönem folyosunun bakiyesi kiracının carisine ("Acente / cari", sistem aktarımı) aktarılır, folyo
+> kapanır → fatura taslağı (çekirdek); `LeaseBillingPeriod` DONE. Kural hatası (fazla ödeme, bekleyen iptal / onay) → FAILED +
+> `APARTMENT` zili, sonraki çalışma yeniden dener. Son dönem çıkıştan sonra; sözleşmeli çıkış artı bakiyeyi beklemez (cari
+> taşır). **Sayaç** (elektrik / su / doğalgaz / ısınma): tüketim × birim fiyat (ayar) → okuma günü oturan kiracının folyosuna;
+> boş dairede başlangıç; son okuma geri alınır (folyo kapanmadıysa). **Portal:** "Kira sözleşmem" kartı (dönemler, fatura no,
+> cari bakiye, sayaçlar). İzinler `apartment.view / lease / manage`; olay `apartment.changed`; tesis türü süren sözleşme varken
+> değişmez. Bilinen sınırlar: depozito folyoya ödeme olarak alınmaz (fazla ödeme döngüyü durdurur); sözleşme folyosu
+> bölünmez / yönlendirilmez; ödeme ve yevmiye döngü günü tarihli. Kılavuz: `16-apart.md`.
 
 ### 65. Yurt yönetimi — arkadaşın
 **Gün sonu:** Öğrenciler yatak bazında kayıtlı; dönemlik ücret, veli bilgisi, giriş-çıkış ve yemek listesi çalışıyor.
@@ -4635,6 +4652,12 @@ haritası: **[FLEXAI-2.0.md](FLEXAI-2.0.md)**. Paylaşım aynı: **tek numaralar
 deseni), sırlar `secret-box`'ta; yapay zekâ özelliği bütçeli (`LlmUsage`) ve yapay zekâsız yoluyla; yan etkili
 yapay zekâ işi önizleme + kullanıcı onayıyla; yeni özellik bayrak (72) arkasında; yeni kişisel veri alanı
 veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesinde (69).
+
+> **Öncelik (2 Aralık 2026 — kullanıcı kararı):** Sahibi fark etmeksizin önce 1–68'in açık maddeleri bitirilir. 2.0'da sıra:
+> **72'nin modül kataloğu + paket / lisans + lisans kapısı** (modüllerin otel bazında açılıp kapanması) → **105 (ilk kurulum
+> sihirbazı + self-servis demo)** → kalanlar ayrıca önceliklendirilir. Çoklu otel yönetimi öncelikli: 63 (zincir konsolu)
+> bitti; 72 ve 105 zincirle birlikte çalışacak şekilde yapılır (zincire otel ekleme, otel bazında modül açma, zincir
+> şablonundan kurulum).
 
 ---
 
@@ -5140,3 +5163,21 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [ ] Ekran: Karşılaştırma panosu, aylık rapor, 75'te özet
 - [ ] Olaylar: `benchmark.refreshed`
 - [ ] Test: küme şartları (en az 5, %40 kuralı), indeks hesabı
+
+---
+
+## 19. KURULUM VE DENEME
+
+### 105. İlk kurulum sihirbazı ve self-servis demo
+**Gün sonu:** Sıfırdan bir tesis, adım adım bir sihirbazla (hazır şablondan) birkaç dakikada kullanıma hazır oluyor; açılacak modüller sihirbazda seçiliyor. Potansiyel müşteri sitemizden (web/) kendi demo hesabını açıyor; örnek veriyle dolu, başkalarından yalıtılmış bir demo oteline giriş bilgisi e-postayla geliyor; deneme süresi bitince demo kapanıyor, satışa dönerse kalıcı otele çevriliyor.
+**Önkoşul:** 1, 2, 3, 7, 63, 72 (modül kataloğu + lisans) · **Aktör:** sistem (uzun iş) + notification-worker (e-posta)
+- [ ] Şablonlar: tesis türüne göre hazır kurulum (butik otel, şehir oteli, resort, yurt, marina, apart) — oda tipleri, örnek fiyat / sezon, vergi, roller, önerilen modül paketi; şablon kodda sürümlü (veri değil)
+- [ ] Sihirbaz (backend): `SetupSession` (adım, girdi taslağı, durum); adımlar: tesis türü → otel bilgileri (ad, adres, para birimi, saat dilimi, giriş / çıkış saati, vergi no) → oda tipleri → odalar (toplu: "101–120, 2. kat") → sezon ve fiyat → kullanıcılar ve roller (davet e-postası) → modüller (72'nin kataloğu, bağımlılık denetimiyle) → özet ve kur; kurulum tek transaction'da (63'ün `createHotelFromTemplate` servisi genişletilir), yarıda kalan oturum kaldığı yerden sürer
+- [ ] Sihirbaz (ekran): ilk girişte boş otel sihirbaza yönlenir; ilerleme çubuğu, her adımda geri dön, Excel'den oda / fiyat yükleme (26'nın kolon eşleştirme bileşeni), kurulum sonrası "ilk adımlar" kontrol listesi (kanal, e-Fatura, sanal POS, KBS bağlantıları)
+- [ ] Self-servis demo (web/): "Demo hesabı oluştur" formu (ad, e-posta, telefon, tesis adı, tesis türü, oda sayısı aralığı, KVKK onayı); e-posta doğrulama; robot koruması (captcha) + IP / e-posta başına hız sınırı; tek kullanımlık doğrulama bağlantısı
+- [ ] Demo oluşturma: doğrulanınca şablon + örnek veriyle (demo betiklerinin servisleştirilmiş hali: misafir, rezervasyon, folyo, oda durumu) yalıtılmış demo oteli (`Hotel.isDemo`, `demoExpiresAt`) uzun işte kurulur; yönetici kullanıcısı açılır, giriş bilgisi e-postayla; demo otelinde dış bağlantılar (e-Fatura, KBS, kanal, sanal POS, SMS / WhatsApp) yalnız TEST adaptöründe çalışır
+- [ ] Demo yaşam döngüsü: süre (ayar, varsayılan 14 gün), bitmeden 3 gün ve 1 gün önce e-posta, süre sonunda giriş kapanır, 30 gün sonra veri silinir (KVKK); satış ekibi süreyi uzatabilir; "kalıcıya çevir" demo verisini temizleyip ayarları koruyarak otele dönüştürür (72'nin aboneliği açılır)
+- [ ] Satış paneli (platform): demo talepleri (kaynak, tesis türü, son giriş, kullanım yoğunluğu), satış görevine çevir (36'nın CRM'i), süre uzat, kapat
+- [ ] Ölçek ve güvenlik: demo otelleri ayrı kota (oda, kullanıcı, LLM bütçesi, mesaj adedi), aynı anda açık demo sayısı sınırı, demo kullanıcısı platform / zincir yetkisi alamaz
+- [ ] Olaylar: `setup.completed`, `demo.requested`, `demo.provisioned`, `demo.expiring`, `demo.expired`, `demo.converted`
+- [ ] Test: şablondan kurulum (her tesis türü), yarıda kalan sihirbazın sürmesi, modül bağımlılık denetimi, demo yalıtımı (başka otelin verisi görünmez), dış bağlantıların TEST'e zorlanması, süre sonu kapanış ve silme, kalıcıya çevirme

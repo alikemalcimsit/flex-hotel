@@ -7,12 +7,13 @@
  * enum'una aynı değer migration ile eklenir. Bu dosya tarayıcıda da çalışır.
  */
 
-export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY', 'MARINA']);
+export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY', 'MARINA', 'APARTMENT']);
 
 export const HOTEL_VERTICAL_LABELS = Object.freeze({
   HOTEL: 'Otel',
   DORMITORY: 'Öğrenci yurdu',
   MARINA: 'Marina',
+  APARTMENT: 'Apart / rezidans',
 });
 
 export const HOTEL_VERTICAL_HINTS = Object.freeze({
@@ -23,6 +24,9 @@ export const HOTEL_VERTICAL_HINTS = Object.freeze({
   MARINA:
     'Yat limanı: iskeleler ve bağlama yerleri (boy / en sınırı), tekne kartı, günlük / aylık / sezonluk bağlama sözleşmesi ' +
     '(metre başına tarife), iskele planı, elektrik / su sayacı ve kara hizmetleri folyoya. Rezervasyon, folyo, kasa ve fatura aynen çalışır.',
+  APARTMENT:
+    'Uzun dönem kiralık daireler: daire bilgileri, en çok 12 aylık kira sözleşmesi (kira ay ay), her ay aidat + sayaç ve ' +
+    'kiracının carisine aktarılıp faturalanan aylık dönem, kiracı portalı. Rezervasyon, folyo, kasa, fatura ve KBS aynen çalışır.',
 });
 
 /**
@@ -66,6 +70,17 @@ export const VERTICAL_MANIFESTS = Object.freeze({
     unit: 'Bağlama yeri',
     units: 'Bağlama yerleri',
     chargeLabel: 'Bağlama ücreti',
+    skipsStayoverCleaning: true,
+  }),
+  APARTMENT: Object.freeze({
+    navSection: 'apartment',
+    navLabels: Object.freeze({
+      '/odalar': 'Daireler',
+      '/oda-plani': 'Daire takvimi',
+    }),
+    unit: 'Daire',
+    units: 'Daireler',
+    chargeLabel: 'Kira',
     skipsStayoverCleaning: true,
   }),
 });

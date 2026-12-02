@@ -219,6 +219,7 @@ export const EVENT_LABELS = Object.freeze({
   'review.analysis.completed': 'Misafir yorumu etiketlendi (duygu, konu, cevap önerisi)',
   'reviews.changed': 'Misafir yorumları değişti (yorum, yükleme, anomali)',
   'dormitory.changed': 'Yurt değişti (oda / yatak, öğrenci, dönem, kayıt, kapı, izin, yemek, ayar)',
+  'apartment.changed': 'Apart değişti (daire, kira sözleşmesi, aylık dönem, sayaç, ayar)',
   'marina.changed': 'Marina değişti (iskele / bağlama yeri, tekne, tarife, sözleşme, sayaç, kara hizmeti, ayar)',
   'online_checkin.changed': 'Online check-in değişti (gönderildi, onaylandı, düzeltme, giriş)',
   'guest_portal.link.changed': 'Misafir portalı bağlantısı verildi / iptal edildi / davet gönderildi',

@@ -71,6 +71,18 @@ export const NAV_SECTIONS = Object.freeze([
     ],
   },
   {
+    // Apart / rezidans (modül 64, dikey paket): yalnız türü "apart" olan tesiste görünür (`verticals`).
+    id: 'apartment',
+    title: 'Apart',
+    verticals: ['APARTMENT'],
+    items: [
+      { label: 'Daireler', to: '/apart/daireler', icon: 'building', permission: PERMISSIONS.APARTMENT_VIEW },
+      { label: 'Kira sözleşmeleri', to: '/apart/sozlesmeler', icon: 'fileText', permission: PERMISSIONS.APARTMENT_VIEW },
+      { label: 'Sayaçlar', to: '/apart/sayaclar', icon: 'zap', permission: PERMISSIONS.APARTMENT_VIEW },
+      { label: 'Apart ayarı', to: '/apart/ayar', icon: 'settings', permission: PERMISSIONS.APARTMENT_MANAGE },
+    ],
+  },
+  {
     // Marina (modül 67, dikey paket): yalnız türü "marina" olan tesiste görünür (`verticals`).
     id: 'marina',
     title: 'Marina',

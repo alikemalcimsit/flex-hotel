@@ -551,6 +551,7 @@ export const EVENT_CATALOG = Object.freeze({
       'REVIEW',
       'DORMITORY',
       'MARINA',
+      'APARTMENT',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1123,6 +1124,11 @@ export const EVENT_CATALOG = Object.freeze({
   /** Öğrenci yurdu (modül 65): ekranlar bununla tazelenir; `entityId` değişen kaydın kimliği (varsa). */
   'dormitory.changed': hotelScoped.extend({
     area: z.enum(['ROOM', 'STUDENT', 'TERM', 'ENROLLMENT', 'ACCESS', 'LEAVE', 'MEAL', 'SETTINGS']),
+    entityId: z.string().uuid().nullable().default(null),
+  }),
+  /** Apart / rezidans (modül 64): ekranlar bununla tazelenir. */
+  'apartment.changed': hotelScoped.extend({
+    area: z.enum(['UNIT', 'LEASE', 'PERIOD', 'METER', 'SETTINGS']),
     entityId: z.string().uuid().nullable().default(null),
   }),
   /** Marina (modül 67): ekranlar bununla tazelenir. */
@@ -1705,6 +1711,8 @@ export const REVIEW_EVENTS = Object.freeze(['review.analysis.completed', 'review
 export const DORM_EVENTS = Object.freeze(['dormitory.changed']);
 /** Marina (modül 67): `marina.changed` kanalı. */
 export const MARINA_EVENTS = Object.freeze(['marina.changed']);
+/** Apart (modül 64). */
+export const APARTMENT_EVENTS = Object.freeze(['apartment.changed']);
 export const SURVEY_EVENTS = Object.freeze(['survey.response.submitted', 'survey.analysis.completed', 'survey.insight.requested', 'survey.insight.completed', 'survey.followup.changed', 'survey.settings.changed']);
 
 /** Acente bonusu (modül 35): ekranlar bunlarla tazelenir (`agency-bonus.changed` kanalı). */
