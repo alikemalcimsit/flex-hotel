@@ -3,6 +3,7 @@ import { MAINTENANCE_MAX_PHOTOS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useProtectedImage } from '../../lib/lost-items.js';
 import { photoPath, preparePhoto } from '../../lib/maintenance.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -28,6 +29,7 @@ export function TicketThumb({ ticketId, photoId, alt, className = 'size-14' }) {
  * @param {{ remaining: number, disabled?: boolean, onPrepared: (photo: any) => Promise<void> | void }} props
  */
 export function PhotoPicker({ remaining, disabled = false, onPrepared }) {
+  const t = useT();
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,7 +43,7 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared }) {
         try {
           await onPrepared(await preparePhoto(file));
         } catch (error) {
-          toastError(error.message || 'Fotoğraf eklenemedi');
+          toastError(error.message || t('maintenance.photos.addFailed'));
         }
       }
     } finally {
@@ -53,7 +55,7 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared }) {
     <>
       <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={onFiles} />
       <Button type="button" variant="outline" icon="camera" disabled={disabled || busy || remaining <= 0} onClick={() => inputRef.current?.click()}>
-        {busy ? 'Fotoğraf hazırlanıyor…' : remaining <= 0 ? `En fazla ${MAINTENANCE_MAX_PHOTOS} fotoğraf` : 'Fotoğraf ekle'}
+        {busy ? t('maintenance.photos.preparing') : remaining <= 0 ? t('maintenance.photos.max', { count: MAINTENANCE_MAX_PHOTOS }) : t('maintenance.photos.add')}
       </Button>
     </>
   );
@@ -64,18 +66,19 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared }) {
  * @param {{ ticket: any, canEdit: boolean, onUpload: (photo: any) => Promise<void>, onRemove: (photoId: string) => Promise<void>, removing?: boolean }} props
  */
 export function TicketGallery({ ticket, canEdit, onUpload, onRemove, removing = false }) {
+  const t = useT();
   const [viewing, setViewing] = useState(null);
   const [toRemove, setToRemove] = useState(null);
   const remaining = MAINTENANCE_MAX_PHOTOS - ticket.photos.length;
 
   async function upload(photo) {
     await onUpload(photo);
-    toastSuccess('Fotoğraf eklendi');
+    toastSuccess(t('maintenance.photos.added'));
   }
 
   async function confirmRemove() {
     await onRemove(toRemove.id);
-    toastSuccess('Fotoğraf silindi');
+    toastSuccess(t('maintenance.photos.deleted'));
     setToRemove(null);
   }
 
@@ -84,19 +87,19 @@ export function TicketGallery({ ticket, canEdit, onUpload, onRemove, removing = 
       {ticket.photos.length === 0 ? (
         <div className="grid place-items-center gap-2 rounded-item border border-dashed border-line-strong px-4 py-8 text-center text-sm text-ink-muted">
           <Icon name="camera" className="size-6" />
-          Fotoğraf yok.
+          {t('maintenance.photos.none')}
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {ticket.photos.map((photo, index) => (
             <li key={photo.id} className="relative">
-              <button type="button" className="block w-full" onClick={() => setViewing(photo)} aria-label={`Fotoğraf ${index + 1}: büyüt`}>
-                <TicketThumb ticketId={ticket.id} photoId={photo.id} alt={`${ticket.title} — fotoğraf ${index + 1}`} className="aspect-square w-full" />
+              <button type="button" className="block w-full" onClick={() => setViewing(photo)} aria-label={t('maintenance.photos.enlarge', { index: index + 1 })}>
+                <TicketThumb ticketId={ticket.id} photoId={photo.id} alt={t('maintenance.photos.alt', { title: ticket.title, index: index + 1 })} className="aspect-square w-full" />
               </button>
               {canEdit && (
                 <button
                   type="button"
-                  aria-label={`Fotoğraf ${index + 1}: sil`}
+                  aria-label={t('maintenance.photos.remove', { index: index + 1 })}
                   onClick={() => setToRemove(photo)}
                   className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
                 >
@@ -113,9 +116,9 @@ export function TicketGallery({ ticket, canEdit, onUpload, onRemove, removing = 
       {toRemove && (
         <ConfirmDialog
           open
-          title="Fotoğraf silinsin mi?"
-          message="Yanlış çekilen fotoğrafı siler; geri alınamaz."
-          confirmLabel="Sil"
+          title={t('maintenance.photos.deleteTitle')}
+          message={t('maintenance.photos.deleteMessage')}
+          confirmLabel={t('maintenance.plans.delete')}
           confirmIcon="trash"
           onConfirm={confirmRemove}
           onClose={() => setToRemove(null)}
@@ -127,13 +130,14 @@ export function TicketGallery({ ticket, canEdit, onUpload, onRemove, removing = 
 }
 
 function PhotoViewer({ ticket, photo, onClose }) {
+  const t = useT();
   const image = useProtectedImage(photoPath(ticket.id, photo.id, 'full'));
   return (
-    <Modal open size="lg" title={`${ticket.title} · fotoğraf`} onClose={onClose}>
+    <Modal open size="lg" title={t('maintenance.photos.viewerTitle', { title: ticket.title })} onClose={onClose}>
       {image.url ? (
         <img src={image.url} alt={ticket.title} className="mx-auto max-h-[70vh] w-auto rounded-item" />
       ) : image.isError ? (
-        <Alert tone="danger" title="Fotoğraf açılamadı">Dosya bulunamadı ya da bağlantı kesildi.</Alert>
+        <Alert tone="danger" title={t('maintenance.photos.openFailed')}>{t('maintenance.photos.openFailedHint')}</Alert>
       ) : (
         <Spinner className="py-10" />
       )}

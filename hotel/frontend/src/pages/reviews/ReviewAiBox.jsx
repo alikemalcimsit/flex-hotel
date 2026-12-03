@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { REVIEW_ANALYSIS_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -26,6 +26,7 @@ function Row({ label, children }) {
  * @param {{ review: any }} props
  */
 export function ReviewAiBox({ review }) {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.REVIEWS_MANAGE);
   const queryClient = useQueryClient();
@@ -36,7 +37,7 @@ export function ReviewAiBox({ review }) {
     onSuccess: (data) => {
       queryClient.setQueryData(reviewKeys.review(review.id), data);
       queryClient.invalidateQueries({ queryKey: reviewKeys.all });
-      toastSuccess('Yeniden analize gönderildi');
+      toastSuccess(t('reviews.ai.resubmitted'));
     },
     onError: (error) => toastError(error.message),
   });
@@ -45,17 +46,17 @@ export function ReviewAiBox({ review }) {
 
   return (
     <Card
-      title="AI analizi"
-      description={analysis.manuallyTagged ? 'Etiketi personel koydu.' : 'Duygu, konu ve departman etiketi; özet ve cevap önerisi.'}
+      title={t('reviews.ai.title')}
+      description={analysis.manuallyTagged ? t('reviews.ai.manual') : t('reviews.ai.description')}
       actions={
         canManage && (
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" icon="pencil" onClick={() => setTagging(true)}>
-              Etiketi düzelt
+              {t('reviews.ai.fixTags')}
             </Button>
             {review.text && (
               <Button type="button" size="sm" variant="outline" icon="refresh" onClick={() => reanalyze.mutate()} disabled={reanalyze.isPending || analysis.status === 'PENDING'}>
-                {reanalyze.isPending ? 'Gönderiliyor…' : 'Yeniden analiz'}
+                {reanalyze.isPending ? t('reviews.ai.sending') : t('reviews.ai.reanalyze')}
               </Button>
             )}
           </div>
@@ -63,25 +64,25 @@ export function ReviewAiBox({ review }) {
       }
     >
       <div className="flex flex-col gap-3">
-        {analysis.status === 'PENDING' && <Alert tone="info">AI analizi bekliyor — ajan kapalıysa Yönetim → Aktörler'den açın. Etiketi elle de koyabilirsiniz.</Alert>}
-        {analysis.status === 'FAILED' && <Alert tone="warning">AI bu yorumu analiz edemedi. Yeniden deneyin ya da etiketi elle koyun.</Alert>}
-        {analysis.status === 'SKIPPED' && !hasTags && <p className="text-sm text-ink-muted">Metni olmayan yorum analiz edilmez.</p>}
+        {analysis.status === 'PENDING' && <Alert tone="info">{t('reviews.ai.pending')}</Alert>}
+        {analysis.status === 'FAILED' && <Alert tone="warning">{t('reviews.ai.failed')}</Alert>}
+        {analysis.status === 'SKIPPED' && !hasTags && <p className="text-sm text-ink-muted">{t('reviews.ai.skipped')}</p>}
         {analysis.summary && <p className="text-sm leading-relaxed text-ink">{analysis.summary}</p>}
         {hasTags && (
           <>
-            <Row label="Duygu">
+            <Row label={t('reviews.ai.sentiment')}>
               <span className="inline-flex flex-wrap items-center gap-2">
                 <SentimentBadge analysis={analysis} />
-                {analysis.score !== null && <span className="text-xs text-ink-muted">{score.label} (−100…+100)</span>}
+                {analysis.score !== null && <span className="text-xs text-ink-muted">{t('reviews.ai.scoreRange', { label: score.label })}</span>}
               </span>
             </Row>
-            <Row label="Konu">{analysis.topics.length ? <TagChips topics={analysis.topics} /> : '—'}</Row>
-            <Row label="Departman">{analysis.departments.length ? <TagChips topics={[]} departments={analysis.departments} /> : '—'}</Row>
+            <Row label={t('reviews.ai.topic')}>{analysis.topics.length ? <TagChips topics={analysis.topics} /> : '—'}</Row>
+            <Row label={t('reviews.ai.department')}>{analysis.departments.length ? <TagChips topics={[]} departments={analysis.departments} /> : '—'}</Row>
           </>
         )}
-        <Row label="Dil">{review.language ? review.language.toUpperCase() : '—'}</Row>
+        <Row label={t('reviews.ai.language')}>{review.language ? review.language.toUpperCase() : '—'}</Row>
         <p className="text-xs text-ink-muted">
-          {REVIEW_ANALYSIS_STATUS_LABELS[analysis.status] ?? analysis.status}
+          {t(`reviews.analysisStatus.${analysis.status}`, analysis.status)}
           {analysis.model ? ` · ${analysis.model}` : ''}
           {analysis.analyzedAt ? ` · ${formatDateTime(analysis.analyzedAt)}` : ''}
         </p>

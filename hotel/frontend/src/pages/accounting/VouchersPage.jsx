@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { INSTRUMENT_KIND_LABELS, VOUCHER_LINE_KIND_LABELS, VOUCHER_STATUSES, VOUCHER_STATUS_LABELS, VOUCHER_TYPES, VOUCHER_TYPE_LABELS, voucherVoidSchema } from '@hotelos/hotel-contracts';
+import { VOUCHER_STATUSES, VOUCHER_TYPES, voucherVoidSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input, Select, Textarea } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys, signedMoney, useAccountingLive } from '../../lib/accounting.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -35,6 +36,7 @@ const partyOf = (row) =>
  * Onay bekleyen ödeme fişi onay kuyruğundan karara bağlanır.
  */
 export function VouchersPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.ACCOUNTING_MANAGE);
   const [searchText, setSearchText] = useState('');
@@ -53,19 +55,19 @@ export function VouchersPage() {
   const columns = [
     {
       key: 'number',
-      header: 'Fiş',
+      header: t('accounting.vouchers.voucher'),
       render: (row) => (
         <Link to={`/muhasebe/fisler/${row.id}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.number}</span>
-          <span className="block text-xs text-ink-muted">{VOUCHER_TYPE_LABELS[row.type]}</span>
+          <span className="block text-xs text-ink-muted">{t(`accounting.voucherType.${row.type}`)}</span>
         </Link>
       ),
     },
-    { key: 'date', header: 'Tarih', render: (row) => formatDate(row.date) },
-    { key: 'party', header: 'Cari / hesap', render: partyOf },
-    { key: 'description', header: 'Açıklama', render: (row) => <span className="line-clamp-2 text-ink-soft">{row.description}</span> },
-    { key: 'amount', header: 'Tutar', className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.amount, row.treasuryAccount?.currency ?? currency) },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={STATUS_TONES[row.status]}>{VOUCHER_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'date', header: t('accounting.common.date'), render: (row) => formatDate(row.date) },
+    { key: 'party', header: t('accounting.vouchers.party'), render: partyOf },
+    { key: 'description', header: t('accounting.common.description'), render: (row) => <span className="line-clamp-2 text-ink-soft">{row.description}</span> },
+    { key: 'amount', header: t('accounting.common.amount'), className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.amount, row.treasuryAccount?.currency ?? currency) },
+    { key: 'status', header: t('accounting.common.status'), render: (row) => <Badge tone={STATUS_TONES[row.status]}>{t(`accounting.voucherStatus.${row.status}`)}</Badge> },
   ];
 
   return (
@@ -75,23 +77,23 @@ export function VouchersPage() {
           canManage && (
             <div className="flex flex-wrap gap-2">
               <Button type="button" icon="wallet" onClick={() => setCreating('COLLECTION')}>
-                Tahsilat
+                {t('accounting.common.collection')}
               </Button>
               <Button type="button" variant="outline" icon="coins" onClick={() => setCreating('PAYMENT')}>
-                Ödeme
+                {t('accounting.common.payment')}
               </Button>
               <Button type="button" variant="outline" icon="refresh" onClick={() => setCreating('TRANSFER')}>
-                Virman
+                {t('accounting.common.transfer')}
               </Button>
             </div>
           )
         }
       >
-        <Input label="Ara" name="voucher-search" placeholder="Fiş no, açıklama, belge no" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
-        <Select label="Tür" options={[{ value: '', label: 'Hepsi' }, ...VOUCHER_TYPES.map((value) => ({ value, label: VOUCHER_TYPE_LABELS[value] }))]} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-44" />
-        <Select label="Durum" options={[{ value: '', label: 'Hepsi' }, ...VOUCHER_STATUSES.map((value) => ({ value, label: VOUCHER_STATUS_LABELS[value] }))]} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-40" />
-        <Input label="Başlangıç" type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
-        <Input label="Bitiş" type="date" value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('accounting.common.search')} name="voucher-search" placeholder={t('accounting.vouchers.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
+        <Select label={t('accounting.common.type')} options={[{ value: '', label: t('accounting.common.all') }, ...VOUCHER_TYPES.map((value) => ({ value, label: t(`accounting.voucherType.${value}`) }))]} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-44" />
+        <Select label={t('accounting.common.status')} options={[{ value: '', label: t('accounting.common.all') }, ...VOUCHER_STATUSES.map((value) => ({ value, label: t(`accounting.voucherStatus.${value}`) }))]} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('accounting.common.from')} type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('accounting.common.to')} type="date" value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -102,8 +104,8 @@ export function VouchersPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || type || status ? 'Eşleşen fiş yok' : 'Fiş yok'}
-        emptyHint={!search && !type && !status ? 'Tahsilat, ödeme ve virman fişleri burada; otomatik kayıtlar (ön büro, etkinlik, restoran, mal kabul) fişsiz doğrudan cari / kasaya işlenir.' : undefined}
+        emptyTitle={search || type || status ? t('accounting.vouchers.emptyFiltered') : t('accounting.vouchers.empty')}
+        emptyHint={!search && !type && !status ? t('accounting.vouchers.emptyHint') : undefined}
       />
       {creating && <VoucherDialog type={creating} onClose={() => setCreating(null)} />}
     </div>
@@ -112,76 +114,86 @@ export function VouchersPage() {
 
 /** Fiş ayrıntısı: satırlar, cari / kasa kayıtları, onay ve iptal. */
 export function VoucherPage() {
+  const t = useT();
   useAccountingLive();
   const { voucherId } = useParams();
   const can = useCan();
   const canSetup = can(PERMISSIONS.ACCOUNTING_SETUP);
   const [voiding, setVoiding] = useState(false);
   const query = useQuery({ queryKey: accountingKeys.voucher(voucherId), queryFn: () => api(`/accounting/vouchers/${voucherId}`) });
-  if (!query.data) return <QueryFallback query={query} errorTitle="Fiş yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('accounting.voucher.loadFailed')} />;
   const { voucher, lines, entries, movements, approval, currency } = query.data;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={`${voucher.number} · ${VOUCHER_TYPE_LABELS[voucher.type]}`}
-        description={`${formatDate(voucher.date)} · ${voucher.description}${voucher.reference ? ` · belge ${voucher.reference}` : ''}`}
+        title={`${voucher.number} · ${t(`accounting.voucherType.${voucher.type}`)}`}
+        description={`${formatDate(voucher.date)} · ${voucher.description}${voucher.reference ? ` · ${t('accounting.voucher.document', { reference: voucher.reference })}` : ''}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/muhasebe/fisler" className="text-sm font-semibold text-ink-soft hover:underline">
-              ← Fişler
+              {t('accounting.voucher.back')}
             </Link>
-            <Badge tone={STATUS_TONES[voucher.status]}>{VOUCHER_STATUS_LABELS[voucher.status]}</Badge>
+            <Badge tone={STATUS_TONES[voucher.status]}>{t(`accounting.voucherStatus.${voucher.status}`)}</Badge>
             {canSetup && voucher.status === 'POSTED' && (
               <Button type="button" variant="outline" icon="rotateCcw" onClick={() => setVoiding(true)}>
-                İptal et
+                {t('accounting.common.voidAction')}
               </Button>
             )}
           </div>
         }
       />
       {voucher.status === 'PENDING_APPROVAL' && (
-        <Alert tone="warning" title="Onay bekliyor">
-          Eşik üstü ödeme: başka bir yetkili{' '}
-          <Link to={`/onaylar/bekleyen?onay=${voucher.approvalId}`} className="font-semibold hover:underline">
-            onay kuyruğundan
-          </Link>{' '}
-          onaylayınca işlenir{approval?.expiresAt ? ` (son ${formatDate(approval.expiresAt)})` : ''}.
+        <Alert tone="warning" title={t('accounting.voucher.pendingTitle')}>
+          {t('accounting.voucher.pendingBody', { expires: approval?.expiresAt ? ` ${t('accounting.voucher.pendingExpires', { date: formatDate(approval.expiresAt) })}` : '' })
+            .split('{link}')
+            .map((part, index) =>
+              index === 0 ? (
+                part
+              ) : (
+                <Fragment key={index}>
+                  <Link to={`/onaylar/bekleyen?onay=${voucher.approvalId}`} className="font-semibold hover:underline">
+                    {t('accounting.voucher.pendingLink')}
+                  </Link>
+                  {part}
+                </Fragment>
+              ),
+            )}
         </Alert>
       )}
-      {voucher.status === 'DECLINED' && <Alert tone="danger" title="İşlenmedi">{approval?.note ? `Karar notu: ${approval.note}. ` : ''}Fiş hiçbir kayıt yazmadı; gerekirse yeniden girin.</Alert>}
+      {voucher.status === 'DECLINED' && <Alert tone="danger" title={t('accounting.common.notPosted')}>{approval?.note ? `${t('accounting.voucher.declinedNote', { note: approval.note })} ` : ''}{t('accounting.voucher.declinedBody')}</Alert>}
       {voucher.status === 'VOIDED' && (
-        <Alert tone="info" title="İptal edildi">
-          {formatDate(voucher.voidedAt)} · {voucher.voidedBy}: {voucher.voidReason}. Kayıtlar fiş tarihli ters kayıtla düşüldü.
+        <Alert tone="info" title={t('accounting.common.voided')}>
+          {t('accounting.voucher.voidedBody', { date: formatDate(voucher.voidedAt), by: voucher.voidedBy, reason: voucher.voidReason })}
         </Alert>
       )}
 
-      <Card title="Fiş" description={`${voucher.createdBy} girdi${voucher.approvedBy ? ` · ${voucher.approvedBy} onayladı` : ''}`}>
+      <Card title={t('accounting.vouchers.voucher')} description={`${t('accounting.voucher.createdBy', { name: voucher.createdBy })}${voucher.approvedBy ? ` · ${t('accounting.voucher.approvedBy', { name: voucher.approvedBy })}` : ''}`}>
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <dt className="text-ink-muted">Cari / hesap</dt>
+          <dt className="text-ink-muted">{t('accounting.vouchers.party')}</dt>
           <dd>{partyOf(voucher)}</dd>
-          <dt className="text-ink-muted">Tutar</dt>
+          <dt className="text-ink-muted">{t('accounting.common.amount')}</dt>
           <dd className="font-semibold tabular-nums">{formatMoney(voucher.amount, voucher.treasuryAccount?.currency ?? currency)}</dd>
         </dl>
         {lines.length > 0 && (
           <table className="mt-4 w-full text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th className="py-2">Satır</th>
-                <th className="py-2">Ayrıntı</th>
-                <th className="py-2 text-right">Tutar</th>
+                <th className="py-2">{t('accounting.voucher.line')}</th>
+                <th className="py-2">{t('accounting.voucher.detail')}</th>
+                <th className="py-2 text-right">{t('accounting.common.amount')}</th>
               </tr>
             </thead>
             <tbody>
               {lines.map((line) => (
                 <tr key={line.id} className="border-b border-line">
-                  <td className="py-2">{VOUCHER_LINE_KIND_LABELS[line.kind]}</td>
+                  <td className="py-2">{t(`accounting.voucherLineKind.${line.kind}`)}</td>
                   <td className="py-2 text-ink-soft">
                     {line.kind === 'TREASURY'
                       ? line.treasury?.name
                       : line.instrument
-                        ? `${INSTRUMENT_KIND_LABELS[line.instrument.kind]} ${line.instrument.number}${line.instrument.bankName ? ` · ${line.instrument.bankName}` : ''} · vade ${formatDate(line.instrument.dueDate)}`
-                        : `${INSTRUMENT_KIND_LABELS[line.instrumentKind] ?? ''} ${line.number ?? ''}${line.bankName ? ` · ${line.bankName}` : ''}${line.dueDate ? ` · vade ${formatDate(line.dueDate)}` : ''}`}
+                        ? `${t(`accounting.instrumentKind.${line.instrument.kind}`)} ${line.instrument.number}${line.instrument.bankName ? ` · ${line.instrument.bankName}` : ''} · ${t('accounting.common.dueOn', { date: formatDate(line.instrument.dueDate) })}`
+                        : `${line.instrumentKind ? t(`accounting.instrumentKind.${line.instrumentKind}`) : ''} ${line.number ?? ''}${line.bankName ? ` · ${line.bankName}` : ''}${line.dueDate ? ` · ${t('accounting.common.dueOn', { date: formatDate(line.dueDate) })}` : ''}`}
                   </td>
                   <td className="py-2 text-right tabular-nums">{formatMoney(line.amount, currency)}</td>
                 </tr>
@@ -192,7 +204,7 @@ export function VoucherPage() {
       </Card>
 
       {(entries.length > 0 || movements.length > 0) && (
-        <Card title="Yazılan kayıtlar" description="Cari hareketleri (borç / alacak) ve kasa / banka hareketleri; iptal satırları ters kayıttır.">
+        <Card title={t('accounting.voucher.entries')} description={t('accounting.voucher.entriesHint')}>
           <ul className="flex flex-col gap-1.5 text-sm">
             {entries.map((entry) => (
               <li key={entry.id} className="flex justify-between gap-3">
@@ -201,16 +213,16 @@ export function VoucherPage() {
                     {entry.account.name}
                   </Link>{' '}
                   · {formatDate(entry.date)}
-                  {entry.reversalOfId ? ' · iptal kaydı' : ''}
+                  {entry.reversalOfId ? ` · ${t('accounting.common.reversalEntry')}` : ''}
                 </span>
-                <span className="tabular-nums">{Number(entry.debit) ? `${formatMoney(entry.debit)} B` : `${formatMoney(entry.credit)} A`}</span>
+                <span className="tabular-nums">{Number(entry.debit) ? `${formatMoney(entry.debit)} ${t('accounting.balance.debitShort')}` : `${formatMoney(entry.credit)} ${t('accounting.balance.creditShort')}`}</span>
               </li>
             ))}
             {movements.map((movement) => (
               <li key={movement.id} className="flex justify-between gap-3">
                 <span>
                   <span className="font-semibold">{movement.account.name}</span> · {formatDate(movement.date)}
-                  {movement.reversalOfId ? ' · iptal kaydı' : ''}
+                  {movement.reversalOfId ? ` · ${t('accounting.common.reversalEntry')}` : ''}
                 </span>
                 <span className="tabular-nums">{signedMoney(movement.amount, movement.account.currency)}</span>
               </li>
@@ -225,6 +237,7 @@ export function VoucherPage() {
 
 /** Fiş iptali (gerekçeli, ters kayıt). @param {{ voucher: any, onClose: () => void }} props */
 function VoidDialog({ voucher, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
@@ -233,7 +246,7 @@ function VoidDialog({ voucher, onClose }) {
     mutationFn: (body) => apiPost(`/accounting/vouchers/${voucher.id}/void`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: accountingKeys.all });
-      toastSuccess(`${voucher.number} iptal edildi`);
+      toastSuccess(t('accounting.voucher.voidedToast', { number: voucher.number }));
       onClose();
     },
     onError: (error) => setServerError(error),
@@ -250,27 +263,27 @@ function VoidDialog({ voucher, onClose }) {
     <Modal
       open
       size="md"
-      title={`${voucher.number} iptali`}
+      title={t('accounting.voucher.voidTitle', { number: voucher.number })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="voucher-void-form" icon="rotateCcw" disabled={busy}>
-            {busy ? 'İptal ediliyor…' : 'İptal et'}
+            {busy ? t('accounting.voucher.voiding') : t('accounting.common.voidAction')}
           </Button>
         </>
       }
     >
       <form id="voucher-void-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="İptal edilmedi">
+          <Alert tone="danger" title={t('accounting.voucher.voidFailed')}>
             {serverError.message}
           </Alert>
         )}
-        <p className="text-sm text-ink-soft">Fişin bütün cari ve kasa / banka kayıtları fiş tarihli ters kayıtla düşülür; fişin açtığı çek / senet iptal olur, ciro geri alınır. İşlem görmüş çekin fişi iptal edilemez.</p>
-        <Textarea label="Gerekçe" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
+        <p className="text-sm text-ink-soft">{t('accounting.voucher.voidIntro')}</p>
+        <Textarea label={t('accounting.voucher.reason')} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
       </form>
     </Modal>
   );

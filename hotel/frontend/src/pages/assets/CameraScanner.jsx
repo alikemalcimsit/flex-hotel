@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 
 /**
  * Kamerayla QR okuma (modül 46 sayımı): tarayıcının `BarcodeDetector`'ı varsa (Chrome / Android) arka kamera açılır,
@@ -21,6 +22,7 @@ export function cameraScanSupported() {
  * @param {{ onDetected: (text: string) => void, onClose: () => void }} props
  */
 export function CameraScanner({ onDetected, onClose }) {
+  const t = useT();
   const videoRef = useRef(null);
   const onDetectedRef = useRef(onDetected);
   const [error, setError] = useState(null);
@@ -62,7 +64,7 @@ export function CameraScanner({ onDetected, onClose }) {
         };
         tick();
       } catch (failure) {
-        if (!stopped) setError(failure?.name === 'NotAllowedError' ? 'Kamera izni verilmedi; tarayıcı ayarlarından izin verin.' : 'Kamera açılamadı; el okuyucusunu ya da elle yazmayı kullanın.');
+        if (!stopped) setError(failure?.name === 'NotAllowedError' ? 'denied' : 'failed');
       }
     })();
 
@@ -72,14 +74,14 @@ export function CameraScanner({ onDetected, onClose }) {
   return (
     <div className="flex flex-col gap-3">
       {error ? (
-        <Alert tone="danger" title="Kamera">
-          {error}
+        <Alert tone="danger" title={t('assets.camera.title')}>
+          {error === 'denied' ? t('assets.camera.denied') : t('assets.camera.failed')}
         </Alert>
       ) : (
-        <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-card bg-black object-cover" aria-label="Kamera görüntüsü" />
+        <video ref={videoRef} muted playsInline className="aspect-video w-full rounded-card bg-black object-cover" aria-label={t('assets.camera.view')} />
       )}
       <Button type="button" variant="outline" icon="close" onClick={onClose}>
-        Kamerayı kapat
+        {t('assets.camera.close')}
       </Button>
     </div>
   );

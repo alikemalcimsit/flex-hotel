@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TIMESHARE_DUES_FREQUENCIES, TIMESHARE_MODES, TIMESHARE_SEASONS, TIMESHARE_WEEKDAY_LABELS, timeshareSettingsSchema, timeshareUsesPoints } from '@hotelos/hotel-contracts';
 import { Button, Checkbox, Input, Select } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { comma, formatStamp, frequencyLabel, modeLabel, seasonLabel, timeshareKeys } from '../../lib/timeshare.js';
+import { comma, formatStamp, frequencyLabel, lowerText, modeLabel, seasonLabel, timeshareKeys, weekdayLabel } from '../../lib/timeshare.js';
 import { useHotelContext, useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -45,6 +46,7 @@ function bodyOf(form, settings) {
  * kullanım engeli), otomatik dağıtım.
  */
 export function TimeshareSettingsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.TIMESHARE_MANAGE);
   const queryClient = useQueryClient();
@@ -62,7 +64,7 @@ export function TimeshareSettingsPage() {
       queryClient.setQueryData(timeshareKeys.settings(), saved);
       queryClient.invalidateQueries({ queryKey: timeshareKeys.all });
       setForm(formOf(saved));
-      toastSuccess('Devremülk ayarı kaydedildi');
+      toastSuccess(t('timeshare.settings.saved'));
     },
     onError: (error) => {
       setErrors(fieldErrorsOf(error));
@@ -71,10 +73,10 @@ export function TimeshareSettingsPage() {
   });
   const allocatePoints = useMutation({
     mutationFn: () => apiPost('/timeshare/points/allocate', { year: Number(today.slice(0, 4)) }),
-    onSuccess: (result) => toastSuccess(`${result.year}: ${result.allocated} malike ${result.points} puan yazıldı`),
+    onSuccess: (result) => toastSuccess(t('timeshare.settings.pointsAllocated', { year: result.year, allocated: result.allocated, points: result.points })),
     onError: (error) => toastError(error.message),
   });
-  const pending = QueryState({ query: settings, label: 'Ayar yükleniyor…', errorTitle: 'Ayar alınamadı' });
+  const pending = QueryState({ query: settings, label: t('timeshare.settings.loading'), errorTitle: t('timeshare.settings.loadFailed') });
   const set = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
@@ -96,38 +98,38 @@ export function TimeshareSettingsPage() {
   return (
     <TimeshareGuard>
       <div className="flex flex-col gap-6">
-        <PageHeader title="Devremülk ayarı" description="Hak modeli, devremülk haftası, sezon takvimi, puan tablosu, kiralama payı ve aidat." />
+        <PageHeader title={t('timeshare.settings.title')} description={t('timeshare.settings.description')} />
         {pending ?? (!form ? null : (
           <form onSubmit={submit} noValidate className="flex max-w-5xl flex-col gap-6 rounded-card bg-surface p-6 shadow-card">
             <fieldset className="grid gap-4 sm:grid-cols-2" disabled={!canManage}>
-              <legend className="mb-3 text-sm font-bold text-ink">Hak modeli ve hafta</legend>
-              <Select label="Hak modeli" value={form.mode} onChange={(event) => set('mode', event.target.value)} options={TIMESHARE_MODES.map((value) => ({ value, label: modeLabel(value) }))} error={errors.mode} />
-              <Select label="Devremülk haftasının giriş günü" value={form.weekStartDay} onChange={(event) => set('weekStartDay', event.target.value)} options={TIMESHARE_WEEKDAY_LABELS.map((label, value) => ({ value: String(value), label }))} error={errors.weekStartDay} />
-              <p className="text-xs text-ink-muted sm:col-span-2">1. hafta yılın ilk giriş günüdür (1 Ocak'tan sonraki ilk {TIMESHARE_WEEKDAY_LABELS[Number(form.weekStartDay)]?.toLocaleLowerCase('tr')}); giriş günü yılda 53 kez geçiyorsa 53. hafta vardır. Giriş günü değişirse gelecek dağıtımların tarihleri değişir; açılmış rezervasyonlar değişmez.</p>
-              <Checkbox id="timeshare-auto-allocate" label="Yıllık dağıtım otomatik (saatte bir: bu yıl ve gelecek yıl)" checked={form.autoAllocate} onChange={(event) => set('autoAllocate', event.target.checked)} />
+              <legend className="mb-3 text-sm font-bold text-ink">{t('timeshare.settings.modeLegend')}</legend>
+              <Select label={t('timeshare.settings.mode')} value={form.mode} onChange={(event) => set('mode', event.target.value)} options={TIMESHARE_MODES.map((value) => ({ value, label: modeLabel(value) }))} error={errors.mode} />
+              <Select label={t('timeshare.settings.weekStartDay')} value={form.weekStartDay} onChange={(event) => set('weekStartDay', event.target.value)} options={TIMESHARE_WEEKDAY_LABELS.map((_, value) => ({ value: String(value), label: weekdayLabel(value) }))} error={errors.weekStartDay} />
+              <p className="text-xs text-ink-muted sm:col-span-2">{t('timeshare.settings.weekStartHint', { weekday: lowerText(weekdayLabel(Number(form.weekStartDay))) })}</p>
+              <Checkbox id="timeshare-auto-allocate" label={t('timeshare.settings.autoAllocate')} checked={form.autoAllocate} onChange={(event) => set('autoAllocate', event.target.checked)} />
             </fieldset>
 
             <fieldset disabled={!canManage}>
-              <legend className="mb-3 text-sm font-bold text-ink">Sezon takvimi (hafta hücresine tıklayınca Mavi → Beyaz → Kırmızı)</legend>
+              <legend className="mb-3 text-sm font-bold text-ink">{t('timeshare.settings.seasonLegend')}</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1">
                 {form.weekSeasons.map((season, index) => (
-                  <button key={index} type="button" onClick={() => cycleWeek(index)} title={`${index + 1}. hafta: ${seasonLabel(season)}`} className={`rounded px-1 py-1 text-xs font-bold ${SEASON_CELL[season]}`}>{index + 1}</button>
+                  <button key={index} type="button" onClick={() => cycleWeek(index)} title={t('timeshare.settings.weekSeason', { week: index + 1, season: seasonLabel(season) })} className={`rounded px-1 py-1 text-xs font-bold ${SEASON_CELL[season]}`}>{index + 1}</button>
                 ))}
               </div>
             </fieldset>
 
             {timeshareUsesPoints(form.mode) && (
               <fieldset className="flex flex-col gap-3" disabled={!canManage}>
-                <legend className="mb-3 text-sm font-bold text-ink">Puan tablosu (gece başına puan) ve kurallar</legend>
+                <legend className="mb-3 text-sm font-bold text-ink">{t('timeshare.settings.pointsLegend')}</legend>
                 <div className="overflow-x-auto">
                   <table className="text-sm">
-                    <thead><tr><th className="pr-3 text-left text-xs text-ink-muted">Daire tipi</th>{TIMESHARE_SEASONS.map((season) => <th key={season} className="pr-3 text-left text-xs text-ink-muted">{seasonLabel(season)}</th>)}</tr></thead>
+                    <thead><tr><th className="pr-3 text-left text-xs text-ink-muted">{t('timeshare.settings.roomType')}</th>{TIMESHARE_SEASONS.map((season) => <th key={season} className="pr-3 text-left text-xs text-ink-muted">{seasonLabel(season)}</th>)}</tr></thead>
                     <tbody>
                       {settings.data.roomTypes.map((type) => (
                         <tr key={type.id}>
                           <td className="pr-3 font-semibold">{type.name}</td>
                           {TIMESHARE_SEASONS.map((season) => (
-                            <td key={season} className="py-1 pr-3"><Input aria-label={`${type.name} ${seasonLabel(season)} puanı`} inputMode="numeric" value={form.pointsChart[type.id]?.[season] ?? ''} onChange={(event) => setChart(type.id, season, event.target.value)} className="w-24" /></td>
+                            <td key={season} className="py-1 pr-3"><Input aria-label={t('timeshare.settings.chartCell', { type: type.name, season: seasonLabel(season) })} inputMode="numeric" value={form.pointsChart[type.id]?.[season] ?? ''} onChange={(event) => setChart(type.id, season, event.target.value)} className="w-24" /></td>
                           ))}
                         </tr>
                       ))}
@@ -136,30 +138,30 @@ export function TimeshareSettingsPage() {
                 </div>
                 {errors.pointsChart && <p className="text-xs text-danger-ink">{errors.pointsChart}</p>}
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <Input label="Puan geçerliliği (yıl)" inputMode="numeric" value={form.pointsValidityYears} onChange={(event) => set('pointsValidityYears', event.target.value)} error={errors.pointsValidityYears} />
-                  <Input label="İptalde iade için en az (gün)" inputMode="numeric" value={form.pointsRefundMinDays} onChange={(event) => set('pointsRefundMinDays', event.target.value)} error={errors.pointsRefundMinDays} />
-                  {canManage && <Button type="button" variant="outline" icon="star" disabled={allocatePoints.isPending} onClick={() => allocatePoints.mutate()}>Yılın puanlarını yaz</Button>}
+                  <Input label={t('timeshare.settings.validity')} inputMode="numeric" value={form.pointsValidityYears} onChange={(event) => set('pointsValidityYears', event.target.value)} error={errors.pointsValidityYears} />
+                  <Input label={t('timeshare.settings.refundMinDays')} inputMode="numeric" value={form.pointsRefundMinDays} onChange={(event) => set('pointsRefundMinDays', event.target.value)} error={errors.pointsRefundMinDays} />
+                  {canManage && <Button type="button" variant="outline" icon="star" disabled={allocatePoints.isPending} onClick={() => allocatePoints.mutate()}>{t('timeshare.settings.allocatePoints')}</Button>}
                 </div>
-                <p className="text-xs text-ink-muted">Geçerlilik 2 ise 2027 puanı 2028 sonuna kadar kullanılır (bir yıl devir). Harcama en eski geçerli yıldan başlar. Satırı boş daire tipi puanla satılmaz.</p>
+                <p className="text-xs text-ink-muted">{t('timeshare.settings.pointsHint')}</p>
               </fieldset>
             )}
 
             <fieldset className="grid gap-4 sm:grid-cols-3" disabled={!canManage}>
-              <legend className="mb-3 text-sm font-bold text-ink">Kiralama ve aidat</legend>
-              <Input label="Kiralama gelirinden malik payı (%)" inputMode="decimal" value={form.rentalSharePercent} onChange={(event) => set('rentalSharePercent', event.target.value)} error={errors.rentalSharePercent} />
-              <Select label="Aidat sıklığı" value={form.duesFrequency} onChange={(event) => set('duesFrequency', event.target.value)} options={TIMESHARE_DUES_FREQUENCIES.map((value) => ({ value, label: frequencyLabel(value) }))} error={errors.duesFrequency} />
+              <legend className="mb-3 text-sm font-bold text-ink">{t('timeshare.settings.rentalLegend')}</legend>
+              <Input label={t('timeshare.settings.rentalShare')} inputMode="decimal" value={form.rentalSharePercent} onChange={(event) => set('rentalSharePercent', event.target.value)} error={errors.rentalSharePercent} />
+              <Select label={t('timeshare.settings.duesFrequency')} value={form.duesFrequency} onChange={(event) => set('duesFrequency', event.target.value)} options={TIMESHARE_DUES_FREQUENCIES.map((value) => ({ value, label: frequencyLabel(value) }))} error={errors.duesFrequency} />
               <div />
               {TIMESHARE_SEASONS.map((season) => (
-                <Input key={season} label={`Yıllık aidat — ${seasonLabel(season)} (${hotel.data?.currency ?? ''})`} inputMode="decimal" value={form.duesRates[season]} onChange={(event) => setNested('duesRates', season, event.target.value)} error={errors[`duesRates.${season}`]} />
+                <Input key={season} label={t('timeshare.settings.annualDues', { season: seasonLabel(season), currency: hotel.data?.currency ?? '' })} inputMode="decimal" value={form.duesRates[season]} onChange={(event) => setNested('duesRates', season, event.target.value)} error={errors[`duesRates.${season}`]} />
               ))}
               <div className="sm:col-span-3">
-                <Checkbox id="timeshare-dues-block" label="Aidat borcu (vadesi geçmiş) varken kullanım engellensin (dağıtım, takas, puanla konaklama)" checked={form.duesBlocksUsage} onChange={(event) => set('duesBlocksUsage', event.target.checked)} />
+                <Checkbox id="timeshare-dues-block" label={t('timeshare.settings.duesBlocksUsage')} checked={form.duesBlocksUsage} onChange={(event) => set('duesBlocksUsage', event.target.checked)} />
               </div>
             </fieldset>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-ink-muted">{settings.data.isDefault ? 'Henüz kaydedilmedi — varsayılanlar geçerli.' : `Son değişiklik ${formatStamp(settings.data.updatedAt, hotel.data?.timezone)}${settings.data.updatedBy ? ` · ${settings.data.updatedBy}` : ''}`}</span>
-              {canManage ? <Button type="submit" icon="check" disabled={save.isPending}>{save.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button> : <span className="text-xs text-ink-muted">Ayarı devremülk yönetimi değiştirir.</span>}
+              <span className="text-xs text-ink-muted">{settings.data.isDefault ? t('timeshare.settings.notSaved') : t('timeshare.settings.lastChange', { stamp: formatStamp(settings.data.updatedAt, hotel.data?.timezone), by: settings.data.updatedBy ? ` · ${settings.data.updatedBy}` : '' })}</span>
+              {canManage ? <Button type="submit" icon="check" disabled={save.isPending}>{save.isPending ? t('timeshare.common.saving') : t('timeshare.common.save')}</Button> : <span className="text-xs text-ink-muted">{t('timeshare.settings.managedBy')}</span>}
             </div>
           </form>
         ))}

@@ -1,9 +1,10 @@
 import { useId, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HOTEL_COPY_GROUPS, HOTEL_COPY_GROUP_HINTS, HOTEL_COPY_GROUP_LABELS, chainHotelCreateSchema } from '@hotelos/hotel-contracts';
+import { HOTEL_COPY_GROUPS, chainHotelCreateSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { chainKeys, switchHotel } from '../../lib/chain.js';
 import { validateWith } from '../../lib/validate.js';
@@ -12,35 +13,34 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 /** Tarayıcının bildiği saat dilimleri (öneri listesi; değer sunucuda doğrulanır). */
 const TIME_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Istanbul'];
 
-const STEPS = ['Otel bilgileri', 'Kopyalanacak ayarlar', 'Özet'];
+/** Adım başlıklarının anahtarları (`chain.wizard.*`). */
+const STEPS = ['stepIdentity', 'stepCopy', 'stepSummary'];
 const IDENTITY_FIELDS = ['name', 'code', 'timezone', 'currency', 'address', 'phone', 'email'];
 
-const SKIPPED_LABELS = Object.freeze({
-  largePaymentThreshold: 'büyük ödeme eşiği',
-  earlyCheckInFeeValue: 'sabit erken giriş ücreti',
-  lateCheckOutFeeValue: 'sabit geç çıkış ücreti',
-});
+/** Para birimi farklıyken kopyalanmayan alanlar (`chain.wizard.skipped.*`). */
+const SKIPPED_FIELDS = Object.freeze(['largePaymentThreshold', 'earlyCheckInFeeValue', 'lateCheckOutFeeValue']);
 
 /**
  * Sonuç ekranı: yalnız SEÇİLEN grupların sonucu; seçilmeyenler tek satırda. Rol matrisi satırı yoksa kaynak otel
  * varsayılan matrisle çalışıyordur (yeni otel de öyle açılır) — "kopyalanmadı" demek yanıltır.
  *
  * @param {{ copy: string[], copied: { roomTypes: number, taxes: number, seasons: number, rolePermissions: number } }} result
+ * @param {(key: string, vars?: object) => string} t
  */
-function copiedLines({ copy, copied }) {
+function copiedLines({ copy, copied }, t) {
   const lines = [];
-  if (copy.includes('GENERAL')) lines.push('Genel parametreler kopyalandı.');
+  if (copy.includes('GENERAL')) lines.push(t('chain.wizard.copiedGeneral'));
   const counts = [
-    copy.includes('ROOM_TYPES') && `${copied.roomTypes} oda tipi`,
-    copy.includes('TAXES') && `${copied.taxes} vergi`,
-    copy.includes('SEASONS') && `${copied.seasons} sezon`,
+    copy.includes('ROOM_TYPES') && t('chain.wizard.countRoomTypes', { count: copied.roomTypes }),
+    copy.includes('TAXES') && t('chain.wizard.countTaxes', { count: copied.taxes }),
+    copy.includes('SEASONS') && t('chain.wizard.countSeasons', { count: copied.seasons }),
   ].filter(Boolean);
-  if (counts.length) lines.push(`${counts.join(', ')} kopyalandı.`);
+  if (counts.length) lines.push(t('chain.wizard.copiedCounts', { items: counts.join(', ') }));
   if (copy.includes('ROLE_MATRIX')) {
-    lines.push(copied.rolePermissions > 0 ? 'Rol ve izin matrisi kopyalandı.' : 'Kaynak otel varsayılan rol matrisini kullanıyor; yeni otel de varsayılan rollerle açıldı.');
+    lines.push(copied.rolePermissions > 0 ? t('chain.wizard.copiedRoles') : t('chain.wizard.defaultRoles'));
   }
   const left = HOTEL_COPY_GROUPS.filter((group) => !copy.includes(group));
-  if (left.length) lines.push(`Kopyalanmadı (seçilmedi): ${left.map((group) => HOTEL_COPY_GROUP_LABELS[group]).join(', ')}.`);
+  if (left.length) lines.push(t('chain.wizard.notCopied', { groups: left.map((group) => t(`chain.copyGroup.${group}`)).join(', ') }));
   return lines;
 }
 
@@ -51,6 +51,7 @@ function copiedLines({ copy, copied }) {
  * @param {{ sources: Array<{ id: string, name: string, code: string, currency: string, timezone: string }>, defaultSourceId: string, onClose: () => void }} props
  */
 export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const zoneListId = useId();
@@ -88,7 +89,7 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
       queryClient.invalidateQueries({ queryKey: chainKeys.all });
       queryClient.invalidateQueries({ queryKey: ['auth', 'hotels'] });
       setResult(created);
-      toastSuccess(`${created.hotel.name} açıldı`);
+      toastSuccess(t('chain.wizard.created', { hotel: created.hotel.name }));
     },
     onError: (error) => {
       const fields = error.fields ?? {};
@@ -133,7 +134,7 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
     try {
       await switchHotel(result.hotel.id);
       navigate('/ayarlar');
-      toastSuccess(`${result.hotel.name} oteline geçildi: odaları ve kullanıcıları tanımlayın`);
+      toastSuccess(t('chain.wizard.switchedSetup', { hotel: result.hotel.name }));
     } catch (error) {
       toastError(error.message);
       setSwitching(false);
@@ -149,24 +150,28 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
     return (
       <Modal
         open
-        title="Otel açıldı"
+        title={t('chain.wizard.doneTitle')}
         onClose={busy ? () => {} : onClose}
         footer={
           <>
-            <Button variant="outline" onClick={onClose} disabled={busy}>Kapat</Button>
-            <Button icon="arrowRight" onClick={openNewHotel} disabled={busy}>{switching ? 'Geçiliyor…' : 'Yeni otele geç'}</Button>
+            <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.close')}</Button>
+            <Button icon="arrowRight" onClick={openNewHotel} disabled={busy}>{switching ? t('chain.common.switching') : t('chain.wizard.switchToNew')}</Button>
           </>
         }
       >
         <div className="flex flex-col gap-3 text-sm text-ink-soft">
-          <p>
-            <span className="font-semibold text-ink">{result.hotel.name}</span> ({result.hotel.code}) zincire eklendi; yöneticisi sizsiniz.
-          </p>
+          <p>{t('chain.wizard.doneBody', { hotel: result.hotel.name, code: result.hotel.code })}</p>
           <ul className="list-disc pl-5">
-            {copiedLines(result).map((line) => <li key={line}>{line}</li>)}
-            {result.skipped.length > 0 && <li>Para birimi farklı olduğu için kopyalanmadı: {result.skipped.map((field) => SKIPPED_LABELS[field] ?? field).join(', ')}.</li>}
+            {copiedLines(result, t).map((line) => <li key={line}>{line}</li>)}
+            {result.skipped.length > 0 && (
+              <li>
+                {t('chain.wizard.skippedCurrency', {
+                  fields: result.skipped.map((field) => (SKIPPED_FIELDS.includes(field) ? t(`chain.wizard.skipped.${field}`) : field)).join(', '),
+                })}
+              </li>
+            )}
           </ul>
-          <Alert tone="info">Sıradakiler yeni otelde: odaları tanımlayın, kullanıcıları ekleyin (ya da zincirdeki kişilere erişim verin), fatura / KBS / kanal ayarlarını girin — bunlar her otelin kendine ait olduğu için kopyalanmaz.</Alert>
+          <Alert tone="info">{t('chain.wizard.nextSteps')}</Alert>
         </div>
       </Modal>
     );
@@ -175,55 +180,55 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
   return (
     <Modal
       open
-      title={`Yeni otel · ${STEPS[step]}`}
+      title={t('chain.wizard.title', { step: t(`chain.wizard.${STEPS[step]}`) })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           {step > 0 ? (
-            <Button variant="outline" icon="arrowLeft" onClick={() => setStep((current) => current - 1)} disabled={busy}>Geri</Button>
+            <Button variant="outline" icon="arrowLeft" onClick={() => setStep((current) => current - 1)} disabled={busy}>{t('chain.wizard.back')}</Button>
           ) : (
-            <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
+            <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           )}
           {step < STEPS.length - 1 ? (
-            <Button icon="arrowRight" onClick={next} disabled={busy}>İleri</Button>
+            <Button icon="arrowRight" onClick={next} disabled={busy}>{t('chain.wizard.next')}</Button>
           ) : (
-            <Button icon="check" onClick={submit} disabled={busy}>{create.isPending ? 'Açılıyor…' : 'Oteli aç'}</Button>
+            <Button icon="check" onClick={submit} disabled={busy}>{create.isPending ? t('chain.wizard.opening') : t('chain.wizard.open')}</Button>
           )}
         </>
       }
     >
-      <ol className="mb-5 flex gap-2 text-xs font-semibold" aria-label="Adımlar">
+      <ol className="mb-5 flex gap-2 text-xs font-semibold" aria-label={t('chain.wizard.steps')}>
         {STEPS.map((label, index) => (
           <li key={label} aria-current={index === step ? 'step' : undefined} className={`flex-1 rounded-full px-3 py-1 text-center ${index === step ? 'bg-ink text-white' : index < step ? 'bg-success-soft text-success-ink' : 'bg-surface-muted text-ink-muted'}`}>
-            {index + 1}. {label}
+            {index + 1}. {t(`chain.wizard.${label}`)}
           </li>
         ))}
       </ol>
 
       {step === 0 && (
         <form onSubmit={(event) => { event.preventDefault(); next(); }} noValidate className="flex flex-col gap-4">
-          <Input label="Otel adı" name="hotel-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={200} placeholder="ör. Flex Ankara Çankaya" disabled={busy} required />
+          <Input label={t('chain.wizard.name')} name="hotel-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={200} placeholder={t('chain.wizard.namePlaceholder')} disabled={busy} required />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Otel kodu" name="hotel-code" value={values.code} onChange={(event) => change('code', event.target.value.toUpperCase())} error={errors.code} maxLength={20} placeholder="ör. ANK-01" disabled={busy} required />
-            <Input label="Para birimi" name="hotel-currency" value={values.currency} onChange={(event) => change('currency', event.target.value.toUpperCase())} error={errors.currency} maxLength={3} disabled={busy} required />
+            <Input label={t('chain.wizard.code')} name="hotel-code" value={values.code} onChange={(event) => change('code', event.target.value.toUpperCase())} error={errors.code} maxLength={20} placeholder={t('chain.wizard.codePlaceholder')} disabled={busy} required />
+            <Input label={t('chain.common.currency')} name="hotel-currency" value={values.currency} onChange={(event) => change('currency', event.target.value.toUpperCase())} error={errors.currency} maxLength={3} disabled={busy} required />
           </div>
-          <Input label="Saat dilimi" name="hotel-timezone" list={zoneListId} value={values.timezone} onChange={set('timezone')} error={errors.timezone} disabled={busy} required />
+          <Input label={t('chain.wizard.timezone')} name="hotel-timezone" list={zoneListId} value={values.timezone} onChange={set('timezone')} error={errors.timezone} disabled={busy} required />
           <datalist id={zoneListId}>
             {TIME_ZONES.map((zone) => <option key={zone} value={zone} />)}
           </datalist>
-          <Input label="Adres" name="hotel-address" value={values.address} onChange={set('address')} error={errors.address} maxLength={500} disabled={busy} />
+          <Input label={t('chain.wizard.address')} name="hotel-address" value={values.address} onChange={set('address')} error={errors.address} maxLength={500} disabled={busy} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Telefon" name="hotel-phone" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={40} disabled={busy} />
-            <Input label="E-posta" name="hotel-email" type="email" value={values.email} onChange={set('email')} error={errors.email} maxLength={200} disabled={busy} />
+            <Input label={t('chain.wizard.phone')} name="hotel-phone" value={values.phone} onChange={set('phone')} error={errors.phone} maxLength={40} disabled={busy} />
+            <Input label={t('chain.common.email')} name="hotel-email" type="email" value={values.email} onChange={set('email')} error={errors.email} maxLength={200} disabled={busy} />
           </div>
-          <p className="text-xs text-ink-muted">Kod otel seçicide ve raporlarda görünür; sistemdeki tüm otellerde tekil olmalı. Büyük harf, rakam ve tire.</p>
+          <p className="text-xs text-ink-muted">{t('chain.wizard.codeHint')}</p>
         </form>
       )}
 
       {step === 1 && (
         <div className="flex flex-col gap-4">
           <Select
-            label="Ayarları kopyalanacak otel"
+            label={t('chain.wizard.source')}
             name="hotel-source"
             value={values.sourceHotelId}
             onChange={set('sourceHotelId')}
@@ -232,15 +237,15 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
             disabled={busy}
           />
           <fieldset className="flex flex-col gap-3">
-            <legend className="mb-1 text-sm font-semibold text-ink">Kopyalanacaklar</legend>
+            <legend className="mb-1 text-sm font-semibold text-ink">{t('chain.wizard.copyLegend')}</legend>
             {HOTEL_COPY_GROUPS.map((group) => {
               const blocked = group === 'ROOM_TYPES' && currencyDiffers;
               return (
                 <Checkbox
                   key={group}
                   name={`copy-${group}`}
-                  label={HOTEL_COPY_GROUP_LABELS[group]}
-                  hint={blocked ? `Para birimi farklı (${source?.currency} → ${values.currency.toUpperCase()}): taban fiyatlar başka birimde olduğu için kopyalanamaz.` : HOTEL_COPY_GROUP_HINTS[group]}
+                  label={t(`chain.copyGroup.${group}`)}
+                  hint={blocked ? t('chain.wizard.currencyBlocked', { from: source?.currency, to: values.currency.toUpperCase() }) : t(`chain.copyGroupHint.${group}`)}
                   checked={copy.includes(group)}
                   onChange={toggle(group)}
                   disabled={busy || blocked}
@@ -250,20 +255,20 @@ export function NewHotelWizard({ sources, defaultSourceId, onClose }) {
             {errors.copy && <p className="text-sm text-danger-ink">{errors.copy}</p>}
           </fieldset>
           {currencyDiffers && copy.includes('GENERAL') && (
-            <Alert tone="warning">Para birimi farklı: genel parametrelerdeki tutarlar (büyük ödeme eşiği, sabit erken giriş / geç çıkış ücreti) kopyalanmaz, yeni otelde girin.</Alert>
+            <Alert tone="warning">{t('chain.wizard.currencyWarning')}</Alert>
           )}
-          <p className="text-xs text-ink-muted">Odalar, kullanıcılar, misafir ve rezervasyonlar, fatura / KBS / kanal ayarları ve dış sistem şifreleri hiçbir zaman kopyalanmaz.</p>
+          <p className="text-xs text-ink-muted">{t('chain.wizard.neverCopied')}</p>
         </div>
       )}
 
       {step === 2 && (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <Summary label="Otel" value={`${values.name} (${values.code})`} />
-          <Summary label="Para birimi · saat dilimi" value={`${values.currency} · ${values.timezone}`} />
-          <Summary label="Kaynak otel" value={source ? `${source.name} (${source.code})` : '—'} />
-          <Summary label="Kopyalanacaklar" value={copy.length ? copy.map((group) => HOTEL_COPY_GROUP_LABELS[group]).join(', ') : 'Hiçbiri (boş otel)'} />
+          <Summary label={t('chain.common.hotel')} value={`${values.name} (${values.code})`} />
+          <Summary label={t('chain.wizard.currencyTimezone')} value={`${values.currency} · ${values.timezone}`} />
+          <Summary label={t('chain.wizard.sourceHotel')} value={source ? `${source.name} (${source.code})` : '—'} />
+          <Summary label={t('chain.wizard.copyLegend')} value={copy.length ? copy.map((group) => t(`chain.copyGroup.${group}`)).join(', ') : t('chain.wizard.nothing')} />
           <div className="sm:col-span-2">
-            <Alert tone="info">Oteli siz açıyorsunuz: yeni otelde yönetici erişiminiz olur, üst bardaki otel seçiciyle geçersiniz.</Alert>
+            <Alert tone="info">{t('chain.wizard.adminNote')}</Alert>
           </div>
         </dl>
       )}

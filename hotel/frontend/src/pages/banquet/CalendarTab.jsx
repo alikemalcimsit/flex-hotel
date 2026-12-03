@@ -1,17 +1,13 @@
 import { useMemo } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { EVENT_STATUS_LABELS, VENUE_LAYOUT_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Button, EmptyState, Input, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { banquetKeys, eventPath, holdClass, shiftDay, weekdayText } from '../../lib/banquet.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 
 const OFFLINE_REFRESH_MS = 60_000;
-const SPANS = Object.freeze([
-  { value: '7', label: '1 hafta' },
-  { value: '14', label: '2 hafta' },
-]);
 
 /**
  * Bir salon satırına düşen oturumlar: o salona rezerve edilenler ve (parça satırında)
@@ -40,6 +36,11 @@ function rowEntries(holds, venue) {
  * pencere sunucuda en fazla 31 gün.
  */
 export function CalendarTab() {
+  const t = useT();
+  const spans = [
+    { value: '7', label: t('banquet.calendar.oneWeek') },
+    { value: '14', label: t('banquet.calendar.twoWeeks') },
+  ];
   const { isLive = true } = useOutletContext() ?? {};
   const { today } = useHotelToday();
   const [params, setParams] = useSearchParams();
@@ -66,44 +67,44 @@ export function CalendarTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Başlangıç" type="date" value={from} onChange={(event) => set('bas', event.target.value)} className="w-44" />
-        <Select label="Aralık" options={SPANS} value={String(span)} onChange={(event) => set('gun', event.target.value === '7' ? '' : event.target.value)} className="w-36" />
+        <Input label={t('banquet.calendar.start')} type="date" value={from} onChange={(event) => set('bas', event.target.value)} className="w-44" />
+        <Select label={t('banquet.calendar.span')} options={spans} value={String(span)} onChange={(event) => set('gun', event.target.value === '7' ? '' : event.target.value)} className="w-36" />
         <div className="flex gap-2 pb-0.5">
-          <Button type="button" variant="outline" icon="chevronLeft" onClick={() => set('bas', shiftDay(from, -span))} aria-label="Önceki dönem" />
+          <Button type="button" variant="outline" icon="chevronLeft" onClick={() => set('bas', shiftDay(from, -span))} aria-label={t('banquet.calendar.prev')} />
           <Button type="button" variant="outline" onClick={() => set('bas', '')} disabled={from === today}>
-            Bugün
+            {t('common.today')}
           </Button>
-          <Button type="button" variant="outline" icon="chevronRight" onClick={() => set('bas', shiftDay(from, span))} aria-label="Sonraki dönem" />
+          <Button type="button" variant="outline" icon="chevronRight" onClick={() => set('bas', shiftDay(from, span))} aria-label={t('banquet.calendar.next')} />
         </div>
-        <ul className="ml-auto flex flex-wrap gap-2 text-xs" aria-label="Renkler">
-          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'DEFINITE', rank: 1 })}`}>Kesin</li>
-          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'TENTATIVE', rank: 1 })}`}>1. opsiyon</li>
-          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'TENTATIVE', rank: 2 })}`}>Sırada bekleyen</li>
+        <ul className="ml-auto flex flex-wrap gap-2 text-xs" aria-label={t('banquet.calendar.legend')}>
+          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'DEFINITE', rank: 1 })}`}>{t('banquet.eventStatus.DEFINITE')}</li>
+          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'TENTATIVE', rank: 1 })}`}>{t('banquet.calendar.firstOption')}</li>
+          <li className={`rounded-item border px-2 py-1 ${holdClass({ status: 'TENTATIVE', rank: 2 })}`}>{t('banquet.calendar.waiting')}</li>
         </ul>
       </div>
 
-      {calendar.isPending && <Spinner className="py-10" label="Takvim yükleniyor…" />}
+      {calendar.isPending && <Spinner className="py-10" label={t('banquet.calendar.loading')} />}
       {calendar.isError && (
-        <Alert tone="danger" title="Takvim yüklenemedi" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => calendar.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('banquet.calendar.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => calendar.refetch()}>{t('common.retry')}</Button>}>
           {calendar.error.message}
         </Alert>
       )}
       {data && data.venues.length === 0 && (
-        <EmptyState icon="building" title="Salon tanımlı değil" description='"Salon ve tanımlar" sekmesinden salonları, kapasitelerini ve fiyatlarını girin.' />
+        <EmptyState icon="building" title={t('banquet.calendar.noVenues')} description={t('banquet.calendar.noVenuesHint')} />
       )}
       {data?.truncated && (
-        <Alert tone="warning" title="Takvim kısaltıldı">
-          Bu aralıkta çok fazla rezervasyon var; daha kısa bir aralık seçin.
+        <Alert tone="warning" title={t('banquet.calendar.truncatedTitle')}>
+          {t('banquet.calendar.truncated')}
         </Alert>
       )}
       {data && data.venues.length > 0 && (
         <div className={`overflow-hidden rounded-card bg-surface shadow-card ${calendar.isFetching ? 'opacity-80' : ''}`}>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[56rem] table-fixed border-collapse text-xs">
-              <caption className="sr-only">Salon × gün takvimi</caption>
+              <caption className="sr-only">{t('banquet.calendar.caption')}</caption>
               <thead>
                 <tr className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.06em] text-ink-muted">
-                  <th scope="col" className="sticky left-0 z-10 w-44 bg-surface-muted px-3 py-2 font-bold">Salon</th>
+                  <th scope="col" className="sticky left-0 z-10 w-44 bg-surface-muted px-3 py-2 font-bold">{t('banquet.calendar.venue')}</th>
                   {days.map((day) => (
                     <th key={day} scope="col" className={`px-2 py-2 font-bold ${day === today ? 'text-info-ink' : ''}`}>
                       {weekdayText(day)}
@@ -119,7 +120,7 @@ export function CalendarTab() {
                       <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-2 text-left align-top font-semibold text-ink">
                         <span className={venue.parentId ? 'block pl-3 text-ink-soft' : 'block'}>{venue.name}</span>
                         <span className="block font-normal text-ink-muted">
-                          {venue.capacities.map((entry) => `${VENUE_LAYOUT_LABELS[entry.layout].split(' ')[0]} ${entry.capacity}`).join(' · ')}
+                          {venue.capacities.map((entry) => `${t(`banquet.venueLayout.${entry.layout}`).split(' ')[0]} ${entry.capacity}`).join(' · ')}
                         </span>
                       </th>
                       {days.map((day) => {
@@ -133,7 +134,7 @@ export function CalendarTab() {
                                 <Link
                                   key={`${entry.sessionId}-${day}`}
                                   to={eventPath(entry.eventId, 'program')}
-                                  title={`${entry.event.name} (${entry.event.code}) · ${EVENT_STATUS_LABELS[entry.event.status]} · ${entry.title}`}
+                                  title={`${entry.event.name} (${entry.event.code}) · ${t(`banquet.eventStatus.${entry.event.status}`)} · ${entry.title}`}
                                   className={`block rounded-item border px-1.5 py-1 leading-tight hover:shadow-soft ${holdClass(entry)}`}
                                 >
                                   <span className="block font-semibold tabular-nums">
@@ -142,7 +143,7 @@ export function CalendarTab() {
                                   </span>
                                   <span className="block truncate">{entry.event.name}</span>
                                   <span className="block truncate opacity-80">
-                                    {entry.pax} kişi{entry.viaWhole ? ' · bütün salon' : ''}
+                                    {t('banquet.common.pax', { count: entry.pax })}{entry.viaWhole ? t('banquet.calendar.wholeVenue') : ''}
                                   </span>
                                 </Link>
                               ))}

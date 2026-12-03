@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LEAD_OPEN_STATUSES, LEAD_SOURCE_LABELS, LEAD_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { LEAD_OPEN_STATUSES, LEAD_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, EmptyState, Input, Spinner } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -23,6 +24,7 @@ const STATUS_TONES = Object.freeze({ NEW: 'info', QUOTED: 'warning', WAITING: 'n
  * teklif kabulüyle).
  */
 export function SalesBoardPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.SALES_MANAGE);
   const navigate = useNavigate();
@@ -79,7 +81,7 @@ export function SalesBoardPage() {
   const closedColumns = (kind) => [
     {
       key: 'name',
-      header: kind === 'won' ? 'Kazanılan' : 'Kaybedilen',
+      header: kind === 'won' ? t('agencies.sales.board.won') : t('agencies.sales.board.lost'),
       render: (row) => (
         <Link to={`/satis/${row.id}`} className="block min-w-0">
           <span className="block truncate font-semibold text-ink hover:underline">{row.name}</span>
@@ -90,29 +92,29 @@ export function SalesBoardPage() {
     kind === 'won'
       ? {
           key: 'reservation',
-          header: 'Rezervasyon',
+          header: t('agencies.sales.board.reservation'),
           render: (row) =>
             row.wonReservationId ? (
               <Link to={`/rezervasyonlar/${row.wonReservationId}`} className="text-sm font-semibold text-ink hover:underline">
-                Rezervasyona git
+                {t('agencies.sales.goToReservation')}
               </Link>
             ) : (
               '—'
             ),
         }
-      : { key: 'lostReason', header: 'Sebep', className: 'text-ink-muted', render: (row) => row.lostReason ?? '—' },
-    { key: 'updatedAt', header: 'Tarih', className: 'text-ink-muted', render: (row) => formatDate(row.updatedAt) },
+      : { key: 'lostReason', header: t('agencies.sales.board.reason'), className: 'text-ink-muted', render: (row) => row.lostReason ?? '—' },
+    { key: 'updatedAt', header: t('agencies.sales.board.date'), className: 'text-ink-muted', render: (row) => formatDate(row.updatedAt) },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Satış CRM"
-        description="Telefonla gelen her talep kayıtlı: fırsat panosu, arama günlüğü, teklifler ve takip hatırlatmaları."
+        title={t('agencies.sales.board.title')}
+        description={t('agencies.sales.board.description')}
         actions={
           canManage && (
             <Button icon="plus" onClick={() => setCreating(true)}>
-              Yeni fırsat
+              {t('agencies.sales.board.newLead')}
             </Button>
           )
         }
@@ -120,9 +122,9 @@ export function SalesBoardPage() {
 
       {/* Özet şeridi */}
       <div className="flex flex-wrap items-center gap-2">
-        {Object.entries(LEAD_STATUS_LABELS).map(([status, label]) => (
+        {Object.keys(LEAD_STATUS_LABELS).map((status) => (
           <Badge key={status} tone={STATUS_TONES[status]} dot={false}>
-            {label}: {summary.data?.byStatus?.[status] ?? 0}
+            {t('agencies.sales.board.statusCount', { label: t(`agencies.sales.leadStatus.${status}`), count: summary.data?.byStatus?.[status] ?? 0 })}
           </Badge>
         ))}
         <button
@@ -133,17 +135,17 @@ export function SalesBoardPage() {
           }}
         >
           <Badge tone={(summary.data?.dueToday ?? 0) > 0 ? 'danger' : 'neutral'} dot={false} className={dueOnly ? 'ring-2 ring-accent' : ''}>
-            Bugün aranacak: {summary.data?.dueToday ?? 0}
-            {dueOnly ? ' · süzgeç açık' : ''}
+            {t('agencies.sales.board.dueToday', { count: summary.data?.dueToday ?? 0 })}
+            {dueOnly ? t('agencies.sales.board.filterOn') : ''}
           </Badge>
         </button>
       </div>
 
       <Input
         name="search"
-        label="Ara"
+        label={t('agencies.sales.board.search')}
         type="search"
-        placeholder="Ad, firma, telefon ya da e-posta…"
+        placeholder={t('agencies.sales.board.searchPlaceholder')}
         value={searchText}
         onChange={(event) => setSearchText(event.target.value)}
         className="w-full sm:w-80"
@@ -157,10 +159,10 @@ export function SalesBoardPage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
           {LEAD_OPEN_STATUSES.map((status) => (
-            <Card key={status} title={`${LEAD_STATUS_LABELS[status]} (${byStatus[status].length})`}>
+            <Card key={status} title={t('agencies.sales.board.column', { label: t(`agencies.sales.leadStatus.${status}`), count: byStatus[status].length })}>
               <div className="flex flex-col gap-3">
                 {byStatus[status].length === 0 && (
-                  <EmptyState title="Fırsat yok" description={status === 'NEW' ? 'Telefon çalınca "Yeni fırsat" ile kaydedin.' : undefined} className="py-6" />
+                  <EmptyState title={t('agencies.sales.board.noLeads')} description={status === 'NEW' ? t('agencies.sales.board.noLeadsHint') : undefined} className="py-6" />
                 )}
                 {byStatus[status].map((lead) => (
                   <LeadCard key={lead.id} lead={lead} onOpen={() => navigate(`/satis/${lead.id}`)} businessDate={summary.data?.businessDate} />
@@ -173,24 +175,24 @@ export function SalesBoardPage() {
 
       {/* Sonuçlananlar */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={`Kazanılan (${summary.data?.byStatus?.WON ?? 0})`}>
+        <Card title={t('agencies.sales.board.wonTitle', { count: summary.data?.byStatus?.WON ?? 0 })}>
           <DataTable
             columns={closedColumns('won')}
             rows={closedQuery.data?.won?.items ?? []}
             meta={closedQuery.data?.won?.meta}
             isLoading={closedQuery.isPending}
             onPageChange={setClosedPage}
-            emptyTitle="Henüz kazanılan fırsat yok"
+            emptyTitle={t('agencies.sales.board.noWon')}
           />
         </Card>
-        <Card title={`Kaybedilen (${summary.data?.byStatus?.LOST ?? 0})`}>
+        <Card title={t('agencies.sales.board.lostTitle', { count: summary.data?.byStatus?.LOST ?? 0 })}>
           <DataTable
             columns={closedColumns('lost')}
             rows={closedQuery.data?.lost?.items ?? []}
             meta={closedQuery.data?.lost?.meta}
             isLoading={closedQuery.isPending}
             onPageChange={setClosedPage}
-            emptyTitle="Kaybedilen fırsat yok"
+            emptyTitle={t('agencies.sales.board.noLost')}
           />
         </Card>
       </div>
@@ -211,6 +213,7 @@ export function SalesBoardPage() {
 
 /** Pano kartı: kim, ne istiyor, takip ne zaman. */
 function LeadCard({ lead, onOpen, businessDate }) {
+  const t = useT();
   const followDue = lead.followUpAt && businessDate && lead.followUpAt <= businessDate;
   return (
     <button
@@ -224,7 +227,7 @@ function LeadCard({ lead, onOpen, businessDate }) {
           {lead.company && <p className="truncate text-xs text-ink-muted">{lead.company}</p>}
         </div>
         <Badge tone="neutral" dot={false} className="shrink-0 text-[11px]">
-          {LEAD_SOURCE_LABELS[lead.source] ?? lead.source}
+          {t(`agencies.sales.leadSource.${lead.source}`, lead.source)}
         </Badge>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
@@ -234,12 +237,12 @@ function LeadCard({ lead, onOpen, businessDate }) {
             {formatDate(lead.checkIn)} – {formatDate(lead.checkOut)}
           </span>
         )}
-        {lead.quoteCount > 0 && <span>{lead.quoteCount} teklif</span>}
+        {lead.quoteCount > 0 && <span>{t('agencies.sales.board.quoteCount', { count: lead.quoteCount })}</span>}
       </div>
       {lead.followUpAt && (
         <div className="mt-2">
           <Badge tone={followDue ? 'danger' : 'info'} dot={false} className="text-[11px]">
-            Takip: {formatDate(lead.followUpAt)}
+            {t('agencies.sales.board.followUp', { date: formatDate(lead.followUpAt) })}
           </Badge>
         </div>
       )}

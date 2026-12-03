@@ -21,13 +21,8 @@ export const DELIVERY_STYLES = Object.freeze({
   FAILED: { icon: 'alertCircle', className: 'text-sec-strong', onDark: 'text-red-300' },
 });
 
-/** Liste satırındaki son mesaj ön eki (kim yazdı). */
-export const PREVIEW_PREFIX = Object.freeze({
-  GUEST: '',
-  STAFF: 'Personel: ',
-  AI: 'AI: ',
-  SYSTEM: 'Sistem: ',
-});
+/** Liste satırındaki son mesaj ön eki (kim yazdı): ön eki olan yazarlar → `messages.preview.<YAZAR>`. */
+export const PREVIEW_PREFIX_AUTHORS = Object.freeze(['STAFF', 'AI', 'SYSTEM']);
 
 /** Aynı yazarın bu kadar dakika içindeki mesajları tek grup çizilir. */
 export const MESSAGE_GROUP_MINUTES = 5;

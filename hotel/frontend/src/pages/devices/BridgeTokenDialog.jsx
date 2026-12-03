@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { API_URL } from '../../lib/api.js';
 import { bridgeRunCommand } from '../../lib/devices.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -12,6 +13,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * @param {{ name: string, token: string, onClose: () => void }} props
  */
 export function BridgeTokenDialog({ name, token, onClose }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const [warned, setWarned] = useState(false);
   // Panelin API adresi göreceli olabilir ("/api"): köprüye tam adres gerekir.
@@ -23,9 +25,9 @@ export function BridgeTokenDialog({ name, token, onClose }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      toastSuccess('Kopyalandı');
+      toastSuccess(t('devices.token.copied'));
     } catch {
-      toastError('Kopyalanamadı; metni seçip elle kopyalayın.');
+      toastError(t('devices.token.copyFailed'));
     }
   }
 
@@ -42,7 +44,7 @@ export function BridgeTokenDialog({ name, token, onClose }) {
       <span className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">
         {label}
         <Button size="sm" variant="ghost" icon="clipboard" onClick={() => copy(text)}>
-          Kopyala
+          {t('devices.token.copy')}
         </Button>
       </span>
       <code className="block select-all whitespace-pre-wrap break-all rounded-control border border-line bg-surface-muted px-3 py-2 font-mono text-xs text-ink [overflow-wrap:anywhere]">{text}</code>
@@ -53,28 +55,30 @@ export function BridgeTokenDialog({ name, token, onClose }) {
     <Modal
       open
       size="lg"
-      title={`Köprü anahtarı: ${name}`}
+      title={t('devices.token.title', { name })}
       onClose={close}
       footer={
         <Button icon="check" onClick={close}>
-          {warned && !copied ? 'Kopyalamadan kapat' : 'Kaydettim, kapat'}
+          {warned && !copied ? t('devices.token.closeWithoutCopy') : t('devices.token.close')}
         </Button>
       }
     >
       <div className="flex flex-col gap-4">
-        <Alert tone="warning" title="Yalnız şimdi görünür">
-          Anahtarı köprünün çalışacağı bilgisayara girin. Kaybolursa Köprüler sekmesinden "Anahtarı yenile" deyin.
+        <Alert tone="warning" title={t('devices.token.onlyNowTitle')}>
+          {t('devices.token.onlyNowBody')}
         </Alert>
-        {block('Anahtar', token)}
+        {block(t('devices.token.key'), token)}
         <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-soft">
-          <li>Bilgisayara Node.js 20 ya da üstünü kurun (nodejs.org).</li>
-          <li>FlexHotel destek ekibinden aldığınız <code>device-bridge</code> klasörünü bilgisayara kopyalayın; o klasörde bir komut penceresi açın.</li>
-          <li>Aşağıdaki komutu çalıştırın. "FlexHotel donanım köprüsü başladı" yazısı gelince Köprüler sekmesinde durum "Çevrim içi" olur.</li>
+          <li>{t('devices.token.step1')}</li>
+          <li>
+            {t('devices.token.step2Before')} <code>device-bridge</code> {t('devices.token.step2After')}
+          </li>
+          <li>{t('devices.token.step3')}</li>
         </ol>
         {block('Windows (PowerShell)', run.windows)}
         {block('Linux / macOS', run.unix)}
-        {block('Ya da ayar dosyası (kopru.json → node cli.js kopru.json)', run.file)}
-        {warned && !copied && <p className="text-sm font-semibold text-danger-ink">Kopyalamadınız: kapatınca anahtar bir daha gösterilmez, yenisini üretmeniz gerekir.</p>}
+        {block(t('devices.token.file'), run.file)}
+        {warned && !copied && <p className="text-sm font-semibold text-danger-ink">{t('devices.token.notCopied')}</p>}
       </div>
     </Modal>
   );

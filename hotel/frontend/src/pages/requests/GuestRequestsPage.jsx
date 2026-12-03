@@ -3,15 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   GUEST_REQUEST_CATEGORIES,
-  GUEST_REQUEST_CATEGORY_LABELS,
   GUEST_REQUEST_PRIORITIES,
-  GUEST_REQUEST_PRIORITY_LABELS,
-  GUEST_REQUEST_VIEW_LABELS,
   GUEST_REQUEST_VIEWS,
 } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Icon, Input, Select, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { requestKeys, useAssignees, useRequestSummary } from '../../lib/frontOffice.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -48,16 +46,6 @@ const FILTER_KEYS = Object.freeze(['category', 'priority', 'assignee', 'q', 'kon
 /** Not isteyen durumlar pencere açar; diğerleri doğrudan uygulanır. */
 const STATUSES_WITH_NOTE = new Set(['DONE', 'CANCELLED']);
 
-const CATEGORY_OPTIONS = [
-  { value: ALL, label: 'Tüm kategoriler' },
-  ...GUEST_REQUEST_CATEGORIES.map((value) => ({ value, label: GUEST_REQUEST_CATEGORY_LABELS[value] })),
-];
-
-const PRIORITY_OPTIONS = [
-  { value: ALL, label: 'Tüm öncelikler' },
-  ...GUEST_REQUEST_PRIORITIES.map((value) => ({ value, label: GUEST_REQUEST_PRIORITY_LABELS[value] })),
-];
-
 /** @param {URLSearchParams} params */
 function readView(params) {
   const view = params.get('view');
@@ -91,6 +79,7 @@ function readView(params) {
  * yoksa dakikada bir sorar.
  */
 export function GuestRequestsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.REQUESTS_MANAGE);
   const { timeZone } = useHotelToday();
@@ -186,16 +175,27 @@ export function GuestRequestsPage() {
       mutateUpdate({
         request,
         changes: { assignedToId },
-        message: name ? `"${request.title}" ${name} kişisine atandı` : `"${request.title}" ataması kaldırıldı`,
+        message: name
+          ? t('requests.toast.assigned', { title: request.title, name })
+          : t('requests.toast.unassigned', { title: request.title }),
       });
     },
-    [assigneeOptions, mutateUpdate],
+    [assigneeOptions, mutateUpdate, t],
   );
 
   const data = listQuery.data;
   const meta = data?.meta;
   const filtersActive = FILTER_KEYS.some((key) => filters[key] !== ALL);
   const activeFilterCount = ['category', 'priority', 'assignee'].filter((key) => filters[key] !== ALL).length;
+
+  const categoryOptions = [
+    { value: ALL, label: t('requests.page.allCategories') },
+    ...GUEST_REQUEST_CATEGORIES.map((value) => ({ value, label: t(`requests.category.${value}`) })),
+  ];
+  const priorityOptions = [
+    { value: ALL, label: t('requests.page.allPriorities') },
+    ...GUEST_REQUEST_PRIORITIES.map((value) => ({ value, label: t(`requests.priority.${value}`) })),
+  ];
 
   const viewCount = {
     ACTIVE: summary?.open,
@@ -206,12 +206,12 @@ export function GuestRequestsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Misafir istekleri"
-        description="Havlu, arıza, uyandırma, şikâyet — misafirin beklediği her şey, en acilden başlayarak."
+        title={t('requests.page.title')}
+        description={t('requests.page.description')}
         actions={
           canManage && (
             <Button icon="plus" onClick={() => setCreating(true)}>
-              Yeni istek
+              {t('requests.common.newRequest')}
             </Button>
           )
         }
@@ -219,33 +219,33 @@ export function GuestRequestsPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryTile
-          label="Açık"
+          label={t('requests.page.open')}
           value={summary?.open}
-          hint="Bekleyen ve üzerinde çalışılan"
+          hint={t('requests.page.openHint')}
           icon="clipboard"
           selected={view === 'ACTIVE' && filters.assignee === ALL}
           onClick={() => updateParams({ view: 'ACTIVE', assignee: null })}
         />
         <SummaryTile
-          label="Gecikmiş"
+          label={t('requests.page.overdue')}
           value={summary?.overdue}
-          hint="Hedef süresi geçti"
+          hint={t('requests.page.overdueHint')}
           icon="alertTriangle"
           tone={summary?.overdue > 0 ? 'danger' : 'neutral'}
           selected={view === 'OVERDUE'}
           onClick={() => updateParams({ view: 'OVERDUE' })}
         />
         <SummaryTile
-          label="Süresi yaklaşan"
+          label={t('requests.page.dueSoon')}
           value={summary?.dueSoon}
-          hint={`${summary?.dueSoonMinutes ?? ''} dakika içinde`}
+          hint={t('requests.page.dueSoonHint', { minutes: summary?.dueSoonMinutes ?? '' })}
           icon="clock"
           tone={summary?.dueSoon > 0 ? 'warning' : 'neutral'}
         />
         <SummaryTile
-          label="Atanmamış"
+          label={t('requests.common.unassigned')}
           value={summary?.unassigned}
-          hint="Kimse üstlenmedi"
+          hint={t('requests.page.unassignedHint')}
           icon="user"
           tone={summary?.unassigned > 0 ? 'warning' : 'neutral'}
           selected={view === 'ACTIVE' && filters.assignee === UNASSIGNED_FILTER}
@@ -255,7 +255,7 @@ export function GuestRequestsPage() {
 
       <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label="İstek görünümleri" className="-mx-1 flex overflow-x-auto px-1">
+          <div role="group" aria-label={t('requests.page.views')} className="-mx-1 flex overflow-x-auto px-1">
             <div className="inline-flex min-w-max gap-1 rounded-control border border-line bg-surface-muted p-1">
               {GUEST_REQUEST_VIEWS.map((key) => {
                 const selected = view === key;
@@ -270,7 +270,7 @@ export function GuestRequestsPage() {
                       selected ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.04] hover:text-ink'
                     }`}
                   >
-                    {GUEST_REQUEST_VIEW_LABELS[key]}
+                    {t(`requests.view.${key}`)}
                     {count > 0 && (
                       <span
                         className={`rounded-full px-1.5 text-[0.7rem] font-bold tabular-nums ${
@@ -290,17 +290,17 @@ export function GuestRequestsPage() {
             </div>
           </div>
           <span className="flex items-center gap-2" aria-live="polite">
-            {listQuery.isFetching && !listQuery.isPending && <Spinner label="Yenileniyor…" />}
-            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+            {listQuery.isFetching && !listQuery.isPending && <Spinner label={t('requests.common.refreshing')} />}
+            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('requests.common.live') : t('requests.common.notLive')}</Badge>
           </span>
         </div>
 
         <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
           <Input
-            label="Ara"
+            label={t('requests.page.search')}
             name="q"
             type="search"
-            placeholder="Başlık, oda ya da misafir…"
+            placeholder={t('requests.page.searchPlaceholder')}
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
             className="w-full sm:w-64"
@@ -313,7 +313,7 @@ export function GuestRequestsPage() {
             className="inline-flex items-center gap-2 rounded-control border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink sm:hidden"
           >
             <Icon name="sliders" className="size-4" />
-            Filtreler
+            {t('requests.page.filters')}
             {activeFilterCount > 0 && (
               <span className="rounded-full bg-ink px-1.5 text-[0.7rem] font-bold text-white">{activeFilterCount}</span>
             )}
@@ -324,29 +324,29 @@ export function GuestRequestsPage() {
             className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-col gap-3 sm:contents`}
           >
             <Select
-              label="Kategori"
+              label={t('requests.common.category')}
               name="category"
               value={filters.category}
               onChange={(event) => updateParams({ category: event.target.value })}
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions}
               className="w-full sm:w-48"
             />
             <Select
-              label="Öncelik"
+              label={t('requests.common.priority')}
               name="priority"
               value={filters.priority}
               onChange={(event) => updateParams({ priority: event.target.value })}
-              options={PRIORITY_OPTIONS}
+              options={priorityOptions}
               className="w-full sm:w-44"
             />
             <Select
-              label="Atanan"
+              label={t('requests.page.assignee')}
               name="assignee"
               value={filters.assignee}
               onChange={(event) => updateParams({ assignee: event.target.value })}
               options={[
-                { value: ALL, label: 'Herkes' },
-                { value: UNASSIGNED_FILTER, label: 'Atanmamış' },
+                { value: ALL, label: t('requests.page.everyone') },
+                { value: UNASSIGNED_FILTER, label: t('requests.common.unassigned') },
                 ...assigneeOptions,
               ]}
               className="w-full sm:w-52"
@@ -359,9 +359,9 @@ export function GuestRequestsPage() {
               className="inline-flex items-center gap-1.5 self-end rounded-full bg-info-soft px-3 py-2 text-xs font-semibold text-info-ink hover:bg-info-line"
             >
               <Icon name="message" className="size-3.5" />
-              Tek konuşmanın istekleri
+              {t('requests.page.conversationFilter')}
               <Icon name="close" className="size-3.5" />
-              <span className="sr-only">— filtreyi kaldır</span>
+              <span className="sr-only">{t('requests.page.removeFilter')}</span>
             </button>
           )}
           {filtersActive && (
@@ -373,14 +373,14 @@ export function GuestRequestsPage() {
                 updateParams(Object.fromEntries(FILTER_KEYS.map((key) => [key, null])));
               }}
             >
-              Filtreleri temizle
+              {t('requests.page.clearFilters')}
             </Button>
           )}
         </div>
 
         {summary && Object.keys(summary.byCategory).length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Açık isteklerin kategorileri">
-            <span className="mr-1 text-xs font-semibold text-ink-muted">Açık işler:</span>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('requests.page.openCategories')}>
+            <span className="mr-1 text-xs font-semibold text-ink-muted">{t('requests.page.openWork')}</span>
             {GUEST_REQUEST_CATEGORIES.filter((category) => summary.byCategory[category] > 0).map((category) => {
               const selected = filters.category === category;
               return (
@@ -396,7 +396,7 @@ export function GuestRequestsPage() {
                   }`}
                 >
                   <Icon name={CATEGORY_ICONS[category]} className="size-3.5" />
-                  {GUEST_REQUEST_CATEGORY_LABELS[category]}
+                  {t(`requests.category.${category}`)}
                   <span className="tabular-nums opacity-70">{summary.byCategory[category]}</span>
                 </button>
               );
@@ -407,17 +407,17 @@ export function GuestRequestsPage() {
 
       {listQuery.isPending && (
         <Card>
-          <Spinner label="İstekler yükleniyor…" className="py-10" />
+          <Spinner label={t('requests.page.loading')} className="py-10" />
         </Card>
       )}
 
       {listQuery.isError && (
         <Alert
           tone="danger"
-          title="İstekler yüklenemedi"
+          title={t('requests.page.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => listQuery.refetch()}>
-              Tekrar dene
+              {t('requests.common.retry')}
             </Button>
           }
         >
@@ -429,12 +429,12 @@ export function GuestRequestsPage() {
         <Card>
           <EmptyState
             icon="clipboard"
-            title={emptyTitle(view, filtersActive)}
+            title={t(emptyTitleKey(view, filtersActive))}
             description={
               filtersActive
-                ? 'Filtreleri temizleyin ya da başka bir görünüme geçin.'
+                ? t('requests.page.emptyFiltered')
                 : view === 'ACTIVE'
-                  ? 'Misafir bir şey istediğinde (telefon, resepsiyon ya da mesaj) buraya düşer.'
+                  ? t('requests.page.emptyActive')
                   : undefined
             }
             action={
@@ -442,7 +442,7 @@ export function GuestRequestsPage() {
               view === 'ACTIVE' &&
               !filtersActive && (
                 <Button variant="outline" icon="plus" onClick={() => setCreating(true)}>
-                  Yeni istek
+                  {t('requests.common.newRequest')}
                 </Button>
               )
             }
@@ -451,7 +451,7 @@ export function GuestRequestsPage() {
       )}
 
       {data && data.items.length > 0 && (
-        <section aria-label="İstek listesi" aria-busy={listQuery.isFetching} className="flex flex-col gap-2.5">
+        <section aria-label={t('requests.page.list')} aria-busy={listQuery.isFetching} className="flex flex-col gap-2.5">
           {data.items.map((request) => (
             <RequestRow
               key={request.id}
@@ -469,8 +469,8 @@ export function GuestRequestsPage() {
       )}
 
       {meta && meta.totalPages > 1 && (
-        <nav aria-label="İstek sayfaları" className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-xs font-semibold text-ink-muted">{meta.total} istek</span>
+        <nav aria-label={t('requests.page.pages')} className="flex flex-wrap items-center justify-end gap-2">
+          <span className="text-xs font-semibold text-ink-muted">{t('requests.page.total', { count: meta.total })}</span>
           <Button
             variant="outline"
             size="sm"
@@ -478,7 +478,7 @@ export function GuestRequestsPage() {
             disabled={page <= 1}
             onClick={() => updateParams({ page: page - 1 }, { resetPage: false })}
           >
-            Önceki
+            {t('requests.page.previous')}
           </Button>
           <span className="text-sm font-semibold text-ink-soft" aria-live="polite">
             {meta.page} / {meta.totalPages}
@@ -489,7 +489,7 @@ export function GuestRequestsPage() {
             disabled={page >= meta.totalPages}
             onClick={() => updateParams({ page: page + 1 }, { resetPage: false })}
           >
-            Sonraki
+            {t('requests.page.next')}
             <Icon name="chevronRight" className="size-3.5" />
           </Button>
         </nav>
@@ -528,21 +528,10 @@ export function GuestRequestsPage() {
   );
 }
 
-/** @param {string} view @param {boolean} filtersActive */
-function emptyTitle(view, filtersActive) {
-  if (filtersActive) return 'Filtrelere uyan istek yok';
-  switch (view) {
-    case 'OVERDUE':
-      return 'Geciken istek yok';
-    case 'MINE':
-      return 'Size atanmış açık istek yok';
-    case 'DONE':
-      return 'Henüz tamamlanan istek yok';
-    case 'CANCELLED':
-      return 'İptal edilen istek yok';
-    case 'ALL':
-      return 'Henüz istek açılmamış';
-    default:
-      return 'Açık istek yok';
-  }
+const EMPTY_VIEWS = new Set(['OVERDUE', 'MINE', 'DONE', 'CANCELLED', 'ALL']);
+
+/** Boş liste başlığının anahtarı. @param {string} view @param {boolean} filtersActive */
+function emptyTitleKey(view, filtersActive) {
+  if (filtersActive) return 'requests.empty.filtered';
+  return EMPTY_VIEWS.has(view) ? `requests.empty.${view}` : 'requests.empty.ACTIVE';
 }

@@ -2,14 +2,11 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, Select, Spinner } from '@hotelos/ui';
 import { api } from '../../lib/api.js';
+import { useT } from '../../i18n/index.jsx';
 import { formatDate } from '../../lib/format.js';
 import { QueryError } from '../activity/shared.jsx';
 
-const RANGES = [
-  { value: '30', label: 'Son 30 gün + 30 gün ileri' },
-  { value: '60', label: 'Son 60 gün + 30 gün ileri' },
-  { value: '90', label: 'Son 90 gün + 30 gün ileri' },
-];
+const RANGES = ['30', '60', '90'];
 
 /** Çubuğun en fazla yüzde genişliği (±%50 ve üstü tam bar). */
 const BAR_CAP_PCT = 50;
@@ -22,6 +19,7 @@ const isoDay = (date) => date.toISOString().slice(0, 10);
  * Dönem geçmişe ve 30 gün ileriye bakar (onaylı gelecek ayarları da görünür).
  */
 export function PriceHistoryCard({ roomTypes }) {
+  const t = useT();
   const [roomTypeId, setRoomTypeId] = useState('');
   const [range, setRange] = useState('30');
 
@@ -45,33 +43,33 @@ export function PriceHistoryCard({ roomTypes }) {
 
   return (
     <Card
-      title="Fiyat geçmişi"
-      description="Onaylanıp uygulanan gece çarpanları. Çarpanı olmayan gecelerde taban (plan / sezon) fiyat geçerlidir."
+      title={t('pricing.history.title')}
+      description={t('pricing.history.description')}
       actions={
         <div className="flex gap-2">
           <Select
             name="history-room-type"
-            aria-label="Oda tipi"
+            aria-label={t('pricing.history.roomType')}
             value={roomTypeId}
             onChange={(event) => setRoomTypeId(event.target.value)}
-            options={[{ value: '', label: 'Tüm tipler' }, ...roomTypes.map((type) => ({ value: type.id, label: type.name }))]}
+            options={[{ value: '', label: t('pricing.history.allTypes') }, ...roomTypes.map((type) => ({ value: type.id, label: type.name }))]}
             className="w-44"
           />
           <Select
             name="history-range"
-            aria-label="Dönem"
+            aria-label={t('pricing.history.period')}
             value={range}
             onChange={(event) => setRange(event.target.value)}
-            options={RANGES}
+            options={RANGES.map((value) => ({ value, label: t(`pricing.history.range${value}`) }))}
             className="w-56"
           />
         </div>
       }
     >
-      {query.isPending && <Spinner label="Fiyat geçmişi yükleniyor…" className="py-8" />}
-      {query.isError && <QueryError query={query} title="Fiyat geçmişi yüklenemedi" />}
+      {query.isPending && <Spinner label={t('pricing.history.loading')} className="py-8" />}
+      {query.isError && <QueryError query={query} title={t('pricing.history.loadFailed')} />}
       {!query.isPending && !query.isError && rows.length === 0 && (
-        <p className="py-6 text-center text-sm text-ink-muted">Bu dönemde uygulanmış dinamik fiyat ayarı yok.</p>
+        <p className="py-6 text-center text-sm text-ink-muted">{t('pricing.history.empty')}</p>
       )}
       {rows.length > 0 && (
         <ul className="flex max-h-96 flex-col gap-1 overflow-y-auto pr-1">
@@ -91,7 +89,7 @@ export function PriceHistoryCard({ roomTypes }) {
                   />
                 </span>
                 <span className={`text-right font-semibold ${pct >= 0 ? 'text-amber-600' : 'text-sky-600'}`}>
-                  {pct >= 0 ? `+%${pct}` : `−%${Math.abs(pct)}`}
+                  {pct >= 0 ? t('pricing.pctUp', { pct }) : t('pricing.pctDown', { pct: Math.abs(pct) })}
                 </span>
               </li>
             );

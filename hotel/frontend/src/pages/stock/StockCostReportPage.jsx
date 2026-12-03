@@ -1,21 +1,18 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MAX_STOCK_REPORT_DAYS, STOCK_ITEM_GROUP_LABELS } from '@hotelos/hotel-contracts';
+import { MAX_STOCK_REPORT_DAYS } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { stockKeys, useWarehouses } from '../../lib/kitchen.js';
-import { foodCostTone, quantityText } from '../../lib/kitchenFormat.js';
+import { foodCostTone, pctText, quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 
-const VIEW_OPTIONS = [
-  { value: 'items', label: 'Malzeme bazlı' },
-  { value: 'products', label: 'Ürün bazlı' },
-];
 const DAY_MS = 86_400_000;
 const isoDay = (date) => date.toISOString().slice(0, 10);
 const daysBetween = (from, to) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS + 1;
@@ -28,6 +25,11 @@ const FOOD_COST_TONES = Object.freeze({ good: 'success', warning: 'warning', dan
  * - **Ürün bazlı:** menü ürünü başına satılan adet, ciro, reçeteden düşen maliyet, brüt kâr, yemek maliyeti %.
  */
 export function StockCostReportPage() {
+  const t = useT();
+  const viewOptions = [
+    { value: 'items', label: t('stock.cost.byItem') },
+    { value: 'products', label: t('stock.cost.byProduct') },
+  ];
   const { data: hotel } = useHotelContext();
   const currency = hotel?.currency;
   const warehouses = useWarehouses({ includeInactive: true });
@@ -37,7 +39,7 @@ export function StockCostReportPage() {
   const [warehouseId, setWarehouseId] = useState('');
   const [onlyMoved, setOnlyMoved] = useState(true);
 
-  const rangeError = from && to && to < from ? 'Bitiş başlangıçtan önce' : from && to && daysBetween(from, to) > MAX_STOCK_REPORT_DAYS ? `En fazla ${MAX_STOCK_REPORT_DAYS} gün` : null;
+  const rangeError = from && to && to < from ? t('stock.cost.endBeforeStart') : from && to && daysBetween(from, to) > MAX_STOCK_REPORT_DAYS ? t('stock.cost.maxDays', { max: MAX_STOCK_REPORT_DAYS }) : null;
   const filters = { from, to, warehouseId: warehouseId || undefined };
   const enabled = Boolean(from && to && !rangeError);
   const items = useQuery({ queryKey: stockKeys.costReport(filters), queryFn: () => api(withQuery('/stock/reports/cost', filters)), enabled: enabled && view === 'items' });
@@ -66,21 +68,21 @@ export function StockCostReportPage() {
   const itemColumns = [
     {
       key: 'name',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">{[row.code, STOCK_ITEM_GROUP_LABELS[row.group]].filter(Boolean).join(' · ')}</span>
+          <span className="block text-xs text-ink-muted">{[row.code, t(`kitchen.stockGroup.${row.group}`)].filter(Boolean).join(' · ')}</span>
         </span>
       ),
     },
-    { key: 'receipt', header: 'Giriş', className: 'text-right tabular-nums', render: (row) => qtyCost(row.receiptQty, row.receiptCost, row.unit) },
-    { key: 'sale', header: 'Satış düşümü', className: 'text-right tabular-nums', render: (row) => qtyCost(row.saleQty, row.saleCost, row.unit) },
-    { key: 'issue', header: 'Çıkış', className: 'text-right tabular-nums', render: (row) => qtyCost(row.issueQty, row.issueCost, row.unit) },
-    { key: 'waste', header: 'Fire', className: 'text-right tabular-nums', render: (row) => qtyCost(row.wasteQty, row.wasteCost, row.unit, true) },
+    { key: 'receipt', header: t('stock.cost.receipt'), className: 'text-right tabular-nums', render: (row) => qtyCost(row.receiptQty, row.receiptCost, row.unit) },
+    { key: 'sale', header: t('stock.cost.sale'), className: 'text-right tabular-nums', render: (row) => qtyCost(row.saleQty, row.saleCost, row.unit) },
+    { key: 'issue', header: t('stock.cost.issue'), className: 'text-right tabular-nums', render: (row) => qtyCost(row.issueQty, row.issueCost, row.unit) },
+    { key: 'waste', header: t('stock.cost.waste'), className: 'text-right tabular-nums', render: (row) => qtyCost(row.wasteQty, row.wasteCost, row.unit, true) },
     {
       key: 'count',
-      header: 'Sayım farkı',
+      header: t('stock.cost.countDiff'),
       className: 'text-right tabular-nums',
       render: (row) => (Number(row.countQty) === 0 ? <span className="text-ink-muted">—</span> : (
         <span className="block">
@@ -89,16 +91,16 @@ export function StockCostReportPage() {
         </span>
       )),
     },
-    ...(warehouseId ? [{ key: 'transfer', header: 'Transfer (net)', className: 'text-right tabular-nums', render: (row) => signed(row.transferQty, row.unit) }] : []),
+    ...(warehouseId ? [{ key: 'transfer', header: t('stock.cost.transferNet'), className: 'text-right tabular-nums', render: (row) => signed(row.transferQty, row.unit) }] : []),
     {
       key: 'value',
-      header: 'Bugün: mevcut / değer',
+      header: t('stock.cost.todayValue'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
           <span className="block font-semibold">{quantityText(row.onHand, row.unit)}</span>
           <span className="block text-xs text-ink-muted">
-            {formatMoney(row.value, currency)} · {formatMoney(row.unitCost, currency)}/{KITCHEN_UNIT_LABELS[row.unit]}
+            {formatMoney(row.value, currency)} · {formatMoney(row.unitCost, currency)}/{unitText(row.unit)}
           </span>
         </span>
       ),
@@ -107,58 +109,58 @@ export function StockCostReportPage() {
   const productColumns = [
     {
       key: 'name',
-      header: 'Ürün',
+      header: t('stock.cost.product'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">{[row.code, row.category, row.hasRecipe ? null : 'reçetesiz'].filter(Boolean).join(' · ')}</span>
+          <span className="block text-xs text-ink-muted">{[row.code, row.category, row.hasRecipe ? null : t('stock.cost.noRecipeShort')].filter(Boolean).join(' · ')}</span>
         </span>
       ),
     },
-    { key: 'sold', header: 'Satılan', className: 'text-right tabular-nums', render: (row) => (row.comped ? `${row.sold} (+${row.comped} ikram)` : row.sold) },
-    { key: 'revenue', header: 'Ciro', className: 'text-right tabular-nums', render: (row) => formatMoney(row.revenue, currency) },
-    { key: 'cost', header: 'Malzeme maliyeti', className: 'text-right tabular-nums', render: (row) => (row.hasRecipe ? formatMoney(row.cost, currency) : <span className="text-ink-muted">reçete yok</span>) },
-    { key: 'margin', header: 'Brüt kâr', className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.margin, currency) },
+    { key: 'sold', header: t('stock.cost.sold'), className: 'text-right tabular-nums', render: (row) => (row.comped ? t('stock.cost.soldComped', { sold: row.sold, comped: row.comped }) : row.sold) },
+    { key: 'revenue', header: t('stock.cost.revenue'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.revenue, currency) },
+    { key: 'cost', header: t('stock.cost.itemCost'), className: 'text-right tabular-nums', render: (row) => (row.hasRecipe ? formatMoney(row.cost, currency) : <span className="text-ink-muted">{t('stock.cost.noRecipe')}</span>) },
+    { key: 'margin', header: t('kitchen.editor.grossProfit'), className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.margin, currency) },
     {
       key: 'pct',
-      header: 'Yemek maliyeti',
+      header: t('stock.cost.foodCost'),
       className: 'text-right tabular-nums',
-      render: (row) => (row.foodCostPct === null ? <span className="text-ink-muted">—</span> : <Badge tone={FOOD_COST_TONES[foodCostTone(Number(row.foodCostPct))] ?? 'neutral'}>%{row.foodCostPct.replace('.', ',')}</Badge>),
+      render: (row) => (row.foodCostPct === null ? <span className="text-ink-muted">—</span> : <Badge tone={FOOD_COST_TONES[foodCostTone(Number(row.foodCostPct))] ?? 'neutral'}>{pctText(row.foodCostPct)}</Badge>),
     },
   ];
 
   const totals = report.data?.totals;
   return (
     <div className="flex flex-col gap-4">
-      <Toolbar actions={<ChoiceChips label="Görünüm" options={VIEW_OPTIONS} value={view} onChange={setView} />}>
-        <Input label="İlk gün" name="report-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={rangeError ?? undefined} className="w-full sm:w-40" />
-        <Input label="Son gün" name="report-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
+      <Toolbar actions={<ChoiceChips label={t('stock.cost.view')} options={viewOptions} value={view} onChange={setView} />}>
+        <Input label={t('stock.cost.from')} name="report-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={rangeError ?? undefined} className="w-full sm:w-40" />
+        <Input label={t('stock.cost.to')} name="report-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
         <Select
-          label="Depo"
+          label={t('stock.manual.warehouse')}
           name="report-warehouse"
-          options={[{ value: '', label: 'Bütün depolar' }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))]}
+          options={[{ value: '', label: t('stock.common.allWarehouses') }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))]}
           value={warehouseId}
           onChange={(event) => setWarehouseId(event.target.value)}
           className="w-full sm:w-48"
         />
         {view === 'items' && (
-          <Select label="Satırlar" name="report-rows" options={[{ value: 'moved', label: 'Dönemde hareket görenler' }, { value: 'all', label: 'Hepsi (stoklular da)' }]} value={onlyMoved ? 'moved' : 'all'} onChange={(event) => setOnlyMoved(event.target.value === 'moved')} className="w-full sm:w-56" />
+          <Select label={t('stock.cost.rows')} name="report-rows" options={[{ value: 'moved', label: t('stock.cost.rowsMoved') }, { value: 'all', label: t('stock.cost.rowsAll') }]} value={onlyMoved ? 'moved' : 'all'} onChange={(event) => setOnlyMoved(event.target.value === 'moved')} className="w-full sm:w-56" />
         )}
       </Toolbar>
       {view === 'items' ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <SummaryTile label="Giriş" value={totals ? formatMoney(totals.receiptCost, currency) : undefined} hint="mal kabul, alış fiyatıyla" icon="download" />
-          <SummaryTile label="Tüketim" value={totals ? formatMoney(totals.consumptionCost, currency) : undefined} hint={totals ? `satış ${formatMoney(totals.saleCost, currency)} · çıkış ${formatMoney(totals.issueCost, currency)}` : 'satış + çıkış + fire'} icon="utensils" />
-          <SummaryTile label="Fire" value={totals ? formatMoney(totals.wasteCost, currency) : undefined} hint="bozulan / dökülen" icon="trash" tone={totals && Number(totals.wasteCost) > 0 ? 'warning' : 'neutral'} />
-          <SummaryTile label="Sayım farkı" value={totals ? formatMoney(totals.countCost, currency) : undefined} hint="eksi = kayıp" icon="clipboard" tone={totals && Number(totals.countCost) < 0 ? 'danger' : 'neutral'} />
-          <SummaryTile label="Bugünkü değer" value={totals ? formatMoney(totals.value, currency) : undefined} hint={warehouseId ? 'seçili depo' : 'bütün depolar'} icon="wallet" />
+          <SummaryTile label={t('stock.cost.receipt')} value={totals ? formatMoney(totals.receiptCost, currency) : undefined} hint={t('stock.cost.receiptHint')} icon="download" />
+          <SummaryTile label={t('stock.cost.consumption')} value={totals ? formatMoney(totals.consumptionCost, currency) : undefined} hint={totals ? t('stock.cost.consumptionHint', { sale: formatMoney(totals.saleCost, currency), issue: formatMoney(totals.issueCost, currency) }) : t('stock.cost.consumptionFormula')} icon="utensils" />
+          <SummaryTile label={t('stock.cost.waste')} value={totals ? formatMoney(totals.wasteCost, currency) : undefined} hint={t('stock.cost.wasteHint')} icon="trash" tone={totals && Number(totals.wasteCost) > 0 ? 'warning' : 'neutral'} />
+          <SummaryTile label={t('stock.cost.countDiff')} value={totals ? formatMoney(totals.countCost, currency) : undefined} hint={t('stock.cost.countHint')} icon="clipboard" tone={totals && Number(totals.countCost) < 0 ? 'danger' : 'neutral'} />
+          <SummaryTile label={t('stock.cost.todayValueTile')} value={totals ? formatMoney(totals.value, currency) : undefined} hint={warehouseId ? t('stock.cost.selectedWarehouse') : t('stock.cost.allWarehousesHint')} icon="wallet" />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <SummaryTile label="Ciro" value={totals ? formatMoney(totals.revenue, currency) : undefined} hint="kapanan adisyon kalemleri" icon="banknote" />
-          <SummaryTile label="Malzeme maliyeti" value={totals ? formatMoney(totals.cost, currency) : undefined} hint="reçeteden düşen" icon="utensils" />
-          <SummaryTile label="Brüt kâr" value={totals ? formatMoney(totals.margin, currency) : undefined} hint="ciro − maliyet" icon="wallet" />
-          <SummaryTile label="Yemek maliyeti" value={totals?.foodCostPct ? `%${totals.foodCostPct.replace('.', ',')}` : '—'} hint="maliyet / ciro" icon="percent" tone={totals?.foodCostPct ? FOOD_COST_TONES[foodCostTone(Number(totals.foodCostPct))] ?? 'neutral' : 'neutral'} />
+          <SummaryTile label={t('stock.cost.revenue')} value={totals ? formatMoney(totals.revenue, currency) : undefined} hint={t('stock.cost.revenueHint')} icon="banknote" />
+          <SummaryTile label={t('stock.cost.itemCost')} value={totals ? formatMoney(totals.cost, currency) : undefined} hint={t('stock.cost.itemCostHint')} icon="utensils" />
+          <SummaryTile label={t('kitchen.editor.grossProfit')} value={totals ? formatMoney(totals.margin, currency) : undefined} hint={t('stock.cost.marginHint')} icon="wallet" />
+          <SummaryTile label={t('stock.cost.foodCost')} value={totals?.foodCostPct ? pctText(totals.foodCostPct) : '—'} hint={t('stock.cost.foodCostHint')} icon="percent" tone={totals?.foodCostPct ? FOOD_COST_TONES[foodCostTone(Number(totals.foodCostPct))] ?? 'neutral' : 'neutral'} />
         </div>
       )}
       <DataTable
@@ -168,8 +170,8 @@ export function StockCostReportPage() {
         isFetching={report.isFetching}
         error={report.isError ? report.error : null}
         onRetry={() => report.refetch()}
-        emptyTitle={rangeError ? 'Aralığı düzeltin' : view === 'items' ? 'Dönemde hareket yok' : 'Dönemde satış yok'}
-        emptyHint={view === 'items' ? 'Mal kabul, satış düşümü, çıkış, fire ve sayım hareketleri burada toplanır.' : 'Adisyon kapandıkça satış ve reçete maliyeti burada toplanır; reçetesi olmayan ürünün maliyeti hesaplanamaz.'}
+        emptyTitle={rangeError ? t('stock.cost.fixRange') : view === 'items' ? t('stock.cost.noMovements') : t('stock.cost.noSales')}
+        emptyHint={view === 'items' ? t('stock.cost.itemsHint') : t('stock.cost.productsHint')}
       />
     </div>
   );

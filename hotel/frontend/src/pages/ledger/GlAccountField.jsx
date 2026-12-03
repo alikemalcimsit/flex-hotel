@@ -1,6 +1,6 @@
-import { GL_ACCOUNT_CLASS_LABELS } from '@hotelos/hotel-contracts';
 import { Button } from '@hotelos/ui';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { glAccountPickerQuery } from '../../lib/ledger.js';
 
 /**
@@ -17,7 +17,10 @@ import { glAccountPickerQuery } from '../../lib/ledger.js';
  *   compact?: boolean,
  * }} props `compact` tabloda tek satır (etiket gizli)
  */
-export function GlAccountField({ label = 'Hesap', value, onChange, hint, error, disabled = false, compact = false }) {
+export function GlAccountField({ label: labelProp, value, onChange, hint, error, disabled = false, compact = false }) {
+  const t = useT();
+  const label = labelProp ?? t('ledger.common.account');
+  const classLabel = (code) => (code ? t(`ledger.accountClass.${code}`, code) : '');
   if (value) {
     return (
       <div className="flex flex-col gap-1.5">
@@ -27,10 +30,10 @@ export function GlAccountField({ label = 'Hesap', value, onChange, hint, error, 
             <span className="block truncate font-semibold text-ink">
               <span className="tabular-nums">{value.code}</span> · {value.name}
             </span>
-            {!compact && value.class && <span className="block text-xs text-ink-muted">{GL_ACCOUNT_CLASS_LABELS[value.class] ?? value.class}</span>}
+            {!compact && value.class && <span className="block text-xs text-ink-muted">{classLabel(value.class)}</span>}
           </span>
-          <Button type="button" size="sm" variant="ghost" icon="close" aria-label="Hesabı temizle" onClick={() => onChange(null)} disabled={disabled}>
-            {compact ? '' : 'Değiştir'}
+          <Button type="button" size="sm" variant="ghost" icon="close" aria-label={t('ledger.accountField.clear')} onClick={() => onChange(null)} disabled={disabled}>
+            {compact ? '' : t('ledger.accountField.change')}
           </Button>
         </div>
         {error && <p className="text-xs font-semibold text-sec-strong">{error}</p>}
@@ -41,7 +44,7 @@ export function GlAccountField({ label = 'Hesap', value, onChange, hint, error, 
     <div className="flex flex-col gap-1">
       <SearchPicker
         label={label}
-        placeholder="Hesap kodu ya da adı"
+        placeholder={t('ledger.common.accountSearch')}
         queryOf={glAccountPickerQuery}
         itemsOf={(data) => data?.items ?? []}
         renderItem={(item) => (
@@ -51,11 +54,11 @@ export function GlAccountField({ label = 'Hesap', value, onChange, hint, error, 
                 <span className="tabular-nums">{item.code}</span> · {item.name}
               </span>
             </span>
-            <span className="shrink-0 text-xs text-ink-muted">{GL_ACCOUNT_CLASS_LABELS[item.class] ?? ''}</span>
+            <span className="shrink-0 text-xs text-ink-muted">{classLabel(item.class)}</span>
           </span>
         )}
         onPick={onChange}
-        emptyText="Eşleşen hesap yok"
+        emptyText={t('ledger.accountField.empty')}
         disabled={disabled}
         error={error}
       />

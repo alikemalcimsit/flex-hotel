@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { contactText, guestPath, useGuests } from '../../lib/crm.js';
 
@@ -14,6 +15,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  * her kart konaklama sayısı, toplam harcama ve son konaklamayı gösterir.
  */
 export function GuestsPage() {
+  const t = useT();
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -28,29 +30,29 @@ export function GuestsPage() {
   const query = useGuests({ q: q || undefined, tag: tag || undefined, page, pageSize: PAGE_SIZE });
 
   const columns = [
-    { key: 'name', header: 'Misafir', className: 'font-semibold', render: (row) => row.name },
-    { key: 'contact', header: 'İletişim', render: (row) => <span className="text-ink-muted">{contactText(row)}</span> },
+    { key: 'name', header: t('guests.list.guest'), className: 'font-semibold', render: (row) => row.name },
+    { key: 'contact', header: t('guests.list.contact'), render: (row) => <span className="text-ink-muted">{contactText(row)}</span> },
     {
       key: 'tags',
-      header: 'Etiketler',
+      header: t('guests.list.tags'),
       render: (row) => (
         <span className="flex flex-wrap gap-1">
-          {(row.tags ?? []).map((t) => <Badge key={t} tone={t.toLowerCase() === 'vip' ? 'success' : t.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>{t}</Badge>)}
+          {(row.tags ?? []).map((tag) => <Badge key={tag} tone={tag.toLowerCase() === 'vip' ? 'success' : tag.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>{tag}</Badge>)}
         </span>
       ),
     },
-    { key: 'stayCount', header: 'Konaklama', className: 'text-right tabular-nums', render: (row) => row.stayCount ?? 0 },
-    { key: 'totalSpend', header: 'Toplam harcama', className: 'text-right tabular-nums', render: (row) => formatMoney(row.totalSpend) },
-    { key: 'lastStay', header: 'Son konaklama', className: 'text-right', render: (row) => <span className="text-ink-muted">{row.lastStay ? formatDate(row.lastStay.checkIn) : '—'}</span> },
+    { key: 'stayCount', header: t('guests.list.stays'), className: 'text-right tabular-nums', render: (row) => row.stayCount ?? 0 },
+    { key: 'totalSpend', header: t('guests.list.totalSpend'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.totalSpend) },
+    { key: 'lastStay', header: t('guests.list.lastStay'), className: 'text-right', render: (row) => <span className="text-ink-muted">{row.lastStay ? formatDate(row.lastStay.checkIn) : '—'}</span> },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Misafirler" description="Misafir kartları: geçmiş konaklamalar, tercihler, harcama ve notlar." />
+      <PageHeader title={t('guests.list.title')} description={t('guests.list.description')} />
 
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Ara" name="guest-search" type="search" placeholder="Ad soyad, telefon ya da e-posta" value={text} onChange={(e) => setText(e.target.value)} className="min-w-64" />
-        <Input label="Etiket" name="tag" type="search" placeholder="VIP, Sadık…" value={tag} onChange={(e) => { setTag(e.target.value); setPage(1); }} className="w-40" />
+        <Input label={t('guests.list.search')} name="guest-search" type="search" placeholder={t('guests.list.searchPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} className="min-w-64" />
+        <Input label={t('guests.list.tag')} name="tag" type="search" placeholder={t('guests.list.tagPlaceholder')} value={tag} onChange={(e) => { setTag(e.target.value); setPage(1); }} className="w-40" />
       </div>
 
       <DataTable
@@ -62,11 +64,11 @@ export function GuestsPage() {
         error={query.error}
         onRetry={() => query.refetch()}
         onPageChange={setPage}
-        emptyTitle="Misafir bulunamadı"
-        emptyHint="Arama kutusuna ad, telefon ya da e-posta yazın."
+        emptyTitle={t('guests.list.emptyTitle')}
+        emptyHint={t('guests.list.emptyHint')}
         rowActions={(row) => (
           <Button variant="outline" size="sm" icon="arrowRight" onClick={() => navigate(guestPath(row.id))}>
-            Kart
+            {t('guests.list.card')}
           </Button>
         )}
       />

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Select } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
-import { DEPRECIATION_SOURCE_LABELS, DEPRECIATION_SOURCE_TONES, assetPath, exportDepreciationExcel, monthlyShare } from '../../lib/assets.js';
+import { useT } from '../../i18n/index.jsx';
+import { DEPRECIATION_SOURCE_TONES, assetPath, exportDepreciationExcel, monthlyShare } from '../../lib/assets.js';
 import { useDepreciation, useDepreciationAction } from '../../lib/assetQueries.js';
 import { formatDate, formatDateTime, formatMoney, formatPercent } from '../../lib/format.js';
 import { useHotelToday } from '../../lib/useHotel.js';
@@ -21,6 +22,7 @@ const YEARS_AHEAD = 5;
  * raporları içindir. Excel mali müşavire.
  */
 export function AssetDepreciationPage() {
+  const t = useT();
   const { today } = useHotelToday();
   const currentYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(currentYear);
@@ -29,20 +31,21 @@ export function AssetDepreciationPage() {
   return (
     <div className="flex flex-col gap-4">
       <Select
-        label="Yıl"
+        label={t('assets.dep.year')}
         name="depreciation-year"
         className="w-full sm:w-40"
         value={String(year)}
         onChange={(event) => setYear(Number(event.target.value))}
         options={years.map((value) => ({ value: String(value), label: String(value) }))}
       />
-      {query.data ? <DepreciationView table={query.data} isFetching={query.isFetching} /> : <QueryFallback query={query} errorTitle="Amortisman tablosu okunamadı" />}
+      {query.data ? <DepreciationView table={query.data} isFetching={query.isFetching} /> : <QueryFallback query={query} errorTitle={t('assets.dep.loadFailed')} />}
     </div>
   );
 }
 
 /** @param {{ table: any, isFetching: boolean }} props */
 function DepreciationView({ table, isFetching }) {
+  const t = useT();
   const access = useAssetAccess();
   const action = useDepreciationAction();
   const [confirm, setConfirm] = useState(null);
@@ -51,7 +54,7 @@ function DepreciationView({ table, isFetching }) {
 
   function run(path) {
     action.mutate(
-      { path, year: table.year, message: path === 'post' ? `${table.year} amortismanı kaydedildi` : `${table.year} kaydı geri alındı` },
+      { path, year: table.year, message: path === 'post' ? t('assets.dep.posted', { year: table.year }) : t('assets.dep.reversed', { year: table.year }) },
       { onSettled: () => setConfirm(null) },
     );
   }
@@ -61,7 +64,7 @@ function DepreciationView({ table, isFetching }) {
     try {
       await exportDepreciationExcel(table);
     } catch (failure) {
-      toastError(`Excel hazırlanamadı: ${failure.message}`);
+      toastError(t('assets.dep.excelFailed', { message: failure.message }));
     } finally {
       setExporting(false);
     }
@@ -71,56 +74,56 @@ function DepreciationView({ table, isFetching }) {
     <div className={`flex flex-col gap-4 transition-opacity ${isFetching ? 'opacity-70' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Badge tone={posted ? 'success' : 'info'}>{posted ? 'Kaydedildi' : 'Kaydedilmedi (plan)'}</Badge>
+          <Badge tone={posted ? 'success' : 'info'}>{posted ? t('assets.depSource.POSTED') : t('assets.dep.notPosted')}</Badge>
           {table.run && (
             <span className="text-ink-muted">
-              {formatDateTime(table.run.postedAt)} · {table.run.postedBy} · {table.run.assetCount} demirbaş
+              {t('assets.dep.runInfo', { date: formatDateTime(table.run.postedAt), user: table.run.postedBy, count: table.run.assetCount })}
             </span>
           )}
-          {!posted && table.lastPostedYear && <span className="text-ink-muted">Son kaydedilen yıl: {table.lastPostedYear}</span>}
+          {!posted && table.lastPostedYear && <span className="text-ink-muted">{t('assets.dep.lastPostedYear', { year: table.lastPostedYear })}</span>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" icon="download" onClick={exportExcel} disabled={exporting || table.rows.length === 0}>
-            {exporting ? 'Hazırlanıyor…' : 'Excel'}
+            {exporting ? t('assets.dep.preparing') : 'Excel'}
           </Button>
           {access.finance && table.canReverse && (
             <Button type="button" variant="dangerSoft" icon="rotateCcw" onClick={() => setConfirm('reverse')}>
-              Kaydı geri al
+              {t('assets.dep.reverse')}
             </Button>
           )}
           {access.finance && table.canPost && (
             <Button type="button" icon="check" onClick={() => setConfirm('post')}>
-              {table.year} yılını kaydet
+              {t('assets.dep.postYear', { year: table.year })}
             </Button>
           )}
         </div>
       </div>
       {!posted && !table.canPost && table.postBlockReason && access.finance && (
-        <Alert tone="info" title="Bu yıl şimdi kaydedilemez">
+        <Alert tone="info" title={t('assets.dep.cannotPost')}>
           {table.postBlockReason}
         </Alert>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Total label="Maliyet" value={table.totals.cost} />
-        <Total label="Dönem başı birikmiş" value={table.totals.accumulatedStart} />
-        <Total label={`${table.year} amortismanı`} value={table.totals.amount} hint={`aylık pay ${formatMoney(monthlyShare(table.totals.amount))}`} strong />
-        <Total label="Dönem sonu net değer" value={table.totals.bookValueEnd} />
+        <Total label={t('assets.col.cost')} value={table.totals.cost} />
+        <Total label={t('assets.dep.accumulatedStart')} value={table.totals.accumulatedStart} />
+        <Total label={t('assets.dep.yearDepreciation', { year: table.year })} value={table.totals.amount} hint={t('assets.dep.monthlyHint', { amount: formatMoney(monthlyShare(table.totals.amount)) })} strong />
+        <Total label={t('assets.dep.bookValueEnd')} value={table.totals.bookValueEnd} />
       </div>
 
       {table.categories.length > 0 && (
-        <Card title="Kategori özeti">
+        <Card title={t('assets.dep.categorySummary')}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Kategori</th>
-                  <th className="px-3 py-2 text-right">Adet</th>
-                  <th className="px-3 py-2 text-right">Maliyet</th>
-                  <th className="px-3 py-2 text-right">Yıl payı</th>
-                  <th className="px-3 py-2 text-right">Aylık pay</th>
-                  <th className="px-3 py-2 text-right">Birikmiş</th>
-                  <th className="px-3 py-2 text-right">Net değer</th>
+                  <th className="px-3 py-2">{t('assets.col.category')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.count')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.col.cost')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.yearShare')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.monthly')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.accumulated')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.col.bookValue')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -141,23 +144,23 @@ function DepreciationView({ table, isFetching }) {
         </Card>
       )}
 
-      <Card title={`Demirbaşlar · ${table.rows.length}`} description="Alındığı yıl tam yıl ayrılır; elden çıkarıldığı yıl ayrılmaz (kalan net değer o yılın gideri).">
+      <Card title={t('assets.dep.rowsTitle', { count: table.rows.length })} description={t('assets.dep.rowsHint')}>
         {table.rows.length === 0 ? (
-          <p className="text-sm text-ink-muted">Bu yıl defterde demirbaş yok.</p>
+          <p className="text-sm text-ink-muted">{t('assets.dep.noRows')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Demirbaş</th>
-                  <th className="px-3 py-2">Alış</th>
-                  <th className="px-3 py-2 text-right">Maliyet</th>
-                  <th className="px-3 py-2 text-right">Oran</th>
-                  <th className="px-3 py-2 text-right">Dönem başı</th>
-                  <th className="px-3 py-2 text-right">Yıl payı</th>
-                  <th className="px-3 py-2 text-right">Dönem sonu</th>
-                  <th className="px-3 py-2 text-right">Net değer</th>
-                  <th className="px-3 py-2">Durum</th>
+                  <th className="px-3 py-2">{t('assets.col.asset')}</th>
+                  <th className="px-3 py-2">{t('assets.list.purchase')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.col.cost')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.rate')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.start')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.yearShare')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.dep.end')}</th>
+                  <th className="px-3 py-2 text-right">{t('assets.col.bookValue')}</th>
+                  <th className="px-3 py-2">{t('assets.col.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -174,7 +177,7 @@ function DepreciationView({ table, isFetching }) {
                     <td className="whitespace-nowrap px-3 py-2 text-xs">{formatDate(row.purchaseDate)}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.cost)}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right text-xs tabular-nums">
-                      {formatPercent(row.ratePct)} · {row.usefulLifeYears} yıl
+                      {formatPercent(row.ratePct)} · {t('assets.dep.years', { years: row.usefulLifeYears })}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.accumulatedStart)}</td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatMoney(row.amount)}</td>
@@ -182,10 +185,10 @@ function DepreciationView({ table, isFetching }) {
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.bookValueEnd)}</td>
                     <td className="px-3 py-2">
                       {row.disposedOn ? (
-                        <span className="text-xs text-ink-muted">Elden çıkarıldı {formatDate(row.disposedOn)}</span>
+                        <span className="text-xs text-ink-muted">{t('assets.dep.disposedOn', { date: formatDate(row.disposedOn) })}</span>
                       ) : (
                         <Badge tone={DEPRECIATION_SOURCE_TONES[row.source]} dot={false}>
-                          {row.source === 'NONE' ? 'Ayrılmaz' : DEPRECIATION_SOURCE_LABELS[row.source]}
+                          {row.source === 'NONE' ? t('assets.dep.notDepreciated') : t(`assets.depSource.${row.source}`)}
                         </Badge>
                       )}
                     </td>
@@ -199,9 +202,9 @@ function DepreciationView({ table, isFetching }) {
 
       <ConfirmDialog
         open={confirm === 'post'}
-        title={`${table.year} amortismanını kaydet`}
-        message={`${table.rows.filter((row) => Number(row.amount) > 0).length} demirbaş için toplam ${formatMoney(table.totals.amount)} yazılır. Kaydedilen yıl kilitlenir: kartların alış tarihi, tutarı ve ömrü değişmez; düzeltme için kaydı geri almak gerekir.`}
-        confirmLabel="Kaydet"
+        title={t('assets.dep.postTitle', { year: table.year })}
+        message={t('assets.dep.postMessage', { count: table.rows.filter((row) => Number(row.amount) > 0).length, amount: formatMoney(table.totals.amount) })}
+        confirmLabel={t('common.save')}
         confirmVariant="primary"
         confirmIcon="check"
         onConfirm={() => run('post')}
@@ -210,9 +213,9 @@ function DepreciationView({ table, isFetching }) {
       />
       <ConfirmDialog
         open={confirm === 'reverse'}
-        title={`${table.year} kaydını geri al`}
-        message={`${table.year} yılının amortisman kaydı silinir; tablo yeniden plan olur ve bu yılın kartları düzeltilebilir. Yalnız son kaydedilen yıl geri alınır.`}
-        confirmLabel="Geri al"
+        title={t('assets.dep.reverseTitle', { year: table.year })}
+        message={t('assets.dep.reverseMessage', { year: table.year })}
+        confirmLabel={t('assets.dep.undo')}
         confirmIcon="rotateCcw"
         onConfirm={() => run('reverse')}
         onClose={() => setConfirm(null)}

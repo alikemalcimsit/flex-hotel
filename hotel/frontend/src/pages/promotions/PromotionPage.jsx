@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { Link, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PROMOTION_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Icon } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { AVAILABILITY_LABELS, AVAILABILITY_TONES, PROMOTION_STATUS_TONES, promotionKeys, usePromotion, usePromotionLive } from '../../lib/promotions.js';
+import { AVAILABILITY_TONES, PROMOTION_STATUS_TONES, promotionKeys, usePromotion, usePromotionLive } from '../../lib/promotions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { usePromotionContext } from './usePromotionContext.js';
 
-const STALE_TEXT = 'Promosyon bu arada başkası tarafından değiştirildi; ekran yenilendi, tekrar deneyin.';
 
 /**
  * Promosyon sayfasının kabuğu (modül 31): başlık, durum eylemleri (yayına al,
@@ -23,6 +22,7 @@ const STALE_TEXT = 'Promosyon bu arada başkası tarafından değiştirildi; ekr
  * verilir; canlı kanal kartı ve kullanımı tazeler.
  */
 export function PromotionPage() {
+  const t = useT();
   const { promotionId } = useParams();
   const can = useCan();
   const navigate = useNavigate();
@@ -41,15 +41,15 @@ export function PromotionPage() {
       setConfirm(null);
       queryClient.invalidateQueries({ queryKey: promotionKeys.all });
       if (kind === 'delete') {
-        toastSuccess('Promosyon silindi');
+        toastSuccess(t('promotions.page.deleted'));
         navigate('/promosyonlar');
         return;
       }
-      toastSuccess(kind === 'pause' ? 'Promosyon durduruldu; yeni satışa uygulanmaz' : 'Promosyon yayında');
+      toastSuccess(kind === 'pause' ? t('promotions.page.paused') : t('promotions.page.activated'));
       queryClient.setQueryData(promotionKeys.detail(result.id), result);
     },
     onError: (error) => {
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('promotions.page.stale') : error.message);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: promotionKeys.all });
     },
   });
@@ -58,7 +58,7 @@ export function PromotionPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <QueryFallback query={query} errorTitle="Promosyon yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('promotions.page.loadFailed')} />
       </div>
     );
   }
@@ -73,16 +73,16 @@ export function PromotionPage() {
     <div className="flex flex-wrap gap-2">
       {promotion.status === 'ACTIVE' ? (
         <Button variant="outline" icon="clock" onClick={() => setConfirm('pause')} disabled={busy}>
-          Durdur
+          {t('promotions.page.pause')}
         </Button>
       ) : (
         <Button icon="send" onClick={() => run('activate')} disabled={busy || promotion.blockers.length > 0}>
-          {promotion.status === 'DRAFT' ? 'Yayına al' : 'Yeniden yayına al'}
+          {promotion.status === 'DRAFT' ? t('promotions.page.publish') : t('promotions.page.republish')}
         </Button>
       )}
       {promotion.status !== 'ACTIVE' && promotion.usage.reservations + promotion.usage.cancelled === 0 && (
         <Button variant="ghost" icon="trash" onClick={() => setConfirm('delete')} disabled={busy}>
-          Sil
+          {t('promotions.page.delete')}
         </Button>
       )}
     </div>
@@ -91,17 +91,17 @@ export function PromotionPage() {
   return (
     <div className="flex flex-col gap-6">
       <BackLink />
-      <PageHeader title={promotion.name} description={`${promotion.label} · ${promotion.requiresCoupon ? 'Kuponla uygulanır' : 'Kendiliğinden uygulanır'}`} actions={actions} />
+      <PageHeader title={promotion.name} description={`${promotion.label} · ${promotion.requiresCoupon ? t('promotions.page.appliedByCoupon') : t('promotions.page.appliedAuto')}`} actions={actions} />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={PROMOTION_STATUS_TONES[promotion.status]}>{PROMOTION_STATUS_LABELS[promotion.status]}</Badge>
-        {promotion.availability && <Badge tone={AVAILABILITY_TONES[promotion.availability]}>{AVAILABILITY_LABELS[promotion.availability]}</Badge>}
+        <Badge tone={PROMOTION_STATUS_TONES[promotion.status]}>{t(`promotions.status.${promotion.status}`)}</Badge>
+        {promotion.availability && <Badge tone={AVAILABILITY_TONES[promotion.availability]}>{t(`promotions.availability.${promotion.availability}`)}</Badge>}
         <span className="text-sm text-ink-muted">
-          {promotion.usage.reservations} rezervasyon · indirim −{formatMoney(promotion.usage.discountTotal, currency)}
-          {promotion.usage.cancelled > 0 && ` · ${promotion.usage.cancelled} iptal / gelmedi`}
+          {t('promotions.page.usage', { count: promotion.usage.reservations, amount: formatMoney(promotion.usage.discountTotal, currency) })}
+          {promotion.usage.cancelled > 0 && t('promotions.page.cancelled', { count: promotion.usage.cancelled })}
         </span>
       </div>
       {promotion.blockers.length > 0 && promotion.status !== 'ACTIVE' && (
-        <Alert tone="warning" title="Yayına almadan önce">
+        <Alert tone="warning" title={t('promotions.page.blockersTitle')}>
           <ul className="list-disc pl-5">
             {promotion.blockers.map((line) => (
               <li key={line}>{line}</li>
@@ -110,7 +110,7 @@ export function PromotionPage() {
         </Alert>
       )}
       {promotion.warnings.length > 0 && (
-        <Alert tone="info" title="Dikkat">
+        <Alert tone="info" title={t('promotions.page.warningsTitle')}>
           <ul className="list-disc pl-5">
             {promotion.warnings.map((line) => (
               <li key={line}>{line}</li>
@@ -119,20 +119,20 @@ export function PromotionPage() {
         </Alert>
       )}
       <TabNav
-        label="Promosyon sayfaları"
+        label={t('promotions.layout.tabs')}
         tabs={[
-          { to: base, label: 'Kurallar', icon: 'sliders', end: true },
-          ...(promotion.requiresCoupon ? [{ to: `${base}/kuponlar`, label: `Kuponlar (${promotion.coupons.total})`, icon: 'percent' }] : []),
-          { to: `${base}/kullanim`, label: 'Kullanım', icon: 'chart' },
+          { to: base, label: t('promotions.page.tabRules'), icon: 'sliders', end: true },
+          ...(promotion.requiresCoupon ? [{ to: `${base}/kuponlar`, label: t('promotions.page.tabCoupons', { count: promotion.coupons.total }), icon: 'percent' }] : []),
+          { to: `${base}/kullanim`, label: t('promotions.page.tabUsage'), icon: 'chart' },
         ]}
       />
       <Outlet context={{ promotion }} />
 
       <ConfirmDialog
         open={confirm === 'pause'}
-        title="Promosyon durdurulsun mu?"
-        message="Durdurulan promosyon yeni satışa uygulanmaz (kuponları da kullanılamaz). Açılmış rezervasyonlar indirimini korur. İstediğinizde yeniden yayına alabilirsiniz."
-        confirmLabel="Durdur"
+        title={t('promotions.page.pauseTitle')}
+        message={t('promotions.page.pauseMessage')}
+        confirmLabel={t('promotions.page.pause')}
         confirmIcon="clock"
         onConfirm={() => run('pause')}
         onClose={() => setConfirm(null)}
@@ -140,9 +140,9 @@ export function PromotionPage() {
       />
       <ConfirmDialog
         open={confirm === 'delete'}
-        title="Promosyon silinsin mi?"
-        message={`Hiç kullanılmamış promosyon${promotion.coupons.total ? ` ve ${promotion.coupons.total} kuponu` : ''} kalıcı olarak silinir.`}
-        confirmLabel="Sil"
+        title={t('promotions.page.deleteTitle')}
+        message={promotion.coupons.total ? t('promotions.page.deleteMessageCoupons', { count: promotion.coupons.total }) : t('promotions.page.deleteMessage')}
+        confirmLabel={t('promotions.page.delete')}
         confirmVariant="danger"
         confirmIcon="trash"
         onConfirm={() => run('delete')}
@@ -154,10 +154,11 @@ export function PromotionPage() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/promosyonlar" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
       <Icon name="arrowLeft" className="size-4" />
-      Promosyonlar
+      {t('promotions.new.back')}
     </Link>
   );
 }

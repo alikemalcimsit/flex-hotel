@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ASSET_DISPOSAL_TYPE_LABELS, ASSET_MOVEMENT_KIND_LABELS, ASSET_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import {
   ASSETS_PATH,
   ASSET_DISPOSAL_TONES,
   ASSET_MOVEMENT_ICONS,
   ASSET_STATUS_TONES,
-  DEPRECIATION_SOURCE_LABELS,
   DEPRECIATION_SOURCE_TONES,
   monthlyShare,
   warrantyTone,
@@ -30,15 +29,17 @@ const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Da
  * tablosu (açılış / kaydedilen / plan); ekle-yalnız hareket geçmişi. İşlemler yetkiye ve duruma göre.
  */
 export function AssetPage() {
+  const t = useT();
   const { assetId } = useParams();
   useAssetsLive();
   const query = useAsset(assetId);
-  if (!query.data) return <QueryFallback query={query} errorTitle="Demirbaş kartı okunamadı" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('assets.card.loadFailed')} />;
   return <AssetView asset={query.data} />;
 }
 
 /** @param {{ asset: any }} props */
 function AssetView({ asset }) {
+  const t = useT();
   const access = useAssetAccess();
   const { today } = useHotelToday();
   const [dialog, setDialog] = useState(null);
@@ -53,12 +54,12 @@ function AssetView({ asset }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Link to={ASSETS_PATH} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink">
-            <Icon name="arrowLeft" className="size-3.5" /> Demirbaşlar
+            <Icon name="arrowLeft" className="size-3.5" /> {t('assets.tabs.list')}
           </Link>
           <h1 className="mt-1 text-[1.75rem] font-bold leading-tight text-ink">{asset.name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             <span className="font-mono font-semibold text-ink">{asset.code}</span>
-            <Badge tone={ASSET_STATUS_TONES[asset.status]}>{ASSET_STATUS_LABELS[asset.status]}</Badge>
+            <Badge tone={ASSET_STATUS_TONES[asset.status]}>{t(`assets.status.${asset.status}`)}</Badge>
             <span>{asset.category.name}</span>
           </p>
         </div>
@@ -66,126 +67,127 @@ function AssetView({ asset }) {
           {access.manage && active && (
             <>
               <Button type="button" variant="outline" icon="fileText" onClick={() => setDialog('labels')}>
-                Etiket
+                {t('assets.card.label')}
               </Button>
               <Button type="button" variant="outline" icon="pencil" onClick={() => setDialog('edit')}>
-                Düzelt
+                {t('assets.edit')}
               </Button>
               <Button type="button" variant="outline" icon="arrowRight" onClick={() => setDialog('transfer')}>
-                Taşı
+                {t('assets.action.transfer')}
               </Button>
               <Button type="button" variant="outline" icon="user" onClick={() => setDialog('assign')}>
-                {asset.employee ? 'Devret' : 'Zimmetle'}
+                {asset.employee ? t('assets.card.reassign') : t('assets.action.assign')}
               </Button>
               {asset.employee && (
                 <Button type="button" variant="outline" icon="rotateCcw" onClick={() => setDialog('return')}>
-                  İade al
+                  {t('assets.card.return')}
                 </Button>
               )}
             </>
           )}
           {access.finance && active && (
             <Button type="button" variant="dangerSoft" icon="trash" onClick={() => setDialog('dispose')}>
-              Elden çıkar
+              {t('assets.action.dispose')}
             </Button>
           )}
         </div>
       </header>
 
       {asset.disposal && (
-        <Alert tone="warning" title={`${ASSET_DISPOSAL_TYPE_LABELS[asset.disposal.type]} · ${formatDate(asset.disposal.disposedOn)}`}>
+        <Alert tone="warning" title={`${t(`assets.disposalType.${asset.disposal.type}`)} · ${formatDate(asset.disposal.disposedOn)}`}>
           <p>{asset.disposal.reason}</p>
           <p className="mt-1">
-            Net değer {formatMoney(asset.disposal.bookValue)}
-            {asset.disposal.type === 'SOLD' && ` · satış bedeli ${formatMoney(asset.disposal.price)} · ${Number(asset.disposal.gainLoss) >= 0 ? 'kâr' : 'zarar'} ${formatMoney(String(Math.abs(Number(asset.disposal.gainLoss))))}`}
+            {t('assets.card.disposalBookValue', { amount: formatMoney(asset.disposal.bookValue) })}
+            {asset.disposal.type === 'SOLD' &&
+              ` · ${t(Number(asset.disposal.gainLoss) >= 0 ? 'assets.card.disposalSoldGain' : 'assets.card.disposalSoldLoss', { price: formatMoney(asset.disposal.price), amount: formatMoney(String(Math.abs(Number(asset.disposal.gainLoss)))) })}`}
             {' · '}
             {asset.disposal.disposedBy}
           </p>
           <Badge tone={ASSET_DISPOSAL_TONES[asset.disposal.type]} className="mt-2">
-            {ASSET_DISPOSAL_TYPE_LABELS[asset.disposal.type]}
+            {t(`assets.disposalType.${asset.disposal.type}`)}
           </Badge>
         </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Bilgiler" className="lg:col-span-2">
+        <Card title={t('assets.card.details')} className="lg:col-span-2">
           <dl className="grid gap-4 sm:grid-cols-3">
-            <Field label="Konum">{asset.location.label}</Field>
-            <Field label="Zimmet">
+            <Field label={t('assets.col.location')}>{asset.location.label}</Field>
+            <Field label={t('assets.field.assignee')}>
               {asset.employee ? (
                 <>
                   {asset.employee.name} <span className="text-ink-muted">({asset.employee.code})</span>
-                  {asset.assignedAt && <span className="block text-xs text-ink-muted">{formatDate(asset.assignedAt)} tarihinden beri</span>}
+                  {asset.assignedAt && <span className="block text-xs text-ink-muted">{t('assets.card.assignedSince', { date: formatDate(asset.assignedAt) })}</span>}
                 </>
               ) : (
-                'Zimmet yok'
+                t('assets.form.noAssignee')
               )}
             </Field>
-            <Field label="Garanti">
+            <Field label={t('assets.tabs.warranty')}>
               {asset.warrantyUntil ? (
                 <span className="inline-flex flex-wrap items-center gap-2">
                   {formatDate(asset.warrantyUntil)}
                   {active && (
                     <Badge tone={warrantyTone(warrantyDays)} dot={false}>
-                      {warrantyDays < 0 ? 'bitti' : `${warrantyDays} gün kaldı`}
+                      {warrantyDays < 0 ? t('assets.card.warrantyExpired') : t('assets.card.warrantyDaysLeft', { days: warrantyDays })}
                     </Badge>
                   )}
                 </span>
               ) : (
-                'Yok'
+                t('common.none')
               )}
             </Field>
-            <Field label="Marka / model">{[asset.brand, asset.model].filter(Boolean).join(' · ') || '—'}</Field>
-            <Field label="Seri no">{asset.serialNumber}</Field>
-            <Field label="Tedarikçi / fatura">{[asset.supplierName, asset.invoiceNumber].filter(Boolean).join(' · ') || '—'}</Field>
+            <Field label={t('assets.card.brandModel')}>{[asset.brand, asset.model].filter(Boolean).join(' · ') || '—'}</Field>
+            <Field label={t('assets.field.serial')}>{asset.serialNumber}</Field>
+            <Field label={t('assets.card.supplierInvoice')}>{[asset.supplierName, asset.invoiceNumber].filter(Boolean).join(' · ') || '—'}</Field>
             {asset.note && (
               <div className="sm:col-span-3">
-                <Field label="Not">{asset.note}</Field>
+                <Field label={t('assets.field.note')}>{asset.note}</Field>
               </div>
             )}
           </dl>
         </Card>
-        <Card title="Değer">
+        <Card title={t('assets.card.value')}>
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-ink-muted">Alış</dt>
+            <dt className="text-ink-muted">{t('assets.list.purchase')}</dt>
             <dd className="text-right">{formatDate(asset.purchaseDate)}</dd>
-            <dt className="text-ink-muted">Maliyet</dt>
+            <dt className="text-ink-muted">{t('assets.col.cost')}</dt>
             <dd className="text-right tabular-nums">{formatMoney(asset.cost)}</dd>
-            <dt className="text-ink-muted">Ömür / oran</dt>
+            <dt className="text-ink-muted">{t('assets.card.lifeRate')}</dt>
             <dd className="text-right tabular-nums">
-              {asset.usefulLifeYears} yıl · {formatPercent(asset.ratePct)}
+              {t('assets.dep.years', { years: asset.usefulLifeYears })} · {formatPercent(asset.ratePct)}
             </dd>
-            <dt className="text-ink-muted">Birikmiş amortisman</dt>
+            <dt className="text-ink-muted">{t('assets.field.accumulated')}</dt>
             <dd className="text-right tabular-nums">{formatMoney(asset.accumulated)}</dd>
-            <dt className="font-semibold">Net değer</dt>
+            <dt className="font-semibold">{t('assets.col.bookValue')}</dt>
             <dd className="text-right text-lg font-bold tabular-nums">{formatMoney(asset.bookValue)}</dd>
             {thisYear && active && (
               <>
-                <dt className="text-ink-muted">{currentYear} payı</dt>
+                <dt className="text-ink-muted">{t('assets.card.yearShare', { year: currentYear })}</dt>
                 <dd className="text-right tabular-nums">
                   {formatMoney(thisYear.amount)}
-                  <span className="block text-xs text-ink-muted">aylık {formatMoney(monthlyShare(thisYear.amount))}</span>
+                  <span className="block text-xs text-ink-muted">{t('assets.card.monthly', { amount: formatMoney(monthlyShare(thisYear.amount)) })}</span>
                 </dd>
               </>
             )}
           </dl>
-          {asset.lastPostedYear && <p className="mt-3 text-xs text-ink-muted">{asset.lastPostedYear} yılına kadar kaydedildi; finansal alanlar kilitli.</p>}
+          {asset.lastPostedYear && <p className="mt-3 text-xs text-ink-muted">{t('assets.card.locked', { year: asset.lastPostedYear })}</p>}
         </Card>
       </div>
 
-      <Card title="Amortisman tablosu" description="VUK usulü, yıllık doğrusal: alındığı yıl tam yıl; elden çıkarıldığı yıl ayrılmaz.">
+      <Card title={t('assets.card.schedule')} description={t('assets.card.scheduleHint')}>
         {asset.schedule.length === 0 ? (
-          <p className="text-sm text-ink-muted">Ayrılacak amortisman yok.</p>
+          <p className="text-sm text-ink-muted">{t('assets.card.noSchedule')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-y border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2.5">Yıl</th>
-                  <th className="px-3 py-2.5 text-right">Amortisman</th>
-                  <th className="px-3 py-2.5 text-right">Birikmiş</th>
-                  <th className="px-3 py-2.5 text-right">Net değer</th>
-                  <th className="px-3 py-2.5">Durum</th>
+                  <th className="px-3 py-2.5">{t('assets.dep.year')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('assets.tabs.depreciation')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('assets.dep.accumulated')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('assets.col.bookValue')}</th>
+                  <th className="px-3 py-2.5">{t('assets.col.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -197,7 +199,7 @@ function AssetView({ asset }) {
                     <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.bookValue)}</td>
                     <td className="px-3 py-2">
                       <Badge tone={DEPRECIATION_SOURCE_TONES[row.source]} dot={false}>
-                        {DEPRECIATION_SOURCE_LABELS[row.source]}
+                        {t(`assets.depSource.${row.source}`)}
                       </Badge>
                     </td>
                   </tr>
@@ -208,7 +210,7 @@ function AssetView({ asset }) {
         )}
       </Card>
 
-      <Card title="Hareket geçmişi">
+      <Card title={t('assets.card.history')}>
         <ol className="flex flex-col gap-3">
           {asset.movements.map((movement) => (
             <li key={movement.id} className="flex gap-3">
@@ -217,7 +219,7 @@ function AssetView({ asset }) {
               </span>
               <span className="min-w-0 text-sm">
                 <span className="block font-semibold">
-                  {ASSET_MOVEMENT_KIND_LABELS[movement.kind]}
+                  {t(`assets.movementKind.${movement.kind}`)}
                   {(movement.fromLabel || movement.toLabel) && (
                     <span className="font-normal text-ink-soft">
                       {' · '}

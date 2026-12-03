@@ -1,26 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  ADVANCE_STATUS_LABELS,
-  EMPLOYEE_PAYMENT_METHOD_LABELS,
-  EMPLOYEE_STATUS_LABELS,
-  GARNISHMENT_STATUS_LABELS,
-  GARNISHMENT_TYPE_LABELS,
-  INCENTIVE_METHOD_LABELS,
-  INSURANCE_TYPE_LABELS,
-  NOTICE_MODE_LABELS,
-  PAY_BASIS_LABELS,
-  payrollPeriodLabel,
-} from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { EMPLOYEE_STATUS_TONES, payrollKeys, usePayrollLive } from '../../lib/payroll.js';
+import { EMPLOYEE_STATUS_TONES, payrollKeys, periodLabel, usePayrollLive } from '../../lib/payroll.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { AdvanceDialog, GarnishmentDialog, IncentiveDialog, OpeningDialog, ReasonDialog, TerminationDialog } from './EmployeeDialogs.jsx';
@@ -74,6 +64,7 @@ function MiniTable({ columns, rows, empty }) {
  */
 export function EmployeePage() {
   usePayrollLive();
+  const t = useT();
   const { employeeId } = useParams();
   const navigate = useNavigate();
   const can = useCan();
@@ -88,7 +79,7 @@ export function EmployeePage() {
     mutationFn: () => apiDelete(`/payroll/employees/${employeeId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Kart silindi');
+      toastSuccess(t('payroll.employee.deleted'));
       navigate('/personel');
     },
   });
@@ -96,7 +87,7 @@ export function EmployeePage() {
     mutationFn: () => apiDelete(`/payroll/employees/${employeeId}/termination`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Çıkış geri alındı');
+      toastSuccess(t('payroll.employee.reinstated'));
       setDialog(null);
     },
     onError: (error) => toastError(error.message),
@@ -107,10 +98,11 @@ export function EmployeePage() {
     onError: (error) => toastError(error.message),
   });
 
-  if (!query.isSuccess) return <QueryFallback query={query} errorTitle="Personel kartı açılamadı" />;
+  if (!query.isSuccess) return <QueryFallback query={query} errorTitle={t('payroll.employee.loadFailed')} />;
   const employee = query.data;
   const withPay = 'iban' in employee;
   const active = employee.status === 'ACTIVE';
+  const locale = getIntlLocale();
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,66 +112,66 @@ export function EmployeePage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/personel" className="self-center text-sm text-ink-muted hover:underline">
-              ← Personel
+              ← {t('payroll.employees.title')}
             </Link>
             {canManage && (
               <Button type="button" variant="outline" icon="pencil" onClick={() => setDialog('edit')}>
-                Düzenle
+                {t('payroll.settings.editButton')}
               </Button>
             )}
             {canManage && canPayroll && active && (
               <Button type="button" variant="outline" icon="logout" onClick={() => setDialog('terminate')}>
-                İşten çıkış
+                {t('payroll.employee.terminate')}
               </Button>
             )}
             {canManage && canPayroll && !active && (
               <Button type="button" variant="outline" icon="rotateCcw" onClick={() => setDialog('reinstate')}>
-                Çıkışı geri al
+                {t('payroll.employee.reinstate')}
               </Button>
             )}
             {canManage && (
               <Button type="button" variant="outline" icon="trash" onClick={() => setDialog('delete')}>
-                Sil
+                {t('payroll.common.delete')}
               </Button>
             )}
           </div>
         }
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={EMPLOYEE_STATUS_TONES[employee.status]}>{EMPLOYEE_STATUS_LABELS[employee.status]}</Badge>
-        <Badge tone="neutral">{INSURANCE_TYPE_LABELS[employee.insuranceType]}</Badge>
-        {employee.disabilityDegree && <Badge tone="info">{employee.disabilityDegree}. derece engelli</Badge>}
+        <Badge tone={EMPLOYEE_STATUS_TONES[employee.status]}>{t(`payroll.employeeStatus.${employee.status}`)}</Badge>
+        <Badge tone="neutral">{t(`payroll.insuranceType.${employee.insuranceType}`)}</Badge>
+        {employee.disabilityDegree && <Badge tone="info">{t('payroll.employee.disabled', { degree: employee.disabilityDegree })}</Badge>}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Kimlik ve iş">
+        <Card title={t('payroll.employee.identityAndJob')}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <Field label="Kimlik no">{employee.nationalId}</Field>
-            <Field label="Uyruk">{employee.nationality}</Field>
-            <Field label="Doğum tarihi">{employee.birthDate ? formatDate(employee.birthDate) : null}</Field>
-            <Field label="Telefon">{employee.phone}</Field>
-            <Field label="E-posta">{employee.email}</Field>
-            <Field label="Adres">{employee.address}</Field>
-            <Field label="İşe giriş">{formatDate(employee.hireDate)}</Field>
-            <Field label="Kullanıcı hesabı">{employee.user ? `${employee.user.name} (${employee.user.email})` : null}</Field>
-            <Field label="Servis payı puanı">{Number(employee.serviceChargePoints).toLocaleString('tr-TR')}</Field>
-            <Field label="Not">{employee.notes}</Field>
+            <Field label={t('payroll.employee.nationalId')}>{employee.nationalId}</Field>
+            <Field label={t('payroll.employee.nationality')}>{employee.nationality}</Field>
+            <Field label={t('payroll.employeeForm.birthDate')}>{employee.birthDate ? formatDate(employee.birthDate) : null}</Field>
+            <Field label={t('payroll.employeeForm.phone')}>{employee.phone}</Field>
+            <Field label={t('payroll.employeeForm.email')}>{employee.email}</Field>
+            <Field label={t('payroll.employeeForm.address')}>{employee.address}</Field>
+            <Field label={t('payroll.employees.colHire')}>{formatDate(employee.hireDate)}</Field>
+            <Field label={t('payroll.employee.userAccount')}>{employee.user ? `${employee.user.name} (${employee.user.email})` : null}</Field>
+            <Field label={t('payroll.employeeForm.serviceChargePoints')}>{Number(employee.serviceChargePoints).toLocaleString(locale)}</Field>
+            <Field label={t('payroll.common.note')}>{employee.notes}</Field>
           </dl>
         </Card>
         {withPay ? (
-          <Card title="Ücret ve ödeme">
+          <Card title={t('payroll.employeeForm.pay')}>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-              <Field label={`Aylık ${employee.payBasis === 'NET' ? 'net' : 'brüt'} ücret`}>
-                <span className="tabular-nums">{formatMoney(employee.salary)}</span> <span className="text-xs text-ink-muted">{PAY_BASIS_LABELS[employee.payBasis]}</span>
+              <Field label={employee.payBasis === 'NET' ? t('payroll.employeeForm.salaryNet') : t('payroll.employeeForm.salaryGross')}>
+                <span className="tabular-nums">{formatMoney(employee.salary)}</span> <span className="text-xs text-ink-muted">{t(`payroll.payBasis.${employee.payBasis}`)}</span>
               </Field>
-              <Field label="Ödeme">{EMPLOYEE_PAYMENT_METHOD_LABELS[employee.paymentMethod]}</Field>
+              <Field label={t('payroll.employeeForm.paymentMethod')}>{t(`payroll.paymentMethod.${employee.paymentMethod}`)}</Field>
               <Field label="IBAN">{employee.iban ? <span className="tabular-nums">{employee.iban.replace(/(.{4})(?=.)/g, '$1 ')}</span> : null}</Field>
-              <Field label="BES">{employee.besEnrolled ? `Katılımcı · %${(Number(employee.besRate ?? 0.03) * 100).toLocaleString('tr-TR')}${employee.besOptOutOn ? ` · cayma ${formatDate(employee.besOptOutOn)}` : ''}` : 'Yok'}</Field>
+              <Field label="BES">{employee.besEnrolled ? `${t('payroll.employee.besEnrolled', { rate: t('payroll.settings.percent', { value: (Number(employee.besRate ?? 0.03) * 100).toLocaleString(locale) }) })}${employee.besOptOutOn ? ` · ${t('payroll.employee.besOptOut', { date: formatDate(employee.besOptOutOn) })}` : ''}` : t('payroll.common.none')}</Field>
             </dl>
           </Card>
         ) : (
-          <Alert tone="info" title="Ücret bilgisi gizli">
-            Ücret, IBAN, avans ve kesintileri bordro görüntüleme izni olanlar görür.
+          <Alert tone="info" title={t('payroll.employee.payHiddenTitle')}>
+            {t('payroll.employee.payHidden')}
           </Alert>
         )}
       </div>
@@ -187,21 +179,21 @@ export function EmployeePage() {
       <HrEmployeeCard employeeId={employee.id} />
 
       {employee.termination && (
-        <Card title="İşten çıkış">
+        <Card title={t('payroll.employee.terminate')}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-            <Field label="Çıkış günü">{formatDate(employee.termination.terminationDate)}</Field>
-            <Field label="Neden">{`${employee.termination.reasonCode} · ${employee.termination.reasonLabel}`}</Field>
-            <Field label="Hizmet süresi">{`${employee.termination.service.years} yıl ${employee.termination.service.months} ay ${employee.termination.service.days} gün`}</Field>
-            <Field label="İhbar">{`${NOTICE_MODE_LABELS[employee.termination.noticeMode]} (${employee.termination.noticeWeeks} hafta)`}</Field>
+            <Field label={t('payroll.employee.terminationDate')}>{formatDate(employee.termination.terminationDate)}</Field>
+            <Field label={t('payroll.attendance.colReason')}>{`${employee.termination.reasonCode} · ${employee.termination.reasonLabel}`}</Field>
+            <Field label={t('payroll.dialogs.service')}>{t('payroll.dialogs.serviceValue', { years: employee.termination.service.years, months: employee.termination.service.months, days: employee.termination.service.days })}</Field>
+            <Field label={t('payroll.dialogs.notice')}>{t('payroll.employee.noticeValue', { mode: t(`payroll.noticeMode.${employee.termination.noticeMode}`), weeks: employee.termination.noticeWeeks })}</Field>
             {withPay && (
               <>
-                <Field label="Kıdem tazminatı">{employee.termination.severanceEligible ? formatMoney(employee.termination.severanceAmount) : 'Hak yok'}</Field>
-                <Field label="İhbar tutarı">{formatMoney(employee.termination.noticeAmount)}</Field>
-                <Field label="İzin ücreti">{`${formatMoney(employee.termination.leaveAmount)} (${employee.termination.unusedLeaveDays} gün)`}</Field>
-                <Field label="Kıdeme esas / tavan">{`${formatMoney(employee.termination.severanceBase)} / ${formatMoney(employee.termination.severanceCeiling)}`}</Field>
+                <Field label={t('payroll.dialogs.severanceAmount')}>{employee.termination.severanceEligible ? formatMoney(employee.termination.severanceAmount) : t('payroll.employee.noEntitlement')}</Field>
+                <Field label={t('payroll.employee.noticeAmount')}>{formatMoney(employee.termination.noticeAmount)}</Field>
+                <Field label={t('payroll.dialogs.leaveAmount')}>{t('payroll.employee.leaveValue', { amount: formatMoney(employee.termination.leaveAmount), days: employee.termination.unusedLeaveDays })}</Field>
+                <Field label={t('payroll.employee.severanceBaseCeiling')}>{`${formatMoney(employee.termination.severanceBase)} / ${formatMoney(employee.termination.severanceCeiling)}`}</Field>
               </>
             )}
-            {employee.termination.overrideReason && <Field label="Varsayılandan farklı seçim gerekçesi">{employee.termination.overrideReason}</Field>}
+            {employee.termination.overrideReason && <Field label={t('payroll.employee.overrideReason')}>{employee.termination.overrideReason}</Field>}
           </dl>
         </Card>
       )}
@@ -209,25 +201,25 @@ export function EmployeePage() {
       {withPay && (
         <>
           <Card
-            title="Avanslar"
+            title={t('payroll.employee.advances')}
             actions={
               canPayroll &&
               active && (
                 <Button type="button" size="sm" variant="outline" icon="plus" onClick={() => setDialog('advance')}>
-                  Avans
+                  {t('payroll.employee.advance')}
                 </Button>
               )
             }
           >
             <MiniTable
-              empty="Avans yok."
+              empty={t('payroll.employee.noAdvances')}
               rows={employee.advances}
               columns={[
-                { key: 'paidOn', header: 'Ödeme', render: (row) => formatDate(row.paidOn) },
-                { key: 'amount', header: 'Tutar', className: 'text-right tabular-nums', render: (row) => formatMoney(row.amount) },
-                { key: 'plan', header: 'Mahsup', render: (row) => `${row.installments} × ${formatMoney(row.installmentAmount)} · ${payrollPeriodLabel(row.firstYear, row.firstMonth)}'dan` },
-                { key: 'deducted', header: 'Mahsup edilen', className: 'text-right tabular-nums', render: (row) => formatMoney(row.deducted) },
-                { key: 'status', header: 'Durum', render: (row) => ADVANCE_STATUS_LABELS[row.status] },
+                { key: 'paidOn', header: t('payroll.employeeForm.paymentMethod'), render: (row) => formatDate(row.paidOn) },
+                { key: 'amount', header: t('payroll.common.amount'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.amount) },
+                { key: 'plan', header: t('payroll.employee.colOffset'), render: (row) => t('payroll.employee.offsetPlan', { count: row.installments, amount: formatMoney(row.installmentAmount), period: periodLabel(row.firstYear, row.firstMonth) }) },
+                { key: 'deducted', header: t('payroll.employee.colOffsetDone'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.deducted) },
+                { key: 'status', header: t('payroll.employees.colStatus'), render: (row) => t(`payroll.advanceStatus.${row.status}`) },
                 {
                   key: 'action',
                   header: '',
@@ -235,7 +227,7 @@ export function EmployeePage() {
                   render: (row) =>
                     canPayroll && row.status === 'OPEN' && Number(row.deducted) === 0 ? (
                       <Button type="button" size="sm" variant="ghost" onClick={() => setDialog({ kind: 'cancelAdvance', id: row.id })}>
-                        İptal
+                        {t('payroll.employee.cancel')}
                       </Button>
                     ) : null,
                 },
@@ -243,25 +235,25 @@ export function EmployeePage() {
             />
           </Card>
           <Card
-            title="İcra ve nafaka"
+            title={t('payroll.employee.garnishments')}
             actions={
               canPayroll && (
                 <Button type="button" size="sm" variant="outline" icon="plus" onClick={() => setDialog('garnishment')}>
-                  Kayıt
+                  {t('payroll.employee.record')}
                 </Button>
               )
             }
           >
             <MiniTable
-              empty="İcra ya da nafaka kaydı yok."
+              empty={t('payroll.employee.noGarnishments')}
               rows={employee.garnishments}
               columns={[
-                { key: 'type', header: 'Tür', render: (row) => GARNISHMENT_TYPE_LABELS[row.type] },
-                { key: 'file', header: 'Dosya', render: (row) => <span>{row.fileNumber}<span className="block text-xs text-ink-muted">{row.authority} · {row.creditor}</span></span> },
-                { key: 'notified', header: 'Tebliğ', render: (row) => formatDate(row.notifiedOn) },
-                { key: 'amount', header: 'Tutar', className: 'text-right tabular-nums', render: (row) => (row.type === 'ICRA' ? `${formatMoney(row.totalAmount)} (%${Number(row.rate) * 100})` : `${formatMoney(row.monthlyAmount)} / ay`) },
-                { key: 'deducted', header: 'Kesilen', className: 'text-right tabular-nums', render: (row) => formatMoney(row.deducted) },
-                { key: 'status', header: 'Durum', render: (row) => GARNISHMENT_STATUS_LABELS[row.status] },
+                { key: 'type', header: t('payroll.runs.kind'), render: (row) => t(`payroll.garnishmentType.${row.type}`) },
+                { key: 'file', header: t('payroll.employee.colFile'), render: (row) => <span>{row.fileNumber}<span className="block text-xs text-ink-muted">{row.authority} · {row.creditor}</span></span> },
+                { key: 'notified', header: t('payroll.employee.colNotified'), render: (row) => formatDate(row.notifiedOn) },
+                { key: 'amount', header: t('payroll.common.amount'), className: 'text-right tabular-nums', render: (row) => (row.type === 'ICRA' ? `${formatMoney(row.totalAmount)} (${t('payroll.settings.percent', { value: Number(row.rate) * 100 })})` : t('payroll.employee.perMonth', { amount: formatMoney(row.monthlyAmount) })) },
+                { key: 'deducted', header: t('payroll.employee.colDeducted'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.deducted) },
+                { key: 'status', header: t('payroll.employees.colStatus'), render: (row) => t(`payroll.garnishmentStatus.${row.status}`) },
                 {
                   key: 'action',
                   header: '',
@@ -269,7 +261,7 @@ export function EmployeePage() {
                   render: (row) =>
                     canPayroll && row.status === 'ACTIVE' ? (
                       <Button type="button" size="sm" variant="ghost" onClick={() => setDialog({ kind: 'closeGarnishment', id: row.id })}>
-                        Kapat
+                        {t('payroll.employee.close')}
                       </Button>
                     ) : null,
                 },
@@ -278,22 +270,22 @@ export function EmployeePage() {
           </Card>
           <div className="grid gap-6 lg:grid-cols-2">
             <Card
-              title="Teşvikler"
+              title={t('payroll.employee.incentives')}
               actions={
                 canPayroll && (
                   <Button type="button" size="sm" variant="outline" icon="plus" onClick={() => setDialog('incentive')}>
-                    Teşvik
+                    {t('payroll.employee.incentive')}
                   </Button>
                 )
               }
             >
               <MiniTable
-                empty="Teşvik yok: teşviksiz aylarda işyerinin Hazine indirimi uygulanır."
+                empty={t('payroll.employee.noIncentives')}
                 rows={employee.incentives}
                 columns={[
-                  { key: 'code', header: 'Kod', render: (row) => <span>{row.code}<span className="block text-xs text-ink-muted">{row.label}</span></span> },
-                  { key: 'method', header: 'Hesap', render: (row) => `${INCENTIVE_METHOD_LABELS[row.method]}${row.points ? ` · ${Number(row.points).toLocaleString('tr-TR')} puan` : ''}${row.amount ? ` · ${formatMoney(row.amount)}` : ''}` },
-                  { key: 'range', header: 'Geçerlilik', render: (row) => `${formatDate(row.validFrom)} – ${row.validTo ? formatDate(row.validTo) : 'süresiz'}` },
+                  { key: 'code', header: t('payroll.settings.code'), render: (row) => <span>{row.code}<span className="block text-xs text-ink-muted">{row.label}</span></span> },
+                  { key: 'method', header: t('payroll.dialogs.incentiveMethod'), render: (row) => `${t(`payroll.incentiveMethod.${row.method}`)}${row.points ? ` · ${t('payroll.employee.points', { points: Number(row.points).toLocaleString(locale) })}` : ''}${row.amount ? ` · ${formatMoney(row.amount)}` : ''}` },
+                  { key: 'range', header: t('payroll.employee.colValidity'), render: (row) => `${formatDate(row.validFrom)} – ${row.validTo ? formatDate(row.validTo) : t('payroll.employee.openEnded')}` },
                   {
                     key: 'action',
                     header: '',
@@ -301,7 +293,7 @@ export function EmployeePage() {
                     render: (row) =>
                       canPayroll ? (
                         <Button type="button" size="sm" variant="ghost" icon="trash" disabled={removeIncentive.isPending} onClick={() => removeIncentive.mutate(row.id)}>
-                          Sil
+                          {t('payroll.common.delete')}
                         </Button>
                       ) : null,
                   },
@@ -309,22 +301,22 @@ export function EmployeePage() {
               />
             </Card>
             <Card
-              title="Yıl içi matrah devri"
+              title={t('payroll.dialogs.openingTitle')}
               actions={
                 canPayroll && (
                   <Button type="button" size="sm" variant="outline" icon="pencil" onClick={() => setDialog('opening')}>
-                    {today.slice(0, 4)} devri
+                    {t('payroll.employee.openingButton', { year: today.slice(0, 4) })}
                   </Button>
                 )
               }
             >
               <MiniTable
-                empty="Devir yok (sisteme yıl başında geçildiyse gerekmez)."
+                empty={t('payroll.employee.noOpenings')}
                 rows={employee.openings}
                 columns={[
-                  { key: 'year', header: 'Yıl', render: (row) => row.year },
-                  { key: 'gv', header: 'GV matrahı', className: 'text-right tabular-nums', render: (row) => formatMoney(row.gvCumulative) },
-                  { key: 'mw', header: 'Asgari ücret matrahı', className: 'text-right tabular-nums', render: (row) => formatMoney(row.minWageCumulative) },
+                  { key: 'year', header: t('payroll.runs.year'), render: (row) => row.year },
+                  { key: 'gv', header: t('payroll.employee.colGvBase'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.gvCumulative) },
+                  { key: 'mw', header: t('payroll.employee.colMinWageBase'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.minWageCumulative) },
                 ]}
               />
             </Card>
@@ -338,13 +330,13 @@ export function EmployeePage() {
       {dialog === 'advance' && <AdvanceDialog employee={employee} today={today} onClose={() => setDialog(null)} />}
       {dialog === 'garnishment' && <GarnishmentDialog employee={employee} onClose={() => setDialog(null)} />}
       {dialog === 'opening' && <OpeningDialog employee={employee} year={Number(today.slice(0, 4))} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'cancelAdvance' && <ReasonDialog title="Avansı iptal et" url={`/payroll/advances/${dialog.id}/cancel`} success="Avans iptal edildi" onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'closeGarnishment' && <ReasonDialog title="Kesinti kaydını kapat" url={`/payroll/garnishments/${dialog.id}/cancel`} success="Kayıt kapatıldı" onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'cancelAdvance' && <ReasonDialog title={t('payroll.employee.cancelAdvanceTitle')} url={`/payroll/advances/${dialog.id}/cancel`} success={t('payroll.employee.advanceCancelled')} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'closeGarnishment' && <ReasonDialog title={t('payroll.employee.closeGarnishmentTitle')} url={`/payroll/garnishments/${dialog.id}/cancel`} success={t('payroll.employee.garnishmentClosed')} onClose={() => setDialog(null)} />}
       <ConfirmDialog
         open={dialog === 'reinstate'}
-        title="Çıkışı geri al"
-        message="Çıkış ve hakları (kıdem, ihbar, izin kalemleri) silinir, kart yeniden çalışıyor olur. Çıkış ayının bordrosu onaylıysa yapılamaz."
-        confirmLabel="Geri al"
+        title={t('payroll.employee.reinstate')}
+        message={t('payroll.employee.reinstateMessage')}
+        confirmLabel={t('payroll.serviceCharge.undo')}
         confirmVariant="primary"
         confirmIcon="rotateCcw"
         isPending={reinstate.isPending}
@@ -353,8 +345,8 @@ export function EmployeePage() {
       />
       <ConfirmDialog
         open={dialog === 'delete'}
-        title="Kartı sil"
-        message="Yalnız yanlış açılmış, hiç bordroya girmemiş kart silinir; diğer kartlar için işten çıkış yapılır."
+        title={t('payroll.employee.deleteTitle')}
+        message={t('payroll.employee.deleteMessage')}
         isPending={remove.isPending}
         error={remove.error}
         onConfirm={() => remove.mutate()}

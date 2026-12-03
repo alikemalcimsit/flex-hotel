@@ -4,6 +4,9 @@ import { Button, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, withQuery } from '../../lib/api.js';
 import { apartmentKeys, formatDay } from '../../lib/apartment.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -15,26 +18,27 @@ const SEARCH_DELAY_MS = 300;
 
 /** "2+1 · B blok · 3. kat · 95 m² · eşyalı" (boş alanlar atlanır). */
 function unitSummary(unit) {
-  if (!unit) return 'Daire bilgisi girilmemiş';
+  if (!unit) return tNow('apartment.units.noInfo');
   const parts = [
     unit.layout,
-    unit.block ? `${unit.block} blok` : null,
-    unit.floor !== null && unit.floor !== undefined ? `${unit.floor}. kat` : null,
-    unit.netM2 ? `${Number(unit.netM2).toLocaleString('tr-TR')} m² net` : unit.grossM2 ? `${Number(unit.grossM2).toLocaleString('tr-TR')} m² brüt` : null,
-    unit.furnished ? 'eşyalı' : 'eşyasız',
+    unit.block ? tNow('apartment.units.block', { block: unit.block }) : null,
+    unit.floor !== null && unit.floor !== undefined ? tNow('apartment.units.floor', { floor: unit.floor }) : null,
+    unit.netM2 ? tNow('apartment.units.netM2', { value: Number(unit.netM2).toLocaleString(getIntlLocale()) }) : unit.grossM2 ? tNow('apartment.units.grossM2', { value: Number(unit.grossM2).toLocaleString(getIntlLocale()) }) : null,
+    unit.furnished ? tNow('apartment.units.furnished') : tNow('apartment.units.unfurnished'),
   ];
   return parts.filter(Boolean).join(' · ');
 }
 
 /** @param {{ lease: any, currency?: string, label: string }} props */
 function LeaseCell({ lease, currency, label }) {
+  const t = useT();
   if (!lease) return null;
   return (
     <div className="min-w-0">
       <span className="text-xs text-ink-muted">{label} </span>
       <LeaseLink id={lease.leaseId}>{lease.tenant}</LeaseLink>
       <span className="block text-xs text-ink-muted">
-        {formatDay(lease.startDate)} – {formatDay(lease.endDate)} · <MoneyText value={lease.monthlyRent} currency={currency} /> / ay
+        {formatDay(lease.startDate)} – {formatDay(lease.endDate)} · <MoneyText value={lease.monthlyRent} currency={currency} /> {t('apartment.units.perMonth')}
       </span>
     </div>
   );
@@ -45,6 +49,7 @@ function LeaseCell({ lease, currency, label }) {
  * aidat) ve dairedeki güncel / sıradaki kiracı. Odanın numarası, tipi ve arıza / kapatma ön büronun "Daireler" ekranında.
  */
 export function UnitsPage() {
+  const t = useT();
   const can = useCan();
   const hotel = useHotelContext();
   const currency = hotel.data?.currency;
@@ -67,7 +72,7 @@ export function UnitsPage() {
   const columns = [
     {
       key: 'number',
-      header: 'Daire',
+      header: t('apartment.units.colUnit'),
       render: (row) => (
         <div className="min-w-0">
           <span className="font-bold text-ink">{row.number}</span>
@@ -75,16 +80,16 @@ export function UnitsPage() {
         </div>
       ),
     },
-    { key: 'info', header: 'Bilgi', render: (row) => <span className={row.unit ? '' : 'text-xs text-warning-ink'}>{unitSummary(row.unit)}</span> },
+    { key: 'info', header: t('apartment.units.colInfo'), render: (row) => <span className={row.unit ? '' : 'text-xs text-warning-ink'}>{unitSummary(row.unit)}</span> },
     {
       key: 'defaults',
-      header: 'Varsayılan kira / aidat',
+      header: t('apartment.units.colDefaults'),
       className: 'text-right',
       render: (row) =>
         row.unit?.defaultRent ? (
           <span className="whitespace-nowrap">
             <MoneyText value={row.unit.defaultRent} currency={currency} />
-            <span className="block text-xs text-ink-muted">aidat {row.unit.defaultDues ? <MoneyText value={row.unit.defaultDues} /> : '—'}</span>
+            <span className="block text-xs text-ink-muted">{t('apartment.units.dues')} {row.unit.defaultDues ? <MoneyText value={row.unit.defaultDues} /> : '—'}</span>
           </span>
         ) : (
           <span className="text-xs text-ink-muted">—</span>
@@ -92,15 +97,15 @@ export function UnitsPage() {
     },
     {
       key: 'tenant',
-      header: 'Kiracı',
+      header: t('apartment.units.colTenant'),
       render: (row) =>
         row.current || row.next ? (
           <div className="flex flex-col gap-1.5">
-            <LeaseCell lease={row.current} currency={currency} label="Oturuyor:" />
-            <LeaseCell lease={row.next} currency={currency} label="Sıradaki:" />
+            <LeaseCell lease={row.current} currency={currency} label={t('apartment.units.living')} />
+            <LeaseCell lease={row.next} currency={currency} label={t('apartment.units.next')} />
           </div>
         ) : (
-          <Tag tone="neutral">Boş</Tag>
+          <Tag tone="neutral">{t('apartment.units.vacant')}</Tag>
         ),
     },
   ];
@@ -109,11 +114,11 @@ export function UnitsPage() {
     <ApartmentGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Daireler"
-          description="Daire = ön büronun odası. Burada daire bilgileri (blok, kat, tip, m², eşya, sayaç numaraları, varsayılan kira ve aidat) ve dairede oturan / sıradaki kiracı görünür. Yeni daire, numara ve tip ön büronun Daireler ekranından açılır."
+          title={t('apartment.units.title')}
+          description={t('apartment.units.description')}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-end">
-          <Input label="Ara" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Daire numarası" className="lg:w-72" />
+          <Input label={t('apartment.units.search')} type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('apartment.units.searchPlaceholder')} className="lg:w-72" />
         </div>
         <DataTable
           columns={columns}
@@ -122,9 +127,9 @@ export function UnitsPage() {
           isFetching={units.isFetching}
           error={units.error}
           onRetry={() => units.refetch()}
-          emptyTitle={search ? 'Aramaya uyan daire yok' : 'Henüz daire yok'}
-          emptyHint={search ? undefined : 'Daireler ön büronun Daireler (oda) ekranından açılır; sonra burada bilgileri girilir.'}
-          rowActions={can(PERMISSIONS.APARTMENT_MANAGE) ? (row) => <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(row)} aria-label={`${row.number} bilgilerini düzenle`}>Düzenle</Button> : undefined}
+          emptyTitle={search ? t('apartment.units.emptySearch') : t('apartment.units.empty')}
+          emptyHint={search ? undefined : t('apartment.units.emptyHint')}
+          rowActions={can(PERMISSIONS.APARTMENT_MANAGE) ? (row) => <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(row)} aria-label={t('apartment.units.editAria', { number: row.number })}>{t('apartment.units.edit')}</Button> : undefined}
         />
       </div>
       {editing && <UnitFormDialog unit={editing} onClose={() => setEditing(null)} />}

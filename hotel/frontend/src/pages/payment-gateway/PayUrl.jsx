@@ -1,12 +1,14 @@
 import { Alert, Button } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { copyPayLink } from '../../lib/paymentGateway.js';
 
 /** Misafirin ödeme sayfası adresi ve "Kopyala". @param {{ url: string | null }} props */
 export function PayUrl({ url }) {
+  const t = useT();
   if (!url) {
     return (
-      <Alert tone="warning" title="Bağlantı adresi yok">
-        Misafir portalı ayarında portal adresi tanımlı değil; ödeme sayfası orada açılır.
+      <Alert tone="warning" title={t('paymentGateway.payUrl.missingTitle')}>
+        {t('paymentGateway.payUrl.missingText')}
       </Alert>
     );
   }
@@ -16,7 +18,7 @@ export function PayUrl({ url }) {
         {url}
       </code>
       <Button type="button" size="sm" variant="outline" icon="clipboard" onClick={() => copyPayLink(url)}>
-        Kopyala
+        {t('paymentGateway.copy.button')}
       </Button>
     </div>
   );

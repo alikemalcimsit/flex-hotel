@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CONVERSATION_CHANNEL_LABELS, REPLY_WAIT_WARNING_MINUTES } from '@hotelos/hotel-contracts';
+import { REPLY_WAIT_WARNING_MINUTES } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { initialsFor } from '../../layout/initials.js';
 import { api, apiPost } from '../../lib/api.js';
 import { inboxKeys, requestKeys, useAssignees } from '../../lib/frontOffice.js';
@@ -71,6 +72,7 @@ export function ConversationView({
   onToggleDetails,
   onBack,
 }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const actions = useConversationActions(conversationId);
   const { assignees, options: assigneeOptions } = useAssignees();
@@ -169,20 +171,20 @@ export function ConversationView({
 
   const handleCreateRequest = useCallback((message) => setRequestTarget({ message }), []);
 
-  if (query.isPending) return <Spinner label="Konuşma yükleniyor…" className="flex-1" />;
+  if (query.isPending) return <Spinner label={t('messages.view.loading')} className="flex-1" />;
 
   if (query.isError) {
     return (
       <div className="flex flex-1 flex-col gap-4 p-6">
         <Button variant="ghost" icon="arrowLeft" onClick={onBack} className="self-start xl:hidden">
-          Konuşmalar
+          {t('messages.list.conversations')}
         </Button>
         <Alert
           tone="danger"
-          title="Konuşma açılamadı"
+          title={t('messages.view.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           }
         >
@@ -201,7 +203,7 @@ export function ConversationView({
   const update = (changes, message) => actions.update.mutate({ conversation, changes, message });
   const assign = (assignedToId) => {
     const name = assigneeOptions.find((option) => option.value === assignedToId)?.label;
-    update({ assignedToId }, name ? `Konuşma ${name} kişisine atandı` : 'Konuşmanın ataması kaldırıldı');
+    update({ assignedToId }, name ? t('messages.view.assigned', { name }) : t('messages.view.unassigned'));
   };
 
   return (
@@ -211,7 +213,7 @@ export function ConversationView({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Konuşma listesine dön"
+            aria-label={t('messages.view.back')}
             className="grid size-9 shrink-0 place-items-center rounded-item text-ink-muted hover:bg-black/[0.05] hover:text-ink xl:hidden"
           >
             <Icon name="arrowLeft" className="size-5" />
@@ -229,10 +231,10 @@ export function ConversationView({
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
               <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-semibold ${style.chip}`}>
                 <Icon name={style.icon} className="size-3" />
-                {CONVERSATION_CHANNEL_LABELS[conversation.channel]}
+                {t(`messages.channel.${conversation.channel}`)}
               </span>
               {conversation.stay?.roomNumber && (
-                <span className="font-semibold text-ink-soft">Oda {conversation.stay.roomNumber}</span>
+                <span className="font-semibold text-ink-soft">{t('messages.room', { room: conversation.stay.roomNumber })}</span>
               )}
               {conversation.stay && <span>{conversation.stay.confirmationCode}</span>}
               {waitingMinutes !== null && !closed && (
@@ -242,7 +244,7 @@ export function ConversationView({
                   }`}
                 >
                   <Icon name="clock" className="size-3" />
-                  {formatElapsed(conversation.awaitingReplySince, now)} cevap bekliyor
+                  {t('messages.view.waiting', { elapsed: formatElapsed(conversation.awaitingReplySince, now) })}
                 </span>
               )}
             </p>
@@ -253,12 +255,12 @@ export function ConversationView({
               <>
                 <Select
                   compact
-                  aria-label="Atanan personel"
+                  aria-label={t('messages.view.assignee')}
                   name="conversation-assignee"
                   value={conversation.assignedTo?.id ?? UNASSIGNED}
                   disabled={actions.update.isPending}
                   onChange={(event) => assign(event.target.value || null)}
-                  options={[{ value: UNASSIGNED, label: 'Atanmamış' }, ...assigneeOptions]}
+                  options={[{ value: UNASSIGNED, label: t('messages.view.unassignedOption') }, ...assigneeOptions]}
                   className="w-40"
                 />
                 {me && conversation.assignedTo?.id !== me.id && (
@@ -267,9 +269,9 @@ export function ConversationView({
                     variant="outline"
                     icon="user"
                     disabled={actions.update.isPending}
-                    onClick={() => update({ assignedToId: me.id }, 'Konuşmayı üstlendiniz')}
+                    onClick={() => update({ assignedToId: me.id }, t('messages.view.claimed'))}
                   >
-                    Üstlen
+                    {t('messages.view.claim')}
                   </Button>
                 )}
                 {conversation.mode === 'AI' && !closed && (
@@ -278,10 +280,10 @@ export function ConversationView({
                     icon="user"
                     disabled={actions.update.isPending}
                     onClick={() =>
-                      update({ mode: 'MANUAL' }, 'Konuşma personele alındı; AI asistanı bu konuşmaya karışmayacak')
+                      update({ mode: 'MANUAL' }, t('messages.view.toManualDone'))
                     }
                   >
-                    Manuele al
+                    {t('messages.view.toManual')}
                   </Button>
                 )}
                 {conversation.mode === 'MANUAL' && conversation.autoResponderAvailable && !closed && (
@@ -290,9 +292,9 @@ export function ConversationView({
                     variant="outline"
                     icon="bot"
                     disabled={actions.update.isPending}
-                    onClick={() => update({ mode: 'AI' }, 'Konuşma AI asistanına devredildi')}
+                    onClick={() => update({ mode: 'AI' }, t('messages.view.toAiDone'))}
                   >
-                    AI'a devret
+                    {t('messages.view.toAi')}
                   </Button>
                 )}
                 {closed ? (
@@ -301,9 +303,9 @@ export function ConversationView({
                     variant="outline"
                     icon="rotateCcw"
                     disabled={actions.update.isPending}
-                    onClick={() => update({ status: 'OPEN' }, 'Konuşma yeniden açıldı')}
+                    onClick={() => update({ status: 'OPEN' }, t('messages.view.reopened'))}
                   >
-                    Yeniden aç
+                    {t('messages.view.reopen')}
                   </Button>
                 ) : (
                   <Button
@@ -311,23 +313,23 @@ export function ConversationView({
                     variant="secondary"
                     icon="check"
                     disabled={actions.update.isPending}
-                    onClick={() => update({ status: 'CLOSED' }, 'Konuşma kapatıldı')}
+                    onClick={() => update({ status: 'CLOSED' }, t('messages.view.closedDone'))}
                   >
-                    Kapat
+                    {t('messages.view.close')}
                   </Button>
                 )}
               </>
             ) : (
               conversation.assignedTo && (
-                <span className="text-xs font-semibold text-ink-muted">Atanan: {conversation.assignedTo.name}</span>
+                <span className="text-xs font-semibold text-ink-muted">{t('messages.view.assignedTo', { name: conversation.assignedTo.name })}</span>
               )
             )}
             <button
               type="button"
               onClick={onToggleDetails}
               aria-pressed={detailsOpen}
-              aria-label="Misafir ve konaklama bilgisi"
-              title="Misafir ve konaklama bilgisi"
+              aria-label={t('messages.view.detailsToggle')}
+              title={t('messages.view.detailsToggle')}
               className={`grid size-9 place-items-center rounded-item border transition-colors 2xl:hidden ${
                 detailsOpen ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:bg-line'
               }`}
@@ -341,20 +343,19 @@ export function ConversationView({
           {!conversation.channelConnected && (
             <Alert tone="warning">
               <span className="sm:hidden">
-                {CONVERSATION_CHANNEL_LABELS[conversation.channel]} bağlı değil; cevaplar sırada bekler.
+                {t('messages.view.channelOffShort', { channel: t(`messages.channel.${conversation.channel}`) })}
               </span>
               <span className="hidden sm:inline">
-                {CONVERSATION_CHANNEL_LABELS[conversation.channel]} bağlantısı kapalı (Ayarlar → Mesaj kanalları). Misafir
-                mesajları ve cevaplarınız kaydedilir; cevaplar kanal açılınca gönderilir.
+                {t('messages.view.channelOff', { channel: t(`messages.channel.${conversation.channel}`) })}
               </span>
             </Alert>
           )}
           {conversation.mode === 'AI' && !closed && (
             <Alert tone="info">
-              Bu konuşmayı AI asistanı yanıtlıyor. Yazarsanız ya da "Manuele al"a basarsanız konuşma size geçer.
+              {t('messages.view.aiActive')}
             </Alert>
           )}
-          {closed && <Alert tone="info">Konuşma kapalı. Misafir yazarsa ya da siz cevap verirseniz yeniden açılır.</Alert>}
+          {closed && <Alert tone="info">{t('messages.view.closedInfo')}</Alert>}
         </div>
 
         <MessageThread
@@ -371,15 +372,15 @@ export function ConversationView({
 
       {detailsOpen && (
         <aside
-          aria-label="Misafir ve konaklama"
+          aria-label={t('messages.view.detailsLabel')}
           className="absolute inset-y-0 right-0 z-20 w-[min(22rem,100%)] overflow-y-auto border-l border-line bg-surface shadow-float 2xl:static 2xl:z-auto 2xl:w-80 2xl:shrink-0 2xl:shadow-none"
         >
           <div className="flex items-center justify-between border-b border-line px-5 py-3 2xl:hidden">
-            <span className="text-sm font-bold text-ink">Bilgi</span>
+            <span className="text-sm font-bold text-ink">{t('messages.view.info')}</span>
             <button
               type="button"
               onClick={onToggleDetails}
-              aria-label="Bilgi panelini kapat"
+              aria-label={t('messages.view.closeInfo')}
               className="grid size-8 place-items-center rounded-item text-ink-muted hover:bg-black/[0.05] hover:text-ink"
             >
               <Icon name="close" className="size-4" />

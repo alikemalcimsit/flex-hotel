@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { useApartmentLive } from '../../lib/apartment.js';
 import { useHotelContext } from '../../lib/useHotel.js';
+import { tNow } from '../../i18n/translate.js';
 
 /**
  * Apart / rezidans ekranlarının ortak parçaları (modül 64).
@@ -12,19 +14,20 @@ import { useHotelContext } from '../../lib/useHotel.js';
  * @param {{ children: React.ReactNode }} props
  */
 export function ApartmentGuard({ children }) {
+  const t = useT();
   const hotel = useHotelContext();
-  if (hotel.isPending) return <Spinner label="Tesis bilgisi yükleniyor…" className="py-16" />;
+  if (hotel.isPending) return <Spinner label={t('apartment.shared.hotelLoading')} className="py-16" />;
   if (hotel.isError) {
     return (
-      <Alert tone="danger" title="Tesis bilgisi alınamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={t('apartment.shared.hotelLoadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>{t('common.retry')}</Button>}>
         {hotel.error.message}
       </Alert>
     );
   }
   if (hotel.data.vertical !== 'APARTMENT') {
     return (
-      <Alert tone="info" title="Bu tesis apart / rezidans değil">
-        Apart ekranları yalnız türü "Apart / rezidans" olan tesiste açılır. Tür, Ayarlar → Otel bilgileri → Tesis türü alanından değiştirilir.
+      <Alert tone="info" title={t('apartment.shared.notApartmentTitle')}>
+        {t('apartment.shared.notApartmentBody')}
       </Alert>
     );
   }
@@ -56,7 +59,7 @@ export function QueryState({ query, label, errorTitle }) {
   if (query.isPending) return <Spinner label={label} className="py-12" />;
   if (query.isError) {
     return (
-      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>{tNow('common.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );

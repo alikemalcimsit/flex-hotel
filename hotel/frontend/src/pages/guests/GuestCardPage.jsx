@@ -7,6 +7,7 @@ import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { contactText, useCardActions, useGuestCard } from '../../lib/crm.js';
@@ -24,15 +25,11 @@ import { SpendTab } from './SpendTab.jsx';
 import { MergeDialog } from './MergeDialog.jsx';
 import { LoyaltyGuestBox } from '../loyalty/LoyaltyGuestBox.jsx';
 
-const TABS = [
-  { key: 'prefs', label: 'Tercihler' },
-  { key: 'stays', label: 'Konaklama geçmişi' },
-  { key: 'spend', label: 'Harcama' },
-  { key: 'notes', label: 'Notlar' },
-];
+const TABS = ['prefs', 'stays', 'spend', 'notes'];
 
 /** Misafir kartı (modül 22): özet, tercihler, geçmiş, harcama, notlar, birleştirme. */
 export function GuestCardPage() {
+  const t = useT();
   const { id } = useParams();
   const can = useCan();
   const query = useGuestCard(id);
@@ -41,12 +38,12 @@ export function GuestCardPage() {
   const [editing, setEditing] = useState(false);
   const [merging, setMerging] = useState(false);
 
-  if (query.isPending || query.isError) return <QueryFallback query={query} errorTitle="Misafir kartı yüklenemedi" />;
+  if (query.isPending || query.isError) return <QueryFallback query={query} errorTitle={t('guests.card.loadFailed')} />;
   const guest = query.data;
   const canManage = can(PERMISSIONS.GUESTS_MANAGE);
 
   const toggleTag = (tag) => {
-    const next = guest.tags.includes(tag) ? guest.tags.filter((t) => t !== tag) : [...guest.tags, tag];
+    const next = guest.tags.includes(tag) ? guest.tags.filter((item) => item !== tag) : [...guest.tags, tag];
     actions.update.mutate({ tags: next });
   };
 
@@ -57,23 +54,23 @@ export function GuestCardPage() {
         description={contactText(guest)}
         actions={
           <span className="flex gap-2">
-            {canManage && <Button variant="outline" icon="pencil" onClick={() => setEditing(true)}>Düzenle</Button>}
-            {can(PERMISSIONS.GUESTS_MERGE) && <Button variant="outline" icon="checkCheck" onClick={() => setMerging(true)}>Birleştir</Button>}
+            {canManage && <Button variant="outline" icon="pencil" onClick={() => setEditing(true)}>{t('guests.card.edit')}</Button>}
+            {can(PERMISSIONS.GUESTS_MERGE) && <Button variant="outline" icon="checkCheck" onClick={() => setMerging(true)}>{t('guests.card.merge')}</Button>}
           </span>
         }
       />
 
       {/* Etiketler */}
       <div className="flex flex-wrap items-center gap-2">
-        {guest.tags.map((t) => (
-          <Badge key={t} tone={t.toLowerCase() === 'vip' ? 'success' : t.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>
-            {t}
-            {canManage && <button type="button" className="ml-1" onClick={() => toggleTag(t)} aria-label={`${t} etiketini kaldır`}><Icon name="close" className="size-3" /></button>}
+        {guest.tags.map((tag) => (
+          <Badge key={tag} tone={tag.toLowerCase() === 'vip' ? 'success' : tag.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>
+            {tag}
+            {canManage && <button type="button" className="ml-1" onClick={() => toggleTag(tag)} aria-label={t('guests.card.removeTag', { tag })}><Icon name="close" className="size-3" /></button>}
           </Badge>
         ))}
-        {canManage && SUGGESTED_GUEST_TAGS.filter((t) => !guest.tags.includes(t)).map((t) => (
-          <button key={t} type="button" onClick={() => toggleTag(t)} className="rounded-full border border-dashed border-line-strong px-3 py-1 text-xs font-semibold text-ink-muted hover:border-ink hover:text-ink">
-            + {t}
+        {canManage && SUGGESTED_GUEST_TAGS.filter((tag) => !guest.tags.includes(tag)).map((tag) => (
+          <button key={tag} type="button" onClick={() => toggleTag(tag)} className="rounded-full border border-dashed border-line-strong px-3 py-1 text-xs font-semibold text-ink-muted hover:border-ink hover:text-ink">
+            + {tag}
           </button>
         ))}
       </div>
@@ -81,15 +78,15 @@ export function GuestCardPage() {
       {/* Kimlik (modül 59: belgeden okunduysa rozet) */}
       <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
         <Icon name="user" className="size-4 text-ink-muted" />
-        {guest.idType ? `${ID_DOCUMENT_TYPE_LABELS[guest.idType] ?? guest.idType} · ${maskIdNumber(guest.idNumber) ?? '—'}${guest.nationality ? ` · ${guest.nationality}` : ''}${guest.birthDate ? ` · ${formatDate(guest.birthDate)}` : ''}` : 'Kimlik bilgisi yok'}
+        {guest.idType ? `${ID_DOCUMENT_TYPE_LABELS[guest.idType] ? t(`frontDesk.idType.${guest.idType}`) : guest.idType} · ${maskIdNumber(guest.idNumber) ?? '—'}${guest.nationality ? ` · ${guest.nationality}` : ''}${guest.birthDate ? ` · ${formatDate(guest.birthDate)}` : ''}` : t('guests.card.noIdentity')}
         <IdReadBadge read={guest.idRead} />
       </p>
 
       {/* Özet */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="Konaklama" value={guest.summary.stayCount} hint={guest.summary.firstStayOn ? `İlk: ${formatDate(guest.summary.firstStayOn)}` : 'Henüz konaklama yok'} icon="bed" />
-        <SummaryTile label="Toplam harcama" value={formatMoney(guest.summary.totalSpend)} hint="Folyolara işlenen borç" icon="wallet" />
-        <SummaryTile label="Son konaklama" value={guest.summary.lastStay ? formatDate(guest.summary.lastStay.checkIn) : '—'} hint={guest.summary.lastStay?.confirmationCode ?? ''} icon="calendar" />
+        <SummaryTile label={t('guests.card.stays')} value={guest.summary.stayCount} hint={guest.summary.firstStayOn ? t('guests.card.firstStay', { date: formatDate(guest.summary.firstStayOn) }) : t('guests.card.noStaysYet')} icon="bed" />
+        <SummaryTile label={t('guests.card.totalSpend')} value={formatMoney(guest.summary.totalSpend)} hint={t('guests.card.totalSpendHint')} icon="wallet" />
+        <SummaryTile label={t('guests.card.lastStay')} value={guest.summary.lastStay ? formatDate(guest.summary.lastStay.checkIn) : '—'} hint={guest.summary.lastStay?.confirmationCode ?? ''} icon="calendar" />
       </div>
 
       {/* Sadakat (modül 56) */}
@@ -97,10 +94,10 @@ export function GuestCardPage() {
 
       {/* Sekmeler */}
       <div className="inline-flex gap-1 rounded-control border border-line bg-surface p-1 shadow-soft">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)}
-            className={`rounded-item px-4 py-2 text-sm font-semibold transition-colors ${tab === t.key ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.04] hover:text-ink'}`}>
-            {t.label}
+        {TABS.map((key) => (
+          <button key={key} type="button" onClick={() => setTab(key)}
+            className={`rounded-item px-4 py-2 text-sm font-semibold transition-colors ${tab === key ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.04] hover:text-ink'}`}>
+            {t(`guests.card.tab.${key}`)}
           </button>
         ))}
       </div>
@@ -122,6 +119,7 @@ export function GuestCardPage() {
  * e-posta silinir.
  */
 function EditCardModal({ guest, actions, onClose }) {
+  const t = useT();
   const { today } = useHotelToday();
   const [form, setForm] = useState({ firstName: guest.firstName, lastName: guest.lastName, phone: guest.phone ?? '', email: guest.email ?? '' });
   const initialIdentity = toIdentityForm({ idType: guest.idType, idNumber: guest.idNumber, nationality: guest.nationality, birthDate: guest.birthDate });
@@ -153,7 +151,7 @@ function EditCardModal({ guest, actions, onClose }) {
     setErrors({});
     actions.update.mutate(body, {
       onSuccess: () => {
-        toastSuccess('Misafir kartı kaydedildi');
+        toastSuccess(t('guests.edit.saved'));
         onClose();
       },
       onError: (error) => {
@@ -165,24 +163,24 @@ function EditCardModal({ guest, actions, onClose }) {
   const busy = actions.update.isPending;
 
   return (
-    <Modal open title="Kartı düzenle" onClose={busy ? () => {} : onClose} size="lg"
-      footer={<div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button><Button icon="check" onClick={save} disabled={busy}>{busy ? 'Kaydediliyor…' : 'Kaydet'}</Button></div>}>
+    <Modal open title={t('guests.edit.title')} onClose={busy ? () => {} : onClose} size="lg"
+      footer={<div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button><Button icon="check" onClick={save} disabled={busy}>{busy ? t('common.saving') : t('common.save')}</Button></div>}>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input label="Ad" value={form.firstName} onChange={(e) => set('firstName', e.target.value)} error={error('firstName')} disabled={busy} />
-          <Input label="Soyad" value={form.lastName} onChange={(e) => set('lastName', e.target.value)} error={error('lastName')} disabled={busy} />
-          <Input label="Telefon" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} error={error('phone')} disabled={busy} />
-          <Input label="E-posta" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={error('email')} disabled={busy} />
+          <Input label={t('guests.field.firstName')} value={form.firstName} onChange={(e) => set('firstName', e.target.value)} error={error('firstName')} disabled={busy} />
+          <Input label={t('guests.field.lastName')} value={form.lastName} onChange={(e) => set('lastName', e.target.value)} error={error('lastName')} disabled={busy} />
+          <Input label={t('guests.field.phone')} type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} error={error('phone')} disabled={busy} />
+          <Input label={t('guests.field.email')} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={error('email')} disabled={busy} />
         </div>
-        <p className="-mt-2 text-xs text-ink-muted">Telefonda ülke kodu yoksa otelin kodu varsayılır. Boş bırakılan telefon / e-posta karttan silinir.</p>
+        <p className="-mt-2 text-xs text-ink-muted">{t('guests.edit.phoneHint')}</p>
         <section className="flex flex-col gap-3" aria-labelledby="card-identity">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="card-identity" className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
-              Kimlik
+              {t('guests.edit.identity')}
               <IdReadBadge read={documentRead ? { at: null } : !identityChanged && !read ? guest.idRead : null} />
-              {read && !documentRead && <Badge tone="warning">okunduktan sonra elle değişti</Badge>}
+              {read && !documentRead && <Badge tone="warning">{t('guests.edit.changedAfterRead')}</Badge>}
             </h3>
-            <Button size="sm" variant="outline" icon="camera" onClick={() => setScanning(true)} disabled={busy}>Kimlik tara</Button>
+            <Button size="sm" variant="outline" icon="camera" onClick={() => setScanning(true)} disabled={busy}>{t('guests.edit.scanId')}</Button>
           </div>
           {error('documentRead') && <p className="text-xs font-semibold text-sec-strong">{error('documentRead')}</p>}
           <IdentityFields value={identity} onChange={setIdentity} errors={errors} prefix="card" optional disabled={busy} />
@@ -191,7 +189,7 @@ function EditCardModal({ guest, actions, onClose }) {
       </div>
       {scanning && (
         <IdScanDialog
-          title={`Kimlik tara — ${guest.name}`}
+          title={t('guests.edit.scanIdTitle', { name: guest.name })}
           current={{ firstName: form.firstName, lastName: form.lastName, ...identity }}
           today={today}
           matchEndpoint="/guests/identity-matches"

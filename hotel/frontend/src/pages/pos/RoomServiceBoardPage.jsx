@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
-import { ROOM_SERVICE_SOURCE_LABELS, ROOM_SERVICE_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { usePosTerminal } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -20,11 +21,12 @@ const CLOCK_TICK_MS = 30_000;
 /** Kanal kopukken pano bu aralıkla okunur. */
 const OFFLINE_REFRESH_MS = 30_000;
 
+/** Sütun metinleri sözlükte: `pos.rsBoard.column.<key>.{title,hint,empty}`. */
 const COLUMNS = Object.freeze([
-  { key: 'requested', title: 'Onay bekleyen', hint: 'Misafirin QR siparişi: kabul ya da ret', icon: 'globe', empty: 'Kabul bekleyen misafir siparişi yok.' },
-  { key: 'kitchen', title: 'Mutfakta', hint: 'Düştü / hazırlanıyor', icon: 'utensils', empty: 'Mutfakta sipariş yok.' },
-  { key: 'ready', title: 'Hazır', hint: 'Götürülmeyi bekliyor', icon: 'checkCircle', empty: 'Hazır bekleyen yok.' },
-  { key: 'onTheWay', title: 'Yolda', hint: 'Odaya gidiyor', icon: 'arrowRight', empty: 'Yolda sipariş yok.' },
+  { key: 'requested', icon: 'globe' },
+  { key: 'kitchen', icon: 'utensils' },
+  { key: 'ready', icon: 'checkCircle' },
+  { key: 'onTheWay', icon: 'arrowRight' },
 ]);
 
 /**
@@ -34,6 +36,7 @@ const COLUMNS = Object.freeze([
  * (mutfağa düşen sipariş vardiyasına açılır; kapıda ödeme kasasına girer).
  */
 export function RoomServiceBoardPage() {
+  const t = useT();
   const { isLive = true } = useOutletContext() ?? {};
   const can = useCan();
   const operate = can(PERMISSIONS.POS_OPERATE);
@@ -52,7 +55,7 @@ export function RoomServiceBoardPage() {
   const run = (order, kind) => {
     if (kind === 'preparing' || kind === 'ready' || kind === 'back') {
       const status = kind === 'preparing' ? 'PREPARING' : 'READY';
-      action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status }, message: `${order.number}: ${ROOM_SERVICE_STATUS_LABELS[status].toLocaleLowerCase('tr-TR')}` });
+      action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status }, message: `${order.number}: ${t(`pos.rsStatus.${status}`).toLocaleLowerCase(getIntlLocale())}` });
       return;
     }
     setDialog({ kind, order });
@@ -63,20 +66,20 @@ export function RoomServiceBoardPage() {
       <RoomServiceTabs />
       {operate && terminal.data && <ShiftBar outlets={terminal.data.outlets} currency={terminal.data.currency} />}
       {operate && terminal.isSuccess && outlets.length === 0 && (
-        <Alert tone="warning" title="Oda servisi noktası tanımlı değil">
-          Menü ve tanımlardan türü “Oda servisi” olan bir satış noktası ekleyin (odaya yazmaya açık).
+        <Alert tone="warning" title={t('pos.rsBoard.noOutlet')}>
+          {t('pos.rsBoard.noOutletHint')}
         </Alert>
       )}
       {outlets.length > 1 && (
         <ChoiceChips
-          label="Oda servisi noktası"
-          options={[{ value: '', label: 'Hepsi' }, ...outlets.map((outlet) => ({ value: outlet.id, label: outlet.name }))]}
+          label={t('pos.rsBoard.outlet')}
+          options={[{ value: '', label: t('kitchen.common.any') }, ...outlets.map((outlet) => ({ value: outlet.id, label: outlet.name }))]}
           value={outletId}
           onChange={(value) => setParams(value ? { nokta: value } : {}, { replace: true })}
         />
       )}
       {board.isPending || board.isError ? (
-        <QueryFallback query={board} errorTitle="Pano yüklenemedi" />
+        <QueryFallback query={board} errorTitle={t('pos.deliveryBoard.loadFailed')} />
       ) : (
         <>
           <Summary board={board.data} timeZone={timeZone} />
@@ -86,8 +89,8 @@ export function RoomServiceBoardPage() {
               return (
                 <Card
                   key={column.key}
-                  title={column.title}
-                  description={column.hint}
+                  title={t(`pos.rsBoard.column.${column.key}.title`)}
+                  description={t(`pos.rsBoard.column.${column.key}.hint`)}
                   actions={
                     <Badge tone={data.total ? 'info' : 'neutral'} dot={false}>
                       <Icon name={column.icon} className="mr-1 size-3" />
@@ -96,7 +99,7 @@ export function RoomServiceBoardPage() {
                   }
                 >
                   {data.items.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-ink-muted">{column.empty}</p>
+                    <p className="py-6 text-center text-sm text-ink-muted">{t(`pos.rsBoard.column.${column.key}.empty`)}</p>
                   ) : (
                     <ul className="flex flex-col gap-3">
                       {data.items.map((order) => (
@@ -113,7 +116,7 @@ export function RoomServiceBoardPage() {
                       ))}
                     </ul>
                   )}
-                  {data.total > data.items.length && <p className="mt-2 text-xs text-ink-muted">İlk {data.items.length} gösteriliyor (toplam {data.total}).</p>}
+                  {data.total > data.items.length && <p className="mt-2 text-xs text-ink-muted">{t('pos.deliveryBoard.firstN', { shown: data.items.length, total: data.total })}</p>}
                 </Card>
               );
             })}
@@ -131,35 +134,37 @@ export function RoomServiceBoardPage() {
 
 /** @param {{ board: any, timeZone: string }} props */
 function Summary({ board, timeZone }) {
+  const t = useT();
   const { scheduled, trays, settings } = board;
   return (
-    <section aria-label="Özet" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel border border-line bg-surface px-4 py-3 text-sm shadow-soft">
+    <section aria-label={t('banquet.page.summary')} className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel border border-line bg-surface px-4 py-3 text-sm shadow-soft">
       <Link to={PREP_PATH} className="flex items-center gap-2 font-semibold text-ink hover:underline">
         <Icon name="calendar" className="size-4 text-info-ink" />
-        Planlı {scheduled.total}
-        {scheduled.next && <span className="font-normal text-ink-soft">· ilki {clockText(scheduled.next.releaseAt, timeZone)}’de mutfağa ({clockText(scheduled.next.deliverAt, timeZone)} teslim)</span>}
+        {t('pos.rsBoard.scheduled', { count: scheduled.total })}
+        {scheduled.next && <span className="font-normal text-ink-soft">· {t('pos.rsBoard.nextScheduled', { release: clockText(scheduled.next.releaseAt, timeZone), deliver: clockText(scheduled.next.deliverAt, timeZone) })}</span>}
       </Link>
       <Link to={TRAYS_PATH} className="flex items-center gap-2 font-semibold text-ink hover:underline">
         <Icon name="checkCheck" className="size-4 text-info-ink" />
-        Toplanacak tepsi {trays.pending}
-        {trays.overdue > 0 && <Badge tone="danger">{trays.overdue} gecikmiş</Badge>}
+        {t('pos.rsBoard.trays', { count: trays.pending })}
+        {trays.overdue > 0 && <Badge tone="danger">{t('pos.rsBoard.overdue', { count: trays.overdue })}</Badge>}
       </Link>
-      <span className="text-ink-soft">Teslim hedefi {settings.deliveryTargetMinutes} dk · hazırlık payı {settings.prepLeadMinutes} dk</span>
-      <Badge tone={settings.guestOrderingEnabled ? 'success' : 'neutral'}>{settings.guestOrderingEnabled ? 'Misafir QR siparişi açık' : 'Misafir QR siparişi kapalı'}</Badge>
+      <span className="text-ink-soft">{t('pos.rsBoard.targets', { target: settings.deliveryTargetMinutes, lead: settings.prepLeadMinutes })}</span>
+      <Badge tone={settings.guestOrderingEnabled ? 'success' : 'neutral'}>{settings.guestOrderingEnabled ? t('pos.rsBoard.guestOn') : t('pos.rsBoard.guestOff')}</Badge>
     </section>
   );
 }
 
+/** Düğme adı sözlükte: `pos.rsBoard.action.<kind>`. */
 const ACTION_BUTTONS = Object.freeze({
-  accept: { label: 'Kabul et', icon: 'check', variant: 'primary' },
-  reject: { label: 'Reddet', icon: 'close', variant: 'dangerSoft' },
-  release: { label: 'Mutfağa gönder', icon: 'send', variant: 'primary' },
-  preparing: { label: 'Hazırlanıyor', icon: 'utensils', variant: 'outline' },
-  ready: { label: 'Hazır', icon: 'checkCircle', variant: 'outline' },
-  dispatch: { label: 'Yola çıkar', icon: 'arrowRight', variant: 'outline' },
-  back: { label: 'Geri getirildi', icon: 'rotateCcw', variant: 'ghost' },
-  deliver: { label: 'Teslim et', icon: 'checkCheck', variant: 'primary' },
-  cancel: { label: 'İptal', icon: 'close', variant: 'ghost' },
+  accept: { icon: 'check', variant: 'primary' },
+  reject: { icon: 'close', variant: 'dangerSoft' },
+  release: { icon: 'send', variant: 'primary' },
+  preparing: { icon: 'utensils', variant: 'outline' },
+  ready: { icon: 'checkCircle', variant: 'outline' },
+  dispatch: { icon: 'arrowRight', variant: 'outline' },
+  back: { icon: 'rotateCcw', variant: 'ghost' },
+  deliver: { icon: 'checkCheck', variant: 'primary' },
+  cancel: { icon: 'close', variant: 'ghost' },
 });
 
 /**
@@ -167,32 +172,33 @@ const ACTION_BUTTONS = Object.freeze({
  * @param {{ order: any, now: number, timeZone: string, currency: string, actions: string[], busy: boolean, onAction: (kind: string) => void }} props
  */
 export function OrderCard({ order, now, timeZone, currency, actions, busy, onAction }) {
+  const t = useT();
   const due = dueState(order.dueAt, now);
   return (
     <li className={`rounded-item border p-3 ${order.late ? 'border-danger-line bg-danger-soft/40' : 'border-line bg-surface'}`}>
       <div className="flex items-start justify-between gap-2">
         <Link to={orderPath(order.id)} className="min-w-0">
           <span className="block text-lg font-bold leading-tight text-ink">
-            Oda {order.movedTo ?? order.roomNumber}
-            {order.movedTo && <span className="ml-1 text-xs font-semibold text-warning-ink">(önce {order.roomNumber})</span>}
+            {t('pos.check.room', { room: order.movedTo ?? order.roomNumber })}
+            {order.movedTo && <span className="ml-1 text-xs font-semibold text-warning-ink">{t('pos.rsBoard.previousRoom', { room: order.roomNumber })}</span>}
           </span>
           <span className="block truncate text-xs text-ink-soft">
             {order.guestName} · <span className="font-mono">{order.number}</span>
           </span>
         </Link>
-        <Badge tone={RS_STATUS_TONES[order.status]}>{ROOM_SERVICE_STATUS_LABELS[order.status]}</Badge>
+        <Badge tone={RS_STATUS_TONES[order.status]}>{t(`pos.rsStatus.${order.status}`)}</Badge>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
         <Badge tone={RS_SOURCE_TONES[order.source]} dot={false}>
           <Icon name={RS_SOURCE_ICONS[order.source]} className="mr-1 size-3" />
-          {ROOM_SERVICE_SOURCE_LABELS[order.source]}
+          {t(`pos.rsSource.${order.source}`)}
         </Badge>
         <span className={due.tone === 'danger' ? 'font-bold text-danger-ink' : due.tone === 'warning' ? 'font-semibold text-warning-ink' : 'text-ink-soft'}>
-          {order.deliverAt ? `Teslim ${clockText(order.deliverAt, timeZone)}` : `Hedef ${clockText(order.dueAt, timeZone)}`} · {due.text}
+          {order.deliverAt ? t('pos.print.deliverAt', { time: clockText(order.deliverAt, timeZone) }) : t('pos.deliveryBoard.due', { time: clockText(order.dueAt, timeZone) })} · {due.text}
         </span>
-        {order.status === 'REQUESTED' && <span className="text-ink-muted">geldi {agoText(order.createdAt, now)}</span>}
-        {order.runnerEmail && order.status === 'ON_THE_WAY' && <span className="text-ink-muted">götüren {order.runnerEmail}</span>}
-        {!order.stayActive && <Badge tone="danger">Konaklama bitti</Badge>}
+        {order.status === 'REQUESTED' && <span className="text-ink-muted">{t('pos.rsBoard.arrived', { ago: agoText(order.createdAt, now) })}</span>}
+        {order.runnerEmail && order.status === 'ON_THE_WAY' && <span className="text-ink-muted">{t('pos.rsBoard.runner', { email: order.runnerEmail })}</span>}
+        {!order.stayActive && <Badge tone="danger">{t('pos.rsBoard.stayEnded')}</Badge>}
       </div>
       <ul className="mt-2 flex flex-col gap-0.5 text-sm">
         {order.items.map((item, index) => (
@@ -202,16 +208,16 @@ export function OrderCard({ order, now, timeZone, currency, actions, busy, onAct
           </li>
         ))}
       </ul>
-      {order.note && <p className="mt-1 text-xs italic text-ink-soft">Not: {order.note}</p>}
+      {order.note && <p className="mt-1 text-xs italic text-ink-soft">{t('kitchen.print.note', { note: order.note })}</p>}
       <p className="mt-1 text-xs text-ink-muted">
-        {order.covers} kişi · {formatMoney(order.itemsTotal, currency)}
-        {!order.trayExpected && ' · tepsisiz'}
+        {t('pos.print.covers', { count: order.covers })} · {formatMoney(order.itemsTotal, currency)}
+        {!order.trayExpected && t('pos.rsBoard.noTray')}
       </p>
       {actions.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {actions.map((kind) => (
             <Button key={kind} type="button" size="sm" variant={ACTION_BUTTONS[kind].variant} icon={ACTION_BUTTONS[kind].icon} onClick={() => onAction(kind)} disabled={busy}>
-              {ACTION_BUTTONS[kind].label}
+              {t(`pos.rsBoard.action.${kind}`)}
             </Button>
           ))}
         </div>

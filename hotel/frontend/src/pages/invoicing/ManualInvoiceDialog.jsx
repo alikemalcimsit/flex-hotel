@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoiceDraftCreateSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { invoiceKeys } from '../../lib/invoicing.js';
 import { validateWith } from '../../lib/validate.js';
@@ -18,6 +19,7 @@ import { LinesEditor, emptyInvoiceLine } from './LinesEditor.jsx';
  * @param {{ onClose: () => void }} props
  */
 export function ManualInvoiceDialog({ onClose }) {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [account, setAccount] = useState(null);
@@ -37,7 +39,7 @@ export function ManualInvoiceDialog({ onClose }) {
     event.preventDefault();
     const body = { source: 'MANUAL', ledgerAccountId: account?.id, lines, note };
     const checked = validateWith(invoiceDraftCreateSchema, body);
-    if (!checked.ok) return setErrors({ ...checked.errors, ...(account ? {} : { ledgerAccountId: 'Cari seçin' }) });
+    if (!checked.ok) return setErrors({ ...checked.errors, ...(account ? {} : { ledgerAccountId: t('invoices.manual.pickAccount') }) });
     setErrors({});
     save.mutate(checked.data);
   }
@@ -46,29 +48,29 @@ export function ManualInvoiceDialog({ onClose }) {
     <Modal
       open
       size="lg"
-      title="Serbest fatura"
+      title={t('invoices.manual.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="manual-invoice-form" icon="check" disabled={busy}>
-            {busy ? 'Açılıyor…' : 'Taslak aç'}
+            {busy ? t('invoices.common.opening') : t('invoices.common.openDraft')}
           </Button>
         </>
       }
     >
       <form id="manual-invoice-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="Taslak açılmadı">
+          <Alert tone="danger" title={t('invoices.manual.failed')}>
             {serverError.message}
           </Alert>
         )}
-        <LedgerAccountField label="Alıcı cari" value={account} onChange={setAccount} error={errors.ledgerAccountId} disabled={busy} />
+        <LedgerAccountField label={t('invoices.manual.account')} value={account} onChange={setAccount} error={errors.ledgerAccountId} disabled={busy} />
         <LinesEditor lines={lines} onChange={setLines} errors={errors} disabled={busy} />
-        <Textarea label="Not (faturada görünür)" rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
-        <p className="text-xs text-ink-muted">Taslak kesilmeden önce alıcı bilgileri (adres, vergi dairesi) ve toplamlar fatura ekranında kontrol edilir. Kesilince cariye vadeli alacak yazılır.</p>
+        <Textarea label={t('invoices.common.note')} rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+        <p className="text-xs text-ink-muted">{t('invoices.manual.hint')}</p>
       </form>
     </Modal>
   );

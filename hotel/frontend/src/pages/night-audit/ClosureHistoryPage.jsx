@@ -2,26 +2,28 @@ import { useState } from 'react';
 import { Button } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
-import { formatDateTime, formatMoney } from '../../lib/format.js';
+import { useT } from '../../i18n/index.jsx';
+import { formatDateTime, formatMoney, formatPercent } from '../../lib/format.js';
 import { openShiftReportPdf, useClosures } from '../../lib/nightAudit.js';
 
 const PAGE_SIZE = 25;
 
 /** Kapanış geçmişi (modül 18): kapanmış günler, doluluk, gelir, kasa farkı; devir raporu PDF. */
 export function ClosureHistoryPage() {
+  const t = useT();
   const [page, setPage] = useState(1);
   const query = useClosures({ page, pageSize: PAGE_SIZE });
 
   const columns = [
-    { key: 'day', header: 'Gün', render: (row) => <span className="font-semibold text-ink">{row.day}</span> },
-    { key: 'closedAt', header: 'Kapanış', render: (row) => <span className="text-ink-muted">{row.closedAt ? formatDateTime(row.closedAt) : '—'}</span> },
-    { key: 'closedBy', header: 'Kapatan', render: (row) => row.closedBy ?? '—' },
-    { key: 'occupancy', header: 'Doluluk', className: 'text-right', render: (row) => (row.stats ? `%${row.stats.occupancyPct}` : '—') },
-    { key: 'revenue', header: 'Oda geliri', className: 'text-right', render: (row) => (row.stats ? formatMoney(row.stats.roomRevenue, row.stats.currency) : '—') },
-    { key: 'collections', header: 'Tahsilat', className: 'text-right', render: (row) => (row.stats ? formatMoney(row.stats.collections, row.stats.currency) : '—') },
+    { key: 'day', header: t('nightAudit.history.day'), render: (row) => <span className="font-semibold text-ink">{row.day}</span> },
+    { key: 'closedAt', header: t('nightAudit.history.closedAt'), render: (row) => <span className="text-ink-muted">{row.closedAt ? formatDateTime(row.closedAt) : '—'}</span> },
+    { key: 'closedBy', header: t('nightAudit.history.closedBy'), render: (row) => row.closedBy ?? '—' },
+    { key: 'occupancy', header: t('nightAudit.occupancy'), className: 'text-right', render: (row) => (row.stats ? formatPercent(row.stats.occupancyPct) : '—') },
+    { key: 'revenue', header: t('nightAudit.roomRevenue'), className: 'text-right', render: (row) => (row.stats ? formatMoney(row.stats.roomRevenue, row.stats.currency) : '—') },
+    { key: 'collections', header: t('nightAudit.collections'), className: 'text-right', render: (row) => (row.stats ? formatMoney(row.stats.collections, row.stats.currency) : '—') },
     {
       key: 'variance',
-      header: 'Kasa farkı',
+      header: t('nightAudit.history.variance'),
       className: 'text-right',
       render: (row) => {
         const v = row.shift?.variance;
@@ -30,12 +32,12 @@ export function ClosureHistoryPage() {
         return <span className={`font-semibold tabular-nums ${tone}`}>{formatMoney(v, row.stats?.currency ?? '')}</span>;
       },
     },
-    { key: 'noShows', header: 'Gelmeyen', className: 'text-right', render: (row) => row.noShowCount },
+    { key: 'noShows', header: t('nightAudit.noShows'), className: 'text-right', render: (row) => row.noShowCount },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Kapanış geçmişi" description="Kapatılmış günler ve günlük özetleri." />
+      <PageHeader title={t('nightAudit.history.title')} description={t('nightAudit.history.description')} />
 
       <DataTable
         columns={columns}
@@ -46,11 +48,11 @@ export function ClosureHistoryPage() {
         error={query.error}
         onRetry={() => query.refetch()}
         onPageChange={setPage}
-        emptyTitle="Henüz kapatılmış gün yok"
-        emptyHint="Günü kapattıkça burada listelenir."
+        emptyTitle={t('nightAudit.history.emptyTitle')}
+        emptyHint={t('nightAudit.history.emptyHint')}
         rowActions={(row) => (
           <Button variant="outline" size="sm" icon="fileText" onClick={() => openShiftReportPdf(row.day)}>
-            Devir raporu
+            {t('nightAudit.history.shiftReport')}
           </Button>
         )}
       />

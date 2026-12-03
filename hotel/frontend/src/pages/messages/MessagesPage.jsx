@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CONVERSATION_CHANNELS, INBOX_VIEWS } from '@hotelos/hotel-contracts';
 import { Badge, EmptyState, Icon } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useMediaQuery } from '../../layout/useMediaQuery.js';
 import { inboxKeys, requestKeys, useInboxSummary } from '../../lib/frontOffice.js';
 import { useInboxSoundStore } from '../../lib/inboxSound.js';
@@ -62,6 +63,7 @@ function readFilters(params) {
  * gösterilmez.
  */
 export function MessagesPage() {
+  const t = useT();
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const can = useCan();
@@ -134,16 +136,16 @@ export function MessagesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Mesajlar"
+        title={t('messages.page.title')}
         description={
           // Telefonda açıklama mesaj alanından yer çalmasın.
           <span className="hidden sm:inline">
-            Misafirlerle yapılan WhatsApp ve web chat konuşmaları; istekleri buradan işe dönüştürün.
+            {t('messages.page.description')}
           </span>
         }
         actions={
           <>
-            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
             <button
               type="button"
               onClick={toggleSound}
@@ -151,7 +153,7 @@ export function MessagesPage() {
               className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink shadow-soft transition-colors hover:bg-line"
             >
               <Icon name={soundEnabled ? 'volume' : 'volumeOff'} className="size-4" />
-              {soundEnabled ? 'Ses açık' : 'Ses kapalı'}
+              {soundEnabled ? t('messages.page.soundOn') : t('messages.page.soundOff')}
             </button>
           </>
         }
@@ -161,7 +163,7 @@ export function MessagesPage() {
       <div className="relative flex h-[max(30rem,calc(100dvh-12.5rem))] overflow-hidden rounded-card bg-surface shadow-card sm:h-[max(34rem,calc(100dvh-14.5rem))]">
         {listVisible && (
           <section
-            aria-label="Konuşma listesi"
+            aria-label={t('messages.page.listLabel')}
             className="flex w-full min-w-0 flex-col border-line xl:w-[22rem] xl:shrink-0 xl:border-r 2xl:w-[24rem]"
           >
             <ConversationList
@@ -182,7 +184,7 @@ export function MessagesPage() {
         )}
 
         {conversationVisible && (
-          <section aria-label="Konuşma" className="flex min-w-0 flex-1 flex-col">
+          <section aria-label={t('messages.page.conversationLabel')} className="flex min-w-0 flex-1 flex-col">
             {conversationId ? (
               <ConversationView
                 key={conversationId}
@@ -200,11 +202,11 @@ export function MessagesPage() {
               <div className="grid flex-1 place-items-center bg-canvas/60">
                 <EmptyState
                   icon="message"
-                  title="Bir konuşma seçin"
+                  title={t('messages.page.pickTitle')}
                   description={
                     summary?.waiting
-                      ? `${summary.waiting} konuşma cevap bekliyor. En uzun bekleyen listede kırmızı görünür.`
-                      : 'Soldaki listeden bir konuşma açın.'
+                      ? t('messages.page.pickWaiting', { count: summary.waiting })
+                      : t('messages.page.pickHint')
                   }
                 />
               </div>

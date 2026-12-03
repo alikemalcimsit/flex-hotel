@@ -1,4 +1,5 @@
 import { Alert, Button, Card, Spinner } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 
 /**
  * Tek kayıt yükleyen ekranların (otel bilgileri, genel parametreler)
@@ -12,6 +13,7 @@ import { Alert, Button, Card, Spinner } from '@hotelos/ui';
  * @param {{ query: import('@tanstack/react-query').UseQueryResult, errorTitle: string }} props
  */
 export function QueryFallback({ query, errorTitle }) {
+  const t = useT();
   if (query.isPending) {
     return (
       <Card className="max-w-4xl">
@@ -28,7 +30,7 @@ export function QueryFallback({ query, errorTitle }) {
         className="max-w-4xl"
         action={
           <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         }
       >

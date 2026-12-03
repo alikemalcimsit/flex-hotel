@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  APPROVAL_STATUS_LABELS,
-  AUDIT_ENTITY_LABELS,
   approvalDecisionError,
   approvalSelfDecisionError,
   approvalTiming,
@@ -12,6 +10,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { approvalKeys } from '../../lib/approvals.js';
 import { formatMoney } from '../../lib/format.js';
@@ -64,6 +63,7 @@ const ENTITY_LINKS = Object.freeze({
 });
 
 export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialMode = 'view', onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const can = useCan();
   const now = useNow(CLOCK_TICK_MS);
@@ -90,7 +90,7 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
       queryClient.setQueryData(approvalKeys.detail(approvalId), (current) => ({ ...(current ?? {}), ...updated }));
       refresh();
       setMode('view');
-      toastSuccess(decision === 'grant' ? 'Onaylandı; iş kaldığı yerden devam ediyor' : 'Reddedildi; iş yapılmayacak');
+      toastSuccess(decision === 'grant' ? t('approvals.detail.granted') : t('approvals.detail.denied'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -107,7 +107,7 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
     const schema = mode === 'deny' ? denyApprovalSchema : grantApprovalSchema;
     const result = validateWith(schema, { note });
     if (!result.ok) {
-      setNoteError(result.errors.note ?? 'Not geçersiz');
+      setNoteError(result.errors.note ?? t('approvals.detail.noteInvalid'));
       return;
     }
     setNoteError('');
@@ -128,7 +128,7 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
 
   const back = (
     <Button variant="outline" onClick={() => setMode('view')} disabled={busy}>
-      Vazgeç
+      {t('common.cancel')}
     </Button>
   );
   const footer =
@@ -137,44 +137,44 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
       <>
         {back}
         <Button type="submit" form="approval-decision-form" variant="danger" icon="close" disabled={busy}>
-          {busy ? 'Reddediliyor…' : 'Reddet'}
+          {busy ? t('approvals.detail.denying') : t('approvals.common.deny')}
         </Button>
       </>
     ) : mode === 'grant' ? (
       <>
         {back}
         <Button type="submit" form="approval-decision-form" icon="check" disabled={busy}>
-          {busy ? 'Onaylanıyor…' : 'Evet, onayla'}
+          {busy ? t('approvals.detail.granting') : t('approvals.detail.confirmGrant')}
         </Button>
       </>
     ) : (
       <>
         {decidable && (
           <Button variant="dangerSoft" icon="close" onClick={() => setMode('deny')}>
-            Reddet
+            {t('approvals.common.deny')}
           </Button>
         )}
         {decidable && (
           <Button icon="check" disabled={Boolean(selfBlocked)} title={selfBlocked ?? undefined} onClick={() => setMode('grant')}>
-            Onayla
+            {t('approvals.common.grant')}
           </Button>
         )}
         <Button variant="outline" onClick={onClose}>
-          Kapat
+          {t('common.close')}
         </Button>
       </>
     ));
 
   return (
-    <Modal open size="lg" title={item ? `${item.typeLabel} — onay` : 'Onay'} onClose={busy ? () => {} : onClose} footer={footer}>
+    <Modal open size="lg" title={item ? t('approvals.detail.title', { type: t(`approvals.type.${item.type}`, item.typeLabel) }) : t('approvals.detail.titleFallback')} onClose={busy ? () => {} : onClose} footer={footer}>
       {query.isPending && <Spinner className="py-10" />}
       {query.isError && (
         <Alert
           tone="danger"
-          title="Onay yüklenemedi"
+          title={t('approvals.detail.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           }
         >
@@ -184,21 +184,21 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
       {item && (
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={STATUS_TONES[item.status]}>{APPROVAL_STATUS_LABELS[item.status]}</Badge>
+            <Badge tone={STATUS_TONES[item.status]}>{t(`approvals.status.${item.status}`, item.status)}</Badge>
             {item.status === 'PENDING' && (
               <Badge tone={timing.expired ? 'neutral' : timing.expiringSoon ? 'danger' : 'info'}>
                 {timing.expired
-                  ? 'Süresi doldu'
+                  ? t('approvals.common.expired')
                   : timing.minutesLeft === null
-                    ? 'Süresiz'
-                    : `Kalan ${formatMinutes(timing.minutesLeft)}`}
+                    ? t('approvals.common.noExpiry')
+                    : t('approvals.common.remaining', { time: formatMinutes(timing.minutesLeft) })}
               </Badge>
             )}
           </div>
 
           {item.status === 'PENDING' && timing.expired && (
-            <Alert tone="warning" title="Süresi dolmuş">
-              Kimse karar vermeden süresi doldu; iş yapılmayacak. Kayıt az sonra geçmişe düşer.
+            <Alert tone="warning" title={t('approvals.detail.expiredTitle')}>
+              {t('approvals.detail.expiredBody')}
             </Alert>
           )}
 
@@ -206,43 +206,43 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
           {item.reason && <p className="text-sm text-ink">{item.reason}</p>}
 
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-            <Field label="Tutar">{item.amount !== null ? formatMoney(item.amount, item.currency ?? '') : '—'}</Field>
-            <Field label="İsteyen">{item.actorName ? `${item.actorName} (aktör)` : item.requestedBy}</Field>
-            <Field label="İstendi">{formatDateTime(item.createdAt, timeZone)}</Field>
-            <Field label="Son karar anı">{item.expiresAt ? formatDateTime(item.expiresAt, timeZone) : 'Süresiz'}</Field>
+            <Field label={t('approvals.detail.amount')}>{item.amount !== null ? formatMoney(item.amount, item.currency ?? '') : '—'}</Field>
+            <Field label={t('approvals.detail.requester')}>{item.actorName ? t('approvals.common.actorRequester', { name: item.actorName }) : item.requestedBy}</Field>
+            <Field label={t('approvals.detail.requestedAt')}>{formatDateTime(item.createdAt, timeZone)}</Field>
+            <Field label={t('approvals.detail.deadline')}>{item.expiresAt ? formatDateTime(item.expiresAt, timeZone) : t('approvals.common.noExpiry')}</Field>
             {item.entityType && (
-              <Field label="İlgili kayıt">
+              <Field label={t('approvals.detail.record')}>
                 {ENTITY_LINKS[item.entityType] && can(ENTITY_LINKS[item.entityType].permission) ? (
                   <Link to={ENTITY_LINKS[item.entityType].to(item.entityId)} className="font-semibold text-info-ink hover:underline">
-                    {AUDIT_ENTITY_LABELS[item.entityType] ?? item.entityType}: aç
+                    {t('approvals.detail.openRecord', { entity: t(`activity.entity.${item.entityType}`, item.entityType) })}
                   </Link>
                 ) : (
                   <>
-                    {AUDIT_ENTITY_LABELS[item.entityType] ?? item.entityType} · <span className="font-mono text-xs">{item.entityId}</span>
+                    {t(`activity.entity.${item.entityType}`, item.entityType)} · <span className="font-mono text-xs">{item.entityId}</span>
                   </>
                 )}
               </Field>
             )}
             {item.pendingAction && (
-              <Field label="Onaylanınca devam edecek">
+              <Field label={t('approvals.detail.continues')}>
                 {item.pendingAction.actorName}
                 {item.pendingAction.eventName && (
                   <span className="text-ink-muted"> · {item.pendingAction.eventName}</span>
                 )}
-                {item.pendingAction.resumedAt && <span className="text-ink-muted"> · devam etti</span>}
+                {item.pendingAction.resumedAt && <span className="text-ink-muted">{t('approvals.detail.resumed')}</span>}
               </Field>
             )}
             {item.status !== 'PENDING' && (
-              <Field label="Karar">
-                {item.decidedBy ?? 'Sistem'} · {formatDateTime(item.decidedAt, timeZone)}
+              <Field label={t('approvals.detail.decision')}>
+                {item.decidedBy ?? t('approvals.detail.system')} · {formatDateTime(item.decidedAt, timeZone)}
               </Field>
             )}
-            {item.note && <Field label="Karar notu">{item.note}</Field>}
+            {item.note && <Field label={t('approvals.detail.decisionNote')}>{item.note}</Field>}
           </dl>
 
           {visibleData(item.data).length > 0 && (
-            <section aria-label="İsteğin verisi" className="rounded-item border border-line bg-canvas p-3">
-              <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">İsteğin verisi</h4>
+            <section aria-label={t('approvals.detail.data')} className="rounded-item border border-line bg-canvas p-3">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">{t('approvals.detail.data')}</h4>
               <dl className="grid grid-cols-1 gap-y-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 {visibleData(item.data).map(([key, value]) => (
                   <div key={key} className="contents">
@@ -256,13 +256,11 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
 
           {mode !== 'view' && (
             <form id="approval-decision-form" onSubmit={submit} className="flex flex-col gap-3">
-              <Alert tone={mode === 'deny' ? 'warning' : 'info'} title={mode === 'deny' ? 'Reddediyorsunuz' : 'Onaylıyorsunuz'}>
-                {mode === 'deny'
-                  ? 'İş yapılmayacak ve bir daha sorulmayacak. Gerekçe isteyene ve denetim izine yazılır.'
-                  : 'Sistem işi kaldığı yerden devam ettirir. Bu karar geri alınamaz.'}
+              <Alert tone={mode === 'deny' ? 'warning' : 'info'} title={mode === 'deny' ? t('approvals.detail.denyTitle') : t('approvals.detail.grantTitle')}>
+                {mode === 'deny' ? t('approvals.detail.denyBody') : t('approvals.detail.grantBody')}
               </Alert>
               <Textarea
-                label={mode === 'deny' ? 'Ret gerekçesi' : 'Not (isteğe bağlı)'}
+                label={mode === 'deny' ? t('approvals.detail.denyReason') : t('approvals.detail.grantNote')}
                 name="note"
                 value={note}
                 onChange={(event) => setNote(event.target.value)}

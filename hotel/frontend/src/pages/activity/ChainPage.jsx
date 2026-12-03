@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AUDIT_ACTION_LABELS, AUDIT_ENTITY_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { activityKeys, actorKindLabel, actorLabel, fieldLabel, formatAuditValue, formatClockSeconds, formatDuration } from '../../lib/activity.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
@@ -21,6 +21,7 @@ import { goBack, JsonBlock, LevelBadge, QueryError } from './shared.jsx';
  * Her adımın zincirin başından geçen süresi yanında yazar ("+12 ms").
  */
 export function ChainPage() {
+  const t = useT();
   const { correlationId } = useParams();
   const navigate = useNavigate();
   const { timeZone } = useHotelToday();
@@ -31,16 +32,16 @@ export function ChainPage() {
 
   const back = (
     <Button variant="outline" size="sm" icon="arrowLeft" onClick={() => goBack(navigate, '/aktivite/akis')}>
-      Geri
+      {t('activity.common.back')}
     </Button>
   );
 
-  if (query.isPending) return <Spinner label="Zincir yükleniyor…" className="py-16" />;
+  if (query.isPending) return <Spinner label={t('activity.chain.loading')} className="py-16" />;
   if (query.isError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="İşlem zinciri" actions={back} />
-        <QueryError query={query} title={query.error?.code === 'NOT_FOUND' ? 'Bu zincire ait kayıt yok' : 'Zincir yüklenemedi'} />
+        <PageHeader title={t('activity.chain.title')} actions={back} />
+        <QueryError query={query} title={query.error?.code === 'NOT_FOUND' ? t('activity.chain.notFound') : t('activity.chain.loadFailed')} />
       </div>
     );
   }
@@ -54,38 +55,44 @@ export function ChainPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="İşlem zinciri"
-        description="Bu işlemle başlayan her adım: yayınlanan olaylar, onları işleyen aktörler, değişen kayıtlar. Süreler zincirin başından itibaren."
+        title={t('activity.chain.title')}
+        description={t('activity.chain.description')}
         actions={back}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Summary label="Başladı" value={formatDateTime(chain.startedAt, timeZone)} />
-        <Summary label="Başlatan" value={triggerActor ? `${actorLabel(triggerActor, chain.people[triggerActor])}` : '—'} hint={triggerActor ? actorKindLabel(triggerActor) : null} />
-        <Summary label="Toplam süre" value={formatDuration(chain.spanMs)} />
-        <Summary label="Adımlar" value={`${chain.counts.events} olay · ${chain.counts.handlers} işleyiş · ${chain.counts.audits} değişiklik`} />
+        <Summary label={t('activity.chain.started')} value={formatDateTime(chain.startedAt, timeZone)} />
+        <Summary label={t('activity.chain.startedBy')} value={triggerActor ? `${actorLabel(triggerActor, chain.people[triggerActor])}` : '—'} hint={triggerActor ? actorKindLabel(triggerActor) : null} />
+        <Summary label={t('activity.chain.totalDuration')} value={formatDuration(chain.spanMs)} />
+        <Summary label={t('activity.chain.steps')} value={t('activity.chain.stepCounts', { events: chain.counts.events, handlers: chain.counts.handlers, audits: chain.counts.audits })} />
         <Summary
-          label="Sonuç"
-          value={chain.counts.errors > 0 ? `${chain.counts.errors} hata` : chain.counts.warnings > 0 ? `${chain.counts.warnings} uyarı` : 'Sorunsuz'}
+          label={t('activity.chain.result')}
+          value={
+            chain.counts.errors > 0
+              ? t('activity.chain.errors', { count: chain.counts.errors })
+              : chain.counts.warnings > 0
+                ? t('activity.chain.warnings', { count: chain.counts.warnings })
+                : t('activity.chain.ok')
+          }
           tone={chain.counts.errors > 0 ? 'danger' : chain.counts.warnings > 0 ? 'warning' : 'success'}
         />
       </div>
 
       {chain.truncated && (
-        <Alert tone="warning" title="Zincir çok uzun">
-          Her kaynaktan ilk 500 adım gösteriliyor.
+        <Alert tone="warning" title={t('activity.chain.truncatedTitle')}>
+          {t('activity.chain.truncatedBody')}
         </Alert>
       )}
       {chain.counts.unpublished > 0 && (
-        <Alert tone="warning" title="Dağıtılmamış olay var">
-          {chain.counts.unpublished} olay kaydedildi ama henüz dinleyicilere ulaşmadı; dağıtıcı iş yeniden deniyor.
+        <Alert tone="warning" title={t('activity.chain.unpublishedTitle')}>
+          {t('activity.chain.unpublishedBody', { count: chain.counts.unpublished })}
         </Alert>
       )}
       {!chain.valuesIncluded && chain.counts.audits > 0 && (
-        <Alert tone="info">Değişikliklerin eski/yeni değerlerini görmek için "Denetim kaydını görüntüle" izni gerekir.</Alert>
+        <Alert tone="info">{t('activity.chain.valuesHidden')}</Alert>
       )}
 
-      <Card title="Adımlar">
+      <Card title={t('activity.chain.steps')}>
         <ol className="flex flex-col gap-2">
           {chain.roots.map((node) => (
             <ChainNode key={`${node.kind}:${node.id}`} node={node} origin={origin} people={chain.people} timeZone={timeZone} depth={0} />
@@ -94,7 +101,7 @@ export function ChainPage() {
       </Card>
 
       {records.length > 0 && (
-        <Card title="Bu zincirde değişen kayıtlar" description="Kaydın bütün zincirlerini (ör. bir rezervasyonun oluşturulması, oda ataması, girişi) görmek için tıklayın.">
+        <Card title={t('activity.chain.recordsTitle')} description={t('activity.chain.recordsDescription')}>
           <ul className="flex flex-wrap gap-2">
             {records.map((record) => (
               <li key={`${record.entity}:${record.entityId}`}>
@@ -103,7 +110,7 @@ export function ChainPage() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink-soft hover:bg-black/[0.04] hover:text-ink"
                 >
                   <Icon name="list" className="size-3.5" />
-                  {AUDIT_ENTITY_LABELS[record.entity] ?? record.entity} · {record.entityId.slice(0, 8)}
+                  {t(`activity.entity.${record.entity}`, record.entity)} · {record.entityId.slice(0, 8)}
                 </Link>
               </li>
             ))}
@@ -111,7 +118,7 @@ export function ChainPage() {
         </Card>
       )}
 
-      <p className="text-xs text-ink-muted">Zincir kimliği: {chain.correlationId}</p>
+      <p className="text-xs text-ink-muted">{t('activity.chain.chainId', { id: chain.correlationId })}</p>
     </div>
   );
 }
@@ -143,6 +150,7 @@ const offset = (at, origin) => `+${formatDuration(Math.max(0, Date.parse(at) - o
  * @param {{ node: any, origin: number, people: Record<string, string>, timeZone: string, depth: number }} props
  */
 function ChainNode({ node, origin, people, timeZone, depth }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const children = node.children ?? [];
   const at = node.kind === 'HANDLER' ? node.startedAt : node.at;
@@ -156,12 +164,12 @@ function ChainNode({ node, origin, people, timeZone, depth }) {
       <>
         <span className="font-mono text-xs font-bold text-ink">{node.name}</span>
         <span className="text-xs text-ink-muted">
-          {actorLabel(node.actor, people[node.actor])} yayınladı
+          {t('activity.chain.published', { actor: actorLabel(node.actor, people[node.actor]) })}
         </span>
-        {!node.published && <Badge tone="warning">Dağıtılmadı</Badge>}
+        {!node.published && <Badge tone="warning">{t('activity.chain.notPublished')}</Badge>}
       </>
     );
-    detail = <JsonBlock label="Gövde (kişisel veri maskeli)" value={node.payload} />;
+    detail = <JsonBlock label={t('activity.common.payload')} value={node.payload} />;
   } else if (node.kind === 'HANDLER') {
     icon = 'bot';
     body = (
@@ -169,18 +177,18 @@ function ChainNode({ node, origin, people, timeZone, depth }) {
         <span className="font-semibold text-ink">{node.actorName}</span>
         <LevelBadge level={node.level} />
         <span className="min-w-0 flex-1 text-ink-soft">{node.message}</span>
-        <span className="font-mono text-xs text-ink-muted" title="İşleyiş süresi">
+        <span className="font-mono text-xs text-ink-muted" title={t('activity.chain.handlerDuration')}>
           {formatDuration(node.durationMs)}
         </span>
       </>
     );
-    detail = <JsonBlock label="Ayrıntı" value={node.meta} />;
+    detail = <JsonBlock label={t('activity.common.detail')} value={node.meta} />;
   } else {
     icon = 'pencil';
     body = (
       <>
-        <span className="font-semibold text-ink">{AUDIT_ENTITY_LABELS[node.entity] ?? node.entity}</span>
-        <span className="text-ink-soft">{AUDIT_ACTION_LABELS[node.action] ?? node.action}</span>
+        <span className="font-semibold text-ink">{t(`activity.entity.${node.entity}`, node.entity)}</span>
+        <span className="text-ink-soft">{t(`activity.auditAction.${node.action}`, node.action)}</span>
         <span className="text-xs text-ink-muted">
           {actorLabel(node.actor, people[node.actor])}
           {node.changedFields.length > 0 ? ` · ${node.changedFields.map(fieldLabel).join(', ')}` : ''}
@@ -192,9 +200,9 @@ function ChainNode({ node, origin, people, timeZone, depth }) {
         <table className="w-full max-w-2xl text-xs">
           <thead className="text-left text-ink-muted">
             <tr>
-              <th className="py-1 pr-3 font-bold">Alan</th>
-              <th className="py-1 pr-3 font-bold">Eski</th>
-              <th className="py-1 font-bold">Yeni</th>
+              <th className="py-1 pr-3 font-bold">{t('activity.common.field')}</th>
+              <th className="py-1 pr-3 font-bold">{t('activity.common.old')}</th>
+              <th className="py-1 font-bold">{t('activity.common.new')}</th>
             </tr>
           </thead>
           <tbody>

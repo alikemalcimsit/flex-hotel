@@ -12,6 +12,7 @@ import {
   LOST_ITEM_THUMB_MAX_BYTES,
   LOST_ITEM_THUMB_MAX_EDGE,
 } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { apiBlob } from './api.js';
 
 /**
@@ -28,12 +29,12 @@ export const lostItemKeys = Object.freeze({
   settings: () => ['lost-items', 'settings'],
 });
 
-export const categoryLabel = (value) => LOST_ITEM_CATEGORY_LABELS[value] ?? value;
-export const statusLabel = (value) => LOST_ITEM_STATUS_LABELS[value] ?? value;
-export const channelLabel = (value) => LOST_ITEM_CONTACT_CHANNEL_LABELS[value] ?? value;
-export const disposalLabel = (value) => LOST_ITEM_DISPOSAL_LABELS[value] ?? value;
-export const returnMethodLabel = (value) => LOST_ITEM_RETURN_METHOD_LABELS[value] ?? value;
-export const shippingPayerLabel = (value) => LOST_ITEM_SHIPPING_PAYER_LABELS[value] ?? value;
+export const categoryLabel = (value) => tNow(`lostItems.categoryCode.${value}`, LOST_ITEM_CATEGORY_LABELS[value] ?? value);
+export const statusLabel = (value) => tNow(`lostItems.status.${value}`, LOST_ITEM_STATUS_LABELS[value] ?? value);
+export const channelLabel = (value) => tNow(`lostItems.channel.${value}`, LOST_ITEM_CONTACT_CHANNEL_LABELS[value] ?? value);
+export const disposalLabel = (value) => tNow(`lostItems.disposal.${value}`, LOST_ITEM_DISPOSAL_LABELS[value] ?? value);
+export const returnMethodLabel = (value) => tNow(`lostItems.returnMethod.${value}`, LOST_ITEM_RETURN_METHOD_LABELS[value] ?? value);
+export const shippingPayerLabel = (value) => tNow(`lostItems.shippingPayer.${value}`, LOST_ITEM_SHIPPING_PAYER_LABELS[value] ?? value);
 
 export const STATUS_TONES = Object.freeze({ STORED: 'info', MATCHED: 'warning', RETURNED: 'success', DISPOSED: 'neutral' });
 
@@ -44,7 +45,7 @@ export const lostItemPath = (id) => `/kayip-esya/${id}`;
 export const photoPath = (itemId, photoId, size = 'full') => `/lost-items/${itemId}/photos/${photoId}?size=${size}`;
 
 /** Bulunduğu yer: "Oda 203" ya da yazılı yer. */
-export const placeText = (item) => (item.roomNumber ? `Oda ${item.roomNumber}` : item.locationText ?? '—');
+export const placeText = (item) => (item.roomNumber ? tNow('lostItems.room', { room: item.roomNumber }) : item.locationText ?? '—');
 
 /* ─────────────── Fotoğraf hazırlama (tarayıcıda) ─────────────── */
 
@@ -104,7 +105,7 @@ function encode(source, maxEdge, quality) {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Fotoğraf işlenemedi'))), 'image/jpeg', quality);
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(tNow('lostItems.photo.processFailed')))), 'image/jpeg', quality);
   });
 }
 
@@ -122,7 +123,7 @@ async function encodeWithin(source, maxEdge, maxBytes, qualities) {
       if (blob.size <= maxBytes) return blob;
     }
   }
-  throw new Error('Fotoğraf yeterince küçültülemedi');
+  throw new Error(tNow('lostItems.photo.shrinkFailed'));
 }
 
 /** @param {Blob} blob */
@@ -130,7 +131,7 @@ function toBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(new Error('Fotoğraf okunamadı'));
+    reader.onerror = () => reject(new Error(tNow('lostItems.photo.readFailed')));
     reader.readAsDataURL(blob);
   });
 }
@@ -147,13 +148,13 @@ function toBase64(blob) {
  * @returns {Promise<{ contentType: 'image/jpeg', image: string, thumbnail: string }>}
  */
 export async function preparePhoto(file, limits = LOST_ITEM_PHOTO_LIMITS) {
-  if (!file.type.startsWith('image/')) throw new Error('Seçilen dosya bir fotoğraf değil');
-  if (file.size > MAX_SOURCE_BYTES) throw new Error('Fotoğraf dosyası çok büyük');
+  if (!file.type.startsWith('image/')) throw new Error(tNow('lostItems.photo.notImage'));
+  if (file.size > MAX_SOURCE_BYTES) throw new Error(tNow('lostItems.photo.tooLarge'));
   let source;
   try {
     source = await loadImage(file);
   } catch {
-    throw new Error('Bu fotoğraf biçimi açılamadı; JPEG ya da PNG deneyin');
+    throw new Error(tNow('lostItems.photo.unsupported'));
   }
   try {
     const [image, thumbnail] = await Promise.all([

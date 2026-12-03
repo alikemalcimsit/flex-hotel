@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { JOURNAL_ENTRY_STATUSES, JOURNAL_ENTRY_STATUS_LABELS, JOURNAL_ENTRY_TYPES, JOURNAL_ENTRY_TYPE_LABELS, JOURNAL_PAGE_SIZE, JOURNAL_SOURCES, JOURNAL_SOURCE_LABELS } from '@hotelos/hotel-contracts';
+import { JOURNAL_ENTRY_STATUSES, JOURNAL_ENTRY_TYPES, JOURNAL_PAGE_SIZE, JOURNAL_SOURCES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { JOURNAL_STATUS_TONES, ledgerKeys } from '../../lib/ledger.js';
@@ -14,16 +15,18 @@ import { useHotelContext } from '../../lib/useHotel.js';
 import { GlAccountField } from './GlAccountField.jsx';
 import { JournalDialog } from './JournalDialog.jsx';
 
-const withAll = (values, labels, all) => [{ value: '', label: all }, ...values.map((value) => ({ value, label: labels[value] }))];
-const TYPE_OPTIONS = withAll(JOURNAL_ENTRY_TYPES, JOURNAL_ENTRY_TYPE_LABELS, 'Hepsi');
-const STATUS_OPTIONS = withAll(JOURNAL_ENTRY_STATUSES, JOURNAL_ENTRY_STATUS_LABELS, 'Hepsi');
-const SOURCE_OPTIONS = withAll(JOURNAL_SOURCES, JOURNAL_SOURCE_LABELS, 'Bütün kaynaklar');
+/** @param {readonly string[]} values @param {(value: string) => string} labelOf @param {string} all */
+const withAll = (values, labelOf, all) => [{ value: '', label: all }, ...values.map((value) => ({ value, label: labelOf(value) }))];
 
 /**
  * Yevmiye (modül 48): fiş listesi — dönem, tür (otomatik / elle), durum, kaynak, hesap ve arama süzgeci;
  * sayfalı. "Fiş gir" (`ledger.manage`) elle fiş penceresini açar; satır fiş sayfasına gider.
  */
 export function JournalsPage() {
+  const t = useT();
+  const typeOptions = withAll(JOURNAL_ENTRY_TYPES, (value) => t(`ledger.entryType.${value}`), t('ledger.journals.all'));
+  const statusOptions = withAll(JOURNAL_ENTRY_STATUSES, (value) => t(`ledger.entryStatus.${value}`), t('ledger.journals.all'));
+  const sourceOptions = withAll(JOURNAL_SOURCES, (value) => t(`ledger.source.${value}`), t('ledger.journals.allSources'));
   const can = useCan();
   const canManage = can(PERMISSIONS.LEDGER_MANAGE);
   const { data: hotel } = useHotelContext();
@@ -56,38 +59,38 @@ export function JournalsPage() {
   const columns = [
     {
       key: 'number',
-      header: 'Fiş',
+      header: t('ledger.common.voucher'),
       render: (row) => (
         <Link to={`/genel-muhasebe/yevmiye/${row.id}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.number}</span>
           <span className="block text-xs text-ink-muted">
-            {JOURNAL_ENTRY_TYPE_LABELS[row.type]} · {row.lineCount} satır
+            {t('ledger.journals.typeLines', { type: t(`ledger.entryType.${row.type}`), count: row.lineCount })}
           </span>
         </Link>
       ),
     },
-    { key: 'date', header: 'Gün', className: 'whitespace-nowrap', render: (row) => formatDate(row.date) },
-    { key: 'source', header: 'Kaynak', render: (row) => <span className="text-ink-soft">{JOURNAL_SOURCE_LABELS[row.source] ?? row.source}</span> },
+    { key: 'date', header: t('ledger.common.date'), className: 'whitespace-nowrap', render: (row) => formatDate(row.date) },
+    { key: 'source', header: t('ledger.common.source'), render: (row) => <span className="text-ink-soft">{t(`ledger.source.${row.source}`, row.source)}</span> },
     {
       key: 'description',
-      header: 'Açıklama',
+      header: t('ledger.common.description'),
       render: (row) => (
         <span className="block">
           <span className="line-clamp-2 text-ink-soft">{row.description}</span>
-          {row.reference && <span className="block text-xs text-ink-muted">belge {row.reference}</span>}
+          {row.reference && <span className="block text-xs text-ink-muted">{t('ledger.journals.reference', { reference: row.reference })}</span>}
         </span>
       ),
     },
-    { key: 'total', header: 'Tutar', className: 'text-right tabular-nums font-semibold whitespace-nowrap', render: (row) => formatMoney(row.total, currency) },
+    { key: 'total', header: t('ledger.journals.amount'), className: 'text-right tabular-nums font-semibold whitespace-nowrap', render: (row) => formatMoney(row.total, currency) },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('ledger.common.status'),
       render: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge tone={JOURNAL_STATUS_TONES[row.status]}>{JOURNAL_ENTRY_STATUS_LABELS[row.status]}</Badge>
+          <Badge tone={JOURNAL_STATUS_TONES[row.status]}>{t(`ledger.entryStatus.${row.status}`)}</Badge>
           {row.reversal && (
             <Link to={`/genel-muhasebe/yevmiye/${row.reversal.id}`} className="text-xs text-ink-muted hover:underline">
-              ters fiş {row.reversal.number}
+              {t('ledger.journals.reversal', { number: row.reversal.number })}
             </Link>
           )}
         </span>
@@ -101,19 +104,19 @@ export function JournalsPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setCreating(true)}>
-              Fiş gir
+              {t('ledger.journals.newEntry')}
             </Button>
           )
         }
       >
-        <Input label="Ara" name="journal-search" placeholder="Fiş no, açıklama, belge no" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
-        <Input label="Başlangıç" type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
-        <Input label="Bitiş" type="date" value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
-        <Select label="Tür" options={TYPE_OPTIONS} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-36" />
-        <Select label="Durum" options={STATUS_OPTIONS} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
-        <Select label="Kaynak" options={SOURCE_OPTIONS} value={source} onChange={(event) => setSource(event.target.value)} className="w-full sm:w-52" />
+        <Input label={t('ledger.common.search')} name="journal-search" placeholder={t('ledger.journals.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
+        <Input label={t('ledger.common.from')} type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('ledger.common.to')} type="date" value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
+        <Select label={t('ledger.common.type')} options={typeOptions} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-36" />
+        <Select label={t('ledger.common.status')} options={statusOptions} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
+        <Select label={t('ledger.common.source')} options={sourceOptions} value={source} onChange={(event) => setSource(event.target.value)} className="w-full sm:w-52" />
         <div className="w-full sm:w-72">
-          <GlAccountField label="Hesap" value={account} onChange={setAccount} compact />
+          <GlAccountField label={t('ledger.common.account')} value={account} onChange={setAccount} compact />
         </div>
       </Toolbar>
       <DataTable
@@ -125,8 +128,8 @@ export function JournalsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={hasFilter ? 'Eşleşen fiş yok' : 'Yevmiye fişi yok'}
-        emptyHint={hasFilter ? undefined : 'Ön muhasebe hareketleri ve gün kapanışı kendiliğinden fiş olur; elle fiş "Fiş gir" ile açılır. Fişlenmemiş hareket için Ayarlar → Eşitle.'}
+        emptyTitle={hasFilter ? t('ledger.journals.emptyFiltered') : t('ledger.journals.empty')}
+        emptyHint={hasFilter ? undefined : t('ledger.journals.emptyHint')}
       />
       {creating && <JournalDialog onClose={() => setCreating(false)} />}
     </div>

@@ -4,6 +4,7 @@ import { Button } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { agencyBonusKeys, useAgencyBonusLive } from '../../lib/agencyBonus.js';
 import { api } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
@@ -18,6 +19,7 @@ const OFFLINE_REFRESH_MS = 60_000;
  * Kural açmak `agency_bonus.manage` ister.
  */
 export function AgencyBonusLayout() {
+  const t = useT();
   const can = useCan();
   const navigate = useNavigate();
   const { isLive } = useAgencyBonusLive();
@@ -32,45 +34,45 @@ export function AgencyBonusLayout() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Acente primleri"
-        description="Acentelerin dönem hedefleri, kademeli prim oranları ve dönem sonu hak edişleri. Üretim = misafirin kaldığı geceler; ciro = bu gecelerin folyodaki vergisiz oda geliri."
+        title={t('agencyBonus.layout.title')}
+        description={t('agencyBonus.layout.description')}
         actions={
           can(PERMISSIONS.AGENCY_BONUS_MANAGE) && (
             <Button icon="plus" onClick={() => navigate('/acente-primleri/yeni')}>
-              Yeni prim kuralı
+              {t('agencyBonus.layout.newRule')}
             </Button>
           )
         }
       />
-      <section aria-label="Özet" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryTile label="Süren kural" value={data?.rules.running} hint={data ? `${data.rules.upcoming} kural başlamadı` : 'Yükleniyor…'} icon="chart" />
+      <section aria-label={t('agencyBonus.layout.summary')} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryTile label={t('agencyBonus.layout.running')} value={data?.rules.running} hint={data ? t('agencyBonus.layout.upcoming', { count: data.rules.upcoming }) : t('agencyBonus.layout.loading')} icon="chart" />
         <SummaryTile
-          label="Hedefin gerisinde"
+          label={t('agencyBonus.layout.behind')}
           value={data?.rules.behind}
-          hint="Zamana göre beklentinin %10'dan fazla altında"
+          hint={t('agencyBonus.layout.behindHint')}
           icon="alertTriangle"
           tone={data?.rules.behind ? 'warning' : 'neutral'}
         />
         <SummaryTile
-          label="Hak ediş bekleyen"
+          label={t('agencyBonus.layout.awaiting')}
           value={data ? data.rules.awaitingSettlement : undefined}
-          hint={data ? `Onayda: ${data.bonuses.pending.count} · ${money(data.bonuses.pending.amount)}` : 'Yükleniyor…'}
+          hint={data ? t('agencyBonus.layout.awaitingHint', { count: data.bonuses.pending.count, amount: money(data.bonuses.pending.amount) }) : t('agencyBonus.layout.loading')}
           icon="clipboard"
           tone={data?.rules.awaitingSettlement ? 'warning' : 'neutral'}
         />
         <SummaryTile
-          label="Ödenecek (onaylı)"
+          label={t('agencyBonus.layout.payable')}
           value={data?.bonuses.approvedUnpaid.count}
-          hint={data ? `${money(data.bonuses.approvedUnpaid.amount)} · bu yıl ödenen ${money(data.bonuses.paidThisYear.amount)}` : 'Yükleniyor…'}
+          hint={data ? t('agencyBonus.layout.payableHint', { amount: money(data.bonuses.approvedUnpaid.amount), paid: money(data.bonuses.paidThisYear.amount) }) : t('agencyBonus.layout.loading')}
           icon="wallet"
         />
       </section>
-      {summary.isError && <p className="text-sm text-sec-strong">Özet yüklenemedi: {summary.error.message}</p>}
+      {summary.isError && <p className="text-sm text-sec-strong">{t('agencyBonus.layout.summaryFailed', { message: summary.error.message })}</p>}
       <TabNav
-        label="Acente primi sayfaları"
+        label={t('agencyBonus.layout.tabs')}
         tabs={[
-          { to: '/acente-primleri', label: 'Hedef durumu', icon: 'chart', end: true },
-          { to: '/acente-primleri/hak-edis', label: 'Hak ediş raporu', icon: 'fileText' },
+          { to: '/acente-primleri', label: t('agencyBonus.layout.tabTargets'), icon: 'chart', end: true },
+          { to: '/acente-primleri/hak-edis', label: t('agencyBonus.layout.tabSettlements'), icon: 'fileText' },
         ]}
       />
       <Outlet context={{ isLive }} />

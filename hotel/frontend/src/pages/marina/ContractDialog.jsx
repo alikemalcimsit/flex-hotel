@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MARINA_CONTRACT_KIND_UNITS, MARINA_MAX_MONTHS, marinaContractCreateSchema } from '@hotelos/hotel-contracts';
+import { MARINA_MAX_MONTHS, marinaContractCreateSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { contractKindLabel, formatDay, formatMeters, formatMoney, marinaKeys, newRequestId } from '../../lib/marina.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -27,6 +28,7 @@ const amount = (text) => {
  * @param {{ boat?: { id: string, name: string } | null, onClose: () => void, onCreated: (contract: any) => void }} props
  */
 export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const hotel = useHotelContext();
@@ -73,7 +75,7 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
     onSuccess: (contract) => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      toastSuccess(`${contract.boatName} ${contract.berth ?? ''} yerine bağlandı (sözleşme açıldı)`);
+      toastSuccess(t('marina.contractDialog.created', { boat: contract.boatName, berth: contract.berth ?? '' }));
       onCreated(contract);
     },
     onError: (error) => {
@@ -113,15 +115,15 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
     <Modal
       open
       onClose={onClose}
-      title="Bağlama sözleşmesi"
+      title={t('marina.boat.newContract')}
       size="xl"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm text-ink-muted">{offer ? <>Toplam: <MoneyText value={total.toFixed(2)} currency={currency} /></> : 'Tekne, tarife ve tarihleri seçin'}</span>
+          <span className="text-sm text-ink-muted">{offer ? <>{t('marina.contractDialog.totalLabel')} <MoneyText value={total.toFixed(2)} currency={currency} /></> : t('marina.contractDialog.pickFirst')}</span>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>Vazgeç</Button>
+            <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
             <Button type="submit" form="marina-contract-form" icon="check" disabled={create.isPending || !berth}>
-              {create.isPending ? 'Kaydediliyor…' : 'Sözleşmeyi aç'}
+              {create.isPending ? t('common.saving') : t('marina.contractDialog.submit')}
             </Button>
           </div>
         </div>
@@ -131,32 +133,32 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
         <div className="grid gap-4 md:grid-cols-2">
           {boat ? (
             <div>
-              <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Tekne</span>
+              <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('marina.boatPicker.label')}</span>
               <p className="mt-2 flex items-center gap-2 font-semibold text-ink">
                 {boat.name}
                 {boat.length && <span className="text-xs font-normal text-ink-muted">{formatMeters(boat.length)}</span>}
-                {!fixedBoat && <Button size="sm" variant="ghost" onClick={() => { setBoat(null); resetBerth(); }}>Değiştir</Button>}
+                {!fixedBoat && <Button size="sm" variant="ghost" onClick={() => { setBoat(null); resetBerth(); }}>{t('marina.contractDialog.change')}</Button>}
               </p>
             </div>
           ) : (
             <BoatPicker onPick={(picked) => { setBoat(picked); resetBerth(); }} error={errors.boatId} />
           )}
           {tariffs.isPending ? (
-            <Spinner label="Tarifeler yükleniyor…" />
+            <Spinner label={t('marina.contractDialog.tariffsLoading')} />
           ) : tariffs.isError ? (
-            <Alert tone="danger" title="Tarifeler alınamadı">{tariffs.error.message}</Alert>
+            <Alert tone="danger" title={t('marina.contractDialog.tariffsFailed')}>{tariffs.error.message}</Alert>
           ) : tariffs.data.length === 0 ? (
-            <Alert tone="warning" title="Etkin tarife yok">Önce Tanımlar › Tarifeler'den tarife açın.</Alert>
+            <Alert tone="warning" title={t('marina.contractDialog.noTariffTitle')}>{t('marina.contractDialog.noTariffBody')}</Alert>
           ) : (
             <Select
-              label="Tarife"
+              label={t('marina.contractDialog.tariff')}
               value={tariffId}
               onChange={(event) => { setTariffId(event.target.value); resetBerth(); }}
               options={[
-                { value: '', label: 'Seçin' },
+                { value: '', label: t('marina.common.choose') },
                 ...tariffs.data.map((row) => ({
                   value: row.id,
-                  label: `${row.name} · ${contractKindLabel(row.kind)} · ${formatMoney(row.ratePerMeter, hotel.data?.currency)} / ${MARINA_CONTRACT_KIND_UNITS[row.kind]}${row.roomTypeName ? ` · ${row.roomTypeName}` : ''}`,
+                  label: `${row.name} · ${contractKindLabel(row.kind)} · ${formatMoney(row.ratePerMeter, hotel.data?.currency)} / ${t(`marina.contractKindUnit.${row.kind}`)}${row.roomTypeName ? ` · ${row.roomTypeName}` : ''}`,
                 })),
               ]}
               error={errors.tariffId}
@@ -166,39 +168,39 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
 
         {tariff && (
           <div className="grid gap-4 md:grid-cols-4">
-            <Input label="Başlangıç" type="date" value={startDate} min={today} onChange={(event) => { setStartDate(event.target.value); resetBerth(); }} error={errors.startDate} required />
+            <Input label={t('marina.contractDialog.start')} type="date" value={startDate} min={today} onChange={(event) => { setStartDate(event.target.value); resetBerth(); }} error={errors.startDate} required />
             {tariff.kind === 'DAILY' && (
-              <Input label="Ayrılış" type="date" value={endDate} min={startDate} onChange={(event) => { setEndDate(event.target.value); resetBerth(); }} error={errors.endDate} required />
+              <Input label={t('marina.contractDialog.end')} type="date" value={endDate} min={startDate} onChange={(event) => { setEndDate(event.target.value); resetBerth(); }} error={errors.endDate} required />
             )}
             {tariff.kind === 'MONTHLY' && (
-              <Input label="Ay sayısı" type="number" min={1} max={MARINA_MAX_MONTHS} value={months} onChange={(event) => { setMonths(event.target.value); resetBerth(); }} error={errors.months} />
+              <Input label={t('marina.contractDialog.months')} type="number" min={1} max={MARINA_MAX_MONTHS} value={months} onChange={(event) => { setMonths(event.target.value); resetBerth(); }} error={errors.months} />
             )}
             {tariff.kind === 'SEASONAL' && (
-              <p className="text-sm text-ink-muted md:col-span-1 md:pt-7">Sezon: {formatDay(tariff.seasonStart)} – {formatDay(tariff.seasonEnd)}</p>
+              <p className="text-sm text-ink-muted md:col-span-1 md:pt-7">{t('marina.contractDialog.season', { start: formatDay(tariff.seasonStart), end: formatDay(tariff.seasonEnd) })}</p>
             )}
             <Select
-              label="İskele"
+              label={t('marina.contractDialog.pier')}
               value={pierId}
               onChange={(event) => { setPierId(event.target.value); resetBerth(); }}
-              options={[{ value: '', label: 'Tümü' }, ...(piers.data ?? []).map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))]}
+              options={[{ value: '', label: t('common.all') }, ...(piers.data ?? []).map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))]}
             />
           </div>
         )}
 
         {ready && (
-          <section aria-label="Uygun bağlama yerleri" className="flex flex-col gap-3">
-            <h3 className="text-sm font-bold text-ink">Bağlama yeri {errors.berthId && <span className="ml-2 font-normal text-danger-ink">{errors.berthId}</span>}</h3>
+          <section aria-label={t('marina.contractDialog.berthOptions')} className="flex flex-col gap-3">
+            <h3 className="text-sm font-bold text-ink">{t('marina.contractDialog.berth')} {errors.berthId && <span className="ml-2 font-normal text-danger-ink">{errors.berthId}</span>}</h3>
             {options.isPending ? (
-              <Spinner label="Uygun yerler aranıyor…" />
+              <Spinner label={t('marina.contractDialog.searching')} />
             ) : options.isError ? (
-              <Alert tone="danger" title="Uygun yerler alınamadı" action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>Tekrar dene</Button>}>{options.error.message}</Alert>
+              <Alert tone="danger" title={t('marina.contractDialog.optionsFailed')} action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>{t('common.retry')}</Button>}>{options.error.message}</Alert>
             ) : (
               <>
                 <p className="text-sm text-ink-muted">
-                  {formatDay(offer.period.startDate)} – {formatDay(offer.period.endDate)} · {offer.period.nights} gece · faturalanan boy {formatMeters(offer.billedLength)}
+                  {t('marina.contractDialog.period', { start: formatDay(offer.period.startDate), end: formatDay(offer.period.endDate), nights: offer.period.nights, length: formatMeters(offer.billedLength) })}
                 </p>
                 {offer.items.length === 0 ? (
-                  <Alert tone="warning" title="Bu tarihlerde uygun yer yok">Tekneye sığan (boy, en, su çekimi), tarifenin sınıfında ve bu tarihlerde boş bağlama yeri bulunamadı.</Alert>
+                  <Alert tone="warning" title={t('marina.contractDialog.noBerthTitle')}>{t('marina.contractDialog.noBerthBody')}</Alert>
                 ) : (
                   <div role="radiogroup" className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                     {offer.items.map((row) => (
@@ -208,8 +210,8 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
                           <span className="font-bold">{row.number}</span>
                           <span className="text-xs text-ink-muted">{row.roomTypeName}</span>
                         </span>
-                        <span className="text-xs text-ink-muted">En çok {formatMeters(row.maxLength)} × {formatMeters(row.maxBeam)}{row.maxDraft ? ` · derinlik ${formatMeters(row.maxDraft)}` : ''}</span>
-                        <span className="text-xs text-ink-muted">{row.powerAmps ? `${row.powerAmps} A` : 'Elektrik yok'} · {row.hasWater ? 'su var' : 'su yok'} · {formatMeters(row.spareLength)} boşluk</span>
+                        <span className="text-xs text-ink-muted">{t('marina.contractDialog.maxSize', { length: formatMeters(row.maxLength), beam: formatMeters(row.maxBeam) })}{row.maxDraft ? ` · ${t('marina.contractDialog.depth', { depth: formatMeters(row.maxDraft) })}` : ''}</span>
+                        <span className="text-xs text-ink-muted">{row.powerAmps ? `${row.powerAmps} A` : t('marina.contractDialog.noPower')} · {row.hasWater ? t('marina.contractDialog.water') : t('marina.contractDialog.noWater')} · {t('marina.contractDialog.spare', { length: formatMeters(row.spareLength) })}</span>
                       </label>
                     ))}
                   </div>
@@ -222,17 +224,17 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
         {offer && berth && (
           <div className="grid gap-6 lg:grid-cols-2">
             <section className="flex flex-col gap-3">
-              <h3 className="text-sm font-bold text-ink">Ücret</h3>
+              <h3 className="text-sm font-bold text-ink">{t('marina.contractDialog.fee')}</h3>
               <p className="text-sm">
-                <MoneyText value={offer.ratePerMeter} currency={currency} /> × {formatMeters(offer.billedLength)} × {offer.period.units} {tariff.kind === 'DAILY' ? 'gün' : tariff.kind === 'MONTHLY' ? 'ay' : 'sezon'} ={' '}
+                <MoneyText value={offer.ratePerMeter} currency={currency} /> × {formatMeters(offer.billedLength)} × {offer.period.units} {t(`marina.periodUnit.${tariff.kind}`)} ={' '}
                 <span className="font-bold"><MoneyText value={offer.total} currency={currency} /></span>
               </p>
               {offer.suggestedProRata && Number(offer.suggestedProRata.discount) > 0 && (
-                <Alert tone="info" title="Sezon başladıktan sonra sözleşme">
-                  Kalan {offer.suggestedProRata.nights} / {offer.suggestedProRata.totalNights} gece: önerilen tutar <MoneyText value={offer.suggestedProRata.suggested} currency={currency} />.
+                <Alert tone="info" title={t('marina.contractDialog.proRataTitle')}>
+                  {t('marina.contractDialog.proRataBody', { nights: offer.suggestedProRata.nights, total: offer.suggestedProRata.totalNights })} <MoneyText value={offer.suggestedProRata.suggested} currency={currency} />.
                   {canDiscount && (
-                    <Button size="sm" variant="outline" className="ml-2" onClick={() => { setDiscount(offer.suggestedProRata.discount); setDiscountReason('Sezon başladıktan sonra sözleşme (kalan gece)'); }}>
-                      İndirim olarak uygula
+                    <Button size="sm" variant="outline" className="ml-2" onClick={() => { setDiscount(offer.suggestedProRata.discount); setDiscountReason(t('marina.contractDialog.proRataReason')); }}>
+                      {t('marina.contractDialog.applyDiscount')}
                     </Button>
                   )}
                 </Alert>
@@ -241,13 +243,13 @@ export function ContractDialog({ boat: fixedBoat = null, onClose, onCreated }) {
             <section className="flex flex-col gap-3">
               {canDiscount ? (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="İndirim" inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} error={errors.discountAmount} placeholder="0" />
-                  <Input label="İndirim gerekçesi" value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} error={errors.discountReason} placeholder="Sadık müşteri, uzun dönem" />
+                  <Input label={t('marina.contractDialog.discount')} inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} error={errors.discountAmount} placeholder="0" />
+                  <Input label={t('marina.contractDialog.discountReason')} value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} error={errors.discountReason} placeholder={t('marina.contractDialog.discountReasonPlaceholder')} />
                 </div>
               ) : (
-                <p className="text-xs text-ink-muted">İndirimi marina müdürü uygular.</p>
+                <p className="text-xs text-ink-muted">{t('marina.contractDialog.discountByManager')}</p>
               )}
-              <Textarea label="Not" value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} error={errors.notes} />
+              <Textarea label={t('marina.common.note')} value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} error={errors.notes} />
             </section>
           </div>
         )}

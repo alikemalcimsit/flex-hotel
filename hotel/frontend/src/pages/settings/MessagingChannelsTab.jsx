@@ -4,6 +4,8 @@ import { MAX_ALLOWED_ORIGINS, webchatChannelSchema, whatsappChannelSchema } from
 import { Alert, Badge, Button, Card, Checkbox, Icon, Input, Textarea } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { API_URL, api, apiPost, apiPut } from '../../lib/api.js';
 import { bookingWidgetSnippet, messagingChannelKeys, webhookUrl, widgetSnippet } from '../../lib/concierge.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -24,8 +26,9 @@ const VERIFY_TOKEN_BYTES = 24;
  * durur ve ekrana hiç gelmez; alan boş bırakılırsa kayıtlı olan korunur.
  */
 export function MessagingChannelsTab() {
+  const t = useT();
   const query = useQuery({ queryKey: messagingChannelKeys.all, queryFn: () => api('/messaging-channels') });
-  if (!query.data) return <QueryFallback query={query} errorTitle="Mesaj kanalları yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('settings.channels.loadFailed')} />;
   const { whatsapp, webchat } = query.data;
   return (
     <div className="flex max-w-5xl flex-col gap-6">
@@ -40,6 +43,7 @@ export function MessagingChannelsTab() {
  * @param {{ initial: object, path: string, schema: object, label: string }} options
  */
 function useChannelForm({ initial, path, schema, label }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -47,7 +51,7 @@ function useChannelForm({ initial, path, schema, label }) {
     mutationFn: (values) => apiPut(`/messaging-channels/${path}`, values),
     onSuccess: (saved) => {
       queryClient.setQueryData(messagingChannelKeys.all, (current) => (current ? { ...current, [path]: saved } : current));
-      toastSuccess(`${label} ayarı kaydedildi`);
+      toastSuccess(t('settings.channels.saved', { channel: label }));
     },
     onError: (error) => {
       toastError(error.message);
@@ -79,21 +83,22 @@ function useChannelForm({ initial, path, schema, label }) {
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
-    toastSuccess('Kopyalandı');
+    toastSuccess(tNow('settings.common.copied'));
   } catch {
-    toastError('Kopyalanamadı; metni seçip elle kopyalayın');
+    toastError(tNow('settings.common.copyFailed'));
   }
 }
 
 /** @param {{ label: string, value: string, name: string, multiline?: boolean }} props */
 function CopyField({ label, value, name, multiline = false }) {
+  const t = useT();
   const Field = multiline ? Textarea : Input;
   return (
     <div className="flex flex-col gap-2">
       <Field label={label} name={name} value={value} readOnly rows={multiline ? 2 : undefined} onFocus={(event) => event.target.select()} className="font-mono" />
       <div>
         <Button type="button" variant="outline" size="sm" icon="clipboard" onClick={() => copy(value)}>
-          Kopyala
+          {t('settings.common.copy')}
         </Button>
       </div>
     </div>
@@ -105,6 +110,7 @@ function CopyField({ label, value, name, multiline = false }) {
  * @param {{ name: string, label: string, saved: boolean, value: string, error?: string, onChange: Function, action?: React.ReactNode }} props
  */
 function SecretInput({ name, label, saved, value, error, onChange, action }) {
+  const t = useT();
   const [visible, setVisible] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
@@ -113,7 +119,7 @@ function SecretInput({ name, label, saved, value, error, onChange, action }) {
         name={name}
         type={visible ? 'text' : 'password'}
         autoComplete="new-password"
-        placeholder={saved ? 'Kayıtlı — değiştirmek için yazın' : ''}
+        placeholder={saved ? t('settings.channels.secretSavedPlaceholder') : ''}
         value={value}
         error={error}
         onChange={onChange}
@@ -121,7 +127,7 @@ function SecretInput({ name, label, saved, value, error, onChange, action }) {
           <button
             type="button"
             onClick={() => setVisible((shown) => !shown)}
-            aria-label={visible ? 'Gizle' : 'Göster'}
+            aria-label={visible ? t('settings.channels.hide') : t('settings.channels.show')}
             aria-pressed={visible}
             className="grid size-9 place-items-center rounded-item text-ink-muted transition-colors duration-200 hover:bg-black/[0.05] hover:text-ink"
           >
@@ -131,7 +137,7 @@ function SecretInput({ name, label, saved, value, error, onChange, action }) {
       />
       <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
         <Icon name="lock" className="size-3.5" />
-        {saved ? 'Şifreli kayıtlı. Boş bırakırsanız değişmez.' : 'Henüz kaydedilmedi.'}
+        {saved ? t('settings.channels.secretSaved') : t('settings.channels.secretNotSaved')}
         {action}
       </span>
     </div>
@@ -139,10 +145,11 @@ function SecretInput({ name, label, saved, value, error, onChange, action }) {
 }
 
 function SaveButton({ mutation, dirty, canManage }) {
+  const t = useT();
   if (!canManage) return null;
   return (
     <Button type="submit" icon="check" disabled={mutation.isPending || !dirty}>
-      {mutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+      {mutation.isPending ? t('common.saving') : t('common.save')}
     </Button>
   );
 }
@@ -157,6 +164,7 @@ function randomToken() {
 
 /** @param {{ item: object }} props */
 function WhatsAppCard({ item }) {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const canManage = useCan()(PERMISSIONS.SETTINGS_MANAGE);
   const { form, setForm, errors, setField, dirty, save, mutation } = useChannelForm({
@@ -173,7 +181,11 @@ function WhatsAppCard({ item }) {
     schema: whatsappChannelSchema,
     label: 'WhatsApp',
   });
-  const status = item.enabled ? (item.lastError ? { tone: 'warning', label: 'Açık · hata var' } : { tone: 'success', label: 'Açık' }) : { tone: 'neutral', label: 'Kapalı' };
+  const status = item.enabled
+    ? item.lastError
+      ? { tone: 'warning', label: t('settings.channels.statusError') }
+      : { tone: 'success', label: t('settings.common.on') }
+    : { tone: 'neutral', label: t('settings.common.off') };
 
   return (
     <form
@@ -183,42 +195,41 @@ function WhatsAppCard({ item }) {
       }}
     >
       <Card
-        title="WhatsApp Business"
-        description="Misafirin otelin WhatsApp hattına yazdığı mesajlar Mesajlar ekranına düşer; cevaplar (sizin ya da AI'ın) aynı hattan gider. Meta WhatsApp Cloud API ile bağlanır."
+        title={t('settings.channels.waTitle')}
+        description={t('settings.channels.waDescription')}
         actions={<Badge tone={status.tone}>{status.label}</Badge>}
       >
         <fieldset disabled={!canManage || mutation.isPending} className="flex flex-col gap-5">
           {!item.secretReadable && (
-            <Alert tone="danger" title="Kayıtlı sırlar okunamıyor">
-              Sunucunun şifreleme anahtarı (SETTINGS_SECRET_KEY) eksik ya da değişmiş. Anahtar düzeltilene kadar WhatsApp'a
-              mesaj gönderilemez; sırları yeniden girip kaydedebilirsiniz.
+            <Alert tone="danger" title={t('settings.channels.secretsUnreadableTitle')}>
+              {t('settings.channels.secretsUnreadableBody')}
             </Alert>
           )}
           {item.lastError && (
-            <Alert tone="danger" title={`Son hata${item.lastErrorAt ? ` · ${formatDateTime(item.lastErrorAt, timeZone)}` : ''}`}>
+            <Alert tone="danger" title={item.lastErrorAt ? t('settings.channels.lastErrorAt', { time: formatDateTime(item.lastErrorAt, timeZone) }) : t('settings.channels.lastError')}>
               {item.lastError}
             </Alert>
           )}
           <Checkbox
             id="whatsapp-enabled"
-            label="WhatsApp hattı açık"
-            hint="Kapalıyken cevaplar gönderilmez, sırada bekler; kanal açılınca gönderilir. Gelen mesajlar yine kaydedilir."
+            label={t('settings.channels.waEnabled')}
+            hint={t('settings.channels.waEnabledHint')}
             checked={form.enabled}
             onChange={setField('enabled')}
           />
           <div className="grid gap-5 sm:grid-cols-3">
             <Input
-              label="Telefon numarası kimliği"
+              label={t('settings.channels.phoneNumberId')}
               name="phoneNumberId"
               inputMode="numeric"
               autoComplete="off"
-              placeholder="Meta: Phone number ID"
+              placeholder={t('settings.channels.phoneNumberIdPlaceholder')}
               value={form.phoneNumberId}
               error={errors.phoneNumberId}
               onChange={setField('phoneNumberId')}
             />
             <Input
-              label="Numara (gösterim)"
+              label={t('settings.channels.displayPhone')}
               name="displayPhone"
               placeholder="+90 850 000 00 00"
               value={form.displayPhone}
@@ -226,9 +237,9 @@ function WhatsAppCard({ item }) {
               onChange={setField('displayPhone')}
             />
             <Input
-              label="Graph API sürümü (isteğe bağlı)"
+              label={t('settings.channels.graphVersion')}
               name="graphVersion"
-              placeholder="Boşsa varsayılan"
+              placeholder={t('settings.channels.graphVersionPlaceholder')}
               value={form.graphVersion}
               error={errors.graphVersion}
               onChange={setField('graphVersion')}
@@ -237,7 +248,7 @@ function WhatsAppCard({ item }) {
           <div className="grid gap-5 sm:grid-cols-3">
             <SecretInput
               name="accessToken"
-              label="Erişim token'ı"
+              label={t('settings.channels.accessToken')}
               saved={item.hasAccessToken}
               value={form.accessToken}
               error={errors.accessToken}
@@ -245,7 +256,7 @@ function WhatsAppCard({ item }) {
             />
             <SecretInput
               name="appSecret"
-              label="Uygulama sırrı (App secret)"
+              label={t('settings.channels.appSecret')}
               saved={item.hasAppSecret}
               value={form.appSecret}
               error={errors.appSecret}
@@ -253,7 +264,7 @@ function WhatsAppCard({ item }) {
             />
             <SecretInput
               name="verifyToken"
-              label="Webhook doğrulama token'ı"
+              label={t('settings.channels.verifyToken')}
               saved={item.hasVerifyToken}
               value={form.verifyToken}
               error={errors.verifyToken}
@@ -265,7 +276,7 @@ function WhatsAppCard({ item }) {
                     onClick={() => setForm((current) => ({ ...current, verifyToken: randomToken() }))}
                     className="rounded-item px-1 font-semibold text-ink-soft underline underline-offset-2 hover:text-ink"
                   >
-                    Rastgele üret
+                    {t('settings.channels.generate')}
                   </button>
                 )
               }
@@ -275,21 +286,20 @@ function WhatsAppCard({ item }) {
           {item.webhookPath ? (
             <section aria-labelledby="wa-webhook" className="flex flex-col gap-3 rounded-control border border-line p-4">
               <h3 id="wa-webhook" className="text-sm font-bold text-ink">
-                Meta'da webhook kurulumu
+                {t('settings.channels.webhookTitle')}
               </h3>
               <CopyField label="Callback URL" name="wa-webhook-url" value={webhookUrl(API_URL, item.webhookPath)} />
               <ol className="list-decimal space-y-1 pl-5 text-xs text-ink-soft">
-                <li>Meta uygulamanızda WhatsApp → Configuration → Webhook bölümünü açın.</li>
-                <li>Callback URL'e yukarıdaki adresi, Verify token'a buradaki doğrulama token'ını girin.</li>
-                <li>"messages" alanına abone olun. Mesajlar ve teslim bildirimleri buraya gelir.</li>
+                <li>{t('settings.channels.step1')}</li>
+                <li>{t('settings.channels.step2')}</li>
+                <li>{t('settings.channels.step3')}</li>
               </ol>
               <p className="text-xs text-ink-muted">
-                Son gelen mesaj: {item.lastInboundAt ? formatDateTime(item.lastInboundAt, timeZone) : 'henüz yok'}. WhatsApp
-                kuralı: misafir son 24 saatte yazmadıysa serbest metin gönderilemez; o cevap "gönderilemedi" olarak işaretlenir.
+                {t('settings.channels.waLastInbound', { time: item.lastInboundAt ? formatDateTime(item.lastInboundAt, timeZone) : t('settings.common.notYet') })}
               </p>
             </section>
           ) : (
-            <Alert tone="info">Kaydedince Meta'ya gireceğiniz webhook adresi burada görünür.</Alert>
+            <Alert tone="info">{t('settings.channels.waWebhookPending')}</Alert>
           )}
         </fieldset>
         {canManage && (
@@ -306,6 +316,7 @@ function WhatsAppCard({ item }) {
 
 /** @param {{ item: object }} props */
 function WebchatCard({ item }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { timeZone } = useHotelToday();
   const canManage = useCan()(PERMISSIONS.SETTINGS_MANAGE);
@@ -328,7 +339,7 @@ function WebchatCard({ item }) {
     onSuccess: (saved) => {
       queryClient.setQueryData(messagingChannelKeys.all, (current) => (current ? { ...current, webchat: saved } : current));
       setConfirmRotate(false);
-      toastSuccess('Yeni anahtar üretildi; sitedeki kodu güncelleyin');
+      toastSuccess(t('settings.channels.keyRotated'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -358,27 +369,27 @@ function WebchatCard({ item }) {
       }}
     >
       <Card
-        title="Web sitesi sohbet balonu"
-        description="Otelin sitesinin köşesinde açılan sohbet. Misafirin yazdığı Mesajlar ekranına düşer; AI açıksa asistan cevap verir, rezervasyon alır."
-        actions={<Badge tone={item.enabled ? 'success' : 'neutral'}>{item.enabled ? 'Açık' : 'Kapalı'}</Badge>}
+        title={t('settings.channels.wcTitle')}
+        description={t('settings.channels.wcDescription')}
+        actions={<Badge tone={item.enabled ? 'success' : 'neutral'}>{item.enabled ? t('settings.common.on') : t('settings.common.off')}</Badge>}
       >
         <fieldset disabled={!canManage || mutation.isPending} className="flex flex-col gap-5">
           <Checkbox
             id="webchat-enabled"
-            label="Balon açık"
-            hint="Kapalıyken balon sitede görünür ama 'Sohbet şu anda kullanılamıyor' der."
+            label={t('settings.channels.wcEnabled')}
+            hint={t('settings.channels.wcEnabledHint')}
             checked={form.enabled}
             onChange={setField('enabled')}
           />
           <Checkbox
             id="webchat-booking"
-            label="Online rezervasyon motoru açık"
-            hint="Sitedeki widget'tan misafir tarih seçip fiyat görür, rezervasyon isteği bırakır (onay bekleyen olarak düşer). Aynı anahtarı ve site listesini kullanır."
+            label={t('settings.channels.bookingEnabled')}
+            hint={t('settings.channels.bookingEnabledHint')}
             checked={form.bookingEnabled}
             onChange={setField('bookingEnabled')}
           />
           <Textarea
-            label={`Balonun çalışacağı site adresleri (her satıra bir tane, en fazla ${MAX_ALLOWED_ORIGINS})`}
+            label={t('settings.channels.origins', { max: MAX_ALLOWED_ORIGINS })}
             name="allowedOrigins"
             rows={3}
             placeholder={'https://www.otelim.com\nhttps://otelim.com'}
@@ -387,21 +398,21 @@ function WebchatCard({ item }) {
             onChange={setField('allowedOrigins')}
           />
           <p className="-mt-3 text-xs text-ink-muted">
-            Başka bir site balonu kopyalayıp otelin AI bütçesini harcayamasın diye yalnızca bu adreslerden bağlanılır.
+            {t('settings.channels.originsHint')}
           </p>
           <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_10rem]">
-            <Input label="Başlık" name="title" value={form.title} error={errors.title} onChange={setField('title')} />
+            <Input label={t('settings.channels.title')} name="title" value={form.title} error={errors.title} onChange={setField('title')} />
             <Input
-              label="Karşılama mesajı (isteğe bağlı)"
+              label={t('settings.channels.greeting')}
               name="greeting"
-              placeholder="Merhaba! Size nasıl yardımcı olabiliriz?"
+              placeholder={t('settings.channels.greetingPlaceholder')}
               value={form.greeting}
               error={errors.greeting}
               onChange={setField('greeting')}
             />
             <div className="flex items-end gap-2">
               <Input
-                label="Renk"
+                label={t('settings.channels.color')}
                 name="accentColor"
                 value={form.accentColor}
                 error={errors.accentColor}
@@ -410,7 +421,7 @@ function WebchatCard({ item }) {
               />
               <input
                 type="color"
-                aria-label="Renk seç"
+                aria-label={t('settings.channels.pickColor')}
                 value={/^#[0-9a-fA-F]{6}$/.test(form.accentColor) ? form.accentColor : '#000000'}
                 onChange={setField('accentColor')}
                 className="mb-0.5 h-11 w-11 shrink-0 cursor-pointer rounded-control border border-line bg-surface p-1"
@@ -422,32 +433,31 @@ function WebchatCard({ item }) {
         {item.publicKey ? (
           <section aria-labelledby="wc-embed" className="mt-5 flex flex-col gap-3 rounded-control border border-line p-4">
             <h3 id="wc-embed" className="text-sm font-bold text-ink">
-              Siteye eklenecek kod
+              {t('settings.channels.embedTitle')}
             </h3>
-            <CopyField label="Sitenin </body> etiketinden hemen önce" name="wc-snippet" value={widgetSnippet(API_URL, item.publicKey)} multiline />
+            <CopyField label={t('settings.channels.embedLabel')} name="wc-snippet" value={widgetSnippet(API_URL, item.publicKey)} multiline />
             {item.bookingEnabled && (
               <CopyField
-                label="Rezervasyon motoru (chat balonunu da içerir; ikisi için yalnızca bunu ekleyin)"
+                label={t('settings.channels.bookingSnippet')}
                 name="wc-booking-snippet"
                 value={bookingWidgetSnippet(API_URL, item.publicKey)}
                 multiline
               />
             )}
             <p className="text-xs text-ink-muted">
-              Son mesaj: {item.lastInboundAt ? formatDateTime(item.lastInboundAt, timeZone) : 'henüz yok'}. Anahtar gizli değildir
-              (sitede görünür); kötüye kullanılırsa yenileyin — eski kod çalışmayı bırakır.
+              {t('settings.channels.wcLastInbound', { time: item.lastInboundAt ? formatDateTime(item.lastInboundAt, timeZone) : t('settings.common.notYet') })}
             </p>
             {canManage && (
               <div>
                 <Button type="button" variant="outline" size="sm" icon="refresh" onClick={() => setConfirmRotate(true)}>
-                  Anahtarı yenile
+                  {t('settings.channels.rotateKey')}
                 </Button>
               </div>
             )}
           </section>
         ) : (
           <Alert tone="info" className="mt-5">
-            Kaydedince sitenize ekleyeceğiniz kod burada görünür.
+            {t('settings.channels.wcPending')}
           </Alert>
         )}
 
@@ -461,9 +471,9 @@ function WebchatCard({ item }) {
 
       <ConfirmDialog
         open={confirmRotate}
-        title="Balon anahtarı yenilensin mi?"
-        message="Sitedeki mevcut kod çalışmayı bırakır; yeni kodu sitenize eklemeniz gerekir. Konuşmalar Mesajlar ekranında kalır; misafirin balonu yeni bir sohbet olarak açılır."
-        confirmLabel="Yenile"
+        title={t('settings.channels.rotateTitle')}
+        message={t('settings.channels.rotateMessage')}
+        confirmLabel={t('settings.common.rotate')}
         confirmVariant="danger"
         confirmIcon="refresh"
         isPending={rotate.isPending}

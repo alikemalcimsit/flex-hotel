@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Icon, LABEL_CLASS, ERROR_CLASS, Spinner } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 import { api, withQuery } from '../lib/api.js';
 
 /** Açılır listede gösterilen en fazla oda. */
@@ -32,6 +33,7 @@ const INPUT_CLASS =
  * }} props
  */
 export function RoomPicker({ label, value, onChange, error, hint, disabled = false }) {
+  const t = useT();
   const inputId = useId();
   const listId = useId();
   const errorId = useId();
@@ -109,19 +111,19 @@ export function RoomPicker({ label, value, onChange, error, hint, disabled = fal
         <div className="flex items-center justify-between gap-3 rounded-control border border-line-strong bg-surface-muted px-4 py-2">
           <span className="flex items-center gap-2 text-sm font-bold text-ink">
             <Icon name="bed" className="size-4 text-ink-muted" />
-            Oda {value.number}
+            {t('components.roomPicker.room', { number: value.number })}
             {value.floor !== null && value.floor !== undefined && (
-              <span className="text-xs font-medium text-ink-muted">{value.floor}. kat</span>
+              <span className="text-xs font-medium text-ink-muted">{t('components.roomPicker.floor', { floor: value.floor })}</span>
             )}
           </span>
           {!disabled && (
             <button
               type="button"
               onClick={clear}
-              aria-label={`${label}: Oda ${value.number} seçili — değiştir`}
+              aria-label={t('components.roomPicker.changeLabel', { label, number: value.number })}
               className="rounded-item px-2 py-1 text-xs font-semibold text-ink-muted transition-colors hover:bg-black/[0.05] hover:text-ink"
             >
-              Değiştir
+              {t('components.roomPicker.change')}
             </button>
           )}
         </div>
@@ -144,7 +146,7 @@ export function RoomPicker({ label, value, onChange, error, hint, disabled = fal
             aria-activedescendant={activeId}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            placeholder="Oda numarası yazın…"
+            placeholder={t('components.roomPicker.placeholder')}
             value={text}
             disabled={disabled}
             onChange={(event) => {
@@ -163,18 +165,18 @@ export function RoomPicker({ label, value, onChange, error, hint, disabled = fal
             <ul
               id={listId}
               role="listbox"
-              aria-label="Odalar"
+              aria-label={t('components.roomPicker.listLabel')}
               className="absolute inset-x-0 top-full z-10 mt-1.5 max-h-72 overflow-y-auto rounded-panel border border-line bg-surface p-1.5 shadow-float"
             >
               {query.isPending && (
                 <li className="px-3 py-3">
-                  <Spinner label="Odalar aranıyor…" className="justify-start" />
+                  <Spinner label={t('components.roomPicker.searching')} className="justify-start" />
                 </li>
               )}
               {query.isError && <li className="px-3 py-3 text-sm text-sec-strong">{query.error.message}</li>}
               {query.data && rooms.length === 0 && (
                 <li className="px-3 py-3 text-sm text-ink-muted">
-                  {search ? `"${search}" ile eşleşen oda yok` : 'Tanımlı oda yok'}
+                  {search ? t('components.roomPicker.noMatch', { search }) : t('components.roomPicker.noRooms')}
                 </li>
               )}
               {rooms.map((room, index) => (
@@ -193,10 +195,10 @@ export function RoomPicker({ label, value, onChange, error, hint, disabled = fal
                     index === activeIndex ? 'bg-ink text-white' : 'text-ink'
                   }`}
                 >
-                  <span className="font-bold">Oda {room.number}</span>
+                  <span className="font-bold">{t('components.roomPicker.room', { number: room.number })}</span>
                   <span className={`text-xs ${index === activeIndex ? 'text-white/70' : 'text-ink-muted'}`}>
-                    {room.floor}. kat · {room.roomTypeCode}
-                    {room.occupancy === 'OCCUPIED' ? ' · dolu' : ''}
+                    {t('components.roomPicker.floor', { floor: room.floor })} · {room.roomTypeCode}
+                    {room.occupancy === 'OCCUPIED' ? ` · ${t('components.roomPicker.occupied')}` : ''}
                   </span>
                 </li>
               ))}

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { usePayrollLive } from '../../lib/payroll.js';
 
 /**
@@ -9,16 +10,17 @@ import { usePayrollLive } from '../../lib/payroll.js';
  */
 export function PayrollLayout() {
   usePayrollLive();
+  const t = useT();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Bordro" description="Aylık bordro: puantaj ve ek ödemeler → hesap → dört gözle onay → ödeme. Yasal parametreler kaynaklı ve teyitli setlerden; onaylı ayın düzeltmesi fark bordrosuyla." />
+      <PageHeader title={t('payroll.layout.title')} description={t('payroll.layout.description')} />
       <TabNav
-        label="Bordro sayfaları"
+        label={t('payroll.layout.tabs')}
         tabs={[
-          { to: '/bordro', label: 'Bordrolar', icon: 'fileText', end: true },
-          { to: '/bordro/puantaj', label: 'Puantaj ve kalemler', icon: 'calendar' },
-          { to: '/bordro/servis-payi', label: 'Servis payı', icon: 'coins' },
-          { to: '/bordro/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/bordro', label: t('payroll.layout.runs'), icon: 'fileText', end: true },
+          { to: '/bordro/puantaj', label: t('payroll.layout.attendance'), icon: 'calendar' },
+          { to: '/bordro/servis-payi', label: t('payroll.layout.serviceCharge'), icon: 'coins' },
+          { to: '/bordro/ayarlar', label: t('payroll.layout.settings'), icon: 'settings' },
         ]}
       />
       <Outlet />

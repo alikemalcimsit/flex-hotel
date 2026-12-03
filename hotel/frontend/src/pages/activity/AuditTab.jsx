@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ACTIVITY_PAGE_SIZE, AUDIT_ACTION_LABELS, AUDIT_ACTIONS, AUDIT_ENTITIES, AUDIT_ENTITY_LABELS, EMAIL_PATTERN } from '@hotelos/hotel-contracts';
+import { ACTIVITY_PAGE_SIZE, AUDIT_ACTIONS, AUDIT_ENTITIES, EMAIL_PATTERN } from '@hotelos/hotel-contracts';
 import { Button, Card, EmptyState, Input, Select, Spinner } from '@hotelos/ui';
+import { useI18n } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { activityKeys, actorKindLabel, actorLabel, dayRange, fieldLabel } from '../../lib/activity.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
@@ -10,11 +11,7 @@ import { AuditValues } from './AuditValues.jsx';
 import { ChainLink, DayRangeInputs, OlderRows, QueryError, useUrlFilters } from './shared.jsx';
 
 const FILTER_PARAMS = Object.freeze({ actor: 'kisi', entity: 'tur', entityId: 'kayit', action: 'islem', from: 'baslangic', to: 'bitis' });
-const ENTITY_OPTIONS = [
-  { value: '', label: 'Tüm kayıt türleri' },
-  ...AUDIT_ENTITIES.map((value) => ({ value, label: AUDIT_ENTITY_LABELS[value] })).sort((a, b) => a.label.localeCompare(b.label, 'tr')),
-];
-const ACTION_OPTIONS = [{ value: '', label: 'Tüm işlemler' }, ...AUDIT_ACTIONS.map((value) => ({ value, label: AUDIT_ACTION_LABELS[value] }))];
+
 
 /** Aktör adı biçimi (e-posta değilse): "room-worker", "kanal:whatsapp". */
 const ACTOR_NAME_PATTERN = /^[a-z0-9:._-]{2,100}$/;
@@ -25,6 +22,12 @@ const ACTOR_NAME_PATTERN = /^[a-z0-9:._-]{2,100}$/;
  * "bu kişinin değişiklikleri", "bu kaydın geçmişi" ve işlemin zinciri.
  */
 export function AuditTab() {
+  const { t, locale } = useI18n();
+  const entityOptions = [
+    { value: '', label: t('activity.audit.allEntities') },
+    ...AUDIT_ENTITIES.map((value) => ({ value, label: t(`activity.entity.${value}`) })).sort((a, b) => a.label.localeCompare(b.label, locale)),
+  ];
+  const actionOptions = [{ value: '', label: t('activity.audit.allActions') }, ...AUDIT_ACTIONS.map((value) => ({ value, label: t(`activity.auditAction.${value}`) }))];
   const { timeZone } = useHotelToday();
   const filters = useUrlFilters(FILTER_PARAMS);
   const { actor, entity, entityId, action, from, to } = filters.values;
@@ -54,7 +57,7 @@ export function AuditTab() {
     event.preventDefault();
     const value = actorDraft.trim().toLowerCase();
     if (value && !EMAIL_PATTERN.test(value) && !ACTOR_NAME_PATTERN.test(value)) {
-      setActorError('Personelin e-postasını ya da aktör adını yazın');
+      setActorError(t('activity.audit.actorError'));
       return;
     }
     setActorError(null);
@@ -72,28 +75,28 @@ export function AuditTab() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)_10rem_10rem]">
           <form onSubmit={applyActor}>
             <Input
-              label="Kişi (e-posta ya da aktör)"
+              label={t('activity.audit.actor')}
               name="audit-actor"
               value={actorDraft}
-              placeholder="ornek@otel.com — Enter"
+              placeholder={t('activity.audit.actorPlaceholder')}
               error={actorError ?? undefined}
               onChange={(event) => setActorDraft(event.target.value)}
             />
           </form>
           <Select
-            label="Kayıt türü"
+            label={t('activity.audit.entity')}
             name="audit-entity"
             value={entity}
-            options={ENTITY_OPTIONS}
+            options={entityOptions}
             onChange={(event) => filters.setMany({ entity: event.target.value, entityId: '' })}
           />
-          <Select label="İşlem" name="audit-action" value={action} options={ACTION_OPTIONS} onChange={(event) => filters.set('action', event.target.value)} />
+          <Select label={t('activity.audit.action')} name="audit-action" value={action} options={actionOptions} onChange={(event) => filters.set('action', event.target.value)} />
           <DayRangeInputs idPrefix="audit" from={from} to={to} onChange={(patch) => filters.setMany(patch)} />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {entity && entityId && (
             <span className="text-xs font-semibold text-ink-soft">
-              Yalnızca bu kayıt: {AUDIT_ENTITY_LABELS[entity] ?? entity} · {entityId}
+              {t('activity.audit.onlyRecord', { entity: t(`activity.entity.${entity}`, entity), id: entityId })}
             </span>
           )}
           <span className="flex-1" />
@@ -107,23 +110,23 @@ export function AuditTab() {
                 filters.clear();
               }}
             >
-              Süzgeçleri temizle
+              {t('activity.common.clearFilters')}
             </Button>
           )}
           <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()} disabled={query.isFetching}>
-            Yenile
+            {t('activity.common.refresh')}
           </Button>
         </div>
       </Card>
 
       {query.isPending ? (
-        <Spinner label="Denetim kaydı yükleniyor…" className="py-10" />
+        <Spinner label={t('activity.audit.loading')} className="py-10" />
       ) : query.isError ? (
-        <QueryError query={query} title="Denetim kaydı yüklenemedi" />
+        <QueryError query={query} title={t('activity.audit.loadFailed')} />
       ) : (
         <div className="overflow-hidden rounded-card bg-surface shadow-card">
           {rows.length === 0 ? (
-            <EmptyState icon="fileText" title={filters.active ? 'Bu süzgeçle değişiklik yok' : 'Henüz değişiklik kaydı yok'} />
+            <EmptyState icon="fileText" title={filters.active ? t('activity.audit.emptyFiltered') : t('activity.audit.empty')} />
           ) : (
             <ol className="divide-y divide-line">
               {rows.map((row) => {
@@ -143,7 +146,7 @@ export function AuditTab() {
                         {actorLabel(row.actor, row.actorLabel)}{' '}
                         <span className="text-xs font-normal text-ink-muted">· {actorKindLabel(row.actor)}</span>
                       </span>
-                      <span className="text-ink-soft">{AUDIT_ACTION_LABELS[row.action] ?? row.action}</span>
+                      <span className="text-ink-soft">{t(`activity.auditAction.${row.action}`, row.action)}</span>
                       <span className="truncate text-ink-soft" title={row.entityId}>
                         {row.entityLabel}
                       </span>
@@ -156,7 +159,7 @@ export function AuditTab() {
                         <AuditValues row={row} />
                         <div className="flex flex-wrap items-center gap-2">
                           <Button variant="outline" size="sm" icon="user" onClick={() => showPerson(row.actor)}>
-                            Bu kişinin değişiklikleri
+                            {t('activity.audit.byPerson')}
                           </Button>
                           <Button
                             variant="outline"
@@ -164,10 +167,10 @@ export function AuditTab() {
                             icon="list"
                             onClick={() => filters.setMany({ entity: row.entity, entityId: row.entityId })}
                           >
-                            Bu kaydın geçmişi
+                            {t('activity.audit.recordHistory')}
                           </Button>
                           <ChainLink correlationId={row.correlationId} />
-                          <span className="text-xs text-ink-muted">Kayıt kimliği: {row.entityId}</span>
+                          <span className="text-xs text-ink-muted">{t('activity.common.recordId', { id: row.entityId })}</span>
                         </div>
                       </div>
                     )}

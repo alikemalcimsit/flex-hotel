@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Select, Spinner } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -11,6 +12,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * yükü şefin dengeli dağıtmasına yardım eder.
  */
 export function AssignTasksDialog({ taskIds, onClose, onDone }) {
+  const t = useT();
   const [assignedToId, setAssignedToId] = useState('');
 
   const staff = useQuery({
@@ -22,7 +24,7 @@ export function AssignTasksDialog({ taskIds, onClose, onDone }) {
     mutationFn: () => apiPost('/housekeeping/tasks/assign', { taskIds, assignedToId: assignedToId || null }),
     onSuccess: () => {
       toastSuccess(
-        assignedToId ? `${taskIds.length} görev atandı` : `${taskIds.length} görevin ataması kaldırıldı`,
+        assignedToId ? t('housekeeping.assign.assigned', { count: taskIds.length }) : t('housekeeping.assign.unassigned', { count: taskIds.length }),
       );
       onDone();
     },
@@ -32,15 +34,15 @@ export function AssignTasksDialog({ taskIds, onClose, onDone }) {
   return (
     <Modal
       open
-      title={`${taskIds.length} görevi ata`}
+      title={t('housekeeping.assign.title', { count: taskIds.length })}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button icon="users" disabled={mutation.isPending || staff.isPending} onClick={() => mutation.mutate()}>
-            {mutation.isPending ? 'Atanıyor…' : assignedToId ? 'Ata' : 'Atamayı kaldır'}
+            {mutation.isPending ? t('housekeeping.assign.assigning') : assignedToId ? t('housekeeping.assign.assign') : t('housekeeping.assign.unassign')}
           </Button>
         </>
       }
@@ -50,20 +52,20 @@ export function AssignTasksDialog({ taskIds, onClose, onDone }) {
       ) : (
         <div className="flex flex-col gap-3">
           <Select
-            label="Görevli"
+            label={t('housekeeping.assign.staff')}
             value={assignedToId}
             onChange={(event) => setAssignedToId(event.target.value)}
             options={[
-              { value: '', label: 'Atamayı kaldır (havuza dön)' },
+              { value: '', label: t('housekeeping.assign.unassignOption') },
               ...(staff.data ?? []).map((user) => ({
                 value: user.id,
-                label: `${user.name} (${user.openTasks} açık görev)`,
+                label: t('housekeeping.staffOption', { name: user.name, count: user.openTasks }),
               })),
             ]}
           />
           {(staff.data ?? []).length === 0 && (
             <p className="text-sm text-ink-muted">
-              Kat hizmeti rolünde aktif personel yok. Kullanıcıları Ayarlar → Kullanıcılar ekranından ekleyin.
+              {t('housekeeping.assign.noStaff')}
             </p>
           )}
         </div>

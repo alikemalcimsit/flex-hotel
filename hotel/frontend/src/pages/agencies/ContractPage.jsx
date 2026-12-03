@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BOARD_TYPE_LABELS, CONTRACT_STATUS_LABELS, MAX_CONTRACT_NAME_LENGTH, updateContractSchema } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, MAX_CONTRACT_NAME_LENGTH, updateContractSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Icon, Input, Textarea } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiDelete, apiPatch, apiPost, apiPut } from '../../lib/api.js';
 import { CONTRACT_STATUS_TONES, agencyKeys, useAgencyLive, useContract } from '../../lib/agencies.js';
 import { rateSignature, ratesToBlocks, validateBlocks } from '../../lib/rateBlocks.js';
@@ -18,8 +19,6 @@ import { useRoomTypes } from '../rooms/useRoomTypes.js';
 import { EndContractDialog, StopSaleDialog } from './AgencyDialogs.jsx';
 import { RateGrid } from './RateGrid.jsx';
 
-const STALE_TEXT = 'Kontrat bu arada başkası tarafından değiştirildi. Kaydedilmemiş değişikliklerinizi not alıp sunucudaki hali yükleyin.';
-
 /**
  * Kontrat sayfası (modül 29): başlık (ad, dönem), fiyat tablosu (dönem blokları ×
  * oda tipi × pansiyon) ve stop-sale. Taslak satışa kapalıdır; "Satışa aç" ile
@@ -28,16 +27,19 @@ const STALE_TEXT = 'Kontrat bu arada başkası tarafından değiştirildi. Kayde
  * Düzenleme `agencies.manage` ister; sonlandırılmış kontrat salt okunurdur.
  */
 export function ContractPage() {
+  const t = useT();
   const { contractId } = useParams();
   const query = useContract(contractId);
   useAgencyLive();
-  const fallback = <QueryFallback query={query} errorTitle="Kontrat yüklenemedi" />;
+  const fallback = <QueryFallback query={query} errorTitle={t('agencies.contract.loadFailed')} />;
   if (query.isPending || query.isError) return <div className="flex flex-col gap-6">{fallback}</div>;
   return <ContractView key={contractId} contract={query.data} />;
 }
 
 /** @param {{ contract: any }} props */
 function ContractView({ contract }) {
+  const t = useT();
+  const STALE_TEXT = t('agencies.contract.stale');
   const can = useCan();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,7 +82,7 @@ function ContractView({ contract }) {
       queryClient.setQueryData(agencyKeys.contract(contract.id), detail);
       refresh();
       loadServer(detail);
-      toastSuccess(contract.status === 'ACTIVE' ? 'Fiyatlar kaydedildi; yeni rezervasyonlara uygulanır' : 'Fiyatlar kaydedildi');
+      toastSuccess(contract.status === 'ACTIVE' ? t('agencies.contract.ratesSavedActive') : t('agencies.contract.ratesSaved'));
     },
     onError: (error) => {
       if (error.code === 'STALE_WRITE') {
@@ -96,7 +98,7 @@ function ContractView({ contract }) {
 
   function submitRates() {
     if (invalid) {
-      toastError('Fiyat tablosunda düzeltilmesi gereken yerler var');
+      toastError(t('agencies.contract.ratesInvalid'));
       return;
     }
     setRateError('');
@@ -125,7 +127,7 @@ function ContractView({ contract }) {
       const values = headerFromServer(detail);
       setHeader(values);
       setHeaderBase({ version: detail.updatedAt, values });
-      toastSuccess('Kontrat bilgileri kaydedildi');
+      toastSuccess(t('agencies.contract.headerSaved'));
     },
     onError: (error) => {
       if (error.fields && Object.keys(error.fields).length) setHeaderErrors(error.fields);
@@ -152,7 +154,7 @@ function ContractView({ contract }) {
     onSuccess: (detail) => {
       queryClient.setQueryData(agencyKeys.contract(contract.id), detail);
       refresh();
-      toastSuccess('Kontrat satışa açıldı; acente adına açılan rezervasyonlar bu fiyatları alır');
+      toastSuccess(t('agencies.contract.activated'));
     },
     onError: (error) => {
       toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
@@ -162,7 +164,7 @@ function ContractView({ contract }) {
   const remove = useMutation({
     mutationFn: () => apiPost(`/agencies/contracts/${contract.id}/delete`, { expectedUpdatedAt: contract.updatedAt }),
     onSuccess: () => {
-      toastSuccess('Taslak kontrat silindi');
+      toastSuccess(t('agencies.contract.deleted'));
       refresh();
       navigate(`/acenteler/${contract.agency.id}/kontratlar`, { replace: true });
     },
@@ -175,7 +177,7 @@ function ContractView({ contract }) {
   const removeStopSale = useMutation({
     mutationFn: (stopSaleId) => apiDelete(`/agencies/contracts/${contract.id}/stop-sales/${stopSaleId}`),
     onSuccess: () => {
-      toastSuccess('Stop-sale kaldırıldı; satış yeniden açıldı');
+      toastSuccess(t('agencies.contract.stopSaleRemoved'));
       setRemoving(null);
       refresh();
     },
@@ -187,7 +189,7 @@ function ContractView({ contract }) {
   });
 
   const unsaved = dirty || headerDirty;
-  const typeName = (id) => roomTypes.find((type) => type.id === id)?.name ?? 'Silinmiş oda tipi';
+  const typeName = (id) => roomTypes.find((type) => type.id === id)?.name ?? t('agencies.contract.deletedRoomType');
 
   return (
     <div className="flex flex-col gap-6">
@@ -200,24 +202,24 @@ function ContractView({ contract }) {
         description={`${contract.agency.name} · ${formatDate(contract.startDate)} – ${formatDate(contract.endDate)} · ${contract.currency}`}
         actions={
           <>
-            <Badge tone={CONTRACT_STATUS_TONES[contract.status]}>{CONTRACT_STATUS_LABELS[contract.status]}</Badge>
+            <Badge tone={CONTRACT_STATUS_TONES[contract.status]}>{t(`agencies.contractStatus.${contract.status}`)}</Badge>
             {editable && contract.status === 'DRAFT' && (
               <>
-                <Button variant="dangerSoft" icon="trash" onClick={() => setDialog('delete')}>Taslağı sil</Button>
+                <Button variant="dangerSoft" icon="trash" onClick={() => setDialog('delete')}>{t('agencies.contract.deleteDraft')}</Button>
                 <Button icon="check" disabled={contract.blockers.length > 0 || unsaved || activate.isPending} onClick={() => activate.mutate()}>
-                  {activate.isPending ? 'Açılıyor…' : 'Satışa aç'}
+                  {activate.isPending ? t('agencies.contract.opening') : t('agencies.contract.activate')}
                 </Button>
               </>
             )}
             {editable && contract.status === 'ACTIVE' && (
-              <Button variant="dangerSoft" icon="lock" onClick={() => setDialog('end')}>Sonlandır</Button>
+              <Button variant="dangerSoft" icon="lock" onClick={() => setDialog('end')}>{t('agencies.contract.end')}</Button>
             )}
           </>
         }
       />
 
       {contract.status === 'DRAFT' && contract.blockers.length > 0 && (
-        <Alert tone="warning" title="Satışa açmadan önce">
+        <Alert tone="warning" title={t('agencies.contract.blockersTitle')}>
           <ul className="list-disc pl-5">
             {contract.blockers.map((blocker) => (
               <li key={blocker}>{blocker}</li>
@@ -226,33 +228,33 @@ function ContractView({ contract }) {
         </Alert>
       )}
       {contract.status === 'DRAFT' && contract.blockers.length === 0 && unsaved && (
-        <Alert tone="info" title="Kaydedilmemiş değişiklik var">Satışa açmadan önce değişiklikleri kaydedin.</Alert>
+        <Alert tone="info" title={t('agencies.contract.unsavedTitle')}>{t('agencies.contract.unsavedBody')}</Alert>
       )}
       {contract.status === 'ACTIVE' && (
-        <Alert tone="info" title="Kontrat satışta">
-          Fiyat değişikliği yalnızca bundan sonra açılan rezervasyonları etkiler; açılmış rezervasyonlar açıldıkları günkü fiyatı korur. Her değişiklik denetim izine yazılır.
+        <Alert tone="info" title={t('agencies.contract.activeTitle')}>
+          {t('agencies.contract.activeBody')}
         </Alert>
       )}
       {contract.status === 'ENDED' && (
-        <Alert tone="info" title="Kontrat sonlandırıldı">
-          {formatDate(contract.endedAt)} · {contract.endedBy}: {contract.endReason}. Salt okunur; devam için yeni kontrat açın.
+        <Alert tone="info" title={t('agencies.contract.endedTitle')}>
+          {t('agencies.contract.endedBody', { date: formatDate(contract.endedAt), by: contract.endedBy, reason: contract.endReason })}
         </Alert>
       )}
 
       <Card>
         <form onSubmit={submitHeader} noValidate className="flex flex-col gap-4 p-1">
-          <h2 className="text-lg font-bold text-ink">Kontrat bilgileri</h2>
+          <h2 className="text-lg font-bold text-ink">{t('agencies.contract.info')}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Input label="Kontrat adı" name="contract-name" value={header.name} maxLength={MAX_CONTRACT_NAME_LENGTH} onChange={(event) => setHeader({ ...header, name: event.target.value })} error={headerErrors.name} disabled={!editable} className="sm:col-span-1" />
-            <Input label="Başlangıç" name="contract-start" type="date" value={header.startDate} onChange={(event) => setHeader({ ...header, startDate: event.target.value })} error={headerErrors.startDate} disabled={!editable} />
-            <Input label="Bitiş (dahil)" name="contract-end" type="date" min={header.startDate || undefined} value={header.endDate} onChange={(event) => setHeader({ ...header, endDate: event.target.value })} error={headerErrors.endDate} disabled={!editable} />
+            <Input label={t('agencies.contract.name')} name="contract-name" value={header.name} maxLength={MAX_CONTRACT_NAME_LENGTH} onChange={(event) => setHeader({ ...header, name: event.target.value })} error={headerErrors.name} disabled={!editable} className="sm:col-span-1" />
+            <Input label={t('agencies.contract.from')} name="contract-start" type="date" value={header.startDate} onChange={(event) => setHeader({ ...header, startDate: event.target.value })} error={headerErrors.startDate} disabled={!editable} />
+            <Input label={t('agencies.contract.toInclusive')} name="contract-end" type="date" min={header.startDate || undefined} value={header.endDate} onChange={(event) => setHeader({ ...header, endDate: event.target.value })} error={headerErrors.endDate} disabled={!editable} />
           </div>
-          <Textarea label="Not" name="contract-notes" rows={2} value={header.notes} onChange={(event) => setHeader({ ...header, notes: event.target.value })} error={headerErrors.notes} disabled={!editable} />
+          <Textarea label={t('agencies.contract.note')} name="contract-notes" rows={2} value={header.notes} onChange={(event) => setHeader({ ...header, notes: event.target.value })} error={headerErrors.notes} disabled={!editable} />
           {editable && (
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" icon="check" disabled={!headerDirty || saveHeader.isPending}>{saveHeader.isPending ? 'Kaydediliyor…' : 'Bilgileri kaydet'}</Button>
-              {headerDirty && <Button type="button" variant="outline" onClick={() => { setHeader(headerBase.values); setHeaderErrors({}); }}>Değişiklikleri at</Button>}
-              <p className="text-xs text-ink-muted">Dönem değişince fiyat ve stop-sale tarihleri yeni dönemin içinde kalmalı.</p>
+              <Button type="submit" icon="check" disabled={!headerDirty || saveHeader.isPending}>{saveHeader.isPending ? t('common.saving') : t('agencies.contract.saveInfo')}</Button>
+              {headerDirty && <Button type="button" variant="outline" onClick={() => { setHeader(headerBase.values); setHeaderErrors({}); }}>{t('agencies.contract.discard')}</Button>}
+              <p className="text-xs text-ink-muted">{t('agencies.contract.periodHint')}</p>
             </div>
           )}
         </form>
@@ -261,20 +263,20 @@ function ContractView({ contract }) {
       <section className="flex flex-col gap-4" aria-labelledby="rates-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="rates-title" className="text-lg font-bold text-ink">Fiyatlar</h2>
-            <p className="text-sm text-ink-muted">Oda başı gecelik fiyat ({contract.currency}); rezervasyonun oda fiyatı olarak aynen yazılır. Boş hücre satılmaz.</p>
+            <h2 id="rates-title" className="text-lg font-bold text-ink">{t('agencies.contract.rates')}</h2>
+            <p className="text-sm text-ink-muted">{t('agencies.contract.ratesHint', { currency: contract.currency })}</p>
           </div>
         </div>
         {serverChanged && (
           <Alert
             tone="warning"
-            title="Kontrat başkası tarafından değiştirildi"
-            action={<Button variant="outline" size="sm" icon="refresh" onClick={() => loadServer(contract)}>Sunucudaki hali yükle</Button>}
+            title={t('agencies.contract.changedTitle')}
+            action={<Button variant="outline" size="sm" icon="refresh" onClick={() => loadServer(contract)}>{t('agencies.contract.loadServer')}</Button>}
           >
-            Yazdığınız değişiklikler henüz kaydedilmedi. Kaydetmeyi denerseniz başkasının değişikliği ezilmemesi için reddedilir; sunucudaki hali yükleyip değişikliğinizi yeniden girin.
+            {t('agencies.contract.changedBody')}
           </Alert>
         )}
-        {rateError && <Alert tone="danger" title="Fiyatlar kaydedilemedi">{rateError}</Alert>}
+        {rateError && <Alert tone="danger" title={t('agencies.contract.ratesFailed')}>{rateError}</Alert>}
         <RateGrid
           blocks={blocks}
           onChange={setBlocks}
@@ -287,11 +289,12 @@ function ContractView({ contract }) {
         />
         {editable && (
           <div className="flex flex-wrap items-center gap-3 rounded-card bg-surface px-5 py-4 shadow-card">
-            <Button icon="check" disabled={!dirty || saveRates.isPending} onClick={submitRates}>{saveRates.isPending ? 'Kaydediliyor…' : 'Fiyatları kaydet'}</Button>
-            {dirty && <Button variant="outline" onClick={() => loadServer(contract)} disabled={saveRates.isPending}>Değişiklikleri at</Button>}
+            <Button icon="check" disabled={!dirty || saveRates.isPending} onClick={submitRates}>{saveRates.isPending ? t('common.saving') : t('agencies.contract.saveRates')}</Button>
+            {dirty && <Button variant="outline" onClick={() => loadServer(contract)} disabled={saveRates.isPending}>{t('agencies.contract.discard')}</Button>}
             <span className="text-xs text-ink-muted">
-              {validation.rates.length} fiyat satırı{dirty ? ' · kaydedilmemiş değişiklik var' : ''}
-              {invalid ? ' · düzeltilmesi gereken yerler var' : ''}
+              {t('agencies.contract.rateRows', { count: validation.rates.length })}
+              {dirty ? t('agencies.contract.unsavedSuffix') : ''}
+              {invalid ? t('agencies.contract.invalidSuffix') : ''}
             </span>
           </div>
         )}
@@ -300,23 +303,23 @@ function ContractView({ contract }) {
       <section className="flex flex-col gap-4" aria-labelledby="stop-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="stop-title" className="text-lg font-bold text-ink">Stop-sale</h2>
-            <p className="text-sm text-ink-muted">Bu günlerde acente adına yeni rezervasyon açılamaz (elle fiyatla da). Açılmış rezervasyonlar etkilenmez.</p>
+            <h2 id="stop-title" className="text-lg font-bold text-ink">{t('agencies.contract.stopSale')}</h2>
+            <p className="text-sm text-ink-muted">{t('agencies.contract.stopSaleHint')}</p>
           </div>
-          {editable && <Button variant="outline" icon="plus" onClick={() => setDialog('stop')}>Stop-sale ekle</Button>}
+          {editable && <Button variant="outline" icon="plus" onClick={() => setDialog('stop')}>{t('agencies.contract.addStopSale')}</Button>}
         </div>
         {contract.stopSales.length === 0 ? (
-          <EmptyState icon="alertTriangle" title="Stop-sale yok" description="Tüm kontrat dönemi satışa açık." />
+          <EmptyState icon="alertTriangle" title={t('agencies.contract.noStopSale')} description={t('agencies.contract.noStopSaleHint')} />
         ) : (
           <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
             {contract.stopSales.map((stop) => (
               <li key={stop.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span className="min-w-0">
                   <span className="font-semibold text-ink">{formatDate(stop.startDate)}{stop.endDate !== stop.startDate ? ` – ${formatDate(stop.endDate)}` : ''}</span>
-                  <span className="ml-2 text-ink-soft">{stop.roomTypeId ? typeName(stop.roomTypeId) : 'Tüm oda tipleri'}</span>
+                  <span className="ml-2 text-ink-soft">{stop.roomTypeId ? typeName(stop.roomTypeId) : t('agencies.contract.allRoomTypes')}</span>
                   {stop.reason && <span className="block text-xs text-ink-muted">{stop.reason}</span>}
                 </span>
-                {editable && <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setRemoving(stop)}>Kaldır</Button>}
+                {editable && <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setRemoving(stop)}>{t('agencies.contract.remove')}</Button>}
               </li>
             ))}
           </ul>
@@ -325,8 +328,8 @@ function ContractView({ contract }) {
 
       {contract.status !== 'DRAFT' && (
         <p className="text-xs text-ink-muted">
-          {contract.activatedAt && `Satışa açıldı: ${formatDate(contract.activatedAt)} · ${contract.activatedBy}. `}
-          Pansiyon kodları: {Object.entries(BOARD_TYPE_LABELS).map(([code, label]) => `${code} = ${label.split(' — ')[1]}`).join(', ')}.
+          {contract.activatedAt && t('agencies.contract.activatedLine', { date: formatDate(contract.activatedAt), by: contract.activatedBy })}
+          {t('agencies.contract.boardCodes', { list: BOARD_TYPES.map((code) => `${code} = ${t(`reservations.board.${code}`).split(' — ')[1]}`).join(', ') })}
         </p>
       )}
 
@@ -334,9 +337,9 @@ function ContractView({ contract }) {
       {dialog === 'stop' && <StopSaleDialog contract={contract} onClose={() => setDialog(null)} onDone={() => setDialog(null)} />}
       <ConfirmDialog
         open={dialog === 'delete'}
-        title="Taslak kontratı sil"
-        message={`"${contract.name}" taslağı fiyat ve stop-sale satırlarıyla silinir. Bu işlem geri alınamaz.`}
-        confirmLabel="Sil"
+        title={t('agencies.contract.deleteTitle')}
+        message={t('agencies.contract.deleteMessage', { name: contract.name })}
+        confirmLabel={t('agencies.contract.delete')}
         isPending={remove.isPending}
         error={remove.error}
         onConfirm={() => remove.mutate()}
@@ -344,9 +347,9 @@ function ContractView({ contract }) {
       />
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Stop-sale'i kaldır"
-        message={removing ? `${formatDate(removing.startDate)} – ${formatDate(removing.endDate)} stop-sale'i kaldırılınca bu günlerde acente adına yeniden rezervasyon açılabilir.` : ''}
-        confirmLabel="Kaldır"
+        title={t('agencies.contract.removeStopTitle')}
+        message={removing ? t('agencies.contract.removeStopMessage', { from: formatDate(removing.startDate), to: formatDate(removing.endDate) }) : ''}
+        confirmLabel={t('agencies.contract.remove')}
         confirmVariant="primary"
         confirmIcon="check"
         isPending={removeStopSale.isPending}

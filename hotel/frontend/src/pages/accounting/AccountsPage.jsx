@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LEDGER_ACCOUNT_TYPES, LEDGER_ACCOUNT_TYPE_LABELS } from '@hotelos/hotel-contracts';
+import { LEDGER_ACCOUNT_TYPES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys, balanceLabel } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -14,22 +15,26 @@ import { useDebounced } from '../../lib/pos.js';
 import { AccountDialog } from './AccountDialog.jsx';
 
 const PAGE_SIZE = 25;
-const TYPE_OPTIONS = [{ value: '', label: 'Bütün türler' }, ...LEDGER_ACCOUNT_TYPES.map((value) => ({ value, label: LEDGER_ACCOUNT_TYPE_LABELS[value] }))];
-const BALANCE_OPTIONS = [
-  { value: '', label: 'Hepsi' },
-  { value: 'DEBIT', label: 'Borçlu (bize borçlu)' },
-  { value: 'CREDIT', label: 'Alacaklı (biz borçluyuz)' },
-  { value: 'ANY', label: 'Bakiyeli' },
+/** @param {(key: string) => string} t */
+const typeOptions = (t) => [{ value: '', label: t('accounting.common.allTypes') }, ...LEDGER_ACCOUNT_TYPES.map((value) => ({ value, label: t(`accounting.accountType.${value}`) }))];
+/** @param {(key: string) => string} t */
+const balanceOptions = (t) => [
+  { value: '', label: t('accounting.common.all') },
+  { value: 'DEBIT', label: t('accounting.accounts.balanceDebit') },
+  { value: 'CREDIT', label: t('accounting.accounts.balanceCredit') },
+  { value: 'ANY', label: t('accounting.accounts.balanceAny') },
 ];
-const ACTIVE_OPTIONS = [
-  { value: 'true', label: 'Kullanımda' },
-  { value: 'false', label: 'Kullanımdan kalkmış' },
-  { value: 'all', label: 'Hepsi' },
+/** @param {(key: string) => string} t */
+const activeOptions = (t) => [
+  { value: 'true', label: t('accounting.common.inUse') },
+  { value: 'false', label: t('accounting.common.retired') },
+  { value: 'all', label: t('accounting.common.all') },
 ];
-const SORT_OPTIONS = [
-  { value: 'name', label: 'Ünvana göre' },
-  { value: 'balance', label: 'Bakiyeye göre (en borçlu)' },
-  { value: 'code', label: 'Koda göre' },
+/** @param {(key: string) => string} t */
+const sortOptions = (t) => [
+  { value: 'name', label: t('accounting.accounts.sortName') },
+  { value: 'balance', label: t('accounting.accounts.sortBalance') },
+  { value: 'code', label: t('accounting.accounts.sortCode') },
 ];
 
 /**
@@ -37,6 +42,7 @@ const SORT_OPTIONS = [
  * elle açılır. Bakiye borç − alacak: (B) cari bize borçlu, (A) biz cariye borçluyuz. Toplam alacak / borç üstte.
  */
 export function AccountsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.ACCOUNTING_MANAGE);
   const [searchText, setSearchText] = useState('');
@@ -56,7 +62,7 @@ export function AccountsPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Cari',
+      header: t('accounting.common.account'),
       render: (row) => (
         <Link to={`/muhasebe/cariler/${row.id}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.name}</span>
@@ -64,36 +70,36 @@ export function AccountsPage() {
         </Link>
       ),
     },
-    { key: 'type', header: 'Tür', render: (row) => <Badge tone={row.type === 'AGENCY' ? 'sky' : row.type === 'SUPPLIER' ? 'violet' : 'neutral'}>{LEDGER_ACCOUNT_TYPE_LABELS[row.type]}</Badge> },
-    { key: 'term', header: 'Vade', render: (row) => (row.paymentTermDays ? `${row.paymentTermDays} gün` : 'Peşin') },
-    { key: 'last', header: 'Son hareket', render: (row) => (row.lastEntryOn ? formatDate(row.lastEntryOn) : '—') },
+    { key: 'type', header: t('accounting.common.type'), render: (row) => <Badge tone={row.type === 'AGENCY' ? 'sky' : row.type === 'SUPPLIER' ? 'violet' : 'neutral'}>{t(`accounting.accountType.${row.type}`)}</Badge> },
+    { key: 'term', header: t('accounting.common.due'), render: (row) => (row.paymentTermDays ? t('accounting.common.days', { days: row.paymentTermDays }) : t('accounting.accounts.cashTerm')) },
+    { key: 'last', header: t('accounting.common.lastEntry'), render: (row) => (row.lastEntryOn ? formatDate(row.lastEntryOn) : '—') },
     {
       key: 'balance',
-      header: 'Bakiye',
+      header: t('accounting.common.balance'),
       className: 'text-right tabular-nums',
       render: (row) => {
         const label = balanceLabel(row.balance, currency);
         return <span className={label.side === 'DEBIT' ? 'font-semibold text-ink' : label.side === 'CREDIT' ? 'font-semibold text-warning-ink' : 'text-ink-muted'}>{label.text}</span>;
       },
     },
-    ...(active === 'true' ? [] : [{ key: 'status', header: 'Durum', render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Kullanımda' : 'Kalkmış'}</Badge> }]),
+    ...(active === 'true' ? [] : [{ key: 'status', header: t('accounting.common.status'), render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? t('accounting.common.inUse') : t('accounting.accounts.retiredShort')}</Badge> }]),
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SummaryTile
-          label="Alacağımız"
+          label={t('accounting.accounts.receivable')}
           value={list.data ? formatMoney(list.data.totals.receivable, currency) : undefined}
-          hint="Borçlu carilerin toplamı (acente, şirket, etkinlik müşterisi)"
+          hint={t('accounting.accounts.receivableHint')}
           icon="wallet"
           selected={balance === 'DEBIT'}
           onClick={() => setBalance(balance === 'DEBIT' ? '' : 'DEBIT')}
         />
         <SummaryTile
-          label="Borcumuz"
+          label={t('accounting.accounts.payable')}
           value={list.data ? formatMoney(list.data.totals.payable, currency) : undefined}
-          hint="Alacaklı carilerin toplamı (tedarikçi, avans, prim)"
+          hint={t('accounting.accounts.payableHint')}
           icon="coins"
           tone="warning"
           selected={balance === 'CREDIT'}
@@ -104,16 +110,16 @@ export function AccountsPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setCreating(true)}>
-              Cari aç
+              {t('accounting.accounts.create')}
             </Button>
           )
         }
       >
-        <Input label="Ara" name="account-search" placeholder="Ünvan, kod, vergi no" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
-        <Select label="Tür" name="account-type" options={TYPE_OPTIONS} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-40" />
-        <Select label="Bakiye" name="account-balance" options={BALANCE_OPTIONS} value={balance} onChange={(event) => setBalance(event.target.value)} className="w-full sm:w-52" />
-        <Select label="Durum" name="account-active" options={ACTIVE_OPTIONS} value={active} onChange={(event) => setActive(event.target.value)} className="w-full sm:w-48" />
-        <Select label="Sıra" name="account-sort" options={SORT_OPTIONS} value={sort} onChange={(event) => setSort(event.target.value)} className="w-full sm:w-52" />
+        <Input label={t('accounting.common.search')} name="account-search" placeholder={t('accounting.accounts.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
+        <Select label={t('accounting.common.type')} name="account-type" options={typeOptions(t)} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-40" />
+        <Select label={t('accounting.common.balance')} name="account-balance" options={balanceOptions(t)} value={balance} onChange={(event) => setBalance(event.target.value)} className="w-full sm:w-52" />
+        <Select label={t('accounting.common.status')} name="account-active" options={activeOptions(t)} value={active} onChange={(event) => setActive(event.target.value)} className="w-full sm:w-48" />
+        <Select label={t('accounting.accounts.sort')} name="account-sort" options={sortOptions(t)} value={sort} onChange={(event) => setSort(event.target.value)} className="w-full sm:w-52" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -124,8 +130,8 @@ export function AccountsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || type || balance ? 'Eşleşen cari yok' : 'Cari yok'}
-        emptyHint={!search && !type && !balance ? 'Acente ve tedarikçi carileri kartlarından kendiliğinden açılır; şirket ya da şahıs carisini "Cari aç" ile ekleyin.' : undefined}
+        emptyTitle={search || type || balance ? t('accounting.field.empty') : t('accounting.accounts.empty')}
+        emptyHint={!search && !type && !balance ? t('accounting.accounts.emptyHint') : undefined}
       />
       {creating && <AccountDialog account={null} onClose={() => setCreating(false)} />}
     </div>

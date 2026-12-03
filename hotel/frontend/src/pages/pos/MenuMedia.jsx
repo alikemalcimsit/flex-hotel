@@ -8,6 +8,7 @@ import {
   publicMenuGuestPath,
 } from "@hotelos/hotel-contracts";
 import { Alert, Button, Card, Icon, Select, Spinner } from "@hotelos/ui";
+import { useT } from "../../i18n/index.jsx";
 import { apiDelete, apiPost } from "../../lib/api.js";
 import { preparePhoto, useProtectedImage } from "../../lib/lost-items.js";
 import { posKeys, usePosOutlets } from "../../lib/pos.js";
@@ -73,6 +74,7 @@ export function MenuThumb({ item, className = "size-10" }) {
  * @param {{ item: any, disabled?: boolean, onChanged: (item: any) => void }} props
  */
 export function MenuImageField({ item, disabled = false, onChanged }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const inputRef = useRef(null);
   const [preparing, setPreparing] = useState(false);
@@ -86,12 +88,12 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
   };
   const upload = useMutation({
     mutationFn: (body) => apiPost(`/pos/menu/items/${item.id}/image`, body),
-    onSuccess: done("Görsel kaydedildi"),
+    onSuccess: done(t("pos.menuMedia.saved")),
     onError: (error) => toastError(error.message),
   });
   const remove = useMutation({
     mutationFn: () => apiDelete(`/pos/menu/items/${item.id}/image`),
-    onSuccess: done("Görsel kaldırıldı"),
+    onSuccess: done(t("pos.menuMedia.removed")),
     onError: (error) => toastError(error.message),
   });
   const busy = disabled || preparing || upload.isPending || remove.isPending;
@@ -104,7 +106,7 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
     try {
       upload.mutate(await preparePhoto(file, MENU_IMAGE_LIMITS));
     } catch (error) {
-      toastError(error.message || "Görsel hazırlanamadı");
+      toastError(error.message || t("pos.menuMedia.prepareFailed"));
     } finally {
       setPreparing(false);
     }
@@ -112,7 +114,7 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-sm font-semibold text-ink">Görsel</span>
+      <span className="text-sm font-semibold text-ink">{t("pos.menuMedia.image")}</span>
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-item border border-line bg-surface-muted">
           {preview.url ? (
@@ -144,12 +146,12 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
             onClick={() => inputRef.current?.click()}
           >
             {preparing
-              ? "Hazırlanıyor…"
+              ? t("pos.menuMedia.preparing")
               : upload.isPending
-                ? "Yükleniyor…"
+                ? t("common.loading")
                 : item.image
-                  ? "Görseli değiştir"
-                  : "Görsel yükle"}
+                  ? t("pos.menuMedia.change")
+                  : t("pos.menuMedia.upload")}
           </Button>
           {item.image &&
             (confirmRemove ? (
@@ -162,7 +164,7 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
                   disabled={busy}
                   onClick={() => remove.mutate()}
                 >
-                  {remove.isPending ? "Kaldırılıyor…" : "Evet, kaldır"}
+                  {remove.isPending ? t("pos.menuMedia.removing") : t("pos.menuMedia.confirmRemove")}
                 </Button>
                 <Button
                   type="button"
@@ -171,7 +173,7 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
                   disabled={busy}
                   onClick={() => setConfirmRemove(false)}
                 >
-                  Vazgeç
+                  {t("common.cancel")}
                 </Button>
               </span>
             ) : (
@@ -183,16 +185,13 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
                 disabled={busy}
                 onClick={() => setConfirmRemove(true)}
               >
-                Görseli kaldır
+                {t("pos.menuMedia.remove")}
               </Button>
             ))}
         </div>
       </div>
       <p className="text-xs text-ink-muted">
-        Görsel tarayıcıda küçültülür (uzun kenar en fazla {MENU_IMAGE_MAX_EDGE}{" "}
-        piksel) ve JPEG'e çevrilir; telefonun konum bilgisi silinir. QR menüde
-        ve oda servisi sayfasında görünür. Görsel hemen kaydedilir; formdaki
-        diğer değişiklikler için ayrıca “Kaydet”.
+        {t("pos.menuMedia.hint", { edge: MENU_IMAGE_MAX_EDGE })}
       </p>
     </div>
   );
@@ -203,6 +202,7 @@ export function MenuImageField({ item, disabled = false, onChanged }) {
  * @param {{ enabled: boolean }} props
  */
 export function PublicMenuCard({ enabled }) {
+  const t = useT();
   const hotel = useHotelContext();
   const outlets = usePosOutlets();
   const [outletCode, setOutletCode] = useState("");
@@ -215,16 +215,16 @@ export function PublicMenuCard({ enabled }) {
     ? `${window.location.origin}${publicMenuGuestPath(code, outlet?.code ?? null)}`
     : "";
   const qr = useMemo(
-    () => (url ? qrSvg(url, { title: "QR menü bağlantısı" }) : ""),
-    [url],
+    () => (url ? qrSvg(url, { title: t("pos.menuMedia.qrLink") }) : ""),
+    [url, t],
   );
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toastSuccess("Bağlantı kopyalandı");
+      toastSuccess(t("pos.menuMedia.copied"));
     } catch {
-      toastError("Kopyalanamadı; bağlantıyı seçip elle kopyalayın.");
+      toastError(t("pos.menuMedia.copyFailed"));
     }
   };
   const printCard = () => {
@@ -237,32 +237,29 @@ export function PublicMenuCard({ enabled }) {
       "<p>Menüyü görmek için telefonunuzun kamerasıyla okutun. Scan with your phone camera.</p>" +
       `<p class="url">${escapeHtml(url)}</p></body></html>`;
     if (!printHtml(html))
-      toastError(
-        "Yazdırma penceresi açılamadı; tarayıcının açılır pencere iznini verin.",
-      );
+      toastError(t("purchasing.common.printBlocked"));
   };
 
   return (
     <Card
-      title="QR menü"
-      description="Masadaki QR kodu ya da web sitesindeki bağlantı: misafir menüyü fiyatları, görselleri ve alerjenleriyle telefonunda 4 dilde görür. Sipariş alınmaz."
+      title={t("pos.menuMedia.title")}
+      description={t("pos.menuMedia.description")}
     >
       <div className="flex max-w-2xl flex-col gap-4">
         {!enabled && (
-          <Alert tone="warning" title="QR menü kapalı">
-            Bağlantı misafire “bulunamadı” gösterir. Yukarıdaki politikada “QR
-            menü herkese açık” anahtarını açıp kaydedin.
+          <Alert tone="warning" title={t("pos.menuMedia.disabled")}>
+            {t("pos.menuMedia.disabledHint")}
           </Alert>
         )}
         <Select
-          label="Satış noktası"
+          label={t("pos.common.outlet")}
           value={outletCode}
           onChange={(event) => setOutletCode(event.target.value)}
           options={[
-            { value: "", label: "Bütün menü (web sitesi)" },
+            { value: "", label: t("pos.menuMedia.wholeMenu") },
             ...dining.map((row) => ({
               value: row.code,
-              label: `${row.name} (masa QR'ı)`,
+              label: t("pos.menuMedia.tableQr", { name: row.name }),
             })),
           ]}
         />
@@ -275,13 +272,13 @@ export function PublicMenuCard({ enabled }) {
             <input
               readOnly
               value={url}
-              aria-label="QR menü bağlantısı"
+              aria-label={t("pos.menuMedia.qrLink")}
               className="w-full rounded-control border border-line bg-surface-muted px-3 py-2 font-mono text-xs"
               onFocus={(event) => event.target.select()}
             />
             <div className="flex flex-wrap gap-2">
               <Button type="button" icon="link" onClick={copy}>
-                Kopyala
+                {t("pos.menuMedia.copy")}
               </Button>
               <Button
                 type="button"
@@ -289,7 +286,7 @@ export function PublicMenuCard({ enabled }) {
                 icon="fileText"
                 onClick={printCard}
               >
-                Masa kartı yazdır
+                {t("pos.menuMedia.printCard")}
               </Button>
               <Button
                 type="button"
@@ -298,17 +295,15 @@ export function PublicMenuCard({ enabled }) {
                 onClick={() => window.open(url, "_blank", "noopener")}
                 disabled={!enabled}
               >
-                Misafir gibi aç
+                {t("pos.menuMedia.openAsGuest")}
               </Button>
             </div>
             <p className="text-xs text-ink-muted">
-              Bağlantı kalıcıdır (otel kodu ve satış noktası kodu): menü, fiyat,
-              görsel ya da “tükendi” değişince basılı QR'ı yenilemek gerekmez.
-              Değişiklik misafire en geç 1 dakikada yansır.
+              {t("pos.menuMedia.permanent")}
             </p>
           </>
         ) : (
-          <Spinner label="Otel bilgisi okunuyor…" />
+          <Spinner label={t("pos.menuMedia.loadingHotel")} />
         )}
       </div>
     </Card>

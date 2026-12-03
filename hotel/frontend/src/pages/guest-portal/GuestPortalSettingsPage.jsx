@@ -7,12 +7,12 @@ import {
   GUEST_PORTAL_LANGUAGE_LABELS,
   GUEST_PORTAL_SETTING_LIMITS,
   GUEST_PORTAL_TEXT_KEYS,
-  GUEST_PORTAL_TEXT_LABELS,
   GUEST_PORTAL_TEXT_MAX,
   guestPortalSettingsSchema,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Input, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { guestPortalKeys } from '../../lib/guestPortal.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -44,6 +44,7 @@ const toForm = (data) => ({
  * fotoğraflarının saklama süresi (KVKK) ve misafire gösterilen metinler (dört dil; boş bırakılan varsayılan metne düşer).
  */
 export function GuestPortalSettingsPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const canSetup = useCan()(PERMISSIONS.GUEST_PORTAL_SETUP);
   const query = useQuery({ queryKey: guestPortalKeys.settings, queryFn: () => api('/guest-portal/settings') });
@@ -58,7 +59,7 @@ export function GuestPortalSettingsPage() {
     onSuccess: (data) => {
       queryClient.setQueryData(guestPortalKeys.settings, data);
       setForm(toForm(data));
-      toastSuccess('Misafir portalı ayarları kaydedildi');
+      toastSuccess(t('guestPortal.settings.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -69,10 +70,10 @@ export function GuestPortalSettingsPage() {
     },
   });
 
-  if (query.isPending || (!form && !query.isError)) return <Spinner label="Ayarlar yükleniyor…" className="py-10" />;
+  if (query.isPending || (!form && !query.isError)) return <Spinner label={t('guestPortal.settings.loading')} className="py-10" />;
   if (query.isError) {
     return (
-      <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );
@@ -87,56 +88,56 @@ export function GuestPortalSettingsPage() {
     if (result.ok) save.mutate({ ...form, expectedUpdatedAt: data.updatedAt });
   };
   const limit = (key) => `${GUEST_PORTAL_SETTING_LIMITS[key].min}–${GUEST_PORTAL_SETTING_LIMITS[key].max}`;
-  const missing = data.missingTexts.filter((row) => row.language === language).map((row) => GUEST_PORTAL_TEXT_LABELS[row.key]);
+  const missing = data.missingTexts.filter((row) => row.language === language).map((row) => t(`guestPortal.text.${row.key}`));
 
   return (
     <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       <div className="flex items-center justify-between gap-3">
         <Link to="/on-buro/online-check-in" className="text-sm font-semibold text-ink-soft hover:text-ink">
-          ← Online check-in
+          {t('guestPortal.settings.back')}
         </Link>
       </div>
-      <Card title="Portal ve davet" description="Misafir rezervasyonuna özel bağlantıyla portala girer: online check-in, folyo, istek ve oda servisi.">
+      <Card title={t('guestPortal.settings.portalTitle')} description={t('guestPortal.settings.portalDescription')}>
         <div className="flex flex-col gap-4">
-          <Checkbox label="Misafir portalı açık" checked={form.enabled} onChange={set('enabled')} disabled={!canSetup} hint="Kapalıyken bağlantılar açılmaz, davet gitmez." />
+          <Checkbox label={t('guestPortal.settings.enabled')} checked={form.enabled} onChange={set('enabled')} disabled={!canSetup} hint={t('guestPortal.settings.enabledHint')} />
           <HintedInput
-            label="Portal adresi (davet bağlantısının tabanı)"
+            label={t('guestPortal.settings.baseUrl')}
             value={form.publicBaseUrl}
             onChange={set('publicBaseUrl')}
             error={errors.publicBaseUrl}
             placeholder="https://hotel.flexai.tr"
-            hint="Panelin misafirin açabileceği adresi, yol olmadan. Boşsa otomatik davet gitmez; personel bağlantıyı yine kopyalayabilir."
+            hint={t('guestPortal.settings.baseUrlHint')}
             disabled={!canSetup}
           />
           <div className="grid gap-4 sm:grid-cols-3">
-            <HintedInput label="Davet: girişten kaç gün önce" inputMode="numeric" value={form.inviteDaysBefore} onChange={set('inviteDaysBefore')} error={errors.inviteDaysBefore} hint={`${limit('inviteDaysBefore')}; 0: yalnız elle`} disabled={!canSetup} />
-            <HintedInput label="Online check-in kaç gün önce açılır" inputMode="numeric" value={form.checkinOpenDays} onChange={set('checkinOpenDays')} error={errors.checkinOpenDays} hint={limit('checkinOpenDays')} disabled={!canSetup} />
+            <HintedInput label={t('guestPortal.settings.inviteDays')} inputMode="numeric" value={form.inviteDaysBefore} onChange={set('inviteDaysBefore')} error={errors.inviteDaysBefore} hint={t('guestPortal.settings.inviteDaysHint', { range: limit('inviteDaysBefore') })} disabled={!canSetup} />
+            <HintedInput label={t('guestPortal.settings.openDays')} inputMode="numeric" value={form.checkinOpenDays} onChange={set('checkinOpenDays')} error={errors.checkinOpenDays} hint={limit('checkinOpenDays')} disabled={!canSetup} />
             <HintedInput
-              label="Belge fotoğrafı saklama (gün)"
+              label={t('guestPortal.settings.retention')}
               inputMode="numeric"
               value={form.documentRetentionDays}
               onChange={set('documentRetentionDays')}
               error={errors.documentRetentionDays}
-              hint={`${limit('documentRetentionDays')}; çıkıştan (gelmeyende girişten) sonra silinir`}
+              hint={t('guestPortal.settings.retentionHint', { range: limit('documentRetentionDays') })}
               disabled={!canSetup}
             />
           </div>
           {!data.webchat.enabled ? (
-            <Alert tone="info">Web sohbeti kapalı: portalda sohbet düğmesi görünmez (Ayarlar → Mesaj kanalları).</Alert>
+            <Alert tone="info">{t('guestPortal.settings.webchatOff')}</Alert>
           ) : !data.webchat.originAllowed ? (
-            <Alert tone="warning">Portalda sohbetin açılması için portal adresini web sohbeti kanalının izinli site adreslerine ekleyin (Ayarlar → Mesaj kanalları).</Alert>
+            <Alert tone="warning">{t('guestPortal.settings.webchatOrigin')}</Alert>
           ) : null}
         </div>
       </Card>
 
-      <Card title="Misafire gösterilen metinler" description="Boş bırakılan metin varsayılan metne düşer (otelin giriş / çıkış saatiyle). KVKK metnini veri sorumlusu bilgilerinizle hukukçunuza gözden geçirtin.">
+      <Card title={t('guestPortal.settings.textsTitle')} description={t('guestPortal.settings.textsDescription')}>
         <div className="flex flex-col gap-4">
-          <ChoiceChips label="Dil" options={GUEST_PORTAL_LANGUAGES.map((value) => ({ value, label: GUEST_PORTAL_LANGUAGE_LABELS[value] }))} value={language} onChange={setLanguage} />
-          {missing.length > 0 && <Alert tone="warning">Bu dilde boş: {missing.join(', ')}. Başka bir dilde kendi metninizi yazdınız; bu dilde otelin İngilizce metni ya da genel varsayılan görünür.</Alert>}
+          <ChoiceChips label={t('guestPortal.settings.language')} options={GUEST_PORTAL_LANGUAGES.map((value) => ({ value, label: GUEST_PORTAL_LANGUAGE_LABELS[value] }))} value={language} onChange={setLanguage} />
+          {missing.length > 0 && <Alert tone="warning">{t('guestPortal.settings.missing', { fields: missing.join(', ') })}</Alert>}
           {GUEST_PORTAL_TEXT_KEYS.map((key) => (
             <Textarea
               key={`${language}-${key}`}
-              label={GUEST_PORTAL_TEXT_LABELS[key]}
+              label={t(`guestPortal.text.${key}`)}
               rows={key === 'welcome' ? 2 : 6}
               maxLength={GUEST_PORTAL_TEXT_MAX[key]}
               value={form.texts[language]?.[key] ?? ''}
@@ -152,7 +153,7 @@ export function GuestPortalSettingsPage() {
       {canSetup && (
         <div className="flex justify-end">
           <Button type="submit" icon="check" disabled={save.isPending}>
-            {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {save.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       )}

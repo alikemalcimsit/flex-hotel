@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CHANNEL_STATUS_LABELS, CHANNEL_TYPE_LABELS, CHANNEX_ENVIRONMENT_LABELS, ICAL_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Icon } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { syncSummary } from '../../lib/channelForm.js';
 import { CHANNEL_STATUS_TONES, channelKeys, useChannel, useChannelLive, useChannelTime } from '../../lib/channelManager.js';
@@ -14,7 +14,6 @@ import { formatPercent } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-const STALE_TEXT = 'Kanal bu arada başkası tarafından değiştirildi; ekran yenilendi, tekrar deneyin.';
 const SUMMARY_ALERT_TONES = Object.freeze({ success: 'success', warning: 'warning', danger: 'danger', info: 'info', neutral: 'info' });
 
 /**
@@ -24,6 +23,7 @@ const SUMMARY_ALERT_TONES = Object.freeze({ success: 'success', warning: 'warnin
  * Kanal bir kez yüklenir, sekmelere bağlam olarak verilir; canlı kanal tazeler.
  */
 export function ChannelPage() {
+  const t = useT();
   const { channelId } = useParams();
   const can = useCan();
   const navigate = useNavigate();
@@ -43,19 +43,19 @@ export function ChannelPage() {
       setConfirm(null);
       queryClient.invalidateQueries({ queryKey: channelKeys.all });
       if (kind === 'delete') {
-        toastSuccess('Kanal silindi');
+        toastSuccess(t('channels.page.deleted'));
         navigate('/kanallar');
         return;
       }
       if (kind === 'sync') {
-        toastSuccess(channel.type === 'CHANNEX' ? 'Tam eşitleme istendi; birkaç saniye içinde gönderilir' : 'Takvim okunuyor; sonuç senkron logunda');
+        toastSuccess(channel.type === 'CHANNEX' ? t('channels.page.fullSyncRequested') : t('channels.page.calendarReading'));
         return;
       }
-      toastSuccess(kind === 'pause' ? 'Kanal durduruldu; kanala hiçbir şey gitmiyor' : channel.type === 'CHANNEX' ? 'Kanal senkronda; ilk tam eşitleme birkaç saniye içinde' : 'Kanal senkronda; takvim okunuyor');
+      toastSuccess(kind === 'pause' ? t('channels.page.paused') : channel.type === 'CHANNEX' ? t('channels.page.activatedChannex') : t('channels.page.activatedIcal'));
       queryClient.setQueryData(channelKeys.detail(result.id), result);
     },
     onError: (error) => {
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('channels.page.stale') : error.message);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: channelKeys.all });
     },
   });
@@ -64,7 +64,7 @@ export function ChannelPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <QueryFallback query={query} errorTitle="Kanal yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('channels.page.loadFailed')} />
       </div>
     );
   }
@@ -83,19 +83,19 @@ export function ChannelPage() {
       {channel.status === 'ACTIVE' ? (
         <>
           <Button variant="outline" icon="refresh" onClick={() => run('sync')} disabled={busy}>
-            {channel.type === 'CHANNEX' ? 'Şimdi tam eşitle' : 'Takvimi şimdi oku'}
+            {channel.type === 'CHANNEX' ? t('channels.page.fullSyncNow') : t('channels.page.readNow')}
           </Button>
           <Button variant="outline" icon="clock" onClick={() => setConfirm('pause')} disabled={busy}>
-            Durdur
+            {t('channels.page.pause')}
           </Button>
         </>
       ) : (
         <>
           <Button icon="send" onClick={() => run('activate')} disabled={busy || blockers.length > 0}>
-            {channel.status === 'DRAFT' ? 'Senkrona al' : 'Yeniden senkrona al'}
+            {channel.status === 'DRAFT' ? t('channels.page.activate') : t('channels.page.reactivate')}
           </Button>
           <Button variant="ghost" icon="trash" onClick={() => setConfirm('delete')} disabled={busy}>
-            Sil
+            {t('channels.page.delete')}
           </Button>
         </>
       )}
@@ -104,34 +104,44 @@ export function ChannelPage() {
 
   const subtitle =
     channel.type === 'CHANNEX'
-      ? `${CHANNEL_TYPE_LABELS.CHANNEX} · ${CHANNEX_ENVIRONMENT_LABELS[channel.environment]} · ${channel.externalName ?? channel.propertyId} · fiyat farkı ${formatPercent(Number(channel.priceMarkupPercent))} · ${channel.horizonDays} gün`
-      : `${CHANNEL_TYPE_LABELS.ICAL} · ${ICAL_PROVIDER_LABELS[channel.provider]} · ${channel.horizonDays} gün`;
+      ? t('channels.page.subtitleChannex', {
+          type: t('channels.type.CHANNEX'),
+          environment: t(`channels.environment.${channel.environment}`),
+          property: channel.externalName ?? channel.propertyId,
+          markup: formatPercent(Number(channel.priceMarkupPercent)),
+          days: channel.horizonDays,
+        })
+      : t('channels.page.subtitleIcal', { type: t('channels.type.ICAL'), provider: t(`channels.provider.${channel.provider}`), days: channel.horizonDays });
 
   return (
     <div className="flex flex-col gap-6">
       <BackLink />
       <PageHeader title={channel.name} description={subtitle} actions={actions} />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={CHANNEL_STATUS_TONES[channel.status]}>{CHANNEL_STATUS_LABELS[channel.status]}</Badge>
-        {channel.type === 'CHANNEX' && <Badge tone={channel.webhookConfigured ? 'success' : 'neutral'}>{channel.webhookConfigured ? 'Webhook kurulu' : 'Webhook yok'}</Badge>}
+        <Badge tone={CHANNEL_STATUS_TONES[channel.status]}>{t(`channels.status.${channel.status}`)}</Badge>
+        {channel.type === 'CHANNEX' && <Badge tone={channel.webhookConfigured ? 'success' : 'neutral'}>{channel.webhookConfigured ? t('channels.page.webhookOn') : t('channels.page.webhookOff')}</Badge>}
         {attention > 0 && (
           <Link to={`${base}/rezervasyonlar`}>
-            <Badge tone={channel.bookingCounts.ATTENTION ? 'danger' : 'warning'}>{attention} rezervasyon dikkat istiyor</Badge>
+            <Badge tone={channel.bookingCounts.ATTENTION ? 'danger' : 'warning'}>{t('channels.page.attention', { count: attention })}</Badge>
           </Link>
         )}
       </div>
-      <Alert tone={SUMMARY_ALERT_TONES[summary.tone]} title="Senkron">
+      <Alert tone={SUMMARY_ALERT_TONES[summary.tone]} title={t('channels.page.syncTitle')}>
         <span className="block">{summary.text}</span>
         {channel.status === 'ACTIVE' && (
           <span className="mt-1 block text-xs text-ink-muted">
             {channel.type === 'CHANNEX'
-              ? `Son tam eşitleme ${formatDateTime(channel.sync.lastFullSyncAt)} · son değişiklik gönderimi ${formatDateTime(channel.sync.lastDeltaAt)} · rezervasyonlar en son ${formatDateTime(channel.sync.lastBookingPollAt)} okundu`
-              : `Takvimler en son ${formatDateTime(channel.sync.lastIcalImportAt)} okundu`}
+              ? t('channels.page.syncTimesChannex', {
+                  full: formatDateTime(channel.sync.lastFullSyncAt),
+                  delta: formatDateTime(channel.sync.lastDeltaAt),
+                  bookings: formatDateTime(channel.sync.lastBookingPollAt),
+                })
+              : t('channels.page.syncTimesIcal', { time: formatDateTime(channel.sync.lastIcalImportAt) })}
           </span>
         )}
       </Alert>
       {blockers.length > 0 && channel.status !== 'ACTIVE' && (
-        <Alert tone="warning" title="Senkrona almadan önce">
+        <Alert tone="warning" title={t('channels.page.blockersTitle')}>
           <ul className="list-disc pl-5">
             {blockers.map((line) => (
               <li key={line}>{line}</li>
@@ -140,7 +150,7 @@ export function ChannelPage() {
         </Alert>
       )}
       {warnings.length > 0 && (
-        <Alert tone="info" title="Dikkat">
+        <Alert tone="info" title={t('channels.page.warningsTitle')}>
           <ul className="list-disc pl-5">
             {warnings.map((line) => (
               <li key={line}>{line}</li>
@@ -149,26 +159,26 @@ export function ChannelPage() {
         </Alert>
       )}
       <TabNav
-        label="Kanal sayfaları"
+        label={t('channels.page.tabs')}
         tabs={[
-          { to: base, label: 'Ayarlar', icon: 'settings', end: true },
-          { to: `${base}/eslestirme`, label: `Eşleştirme (${channel.rooms.length})`, icon: 'link' },
-          { to: `${base}/stop-sale`, label: `Stop-sale (${channel.stopSales.length})`, icon: 'lock' },
-          { to: `${base}/log`, label: 'Senkron logu', icon: 'server' },
-          { to: `${base}/rezervasyonlar`, label: 'Rezervasyonlar', icon: 'inbox' },
+          { to: base, label: t('channels.page.tabSettings'), icon: 'settings', end: true },
+          { to: `${base}/eslestirme`, label: t('channels.page.tabMapping', { count: channel.rooms.length }), icon: 'link' },
+          { to: `${base}/stop-sale`, label: t('channels.page.tabStopSale', { count: channel.stopSales.length }), icon: 'lock' },
+          { to: `${base}/log`, label: t('channels.page.tabLog'), icon: 'server' },
+          { to: `${base}/rezervasyonlar`, label: t('channels.page.tabBookings'), icon: 'inbox' },
         ]}
       />
       <Outlet context={{ channel }} />
 
       <ConfirmDialog
         open={confirm === 'pause'}
-        title="Kanal durdurulsun mu?"
+        title={t('channels.page.pauseTitle')}
         message={
           channel.type === 'CHANNEX'
-            ? 'Durdurulan kanala müsaitlik ve fiyat gitmez, rezervasyonlar okunmaz (Channex bekletir; uzun beklerse uyarı e-postası gönderir). Kanalda satış açık kalır: satışı kapatmak için stop-sale kullanın.'
-            : 'Durdurulan kanal takvimimizi okuyamaz ve kanalın takvimi okunmaz. Kanalda satış açık kalır: kapatmak için stop-sale kullanın.'
+            ? t('channels.page.pauseChannex')
+            : t('channels.page.pauseIcal')
         }
-        confirmLabel="Durdur"
+        confirmLabel={t('channels.page.pause')}
         confirmIcon="clock"
         onConfirm={() => run('pause')}
         onClose={() => setConfirm(null)}
@@ -176,9 +186,9 @@ export function ChannelPage() {
       />
       <ConfirmDialog
         open={confirm === 'delete'}
-        title="Kanal silinsin mi?"
-        message="Kanal ve eşleştirmesi kaldırılır; senkron logu ve kanaldan gelmiş rezervasyonların bağı kalır. Channex webhook'u da kaldırılır."
-        confirmLabel="Sil"
+        title={t('channels.page.deleteTitle')}
+        message={t('channels.page.deleteMessage')}
+        confirmLabel={t('channels.page.delete')}
         confirmVariant="danger"
         confirmIcon="trash"
         onConfirm={() => run('delete')}
@@ -190,10 +200,11 @@ export function ChannelPage() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/kanallar" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
       <Icon name="arrowLeft" className="size-4" />
-      Kanallar
+      {t('channels.page.back')}
     </Link>
   );
 }

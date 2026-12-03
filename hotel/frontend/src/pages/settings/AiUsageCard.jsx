@@ -2,28 +2,28 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MAX_USAGE_DAYS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Select, Spinner } from '@hotelos/ui';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { aiKeys } from '../../lib/concierge.js';
 
 /** Kullanım ekranının dönem seçenekleri (gün). */
 const PERIODS = Object.freeze([7, 30, MAX_USAGE_DAYS]);
-const PERIOD_OPTIONS = PERIODS.map((days) => ({ value: String(days), label: `Son ${days} gün` }));
 
-/** Ekranda aktör adı yerine ne iş yaptığı. */
-const ACTOR_LABELS = Object.freeze({
-  'router-agent': 'Niyet ve özet',
-  'concierge-agent': 'Misafirle konuşma',
-});
+/** Ekranda aktör adı yerine ne iş yaptığı (`settings.aiUsage.actor.*`). */
+const KNOWN_ACTORS = Object.freeze(['router-agent', 'concierge-agent']);
 
 /** USD, 4 ondalık (küçük tutarlar sıfır görünmesin). @param {string} value */
-const usd = (value) => `$${Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
-const count = (value) => Number(value).toLocaleString('tr-TR');
+const usd = (value) => `$${Number(value).toLocaleString(getIntlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+const count = (value) => Number(value).toLocaleString(getIntlLocale());
 
 /**
  * AI kullanımı: bugünün bütçe durumu, dönem toplamı, model ve iş kırılımı,
  * gün gün maliyet. Sunucu otelin iş gününe göre toplar.
  */
 export function AiUsageCard() {
+  const t = useT();
+  const periodOptions = PERIODS.map((value) => ({ value: String(value), label: t('settings.common.lastDays', { days: value }) }));
   const [days, setDays] = useState(30);
   const query = useQuery({
     queryKey: aiKeys.usage(days),
@@ -32,14 +32,14 @@ export function AiUsageCard() {
 
   return (
     <Card
-      title="Kullanım ve maliyet"
-      description="Her model çağrısı token sayısı ve fiyatıyla kaydedilir. Tutarlar ayardaki fiyatlarla hesaplanır; sağlayıcının faturasıyla küçük farklar olabilir."
+      title={t('settings.aiUsage.title')}
+      description={t('settings.aiUsage.description')}
       actions={
         <Select
-          label="Dönem"
+          label={t('settings.common.period')}
           name="ai-usage-period"
           value={String(days)}
-          options={PERIOD_OPTIONS}
+          options={periodOptions}
           onChange={(event) => setDays(Number(event.target.value))}
           className="w-40"
         />
@@ -52,15 +52,16 @@ export function AiUsageCard() {
 
 /** @param {{ query: import('@tanstack/react-query').UseQueryResult<any> }} props */
 function UsageBody({ query }) {
-  if (query.isPending) return <Spinner label="Kullanım yükleniyor…" className="py-8" />;
+  const t = useT();
+  if (query.isPending) return <Spinner label={t('settings.common.loadingUsage')} className="py-8" />;
   if (query.isError) {
     return (
       <Alert
         tone="danger"
-        title="Kullanım yüklenemedi"
+        title={t('settings.common.usageFailed')}
         action={
           <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-            Tekrar dene
+            {t('common.retry')}
           </Button>
         }
       >
@@ -79,16 +80,16 @@ function UsageBody({ query }) {
     <div className="flex flex-col gap-6">
       <section aria-labelledby="ai-usage-today" className="flex flex-col gap-2">
         <h3 id="ai-usage-today" className="text-sm font-bold text-ink">
-          Bugün ({usage.today.date})
+          {t('settings.aiUsage.today', { date: usage.today.date })}
         </h3>
         <p className="text-sm text-ink-soft">
-          {usd(usage.today.spentUsd)} harcandı
-          {budget > 0 ? ` · günlük bütçe ${usd(usage.today.budgetUsd)}` : ' · bütçe girilmemiş (AI çağrı yapmaz)'}
+          {t('settings.aiUsage.spent', { amount: usd(usage.today.spentUsd) })}
+          {budget > 0 ? t('settings.aiUsage.budget', { amount: usd(usage.today.budgetUsd) }) : t('settings.aiUsage.noBudget')}
         </p>
         {budget > 0 && (
           <div
             role="progressbar"
-            aria-label="Günlük bütçenin kullanılan kısmı"
+            aria-label={t('settings.aiUsage.budgetBar')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(ratio * 100)}
@@ -98,27 +99,27 @@ function UsageBody({ query }) {
           </div>
         )}
         {budget > 0 && ratio >= 1 && (
-          <p className="text-xs font-semibold text-sec-strong">Bütçe doldu: AI bugün yeni mesaja cevap vermiyor, konuşmalar personele düşüyor.</p>
+          <p className="text-xs font-semibold text-sec-strong">{t('settings.aiUsage.exhausted')}</p>
         )}
       </section>
 
       {usage.total.calls === 0 ? (
-        <EmptyState icon="bot" title="Bu dönemde AI kullanımı yok" description="AI misafire cevap verdikçe çağrılar burada görünür." />
+        <EmptyState icon="bot" title={t('settings.aiUsage.emptyTitle')} description={t('settings.aiUsage.emptyDescription')} />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Stat label={`Toplam (${usage.from} – ${usage.to})`} value={usd(usage.total.costUsd)} />
-            <Stat label="Model çağrısı" value={count(usage.total.calls)} />
+            <Stat label={t('settings.aiUsage.total', { from: usage.from, to: usage.to })} value={usd(usage.total.costUsd)} />
+            <Stat label={t('settings.common.calls')} value={count(usage.total.calls)} />
             <Stat
-              label="Çağrı başına ortalama"
+              label={t('settings.common.avgPerCall')}
               value={usd(String(Number(usage.total.costUsd) / Math.max(1, usage.total.calls)))}
             />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <UsageTable
-              caption="Modele göre"
-              columns={['Model', 'Çağrı', 'Girdi / önbellek / çıktı token', 'Maliyet']}
+              caption={t('settings.aiUsage.byModel')}
+              columns={[t('settings.common.model'), t('settings.common.callsCol'), t('settings.aiUsage.tokens'), t('settings.common.cost')]}
               rows={usage.byModel.map((row) => [
                 row.model,
                 count(row.calls),
@@ -127,15 +128,19 @@ function UsageBody({ query }) {
               ])}
             />
             <UsageTable
-              caption="İşe göre"
-              columns={['İş', 'Çağrı', 'Maliyet']}
-              rows={usage.byActor.map((row) => [ACTOR_LABELS[row.actorName] ?? row.actorName, count(row.calls), usd(row.costUsd)])}
+              caption={t('settings.aiUsage.byJob')}
+              columns={[t('settings.aiUsage.job'), t('settings.common.callsCol'), t('settings.common.cost')]}
+              rows={usage.byActor.map((row) => [
+                KNOWN_ACTORS.includes(row.actorName) ? t(`settings.aiUsage.actor.${row.actorName}`) : row.actorName,
+                count(row.calls),
+                usd(row.costUsd),
+              ])}
             />
           </div>
 
           <UsageTable
-            caption="Gün gün"
-            columns={['Gün', 'Çağrı', 'Maliyet']}
+            caption={t('settings.aiUsage.byDay')}
+            columns={[t('settings.aiUsage.day'), t('settings.common.callsCol'), t('settings.common.cost')]}
             rows={[...usage.days].reverse().map((row) => [row.date, count(row.calls), usd(row.costUsd)])}
           />
         </>

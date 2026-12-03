@@ -1,4 +1,5 @@
 import { GUEST_REQUEST_DUE_SOON_MINUTES, guestRequestTiming } from '@hotelos/hotel-contracts';
+import { tNow } from '../../i18n/translate.js';
 import { formatMinutes, formatScheduled } from '../../lib/timeFormat.js';
 
 /**
@@ -50,19 +51,19 @@ export function requestTimingLabel(request, now, timeZone) {
   if (!timing.active) return null;
 
   if (timing.overdue) {
-    return { tone: 'danger', text: `${formatMinutes(timing.minutesLeft)} gecikti`, overdue: true };
+    return { tone: 'danger', text: tNow('requests.timing.overdue', { time: formatMinutes(timing.minutesLeft) }), overdue: true };
   }
   if (request.scheduledFor) {
     const soon = timing.minutesLeft <= GUEST_REQUEST_DUE_SOON_MINUTES;
     return {
       tone: soon ? 'warning' : 'violet',
-      text: soon ? `${formatMinutes(timing.minutesLeft)} sonra` : formatScheduled(request.scheduledFor, now, timeZone),
+      text: soon ? tNow('requests.timing.in', { time: formatMinutes(timing.minutesLeft) }) : formatScheduled(request.scheduledFor, now, timeZone),
       overdue: false,
     };
   }
   return {
     tone: timing.minutesLeft <= GUEST_REQUEST_DUE_SOON_MINUTES ? 'warning' : 'neutral',
-    text: `${formatMinutes(timing.minutesLeft)} kaldı`,
+    text: tNow('requests.timing.left', { time: formatMinutes(timing.minutesLeft) }),
     overdue: false,
   };
 }

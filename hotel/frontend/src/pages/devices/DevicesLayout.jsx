@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useDevicesLive } from '../../lib/devices.js';
 
 /**
@@ -8,19 +9,20 @@ import { useDevicesLive } from '../../lib/devices.js';
  * tekrar dene / elle yapıldı `devices.operate` ile. Komut, cihaz ve köprü değişince sekmeler canlı tazelenir.
  */
 export function DevicesLayout() {
+  const t = useT();
   useDevicesLive();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Donanım"
-        description="Kapı kilidi, santral ve POS cihazı. Girişte kart kodlanır, oda telefonu açılır; çıkışta kapanır. Otelin ağındaki sistemlere köprü üzerinden bağlanılır."
+        title={t('devices.page.title')}
+        description={t('devices.page.description')}
       />
       <TabNav
-        label="Donanım sayfaları"
+        label={t('devices.page.tabs')}
         tabs={[
-          { to: '/donanim/cihazlar', label: 'Cihazlar', icon: 'key' },
-          { to: '/donanim/kopruler', label: 'Köprüler', icon: 'server' },
-          { to: '/donanim/komutlar', label: 'Komutlar', icon: 'list' },
+          { to: '/donanim/cihazlar', label: t('devices.page.devices'), icon: 'key' },
+          { to: '/donanim/kopruler', label: t('devices.page.bridges'), icon: 'server' },
+          { to: '/donanim/komutlar', label: t('devices.page.commands'), icon: 'list' },
         ]}
       />
       <Outlet />

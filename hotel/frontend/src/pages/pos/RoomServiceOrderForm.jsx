@@ -6,6 +6,7 @@ import { Alert, Button, Card, EmptyState, Icon, Input, Select, Spinner, Textarea
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { requestKeys } from '../../lib/frontOffice.js';
 import { posKeys, useDebounced, usePosTerminal } from '../../lib/pos.js';
@@ -20,10 +21,6 @@ import { ShiftBar } from './ShiftBar.jsx';
 
 /** Kahvaltı kartı kısayolları (yarın sabah; misafirin kartındaki saatler). */
 const BREAKFAST_TIMES = Object.freeze(['07:00', '07:30', '08:00', '08:30', '09:00']);
-const TIMING_OPTIONS = Object.freeze([
-  { value: 'NOW', label: 'Hemen' },
-  { value: 'LATER', label: 'İleri saat (kahvaltı kartı)' },
-]);
 
 /**
  * Oda servisi sipariş formu (modül 41): içerideki konaklama (oda numarası ya da soyadı), oda servisi noktası, menüden
@@ -32,6 +29,11 @@ const TIMING_OPTIONS = Object.freeze([
  * "Hemen" sipariş vardiyanızda mutfağa düşer (vardiya çubuğu üstte); ileri saatli vardiya istemez.
  */
 export function RoomServiceOrderForm() {
+  const t = useT();
+  const timingOptions = [
+    { value: 'NOW', label: t('pos.rsForm.now') },
+    { value: 'LATER', label: t('pos.rsForm.later') },
+  ];
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
@@ -69,7 +71,7 @@ export function RoomServiceOrderForm() {
       queryClient.setQueryData(rsKeys.order(order.id), order);
       queryClient.invalidateQueries({ queryKey: ['pos'] });
       if (guestRequestId) queryClient.invalidateQueries({ queryKey: requestKeys.all });
-      toastSuccess(order.status === 'SCHEDULED' ? `${order.number} planlandı; ${clockText(order.releaseAt, timeZone)}’de mutfağa düşer` : `${order.number} mutfağa düştü`);
+      toastSuccess(order.status === 'SCHEDULED' ? t('pos.rsForm.scheduled', { number: order.number, time: clockText(order.releaseAt, timeZone) }) : t('pos.deliveryForm.sent', { number: order.number }));
       navigate(orderPath(order.id));
     },
     onError: (error) => {
@@ -79,11 +81,11 @@ export function RoomServiceOrderForm() {
     },
   });
 
-  if (terminal.isPending || terminal.isError) return <QueryFallback query={terminal} errorTitle="Menü yüklenemedi" />;
+  if (terminal.isPending || terminal.isError) return <QueryFallback query={terminal} errorTitle={t('pos.deliveryForm.menuFailed')} />;
   if (!outlet) {
     return (
       <Card>
-        <EmptyState icon="utensils" title="Oda servisi noktası yok" description="Menü ve tanımlardan türü “Oda servisi” olan bir satış noktası ekleyin." />
+        <EmptyState icon="utensils" title={t('pos.rsForm.noOutlet')} description={t('pos.rsForm.noOutletHint')} />
       </Card>
     );
   }
@@ -111,7 +113,7 @@ export function RoomServiceOrderForm() {
       toastError(Object.values(checked.errors)[0]);
       return;
     }
-    if (later && values.deliverAt < minWall) return setErrors({ deliverAt: `En erken ${minWall.replace('T', ' ')} (otelin saati)` });
+    if (later && values.deliverAt < minWall) return setErrors({ deliverAt: t('pos.rsForm.earliest', { time: minWall.replace('T', ' ') }) });
     setErrors({});
     create.mutate(checked.data);
   }
@@ -121,48 +123,48 @@ export function RoomServiceOrderForm() {
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Link to={ROOM_SERVICE_PATH} className="flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Icon name="arrowLeft" className="size-4" /> Oda servisi panosu
+          <Icon name="arrowLeft" className="size-4" /> {t('pos.rsForm.back')}
         </Link>
-        <h1 className="text-2xl font-bold text-ink">Yeni oda servisi siparişi</h1>
+        <h1 className="text-2xl font-bold text-ink">{t('pos.rsForm.title')}</h1>
       </div>
       {!later && <ShiftBar outlets={terminal.data.outlets} currency={terminal.data.currency} />}
-      {guestRequestId && request.isPending && <Spinner label="Misafir isteği okunuyor…" className="py-2" />}
-      {guestRequestId && request.isError && <Alert tone="danger" title="Misafir isteği okunamadı">{request.error.message}</Alert>}
+      {guestRequestId && request.isPending && <Spinner label={t('pos.rsForm.requestLoading')} className="py-2" />}
+      {guestRequestId && request.isError && <Alert tone="danger" title={t('pos.rsForm.requestFailed')}>{request.error.message}</Alert>}
       {prefill && (
-        <Alert tone="info" title={`Misafir isteğinden: ${prefill.title}`}>
-          Sipariş teslim edilince istek tamamlanır; iptal edilirse istek yeniden açılır.
-          {prefill.reservation?.status !== 'CHECKED_IN' && ' İsteğin konaklaması içeride değil; konaklamayı arayıp seçin.'}
+        <Alert tone="info" title={t('pos.rsForm.fromRequest', { title: prefill.title })}>
+          {t('pos.rsForm.fromRequestHint')}
+          {prefill.reservation?.status !== 'CHECKED_IN' && t('pos.rsForm.requestNotInHouse')}
         </Alert>
       )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="flex flex-col gap-4">
-          <Card title="Oda / misafir" description="İçerideki konaklama: oda numarası ya da soyadı.">
+          <Card title={t('pos.rsForm.stay')} description={t('pos.rsForm.stayHint')}>
             {stay ? (
               <div className="flex items-center justify-between gap-3 rounded-item border border-ink bg-surface-muted px-3 py-2 text-sm">
                 <span>
-                  <strong className="text-lg">Oda {stay.roomNumber}</strong> · {stay.guestName}
+                  <strong className="text-lg">{t('pos.check.room', { room: stay.roomNumber })}</strong> · {stay.guestName}
                   {stay.confirmationCode && <span className="ml-2 text-xs text-ink-muted">{stay.confirmationCode}</span>}
                 </span>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setStay(null)} disabled={busy}>
-                  Değiştir
+                  {t('purchasing.quote.change')}
                 </Button>
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                <Input label="Oda numarası ya da soyadı" name="rs-stay-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} disabled={busy} placeholder="ör. 412 ya da Yılmaz" error={errors.reservationId} />
+                <Input label={t('pos.checkDialogs.roomSearch')} name="rs-stay-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} disabled={busy} placeholder={t('pos.checkDialogs.roomSearchPlaceholder')} error={errors.reservationId} />
                 {search.length > 0 && (
-                  <div role="radiogroup" aria-label="İçerideki konaklamalar" className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+                  <div role="radiogroup" aria-label={t('pos.checkDialogs.inHouse')} className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
                     {stays.isPending && <Spinner className="py-3" />}
-                    {stays.isError && <Alert tone="danger" title="Arama yapılamadı">{stays.error.message}</Alert>}
-                    {stays.isSuccess && stays.data.stays.length === 0 && <EmptyState icon="bed" title="İçeride bu oda / misafir yok" description="Giriş yapmamış ya da çıkmış misafire sipariş girilmez." />}
+                    {stays.isError && <Alert tone="danger" title={t('pos.checkDialogs.searchFailed')}>{stays.error.message}</Alert>}
+                    {stays.isSuccess && stays.data.stays.length === 0 && <EmptyState icon="bed" title={t('pos.checkDialogs.noStay')} description={t('pos.rsForm.noStayHint')} />}
                     {stays.data?.stays.map((row) => (
                       <button key={row.id} type="button" role="radio" aria-checked={false} onClick={() => setStay(row)} className="flex items-center justify-between gap-3 rounded-item border border-line px-3 py-2 text-left text-sm hover:border-ink">
                         <span>
-                          <strong>Oda {row.roomNumber}</strong> · {row.guestName}
+                          <strong>{t('pos.check.room', { room: row.roomNumber })}</strong> · {row.guestName}
                         </span>
                         <span className="text-xs text-ink-muted">
-                          {row.guests} kişi · çıkış {row.checkOut}
+                          {t('pos.print.covers', { count: row.guests })} · {t('pos.checkDialogs.checkOut', { date: row.checkOut })}
                         </span>
                       </button>
                     ))}
@@ -172,15 +174,15 @@ export function RoomServiceOrderForm() {
             )}
           </Card>
 
-          <Card title="Teslim">
+          <Card title={t('pos.rsForm.delivery')}>
             <div className="flex flex-col gap-3">
-              {outlets.length > 1 && <Select label="Oda servisi noktası" value={outlet.id} onChange={(event) => setOutletId(event.target.value)} options={outlets.map((entry) => ({ value: entry.id, label: entry.name }))} disabled={busy} />}
-              <ChoiceChips label="Zaman" required options={TIMING_OPTIONS} value={values.timing} onChange={(timing) => setValues((current) => ({ ...current, timing }))} disabled={busy} />
+              {outlets.length > 1 && <Select label={t('pos.rsBoard.outlet')} value={outlet.id} onChange={(event) => setOutletId(event.target.value)} options={outlets.map((entry) => ({ value: entry.id, label: entry.name }))} disabled={busy} />}
+              <ChoiceChips label={t('pos.rsForm.timing')} required options={timingOptions} value={values.timing} onChange={(timing) => setValues((current) => ({ ...current, timing }))} disabled={busy} />
               {later && (
                 <>
-                  <ChoiceChips label="Kısayol" options={deliverAtShortcuts(now, timeZone, BREAKFAST_TIMES)} value={values.deliverAt} onChange={(deliverAt) => setValues((current) => ({ ...current, deliverAt }))} disabled={busy} />
+                  <ChoiceChips label={t('pos.rsForm.shortcut')} options={deliverAtShortcuts(now, timeZone, BREAKFAST_TIMES)} value={values.deliverAt} onChange={(deliverAt) => setValues((current) => ({ ...current, deliverAt }))} disabled={busy} />
                   <Input
-                    label={`Teslim saati (otelin saati, ${timeZone})`}
+                    label={t('pos.rsForm.deliverAt', { timeZone })}
                     name="rs-deliver-at"
                     type="datetime-local"
                     min={minWall}
@@ -190,19 +192,19 @@ export function RoomServiceOrderForm() {
                     required
                     disabled={busy}
                   />
-                  <p className="text-xs text-ink-muted">Sipariş teslimden hazırlık payı kadar önce mutfağa düşer; vardiyası açık oda servisi personeline yazılır.</p>
+                  <p className="text-xs text-ink-muted">{t('pos.rsForm.laterHint')}</p>
                 </>
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_1fr] sm:items-end">
-                <Input label="Kişi" name="rs-covers" type="number" inputMode="numeric" min={1} max={MAX_COVERS} value={values.covers} onChange={set('covers')} error={errors.covers} disabled={busy} />
-                <Switch label="Tepsi bırakılacak (toplama takibi)" showLabel checked={values.trayExpected} onChange={(trayExpected) => setValues((current) => ({ ...current, trayExpected }))} disabled={busy} />
+                <Input label={t('banquet.courses.guests')} name="rs-covers" type="number" inputMode="numeric" min={1} max={MAX_COVERS} value={values.covers} onChange={set('covers')} error={errors.covers} disabled={busy} />
+                <Switch label={t('pos.rsForm.tray')} showLabel checked={values.trayExpected} onChange={(trayExpected) => setValues((current) => ({ ...current, trayExpected }))} disabled={busy} />
               </div>
-              <Textarea label="Not (kapıda, alerji, misafirin isteği)" name="rs-note" rows={2} maxLength={MAX_ROOM_SERVICE_NOTE_LENGTH} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
+              <Textarea label={t('pos.rsForm.note')} name="rs-note" rows={2} maxLength={MAX_ROOM_SERVICE_NOTE_LENGTH} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
             </div>
           </Card>
         </div>
 
-        <Card title="Kalemler" description="Menüden ürüne dokunun; adet ve notu sepette düzeltin.">
+        <Card title={t('pos.deliveryForm.items')} description={t('pos.deliveryForm.itemsHint')}>
           <MenuPicker
             terminal={terminal.data}
             outletId={outlet.id}
@@ -212,11 +214,11 @@ export function RoomServiceOrderForm() {
             busy={busy}
             actions={
               <Button type="submit" icon={later ? 'calendar' : 'send'} disabled={busy || cart.length === 0}>
-                {busy ? 'Kaydediliyor…' : later ? 'Planla' : 'Mutfağa gönder'}
+                {busy ? t('common.saving') : later ? t('pos.rsForm.schedule') : t('pos.deliveryForm.send')}
               </Button>
             }
           />
-          {Number(terminal.data.settings.trayCharge) > 0 && <p className="mt-2 text-xs text-ink-muted">Siparişe oda servisi ücreti ({terminal.data.settings.trayCharge}) ayrıca eklenir.</p>}
+          {Number(terminal.data.settings.trayCharge) > 0 && <p className="mt-2 text-xs text-ink-muted">{t('pos.rsForm.trayCharge', { amount: terminal.data.settings.trayCharge })}</p>}
           {errors.lines && <p className="mt-2 text-xs font-semibold text-danger-ink">{errors.lines}</p>}
         </Card>
       </div>

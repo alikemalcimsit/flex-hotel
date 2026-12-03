@@ -9,6 +9,7 @@ import { Badge, Button, Icon, Input, Select } from '@hotelos/ui';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import {
   PRIORITY_TONES,
@@ -27,12 +28,12 @@ import { CancelTaskDialog, TaskRowActions } from './TaskDialogs.jsx';
 const OFFLINE_REFRESH_MS = 60_000;
 const LIVE_MIN_INTERVAL_MS = 1500;
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Tüm durumlar' },
+const statusOptions = (t) => [
+  { value: '', label: t('housekeeping.tasks.allStatuses') },
   ...HOUSEKEEPING_TASK_STATUSES.map((status) => ({ value: status, label: taskStatusLabel(status) })),
 ];
-const TYPE_OPTIONS = [
-  { value: '', label: 'Tüm tipler' },
+const typeOptions = (t) => [
+  { value: '', label: t('housekeeping.tasks.allTypes') },
   ...HOUSEKEEPING_TASK_TYPES.map((type) => ({ value: type, label: taskTypeLabel(type) })),
 ];
 
@@ -41,6 +42,7 @@ const TYPE_OPTIONS = [
  * kartlar, çoklu seçimle toplu atama ve satır işlemleri.
  */
 export function HousekeepingTasksTab() {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
 
@@ -115,7 +117,7 @@ export function HousekeepingTasksTab() {
             header: (
               <input
                 type="checkbox"
-                aria-label="Açık görevlerin tümünü seç"
+                aria-label={t('housekeeping.tasks.selectAllOpen')}
                 checked={allOpenSelected}
                 onChange={toggleAll}
               />
@@ -124,7 +126,7 @@ export function HousekeepingTasksTab() {
               task.status === 'PENDING' || task.status === 'IN_PROGRESS' ? (
                 <input
                   type="checkbox"
-                  aria-label={`${task.room?.number ?? ''} görevini seç`}
+                  aria-label={t('housekeeping.tasks.selectTask', { room: task.room?.number ?? '' })}
                   checked={selected.has(task.id)}
                   onChange={() => toggleSelected(task.id)}
                   onClick={(event) => event.stopPropagation()}
@@ -136,49 +138,49 @@ export function HousekeepingTasksTab() {
       : []),
     {
       key: 'room',
-      header: 'Oda',
+      header: t('housekeeping.room'),
       className: 'font-bold',
       render: (task) => (
         <span className="flex items-center gap-2">
           {task.room?.number ?? '—'}
           {task.arrivalToday && (
             <Badge tone="info" dot>
-              Bugün giriş var
+              {t('housekeeping.tasks.arrivalToday')}
             </Badge>
           )}
-          {task.carriedOver && <Badge tone="warning">Devreden</Badge>}
+          {task.carriedOver && <Badge tone="warning">{t('housekeeping.tasks.carriedOver')}</Badge>}
         </span>
       ),
     },
-    { key: 'floor', header: 'Kat', render: (task) => task.room?.floor ?? '—' },
-    { key: 'type', header: 'İş', render: (task) => taskTypeLabel(task.type) },
+    { key: 'floor', header: t('housekeeping.floor'), render: (task) => task.room?.floor ?? '—' },
+    { key: 'type', header: t('housekeeping.tasks.task'), render: (task) => taskTypeLabel(task.type) },
     {
       key: 'priority',
-      header: 'Öncelik',
+      header: t('housekeeping.priorityLabel'),
       render: (task) => <Badge tone={PRIORITY_TONES[task.priority] ?? 'neutral'}>{priorityLabel(task.priority)}</Badge>,
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('housekeeping.status'),
       render: (task) => (
         <span className="flex items-center gap-2">
           <Badge tone={TASK_STATUS_TONES[task.status] ?? 'neutral'}>{taskStatusLabel(task.status)}</Badge>
           {task.issue && (
             <Badge tone="danger" dot>
-              Sorun
+              {t('housekeeping.actions.issue')}
             </Badge>
           )}
           {task.status === 'DONE' && task.inspection === null && task.type !== 'GUEST_REQUEST' && (
-            <Badge tone="violet">Kontrol bekliyor</Badge>
+            <Badge tone="violet">{t('housekeeping.awaitingInspection')}</Badge>
           )}
-          {task.inspection?.passed === false && <Badge tone="danger">Kontrolden döndü</Badge>}
+          {task.inspection?.passed === false && <Badge tone="danger">{t('housekeeping.failedInspection')}</Badge>}
         </span>
       ),
     },
-    { key: 'assignedTo', header: 'Görevli', render: (task) => task.assignedTo?.name ?? '—' },
+    { key: 'assignedTo', header: t('housekeeping.assign.staff'), render: (task) => task.assignedTo?.name ?? '—' },
     {
       key: 'notes',
-      header: 'Not',
+      header: t('housekeeping.tasks.note'),
       className: 'max-w-56 truncate text-ink-muted',
       render: (task) => task.issue?.note ?? task.notes ?? '—',
     },
@@ -189,36 +191,36 @@ export function HousekeepingTasksTab() {
       {/* Özet kartlar: tıklayınca durum süzgeci. */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <SummaryTile
-          label="Bekleyen"
+          label={t('housekeeping.tasks.pending')}
           value={summary.data?.pending}
-          hint="Henüz başlanmadı"
+          hint={t('housekeeping.tasks.pendingHint')}
           icon="clock"
           tone="warning"
           selected={status === 'PENDING'}
           onClick={() => pickStatus(status === 'PENDING' ? '' : 'PENDING')}
         />
         <SummaryTile
-          label="Temizleniyor"
+          label={t('housekeeping.tasks.inProgress')}
           value={summary.data?.inProgress}
-          hint="Görevli odada"
+          hint={t('housekeeping.tasks.inProgressHint')}
           icon="refresh"
           selected={status === 'IN_PROGRESS'}
           onClick={() => pickStatus(status === 'IN_PROGRESS' ? '' : 'IN_PROGRESS')}
         />
         <SummaryTile
-          label="Biten"
+          label={t('housekeeping.tasks.done')}
           value={summary.data?.done}
-          hint="Bugün tamamlanan"
+          hint={t('housekeeping.tasks.doneHint')}
           icon="checkCircle"
           tone="success"
           selected={status === 'DONE'}
           onClick={() => pickStatus(status === 'DONE' ? '' : 'DONE')}
         />
-        <SummaryTile label="Kontrol bekleyen" value={summary.data?.awaitingInspection} hint="Şef onayı bekliyor" icon="eye" />
+        <SummaryTile label={t('housekeeping.tasks.awaiting')} value={summary.data?.awaitingInspection} hint={t('housekeeping.tasks.awaitingHint')} icon="eye" />
         <SummaryTile
-          label="Sorunlu"
+          label={t('housekeeping.tasks.issues')}
           value={summary.data?.issues}
-          hint="Görevli sorun bildirdi"
+          hint={t('housekeeping.tasks.issuesHint')}
           icon="alertTriangle"
           tone="danger"
           selected={onlyIssues}
@@ -234,19 +236,19 @@ export function HousekeepingTasksTab() {
           <>
             {can(PERMISSIONS.HOUSEKEEPING_MANAGE) && selected.size > 0 && (
               <Button variant="outline" icon="users" onClick={() => setDialog({ kind: 'assign' })}>
-                Seçilenleri ata ({selected.size})
+                {t('housekeeping.tasks.assignSelected', { count: selected.size })}
               </Button>
             )}
             {can(PERMISSIONS.HOUSEKEEPING_MANAGE) && (
               <Button icon="plus" onClick={() => setDialog({ kind: 'new' })}>
-                Yeni görev
+                {t('housekeeping.tasks.newTask')}
               </Button>
             )}
           </>
         }
       >
         <Input
-          label="Gün"
+          label={t('housekeeping.day')}
           type="date"
           value={date}
           onChange={(event) => {
@@ -254,28 +256,28 @@ export function HousekeepingTasksTab() {
             setPage(1);
           }}
         />
-        <Select label="Durum" value={status} onChange={(event) => pickStatus(event.target.value)} options={STATUS_OPTIONS} />
+        <Select label={t('housekeeping.status')} value={status} onChange={(event) => pickStatus(event.target.value)} options={statusOptions(t)} />
         <Select
-          label="İş tipi"
+          label={t('housekeeping.newTask.type')}
           value={type}
           onChange={(event) => {
             setType(event.target.value);
             setPage(1);
           }}
-          options={TYPE_OPTIONS}
+          options={typeOptions(t)}
         />
         <Input
-          label="Kat"
+          label={t('housekeeping.floor')}
           type="number"
           value={floor}
-          placeholder="Hepsi"
+          placeholder={t('housekeeping.all')}
           onChange={(event) => {
             setFloor(event.target.value);
             setPage(1);
           }}
         />
         <Badge tone={isLive ? 'success' : 'warning'} className="ml-auto self-center">
-          {isLive ? 'Canlı' : 'Canlı değil'}
+          {isLive ? t('common.live') : t('common.notLive')}
         </Badge>
       </Toolbar>
 
@@ -288,8 +290,8 @@ export function HousekeepingTasksTab() {
         error={list.error}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="Bu günde görev yok"
-        emptyHint="Çıkış yapan odalar otomatik düşer; sabah üretimi konaklayan odaları ekler."
+        emptyTitle={t('housekeeping.tasks.emptyTitle')}
+        emptyHint={t('housekeeping.tasks.emptyHint')}
         rowActions={(task) => (
           <TaskRowActions task={task} onDone={refresh} onCancel={() => setDialog({ kind: 'cancel', task })} />
         )}
@@ -298,7 +300,7 @@ export function HousekeepingTasksTab() {
       {list.data?.meta?.date && list.data.meta.date !== list.data.meta.today && (
         <p className="flex items-center gap-2 text-sm text-ink-muted">
           <Icon name="info" className="h-4 w-4" />
-          Geçmiş bir günün kayıtlarına bakıyorsunuz; devreden görevler yalnızca bugünün listesinde görünür.
+          {t('housekeeping.tasks.pastDay')}
         </p>
       )}
 

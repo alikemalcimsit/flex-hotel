@@ -1,26 +1,21 @@
 import { useState } from 'react';
 import {
   DESIGNER_AGGREGATES,
-  DESIGNER_AGGREGATE_LABELS,
   DESIGNER_COLUMNS,
   DESIGNER_SOURCES,
-  DESIGNER_SOURCE_LABELS,
   DESIGNER_SOURCE_PERMISSIONS,
   MAX_DESIGNER_AGGREGATES,
   MAX_DESIGNER_GROUP_COLUMNS,
-  designerColumn,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Icon, Select } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { useCan } from '../../lib/permissions.js';
-import { numericColumns } from '../../lib/reportDesigner.js';
+import { columnLabel, numericColumns } from '../../lib/reportDesigner.js';
 
 /**
  * Rapor tasarımcısının (modül 26) bölümleri: kaynak, sütunlar, gruplama. Filtre ve sıralama `DesignerFilters.jsx`'te.
  * Her bölüm tasarımın yalnız kendi parçasını gösterir; değişiklik reducer eylemiyle (`dispatch`) gider.
  */
-
-/** Sütun türünün kısa adı (seçim listesinde). */
-const TYPE_LABELS = Object.freeze({ text: 'metin', enum: 'seçenek', date: 'tarih', number: 'sayı', money: 'tutar' });
 
 /** @param {{ step: number, title: string, description?: string, errors?: string[], children: React.ReactNode, action?: React.ReactNode }} props */
 export function DesignerSection({ step, title, description, errors = [], children, action }) {
@@ -57,9 +52,10 @@ export function DesignerSection({ step, title, description, errors = [], childre
  * @param {{ source: string, dispatch: Function, errors: string[] }} props
  */
 export function SourceSection({ source, dispatch, errors }) {
+  const t = useT();
   const can = useCan();
   return (
-    <DesignerSection step={1} title="Kaynak" description="Raporun hangi kayıtlardan kurulacağı. Kaynak değişince seçimler sıfırlanır." errors={errors}>
+    <DesignerSection step={1} title={t('reportDesigner.section.sourceTitle')} description={t('reportDesigner.section.sourceDescription')} errors={errors}>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {DESIGNER_SOURCES.map((value) => {
           const allowed = can(DESIGNER_SOURCE_PERMISSIONS[value]);
@@ -70,14 +66,14 @@ export function SourceSection({ source, dispatch, errors }) {
               type="button"
               aria-pressed={selected}
               disabled={!allowed}
-              title={allowed ? undefined : 'Bu kaynağı görme yetkiniz yok'}
+              title={allowed ? undefined : t('reportDesigner.noPermission')}
               onClick={() => dispatch({ type: 'SET_SOURCE', source: value })}
               className={`flex flex-col items-start gap-1 rounded-card border px-4 py-3 text-left transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
                 selected ? 'border-ink bg-ink text-white' : 'border-line bg-surface hover:border-ink'
               }`}
             >
-              <span className="text-sm font-semibold">{DESIGNER_SOURCE_LABELS[value]}</span>
-              <span className={`text-xs ${selected ? 'text-white/80' : 'text-ink-muted'}`}>{allowed ? `${DESIGNER_COLUMNS[value].length} sütun` : 'Yetkiniz yok'}</span>
+              <span className="text-sm font-semibold">{t(`reportDesigner.source.${value}`)}</span>
+              <span className={`text-xs ${selected ? 'text-white/80' : 'text-ink-muted'}`}>{allowed ? t('reportDesigner.section.columnCount', { count: DESIGNER_COLUMNS[value].length }) : t('reportDesigner.section.noAccess')}</span>
             </button>
           );
         })}
@@ -91,6 +87,7 @@ export function SourceSection({ source, dispatch, errors }) {
  * @param {{ design: any, dispatch: Function, errors: string[] }} props
  */
 export function ColumnsSection({ design, dispatch, errors }) {
+  const t = useT();
   const [dragging, setDragging] = useState(/** @type {number | null} */ (null));
   const available = DESIGNER_COLUMNS[design.source] ?? [];
   const groupFull = design.grouped && design.columns.length >= MAX_DESIGNER_GROUP_COLUMNS;
@@ -99,13 +96,13 @@ export function ColumnsSection({ design, dispatch, errors }) {
   return (
     <DesignerSection
       step={2}
-      title={design.grouped ? 'Gruplanacak sütunlar' : 'Sütunlar'}
-      description={design.grouped ? `Satırlar bu sütunlara göre toplanır (en fazla ${MAX_DESIGNER_GROUP_COLUMNS}).` : 'Tabloda görünecek sütunlar; sağdaki sıra tablonun sırası.'}
+      title={design.grouped ? t('reportDesigner.section.groupColumns') : t('reportDesigner.section.columns')}
+      description={design.grouped ? t('reportDesigner.section.groupDescription', { max: MAX_DESIGNER_GROUP_COLUMNS }) : t('reportDesigner.section.columnsDescription')}
       errors={errors}
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Kullanılabilir</legend>
+          <legend className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('reportDesigner.section.available')}</legend>
           <div className="grid max-h-80 grid-cols-1 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
             {available.map((column) => {
               const checked = design.columns.includes(column.key);
@@ -113,8 +110,8 @@ export function ColumnsSection({ design, dispatch, errors }) {
                 <Checkbox
                   key={column.key}
                   name={`design-column-${column.key}`}
-                  label={column.label}
-                  hint={TYPE_LABELS[column.type]}
+                  label={columnLabel(design.source, column.key)}
+                  hint={t(`reportDesigner.type.${column.type}`)}
                   checked={checked}
                   disabled={!checked && groupFull}
                   onChange={() => dispatch({ type: 'TOGGLE_COLUMN', key: column.key })}
@@ -124,9 +121,9 @@ export function ColumnsSection({ design, dispatch, errors }) {
           </div>
         </fieldset>
         <div className="flex flex-col gap-1">
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Seçilen ({design.columns.length})</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('reportDesigner.section.selected', { count: design.columns.length })}</p>
           {design.columns.length === 0 ? (
-            <p className="text-sm text-ink-muted">Soldan sütun işaretleyin.</p>
+            <p className="text-sm text-ink-muted">{t('reportDesigner.section.pickColumns')}</p>
           ) : (
             <ol className="flex flex-col gap-1">
               {design.columns.map((key, index) => (
@@ -145,10 +142,10 @@ export function ColumnsSection({ design, dispatch, errors }) {
                   <span className="cursor-grab text-ink-muted" aria-hidden>
                     ⋮⋮
                   </span>
-                  <span className="flex-1">{designerColumn(design.source, key)?.label ?? key}</span>
-                  <IconButton label="Yukarı taşı" icon="arrowDown" rotate disabled={index === 0} onClick={() => moveTo(index, index - 1)} />
-                  <IconButton label="Aşağı taşı" icon="arrowDown" disabled={index === design.columns.length - 1} onClick={() => moveTo(index, index + 1)} />
-                  <IconButton label="Çıkar" icon="close" onClick={() => dispatch({ type: 'TOGGLE_COLUMN', key })} />
+                  <span className="flex-1">{columnLabel(design.source, key)}</span>
+                  <IconButton label={t('reportDesigner.section.moveUp')} icon="arrowDown" rotate disabled={index === 0} onClick={() => moveTo(index, index - 1)} />
+                  <IconButton label={t('reportDesigner.section.moveDown')} icon="arrowDown" disabled={index === design.columns.length - 1} onClick={() => moveTo(index, index + 1)} />
+                  <IconButton label={t('reportDesigner.section.remove')} icon="close" onClick={() => dispatch({ type: 'TOGGLE_COLUMN', key })} />
                 </li>
               ))}
             </ol>
@@ -173,14 +170,15 @@ export function IconButton({ label, icon, onClick, disabled = false, rotate = fa
  * @param {{ design: any, dispatch: Function, errors: string[] }} props
  */
 export function GroupingSection({ design, dispatch, errors }) {
+  const t = useT();
   const numeric = numericColumns(design.source);
   return (
     <DesignerSection
       step={3}
-      title="Gruplama"
-      description="Kapalıyken her kayıt bir satır. Açıkken seçilen sütunlara göre toplanır (ör. kaynağa göre adet ve tutar)."
+      title={t('reportDesigner.section.groupingTitle')}
+      description={t('reportDesigner.section.groupingDescription')}
       errors={errors}
-      action={<Checkbox name="design-grouped" label="Grupla" checked={design.grouped} onChange={(event) => dispatch({ type: 'SET_GROUPED', grouped: event.target.checked })} />}
+      action={<Checkbox name="design-grouped" label={t('reportDesigner.section.group')} checked={design.grouped} onChange={(event) => dispatch({ type: 'SET_GROUPED', grouped: event.target.checked })} />}
     >
       {design.grouped && (
         <div className="flex flex-col gap-2">
@@ -188,30 +186,30 @@ export function GroupingSection({ design, dispatch, errors }) {
             <div key={index} className="flex flex-wrap items-end gap-2">
               <Select
                 compact
-                label={index === 0 ? 'Hesap' : undefined}
+                label={index === 0 ? t('reportDesigner.section.calc') : undefined}
                 name={`aggregate-fn-${index}`}
                 value={aggregate.fn}
-                options={DESIGNER_AGGREGATES.map((fn) => ({ value: fn, label: DESIGNER_AGGREGATE_LABELS[fn], disabled: fn !== 'COUNT' && numeric.length === 0 }))}
+                options={DESIGNER_AGGREGATES.map((fn) => ({ value: fn, label: t(`reportDesigner.aggregate.${fn}`), disabled: fn !== 'COUNT' && numeric.length === 0 }))}
                 onChange={(event) => dispatch({ type: 'UPDATE_AGGREGATE', index, patch: { fn: event.target.value } })}
                 className="w-40"
               />
               {aggregate.fn !== 'COUNT' && (
                 <Select
                   compact
-                  label={index === 0 ? 'Sütun' : undefined}
+                  label={index === 0 ? t('reportDesigner.section.column') : undefined}
                   name={`aggregate-column-${index}`}
                   value={aggregate.column ?? ''}
-                  options={numeric.map((column) => ({ value: column.key, label: column.label }))}
+                  options={numeric.map((column) => ({ value: column.key, label: columnLabel(design.source, column.key) }))}
                   onChange={(event) => dispatch({ type: 'UPDATE_AGGREGATE', index, patch: { column: event.target.value } })}
                   className="w-56"
                 />
               )}
-              <IconButton label="Toplamı kaldır" icon="trash" onClick={() => dispatch({ type: 'REMOVE_AGGREGATE', index })} />
+              <IconButton label={t('reportDesigner.section.removeAggregate')} icon="trash" onClick={() => dispatch({ type: 'REMOVE_AGGREGATE', index })} />
             </div>
           ))}
           <div>
             <Button size="sm" variant="outline" icon="plus" disabled={design.aggregates.length >= MAX_DESIGNER_AGGREGATES} onClick={() => dispatch({ type: 'ADD_AGGREGATE' })}>
-              Toplam ekle
+              {t('reportDesigner.section.addAggregate')}
             </Button>
           </div>
         </div>

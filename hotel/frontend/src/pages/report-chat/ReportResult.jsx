@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/index.jsx';
 import { formatCell, isNumericColumn } from '../../lib/reportChat.js';
 import { ReportChart } from './ReportChart.jsx';
 
@@ -11,6 +12,7 @@ const SCROLL_ROWS = 12;
  * @param {{ dataset: any, chart: { type: string, series: string[] } | null }} props
  */
 export function ReportResult({ dataset, chart }) {
+  const t = useT();
   const { columns, rows, summary = [], currency, notes = [] } = dataset;
   return (
     <div className="flex flex-col gap-4">
@@ -31,7 +33,7 @@ export function ReportResult({ dataset, chart }) {
       {chart && chart.type !== 'TABLE' && <ReportChart dataset={dataset} chart={chart} />}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-muted">Bu dönemde veri yok.</p>
+        <p className="text-sm text-ink-muted">{t('reportChat.noData')}</p>
       ) : (
         <div className={`overflow-x-auto rounded-card border border-line ${rows.length > SCROLL_ROWS ? 'max-h-96 overflow-y-auto' : ''}`}>
           <table className="w-full text-sm">

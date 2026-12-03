@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { createLeadSchema, LEAD_SOURCES, LEAD_SOURCE_LABELS, updateLeadSchema } from '@hotelos/hotel-contracts';
+import { createLeadSchema, LEAD_SOURCES, updateLeadSchema } from '@hotelos/hotel-contracts';
 import { Button, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
-
-const SOURCE_OPTIONS = LEAD_SOURCES.map((value) => ({ value, label: LEAD_SOURCE_LABELS[value] }));
 
 const EMPTY = {
   name: '',
@@ -69,6 +68,8 @@ function payloadOf(form) {
  * @param {{ lead?: object | null, onSaved: (lead: object) => void, onClose: () => void }} props
  */
 export function LeadFormModal({ lead = null, onSaved, onClose }) {
+  const t = useT();
+  const sourceOptions = LEAD_SOURCES.map((value) => ({ value, label: t(`agencies.sales.leadSource.${value}`) }));
   const [form, setForm] = useState(() => formOf(lead));
   const [errors, setErrors] = useState({});
 
@@ -77,7 +78,7 @@ export function LeadFormModal({ lead = null, onSaved, onClose }) {
   const mutation = useMutation({
     mutationFn: (values) => (lead ? apiPut(`/sales/leads/${lead.id}`, values) : apiPost('/sales/leads', values)),
     onSuccess: (saved) => {
-      toastSuccess(lead ? 'Fırsat güncellendi' : 'Fırsat açıldı');
+      toastSuccess(lead ? t('agencies.sales.lead.updated') : t('agencies.sales.lead.created'));
       onSaved(saved);
     },
     onError: (error) => toastError(error.message),
@@ -103,49 +104,49 @@ export function LeadFormModal({ lead = null, onSaved, onClose }) {
   return (
     <Modal
       open
-      title={lead ? 'Fırsatı düzenle' : 'Yeni fırsat'}
+      title={lead ? t('agencies.sales.lead.editTitle') : t('agencies.sales.lead.newTitle')}
       onClose={onClose}
       size="lg"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button icon="check" disabled={mutation.isPending} onClick={save}>
-            {mutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {mutation.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Ad soyad / başlık" name="name" value={form.name} error={errors.name} onChange={setField('name')} />
-          <Input label="Firma (isteğe bağlı)" name="company" value={form.company} error={errors.company} onChange={setField('company')} />
+          <Input label={t('agencies.sales.lead.name')} name="name" value={form.name} error={errors.name} onChange={setField('name')} />
+          <Input label={t('agencies.sales.lead.company')} name="company" value={form.company} error={errors.company} onChange={setField('company')} />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="Telefon" name="phone" value={form.phone} error={errors.phone} onChange={setField('phone')} />
-          <Input label="E-posta" name="email" value={form.email} error={errors.email} onChange={setField('email')} />
-          <Select label="Kaynak" name="source" value={form.source} error={errors.source} onChange={setField('source')} options={SOURCE_OPTIONS} />
+          <Input label={t('agencies.sales.lead.phone')} name="phone" value={form.phone} error={errors.phone} onChange={setField('phone')} />
+          <Input label={t('agencies.sales.lead.email')} name="email" value={form.email} error={errors.email} onChange={setField('email')} />
+          <Select label={t('agencies.sales.lead.source')} name="source" value={form.source} error={errors.source} onChange={setField('source')} options={sourceOptions} />
         </div>
 
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">İstenen konaklama (teklifi önceden doldurur)</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('agencies.sales.lead.stayRequest')}</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="Giriş" name="checkIn" type="date" value={form.checkIn} error={errors.checkIn} onChange={setField('checkIn')} />
-          <Input label="Çıkış" name="checkOut" type="date" value={form.checkOut} error={errors.checkOut} onChange={setField('checkOut')} />
+          <Input label={t('agencies.sales.lead.checkIn')} name="checkIn" type="date" value={form.checkIn} error={errors.checkIn} onChange={setField('checkIn')} />
+          <Input label={t('agencies.sales.lead.checkOut')} name="checkOut" type="date" value={form.checkOut} error={errors.checkOut} onChange={setField('checkOut')} />
           <Select
-            label="Oda tipi"
+            label={t('agencies.sales.lead.roomType')}
             name="roomTypeId"
             value={form.roomTypeId}
             error={errors.roomTypeId}
             onChange={setField('roomTypeId')}
-            options={[{ value: '', label: 'Seçilmedi' }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
+            options={[{ value: '', label: t('agencies.sales.lead.notSelected') }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Input label="Yetişkin" name="adults" type="number" min="1" value={form.adults} error={errors.adults} onChange={setField('adults')} />
-          <Input label="Çocuk" name="children" type="number" min="0" value={form.children} error={errors.children} onChange={setField('children')} />
+          <Input label={t('agencies.sales.lead.adults')} name="adults" type="number" min="1" value={form.adults} error={errors.adults} onChange={setField('adults')} />
+          <Input label={t('agencies.sales.lead.children')} name="children" type="number" min="0" value={form.children} error={errors.children} onChange={setField('children')} />
           <Input
-            label="Takip tarihi"
+            label={t('agencies.sales.lead.followUp')}
             name="followUpAt"
             type="date"
             value={form.followUpAt}
@@ -153,7 +154,7 @@ export function LeadFormModal({ lead = null, onSaved, onClose }) {
             onChange={setField('followUpAt')}
           />
         </div>
-        <Textarea label="Not" name="notes" rows={3} value={form.notes} error={errors.notes} onChange={setField('notes')} />
+        <Textarea label={t('agencies.sales.lead.note')} name="notes" rows={3} value={form.notes} error={errors.notes} onChange={setField('notes')} />
       </div>
     </Modal>
   );

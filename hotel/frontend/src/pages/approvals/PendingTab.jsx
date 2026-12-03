@@ -1,4 +1,5 @@
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useApprovalSummary } from '../../lib/approvals.js';
 import { formatElapsed } from '../../lib/timeFormat.js';
 import { useNow } from '../../lib/useNow.js';
@@ -12,6 +13,7 @@ const CLOCK_TICK_MS = 60_000;
  * Yetkisi olan satırdan tek tıkla onaylar / reddeder.
  */
 export function PendingTab() {
+  const t = useT();
   const summary = useApprovalSummary().data;
   const now = useNow(CLOCK_TICK_MS);
   const oldest = summary?.oldestPendingAt ? formatElapsed(summary.oldestPendingAt, now) : null;
@@ -19,18 +21,18 @@ export function PendingTab() {
   return (
     <ApprovalList view="PENDING">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="Bekleyen" value={summary?.pending} hint="Karar bekleyen iş" icon="checkCheck" />
+        <SummaryTile label={t('approvals.pending.pending')} value={summary?.pending} hint={t('approvals.pending.pendingHint')} icon="checkCheck" />
         <SummaryTile
-          label="Süresi yaklaşan"
+          label={t('approvals.pending.expiringSoon')}
           value={summary?.expiringSoon}
-          hint="Bir saat içinde düşecek"
+          hint={t('approvals.pending.expiringSoonHint')}
           icon="alarm"
           tone={summary?.expiringSoon > 0 ? 'danger' : 'neutral'}
         />
         <SummaryTile
-          label="En uzun bekleyen"
-          value={summary ? (oldest ?? 'Yok') : undefined}
-          hint={oldest ? 'En eski isteğin bekleme süresi' : 'Bekleyen iş yok'}
+          label={t('approvals.pending.oldest')}
+          value={summary ? (oldest ?? t('approvals.pending.none')) : undefined}
+          hint={oldest ? t('approvals.pending.oldestHint') : t('approvals.pending.noneHint')}
           icon="clock"
           tone={summary?.pending > 0 ? 'warning' : 'neutral'}
         />

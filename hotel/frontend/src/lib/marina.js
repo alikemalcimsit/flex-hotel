@@ -1,11 +1,5 @@
-import {
-  MARINA_BOAT_TYPE_LABELS,
-  MARINA_CONTRACT_KIND_LABELS,
-  MARINA_CONTRACT_STATE_LABELS,
-  MARINA_METER_KIND_LABELS,
-  MARINA_ORDER_STATUS_LABELS,
-  MARINA_SERVICE_UNIT_LABELS,
-} from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { MARINA_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -43,26 +37,30 @@ export function useMarinaLive() {
 export const CONTRACT_STATE_TONES = Object.freeze({ UPCOMING: 'info', BERTHED: 'success', ENDED: 'neutral', CANCELLED: 'neutral' });
 export const ORDER_STATUS_TONES = Object.freeze({ PLANNED: 'info', DONE: 'success', CANCELLED: 'neutral' });
 export const INSURANCE_TONES = Object.freeze({ VALID: 'success', EXPIRING: 'warning', EXPIRED: 'danger', MISSING: 'warning' });
-export const INSURANCE_LABELS = Object.freeze({ VALID: 'Sigorta geçerli', EXPIRING: 'Sigorta bitiyor', EXPIRED: 'Sigorta bitmiş', MISSING: 'Sigorta girilmemiş' });
+/** Sigorta durumu metni (etkin dilde). @param {string} status */
+export const insuranceLabel = (status) => tNow(`marina.insurance.${status}`, status);
 
-export const contractStateLabel = (state) => MARINA_CONTRACT_STATE_LABELS[state] ?? state;
-export const contractKindLabel = (kind) => MARINA_CONTRACT_KIND_LABELS[kind] ?? kind;
-export const boatTypeLabel = (type) => MARINA_BOAT_TYPE_LABELS[type] ?? type;
-export const meterKindLabel = (kind) => MARINA_METER_KIND_LABELS[kind] ?? kind;
-export const orderStatusLabel = (status) => MARINA_ORDER_STATUS_LABELS[status] ?? status;
-export const serviceUnitLabel = (unit) => MARINA_SERVICE_UNIT_LABELS[unit] ?? unit;
+export const contractStateLabel = (state) => tNow(`marina.contractState.${state}`, state);
+export const contractKindLabel = (kind) => tNow(`marina.contractKind.${kind}`, kind);
+export const boatTypeLabel = (type) => tNow(`marina.boatType.${type}`, type);
+export const meterKindLabel = (kind) => tNow(`marina.meterKind.${kind}`, kind);
+export const orderStatusLabel = (status) => tNow(`marina.orderStatus.${status}`, status);
+export const serviceUnitLabel = (unit) => tNow(`marina.serviceUnit.${unit}`, unit);
+
+/** Etkin dilde ondalık sayı (en çok 2 hane). */
+const formatDecimal = (value) => Number(value).toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 });
 
 /** "12.40" → "12,4 m" (boşsa "—"). */
 export function formatMeters(value) {
   if (value === null || value === undefined || value === '') return '—';
-  return `${Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} m`;
+  return `${formatDecimal(value)} m`;
 }
 
 /** Tekne ölçüsü özeti: "12,4 × 3,9 m · 1,9 m su çekimi". */
 export function formatBoatSize(boat) {
-  const size = `${Number(boat.length).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} × ${formatMeters(boat.beam)}`;
-  return boat.draft ? `${size} · ${formatMeters(boat.draft)} su çekimi` : size;
+  const size = `${formatDecimal(boat.length)} × ${formatMeters(boat.beam)}`;
+  return boat.draft ? tNow('marina.boatSize.withDraft', { size, draft: formatMeters(boat.draft) }) : size;
 }
 
 /** Sayaç değeri / tüketim ("1.234,5"). */
-export const formatReading = (value) => (value === null || value === undefined ? '—' : Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 }));
+export const formatReading = (value) => (value === null || value === undefined ? '—' : formatDecimal(value));

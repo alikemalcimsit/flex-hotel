@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { marked } from 'marked';
 import { Input } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 
 /**
  * Kılavuz: uygulama içi kullanım ve mimari dökümanı. Bölümler `src/guide/*.md` dosyalarından derleme anında
@@ -52,6 +53,7 @@ function compile(path, markdown) {
 }
 
 export function GuidePage() {
+  const t = useT();
   const { slug } = useParams();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -76,20 +78,20 @@ export function GuidePage() {
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Kılavuz" description="Henüz kılavuz bölümü yok." />
+        <PageHeader title={t('guide.page.title')} description={t('guide.page.empty')} />
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Kılavuz" description="Sistemi yeni öğrenen için kullanım rehberi ve 'arka planda ne oluyor' anlatımı. Bölümler soldan, başlıklar aramadan." />
+      <PageHeader title={t('guide.page.title')} description={t('guide.page.description')} />
       <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-          <Input label="Başlıkta ara" name="guide-search" placeholder="ör. sayım, onay, folyo" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <Input label={t('guide.search.label')} name="guide-search" placeholder={t('guide.search.placeholder')} value={search} onChange={(event) => setSearch(event.target.value)} />
           {query ? (
-            <nav aria-label="Arama sonuçları" className="rounded-card bg-surface p-3 shadow-card">
-              {hits.length === 0 && <p className="px-2 py-1 text-sm text-ink-muted">Eşleşen başlık yok.</p>}
+            <nav aria-label={t('guide.search.results')} className="rounded-card bg-surface p-3 shadow-card">
+              {hits.length === 0 && <p className="px-2 py-1 text-sm text-ink-muted">{t('guide.search.noHits')}</p>}
               <ul className="flex flex-col gap-0.5">
                 {hits.map(({ section, heading }) => (
                   <li key={`${section.slug}-${heading.id}`}>
@@ -102,7 +104,7 @@ export function GuidePage() {
               </ul>
             </nav>
           ) : (
-            <nav aria-label="Kılavuz bölümleri" className="rounded-card bg-surface p-3 shadow-card">
+            <nav aria-label={t('guide.sections')} className="rounded-card bg-surface p-3 shadow-card">
               <ul className="flex flex-col gap-0.5">
                 {sections.map((section) => (
                   <li key={section.slug}>

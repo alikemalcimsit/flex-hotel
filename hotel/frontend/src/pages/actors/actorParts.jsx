@@ -1,5 +1,5 @@
-import { ACTOR_TYPE_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Icon } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { HEALTH_STYLES, budgetBar, formatUsd } from '../../lib/actors.js';
 
 /**
@@ -8,12 +8,14 @@ import { HEALTH_STYLES, budgetBar, formatUsd } from '../../lib/actors.js';
 
 /** @param {{ health: string }} props */
 export function HealthBadge({ health }) {
-  const style = HEALTH_STYLES[health] ?? HEALTH_STYLES.IDLE;
+  const t = useT();
+  const key = HEALTH_STYLES[health] ? health : 'IDLE';
+  const style = HEALTH_STYLES[key];
   return (
     <Badge tone={style.tone}>
       <span className="inline-flex items-center gap-1">
         <Icon name={style.icon} className="size-3.5" />
-        {style.label}
+        {t(`actors.health.${key}`, style.label)}
       </span>
     </Badge>
   );
@@ -21,7 +23,8 @@ export function HealthBadge({ health }) {
 
 /** @param {{ type: string }} props */
 export function TypeBadge({ type }) {
-  return <Badge tone={type === 'agent' ? 'violet' : 'sky'}>{ACTOR_TYPE_LABELS[type] ?? type}</Badge>;
+  const t = useT();
+  return <Badge tone={type === 'agent' ? 'violet' : 'sky'}>{t(`actors.type.${type}`, type)}</Badge>;
 }
 
 /**
@@ -31,6 +34,7 @@ export function TypeBadge({ type }) {
  * @param {{ spent: string, budget: string, share?: string | null, label: string }} props
  */
 export function BudgetBar({ spent, budget, share = null, label }) {
+  const t = useT();
   const bar = budgetBar(spent, budget);
   const shareRatio = share !== null && Number(budget) > 0 ? Math.min(bar.ratio, Number(share) / Number(budget)) : null;
   return (
@@ -49,8 +53,8 @@ export function BudgetBar({ spent, budget, share = null, label }) {
       </div>
       <p className="text-xs text-ink-muted">
         {Number(budget) > 0
-          ? `${formatUsd(spent)} / ${formatUsd(budget)} günlük bütçe${bar.exhausted ? ' — doldu: AI bugün yeni mesaja cevap vermiyor' : ''}`
-          : 'Günlük bütçe girilmemiş: AI çağrı yapmaz (Ayarlar › AI asistanı)'}
+          ? t(bar.exhausted ? 'actors.budget.usageExhausted' : 'actors.budget.usage', { spent: formatUsd(spent), budget: formatUsd(budget) })
+          : t('actors.budget.none')}
       </p>
     </div>
   );

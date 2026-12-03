@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { STOCK_ITEM_GROUPS, STOCK_ITEM_GROUP_LABELS } from '@hotelos/hotel-contracts';
+import { STOCK_ITEM_GROUPS } from '@hotelos/hotel-contracts';
 import { Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { purchasingKeys } from '../../lib/kitchen.js';
@@ -15,7 +16,6 @@ import { useHotelContext } from '../../lib/useHotel.js';
 import { NewRequestDialog } from './NewRequestDialog.jsx';
 
 const PAGE_SIZE = 25;
-const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GROUPS.map((group) => ({ value: group, label: STOCK_ITEM_GROUP_LABELS[group] }))];
 
 /**
  * Minimum stok önerileri (modül 45): minimum seviyesi tanımlı malzemelerde öneri = minimum −
@@ -24,6 +24,8 @@ const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GR
  * düzenlenebilir. Minimum seviye Stok → Mevcut ekranında tanımlanır.
  */
 export function SuggestionsPage() {
+  const t = useT();
+  const groupOptions = [{ value: '', label: t('kitchen.stockItems.allGroups') }, ...STOCK_ITEM_GROUPS.map((value) => ({ value, label: t(`kitchen.stockGroup.${value}`) }))];
   const can = useCan();
   const { data: hotel } = useHotelContext();
   const canRequest = can(PERMISSIONS.PURCHASING_REQUEST);
@@ -63,27 +65,27 @@ export function SuggestionsPage() {
       ? [
           {
             key: 'pick',
-            header: 'Seç',
-            render: (row) => <input type="checkbox" className="size-4 accent-ink" aria-label={`${row.name} seç`} checked={selected.has(row.stockItemId)} onChange={() => toggle(row)} />,
+            header: t('purchasing.openLines.pick'),
+            render: (row) => <input type="checkbox" className="size-4 accent-ink" aria-label={t('purchasing.openLines.pickItem', { name: row.name })} checked={selected.has(row.stockItemId)} onChange={() => toggle(row)} />,
           },
         ]
       : []),
     {
       key: 'name',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">{[row.code, STOCK_ITEM_GROUP_LABELS[row.group]].filter(Boolean).join(' · ')}</span>
+          <span className="block text-xs text-ink-muted">{[row.code, t(`kitchen.stockGroup.${row.group}`)].filter(Boolean).join(' · ')}</span>
         </span>
       ),
     },
-    { key: 'onHand', header: 'Eldeki', className: 'text-right tabular-nums', render: (row) => quantityText(row.onHand, row.unit) },
-    { key: 'min', header: 'Minimum', className: 'text-right tabular-nums', render: (row) => quantityText(row.minLevel, row.unit) },
-    { key: 'onOrder', header: 'Yolda', className: 'text-right tabular-nums', render: (row) => quantityText(row.onOrder, row.unit) },
-    { key: 'requested', header: 'Talepte', className: 'text-right tabular-nums', render: (row) => quantityText(row.requested, row.unit) },
-    { key: 'suggested', header: 'Önerilen', className: 'text-right tabular-nums font-semibold', render: (row) => quantityText(row.suggested, row.unit) },
-    { key: 'total', header: 'Tahmini', className: 'text-right tabular-nums', render: (row) => formatMoney(row.estimatedTotal, hotel?.currency) },
+    { key: 'onHand', header: t('purchasing.openLines.onHand'), className: 'text-right tabular-nums', render: (row) => quantityText(row.onHand, row.unit) },
+    { key: 'min', header: t('stock.levels.min'), className: 'text-right tabular-nums', render: (row) => quantityText(row.minLevel, row.unit) },
+    { key: 'onOrder', header: t('stock.levels.onOrder'), className: 'text-right tabular-nums', render: (row) => quantityText(row.onOrder, row.unit) },
+    { key: 'requested', header: t('purchasing.suggestions.requested'), className: 'text-right tabular-nums', render: (row) => quantityText(row.requested, row.unit) },
+    { key: 'suggested', header: t('purchasing.suggestions.suggested'), className: 'text-right tabular-nums font-semibold', render: (row) => quantityText(row.suggested, row.unit) },
+    { key: 'total', header: t('purchasing.openLines.estimated'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.estimatedTotal, hotel?.currency) },
   ];
 
   return (
@@ -93,17 +95,17 @@ export function SuggestionsPage() {
           canRequest && (
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={togglePage} disabled={rows.length === 0}>
-                {allOnPage ? 'Sayfadakileri bırak' : 'Sayfadakileri seç'}
+                {allOnPage ? t('purchasing.openLines.unselectPage') : t('purchasing.openLines.selectPage')}
               </Button>
               <Button type="button" icon="plus" onClick={() => setRequesting(true)} disabled={selected.size === 0}>
-                {selected.size ? `${selected.size} malzemeden talep aç` : 'Talep aç'}
+                {selected.size ? t('purchasing.suggestions.requestFrom', { count: selected.size }) : t('purchasing.suggestions.request')}
               </Button>
             </div>
           )
         }
       >
-        <Input label="Ara" name="suggestion-search" placeholder="Malzeme adı ya da kodu" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
-        <Select label="Grup" name="suggestion-group" options={GROUP_OPTIONS} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-56" />
+        <Input label={t('kitchen.common.search')} name="suggestion-search" placeholder={t('stock.manual.itemSearch')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
+        <Select label={t('kitchen.stockItems.group')} name="suggestion-group" options={groupOptions} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-56" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -114,11 +116,11 @@ export function SuggestionsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || group ? 'Eşleşen öneri yok' : 'Minimum altında malzeme yok'}
-        emptyHint={search || group ? undefined : 'Minimum seviyesi tanımlı malzemeler eldeki + yoldaki + talepteki miktarla karşılanıyor.'}
+        emptyTitle={search || group ? t('purchasing.suggestions.emptyFiltered') : t('purchasing.suggestions.empty')}
+        emptyHint={search || group ? undefined : t('purchasing.suggestions.emptyHint')}
       />
       <p className="text-xs text-ink-muted">
-        Minimum seviyeler <Link to="/stok" className="font-semibold underline">Stok → Mevcut</Link> ekranında tanımlanır. Banket talepleri etkinlik tüketimi içindir, öneriden düşülmez.
+        {t('purchasing.suggestions.footBefore')} <Link to="/stok" className="font-semibold underline">{t('purchasing.suggestions.footLink')}</Link> {t('purchasing.suggestions.footAfter')}
       </p>
       {requesting && (
         <NewRequestDialog

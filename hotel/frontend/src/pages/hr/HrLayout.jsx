@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useHrLive } from '../../lib/hr.js';
 
 /**
@@ -9,18 +10,19 @@ import { useHrLive } from '../../lib/hr.js';
  */
 export function HrLayout() {
   useHrLive();
+  const t = useT();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="İK" description="İzin talebi → onay → bakiye; haftalık vardiya çizelgesi; günlük puantaj ve ay sonunda bordroya aktarım; özlük belgeleri ve süre takibi." />
+      <PageHeader title={t('hr.layout.title')} description={t('hr.layout.description')} />
       <TabNav
-        label="İK sayfaları"
+        label={t('hr.layout.tabs')}
         tabs={[
-          { to: '/ik/izinler', label: 'İzinler', icon: 'sun' },
-          { to: '/ik/izin-bakiyeleri', label: 'İzin bakiyeleri', icon: 'calendar' },
-          { to: '/ik/vardiya', label: 'Vardiya', icon: 'clock' },
-          { to: '/ik/puantaj', label: 'Puantaj', icon: 'checkCheck' },
-          { to: '/ik/belgeler', label: 'Belgeler', icon: 'fileText' },
-          { to: '/ik/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/ik/izinler', label: t('hr.layout.leaves'), icon: 'sun' },
+          { to: '/ik/izin-bakiyeleri', label: t('hr.layout.balances'), icon: 'calendar' },
+          { to: '/ik/vardiya', label: t('hr.layout.shifts'), icon: 'clock' },
+          { to: '/ik/puantaj', label: t('hr.layout.timesheets'), icon: 'checkCheck' },
+          { to: '/ik/belgeler', label: t('hr.layout.documents'), icon: 'fileText' },
+          { to: '/ik/ayarlar', label: t('hr.layout.settings'), icon: 'settings' },
         ]}
       />
       <Outlet />

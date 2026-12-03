@@ -1,26 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AGING_BUCKETS, LEDGER_ACCOUNT_TYPES, LEDGER_ACCOUNT_TYPE_LABELS } from '@hotelos/hotel-contracts';
+import { AGING_BUCKETS, LEDGER_ACCOUNT_TYPES } from '@hotelos/hotel-contracts';
 import { Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 
 const PAGE_SIZE = 25;
-const SIDE_OPTIONS = [
-  { value: 'DEBIT', label: 'Alacaklarımız (borçlu cariler)' },
-  { value: 'CREDIT', label: 'Borçlarımız (alacaklı cariler)' },
+/** @param {(key: string) => string} t */
+const sideOptions = (t) => [
+  { value: 'DEBIT', label: t('accounting.aging.sideDebit') },
+  { value: 'CREDIT', label: t('accounting.aging.sideCredit') },
 ];
-const TYPE_OPTIONS = [{ value: '', label: 'Bütün türler' }, ...LEDGER_ACCOUNT_TYPES.map((value) => ({ value, label: LEDGER_ACCOUNT_TYPE_LABELS[value] }))];
+/** @param {(key: string) => string} t */
+const typeOptions = (t) => [{ value: '', label: t('accounting.common.allTypes') }, ...LEDGER_ACCOUNT_TYPES.map((value) => ({ value, label: t(`accounting.accountType.${value}`) }))];
 
 /**
  * Yaşlandırma raporu (modül 47): açık bakiye vadesine göre dilimlere ayrılır — en eski borç önce kapanmış sayılır
  * (FIFO). Gecikmesi en büyük cari üstte; dip satırı süzgece göre toplam.
  */
 export function AgingPage() {
+  const t = useT();
   const [side, setSide] = useState('DEBIT');
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
@@ -33,20 +37,20 @@ export function AgingPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Cari',
+      header: t('accounting.common.account'),
       render: (row) => (
         <Link to={`/muhasebe/cariler/${row.accountId}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.name}</span>
           <span className="block text-xs text-ink-muted">
-            {row.code} · {LEDGER_ACCOUNT_TYPE_LABELS[row.type]} · en eski vade {formatDate(row.oldestDue)}
+            {row.code} · {t(`accounting.accountType.${row.type}`)} · {t('accounting.aging.oldestDue', { date: formatDate(row.oldestDue) })}
           </span>
         </Link>
       ),
     },
-    { key: 'open', header: 'Açık', className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.open) },
+    { key: 'open', header: t('accounting.aging.open'), className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.open) },
     ...AGING_BUCKETS.map((bucket) => ({
       key: bucket.key,
-      header: bucket.label,
+      header: t(`accounting.agingBucket.${bucket.key}`),
       className: 'text-right tabular-nums',
       render: (row) => {
         const value = Number(row.buckets[bucket.key]);
@@ -58,18 +62,18 @@ export function AgingPage() {
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
-        <Select label="Taraf" name="aging-side" options={SIDE_OPTIONS} value={side} onChange={(event) => setSide(event.target.value)} className="w-full sm:w-72" />
-        <Select label="Tür" name="aging-type" options={TYPE_OPTIONS} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-40" />
+        <Select label={t('accounting.aging.side')} name="aging-side" options={sideOptions(t)} value={side} onChange={(event) => setSide(event.target.value)} className="w-full sm:w-72" />
+        <Select label={t('accounting.common.type')} name="aging-type" options={typeOptions(t)} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       {totals && Number(totals.open) > 0 && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
           <div className="rounded-card bg-surface p-4 shadow-soft">
-            <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Toplam açık</span>
+            <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('accounting.aging.totalOpen')}</span>
             <span className="mt-1 block text-xl font-bold tabular-nums">{formatMoney(totals.open, currency)}</span>
           </div>
           {AGING_BUCKETS.map((bucket) => (
             <div key={bucket.key} className="rounded-card bg-surface p-4 shadow-soft">
-              <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{bucket.label}</span>
+              <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t(`accounting.agingBucket.${bucket.key}`)}</span>
               <span className={`mt-1 block text-xl font-bold tabular-nums ${bucket.key !== 'NOT_DUE' && Number(totals.buckets[bucket.key]) > 0 ? 'text-sec-strong' : ''}`}>{formatMoney(totals.buckets[bucket.key], currency)}</span>
             </div>
           ))}
@@ -84,8 +88,8 @@ export function AgingPage() {
         error={report.isError ? report.error : null}
         onRetry={() => report.refetch()}
         onPageChange={setPage}
-        emptyTitle={side === 'DEBIT' ? 'Açık alacak yok' : 'Açık borç yok'}
-        emptyHint="Bakiyesi bu yönde olan cari yok."
+        emptyTitle={side === 'DEBIT' ? t('accounting.aging.emptyReceivable') : t('accounting.aging.emptyPayable')}
+        emptyHint={t('accounting.aging.emptyHint')}
       />
     </div>
   );

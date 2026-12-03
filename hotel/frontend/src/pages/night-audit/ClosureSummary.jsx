@@ -1,4 +1,5 @@
-import { formatMoney } from '../../lib/format.js';
+import { useT } from '../../i18n/index.jsx';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 
 /**
  * Bir kapanışın günlük özeti (doluluk, oda geliri, ADR, RevPAR, tahsilat) —
@@ -7,15 +8,16 @@ import { formatMoney } from '../../lib/format.js';
  * @param {{ stats: any, noShowCount?: number }} props
  */
 export function ClosureSummary({ stats, noShowCount }) {
+  const t = useT();
   if (!stats) return null;
   const currency = stats.currency ?? '';
   const tiles = [
-    { label: 'Doluluk', value: `%${stats.occupancyPct}`, hint: `${stats.roomsSold} / ${stats.roomsSellable} oda` },
-    { label: 'Oda geliri', value: formatMoney(stats.roomRevenue, currency), hint: 'Vergi hariç net' },
-    { label: 'ADR', value: formatMoney(stats.adr, currency), hint: 'Satılan oda başına' },
-    { label: 'RevPAR', value: formatMoney(stats.revpar, currency), hint: 'Satılabilir oda başına' },
-    { label: 'Tahsilat', value: formatMoney(stats.collections, currency), hint: 'Günün tahsilatı' },
-    ...(noShowCount !== undefined ? [{ label: 'Gelmeyen', value: String(noShowCount), hint: 'Düşülen rezervasyon' }] : []),
+    { label: t('nightAudit.occupancy'), value: formatPercent(stats.occupancyPct), hint: t('nightAudit.summary.roomsHint', { sold: stats.roomsSold, sellable: stats.roomsSellable }) },
+    { label: t('nightAudit.roomRevenue'), value: formatMoney(stats.roomRevenue, currency), hint: t('nightAudit.summary.revenueHint') },
+    { label: t('nightAudit.summary.adr'), value: formatMoney(stats.adr, currency), hint: t('nightAudit.summary.adrHint') },
+    { label: t('nightAudit.summary.revpar'), value: formatMoney(stats.revpar, currency), hint: t('nightAudit.summary.revparHint') },
+    { label: t('nightAudit.collections'), value: formatMoney(stats.collections, currency), hint: t('nightAudit.summary.collectionsHint') },
+    ...(noShowCount !== undefined ? [{ label: t('nightAudit.noShows'), value: String(noShowCount), hint: t('nightAudit.summary.noShowsHint') }] : []),
   ];
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -1,18 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  NOTIFICATION_CHANNEL_LABELS,
-  NOTIFICATION_CHANNELS,
-  NOTIFICATION_LANGUAGE_LABELS,
-  NOTIFICATION_LANGUAGES,
-  NOTIFICATION_SOURCE_LABELS,
-  NOTIFICATION_TRIGGER_HINTS,
-  NOTIFICATION_TRIGGERS,
-} from '@hotelos/hotel-contracts';
+import { NOTIFICATION_CHANNELS, NOTIFICATION_LANGUAGES, NOTIFICATION_TRIGGERS } from '@hotelos/hotel-contracts';
 import { Icon } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { notificationKeys } from '../../lib/notifications.js';
 import { CHANNEL_ICONS } from './notificationTheme.js';
@@ -29,6 +22,7 @@ const pick = (value, allowed) => (allowed.includes(value) ? value : allowed[0]);
  * geçilirse sorulur.
  */
 export function TemplatesTab() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const selection = {
     key: pick(searchParams.get('olay'), NOTIFICATION_TRIGGERS),
@@ -71,7 +65,7 @@ export function TemplatesTab() {
     else applySelection(next);
   };
 
-  if (!templatesQuery.data) return <QueryFallback query={templatesQuery} errorTitle="Şablonlar yüklenemedi" />;
+  if (!templatesQuery.data) return <QueryFallback query={templatesQuery} errorTitle={t('notifications.templates.loadFailed')} />;
 
   const items = templatesQuery.data.items;
   const find = (key, channel, language) =>
@@ -81,7 +75,7 @@ export function TemplatesTab() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <nav aria-label="Bildirim olayları" className="flex flex-col gap-2">
+      <nav aria-label={t('notifications.templates.events')} className="flex flex-col gap-2">
         {NOTIFICATION_TRIGGERS.map((key) => {
           const selected = key === selection.key;
           return (
@@ -94,8 +88,8 @@ export function TemplatesTab() {
                 selected ? 'border-ink' : 'border-transparent hover:border-line-strong'
               }`}
             >
-              <span className="block text-sm font-bold text-ink">{NOTIFICATION_SOURCE_LABELS[key]}</span>
-              <span className="mt-1 block text-xs text-ink-muted">{NOTIFICATION_TRIGGER_HINTS[key]}</span>
+              <span className="block text-sm font-bold text-ink">{t(`notifications.source.${key}`)}</span>
+              <span className="mt-1 block text-xs text-ink-muted">{t(`notifications.triggerHint.${key}`)}</span>
               <span className="mt-2.5 flex flex-wrap gap-1.5">
                 {NOTIFICATION_CHANNELS.map((channel) => (
                   <TemplateState
@@ -113,18 +107,18 @@ export function TemplatesTab() {
       <div className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface p-4 shadow-card">
           <Segmented
-            label="Kanal"
+            label={t('notifications.templates.channel')}
             options={NOTIFICATION_CHANNELS.map((value) => ({
               value,
-              label: NOTIFICATION_CHANNEL_LABELS[value],
+              label: t(`notifications.channel.${value}`),
               icon: CHANNEL_ICONS[value],
             }))}
             value={selection.channel}
             onChange={(channel) => select({ channel })}
           />
           <Segmented
-            label="Dil"
-            options={NOTIFICATION_LANGUAGES.map((value) => ({ value, label: NOTIFICATION_LANGUAGE_LABELS[value] }))}
+            label={t('notifications.templates.language')}
+            options={NOTIFICATION_LANGUAGES.map((value) => ({ value, label: t(`notifications.language.${value}`) }))}
             value={selection.language}
             onChange={(language) => select({ language })}
           />
@@ -143,9 +137,9 @@ export function TemplatesTab() {
 
       <ConfirmDialog
         open={pendingSelection !== null}
-        title="Kaydedilmemiş değişiklik var"
-        message="Bu metinde kaydetmediğiniz değişiklikler var. Başka metne geçerseniz kaybolur."
-        confirmLabel="Kaydetmeden geç"
+        title={t('notifications.templates.unsavedTitle')}
+        message={t('notifications.templates.unsavedMessage')}
+        confirmLabel={t('notifications.templates.leaveWithoutSaving')}
         confirmVariant="primary"
         confirmIcon="arrowRight"
         onConfirm={() => {
@@ -163,10 +157,16 @@ export function TemplatesTab() {
  * @param {{ channel: string, templates: Array<{ isActive: boolean } | null | undefined> }} props
  */
 function TemplateState({ channel, templates }) {
+  const t = useT();
   const saved = templates.filter(Boolean);
   const active = saved.some((template) => template.isActive);
-  const label = NOTIFICATION_CHANNEL_LABELS[channel];
-  const state = saved.length === 0 ? 'metin yok' : active ? 'açık' : 'kapalı';
+  const label = t(`notifications.channel.${channel}`);
+  const state =
+    saved.length === 0
+      ? t('notifications.templates.stateNone')
+      : active
+        ? t('notifications.templates.stateOn')
+        : t('notifications.templates.stateOff');
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-bold ${

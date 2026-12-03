@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MAX_OVER_RECEIPT_PCT, MAX_PURCHASE_NOTE_LENGTH, MAX_WAYBILL_LENGTH, receiveGoodsSchema } from '@hotelos/hotel-contracts';
+import { MAX_OVER_RECEIPT_PCT, MAX_PURCHASE_NOTE_LENGTH, MAX_WAYBILL_LENGTH, receiveGoodsSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
-import { formatMoney } from '../../lib/format.js';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 import { purchasingKeys, stockKeys, useWarehouses } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { quantityStep } from '../../lib/purchasingFormat.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
@@ -24,6 +25,7 @@ const cellClass = (error) => `${CELL} ${error ? 'border-sec-strong' : 'border-li
  * @param {{ order: any, onClose: () => void }} props
  */
 export function ReceiveDialog({ order, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { today } = useHotelToday();
   const warehouses = useWarehouses();
@@ -41,14 +43,14 @@ export function ReceiveDialog({ order, onClose }) {
     onSuccess: (receipt) => {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastSuccess(`${receipt.number} kaydedildi: stok girdi, ${formatMoney(receipt.grandTotal, receipt.currency)} borç (vade ${receipt.dueDate.split('-').reverse().join('.')})`);
+      toastSuccess(t('purchasing.receive.saved', { number: receipt.number, amount: formatMoney(receipt.grandTotal, receipt.currency), date: receipt.dueDate.split('-').reverse().join('.') }));
       onClose();
     },
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
       if (error.code === 'STALE_WRITE' || error.code === 'ORDER_STATUS') {
         queryClient.invalidateQueries({ queryKey: purchasingKeys.order(order.id) });
-        toastError('Sipariş bu arada değişti (başka mal kabul ya da iptal); ekran yenilendi, kalanları kontrol edin.');
+        toastError(t('purchasing.receive.stale'));
         return onClose();
       }
       toastError(error.message);
@@ -72,9 +74,9 @@ export function ReceiveDialog({ order, onClose }) {
     const local = checked.ok ? {} : { ...checked.errors };
     receivable.forEach((line, index) => {
       const value = Number(String(quantities[line.id] ?? '').replace(',', '.'));
-      if (value > Number(line.receivable)) local[`lines.${index}.quantity`] = `En fazla ${quantityText(line.receivable, line.unit)}`;
+      if (value > Number(line.receivable)) local[`lines.${index}.quantity`] = t('purchasing.receive.max', { quantity: quantityText(line.receivable, line.unit) });
     });
-    if (receivedOn && today && receivedOn > today) local.receivedOn = 'Kabul günü bugünden sonra olamaz';
+    if (receivedOn && today && receivedOn > today) local.receivedOn = t('purchasing.receive.future');
     if (Object.keys(local).length) return setErrors(local);
     setErrors({});
     save.mutate(body);
@@ -92,45 +94,45 @@ export function ReceiveDialog({ order, onClose }) {
     <Modal
       open
       size="xl"
-      title={`Mal kabul — ${order.number}`}
+      title={t('purchasing.receive.title', { number: order.number })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="receive-form" icon="check" disabled={busy || !chosenWarehouse}>
-            {busy ? 'Kaydediliyor…' : 'Mal kabulü kaydet'}
+            {busy ? t('common.saving') : t('purchasing.receive.submit')}
           </Button>
         </>
       }
     >
       <form id="receive-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {warehouses.isError && <Alert tone="danger">Depolar yüklenemedi: {warehouses.error.message}</Alert>}
-        {warehouses.data && warehouses.data.length === 0 && <Alert tone="warning">Etkin depo yok; önce Stok → Depolar ekranından depo tanımlayın.</Alert>}
+        {warehouses.isError && <Alert tone="danger">{t('purchasing.receive.warehousesFailed', { message: warehouses.error.message })}</Alert>}
+        {warehouses.data && warehouses.data.length === 0 && <Alert tone="warning">{t('purchasing.receive.noWarehouse')}</Alert>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Select
-            label="Depo"
+            label={t('stock.manual.warehouse')}
             name="receive-warehouse"
-            options={(warehouses.data ?? []).map((entry) => ({ value: entry.id, label: entry.isDefault ? `${entry.name} (varsayılan)` : entry.name }))}
+            options={(warehouses.data ?? []).map((entry) => ({ value: entry.id, label: entry.isDefault ? t('purchasing.receive.defaultWarehouse', { name: entry.name }) : entry.name }))}
             value={chosenWarehouse}
             onChange={(event) => setWarehouseId(event.target.value)}
             error={errors.warehouseId}
             disabled={busy || warehouses.isPending}
           />
-          <Input label="İrsaliye no" name="receive-waybill" maxLength={MAX_WAYBILL_LENGTH} value={waybillNumber} onChange={(event) => setWaybillNumber(event.target.value)} error={errors.waybillNumber} required disabled={busy} />
-          <Input label="Kabul günü" name="receive-on" type="date" max={today ?? undefined} value={receivedOn} onChange={(event) => setReceivedOn(event.target.value)} error={errors.receivedOn} required disabled={busy} />
+          <Input label={t('purchasing.receive.waybill')} name="receive-waybill" maxLength={MAX_WAYBILL_LENGTH} value={waybillNumber} onChange={(event) => setWaybillNumber(event.target.value)} error={errors.waybillNumber} required disabled={busy} />
+          <Input label={t('purchasing.receive.receivedOn')} name="receive-on" type="date" max={today ?? undefined} value={receivedOn} onChange={(event) => setReceivedOn(event.target.value)} error={errors.receivedOn} required disabled={busy} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th className="py-2 pr-2">Malzeme</th>
-                <th className="py-2 pr-2 text-right">Sipariş</th>
-                <th className="py-2 pr-2 text-right">Alınan</th>
-                <th className="py-2 pr-2 text-right">Kalan</th>
-                <th className="w-40 py-2 pr-2 text-right">Gelen</th>
-                <th className="py-2 text-right">Fark</th>
+                <th className="py-2 pr-2">{t('kitchen.stockItems.colItem')}</th>
+                <th className="py-2 pr-2 text-right">{t('purchasing.common.order')}</th>
+                <th className="py-2 pr-2 text-right">{t('purchasing.order.colReceived')}</th>
+                <th className="py-2 pr-2 text-right">{t('purchasing.order.colRemaining')}</th>
+                <th className="w-40 py-2 pr-2 text-right">{t('purchasing.receive.incoming')}</th>
+                <th className="py-2 text-right">{t('stock.count.diff')}</th>
               </tr>
             </thead>
             <tbody>
@@ -142,7 +144,7 @@ export function ReceiveDialog({ order, onClose }) {
                   <tr key={line.id} className="border-b border-line align-top last:border-0">
                     <td className="py-2 pr-2">
                       <span className="block font-semibold text-ink">{line.name}</span>
-                      <span className="block text-xs text-ink-muted">{formatMoney(line.unitPrice, order.currency)} / {KITCHEN_UNIT_LABELS[line.unit]} · KDV %{line.taxRatePct}</span>
+                      <span className="block text-xs text-ink-muted">{formatMoney(line.unitPrice, order.currency)} / {unitText(line.unit)} · {t('purchasing.receive.vatRate', { rate: formatPercent(line.taxRatePct) })}</span>
                     </td>
                     <td className="py-2 pr-2 text-right tabular-nums">{quantityText(line.quantity, line.unit)}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{quantityText(line.receivedQuantity, line.unit)}</td>
@@ -150,7 +152,7 @@ export function ReceiveDialog({ order, onClose }) {
                     <td className="py-2 pr-2">
                       <div className="flex items-center gap-1.5">
                         <input
-                          aria-label={`${line.name} gelen miktar`}
+                          aria-label={t('purchasing.receive.incomingOf', { name: line.name })}
                           inputMode="decimal"
                           step={quantityStep(line.unit)}
                           className={cellClass(error)}
@@ -158,7 +160,7 @@ export function ReceiveDialog({ order, onClose }) {
                           onChange={(event) => setQuantities((current) => ({ ...current, [line.id]: event.target.value }))}
                           disabled={busy}
                         />
-                        <span className="text-xs text-ink-muted">{KITCHEN_UNIT_LABELS[line.unit]}</span>
+                        <span className="text-xs text-ink-muted">{unitText(line.unit)}</span>
                       </div>
                       {error && <p className="mt-1 text-right text-xs text-sec-strong">{error}</p>}
                     </td>
@@ -173,21 +175,21 @@ export function ReceiveDialog({ order, onClose }) {
         </div>
         {typeof errors.lines === 'string' && <Alert tone="danger">{errors.lines}</Alert>}
         <p className="text-xs text-ink-muted">
-          Tartılan / ölçülen malzemede siparişin en fazla %{MAX_OVER_RECEIPT_PCT} fazlası alınabilir; adette fazla teslim alınmaz. Tutarlar sipariş fiyatıyla.
+          {t('purchasing.receive.overHint', { pct: formatPercent(MAX_OVER_RECEIPT_PCT) })}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox
-            label="Kalanı gelmeyecek: siparişi eksik kapat"
-            hint="Eksik satırlar bekletilmez; sipariş bu kabulle kapanır."
+            label={t('purchasing.receive.closeShort')}
+            hint={t('purchasing.receive.closeShortHint')}
             checked={closeShort}
             onChange={(event) => setCloseShort(event.target.checked)}
             disabled={busy || !short}
           />
           <span className="text-sm">
-            Gelen tutar (KDV dahil) <strong className="tabular-nums">{formatMoney(incomingTotal.toFixed(2), order.currency)}</strong>
+            {t('purchasing.receive.incomingTotal')} <strong className="tabular-nums">{formatMoney(incomingTotal.toFixed(2), order.currency)}</strong>
           </span>
         </div>
-        <Textarea label="Not (isteğe bağlı)" name="receive-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+        <Textarea label={t('purchasing.common.noteOptional')} name="receive-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

@@ -1,6 +1,8 @@
 import { api, apiBlob, withQuery } from './api.js';
 import { HR_CHANNEL, PAYROLL_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError } from '../store/toast.js';
 
 /**
@@ -72,12 +74,12 @@ export function minutesText(minutes) {
   const total = Math.max(0, Math.round(Number(minutes ?? 0)));
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  if (hours === 0) return `${rest}dk`;
-  return rest === 0 ? `${hours}s` : `${hours}s ${rest}dk`;
+  if (hours === 0) return tNow('hr.duration.minutes', { minutes: rest });
+  return rest === 0 ? tNow('hr.duration.hours', { hours }) : tNow('hr.duration.hoursMinutes', { hours, minutes: rest });
 }
 
 /** Gün sayısı yazımı: 14 → "14", 1.5 → "1,5". @param {number | string | null | undefined} days */
-export const daysText = (days) => (days === null || days === undefined ? '—' : Number(days).toLocaleString('tr-TR', { maximumFractionDigits: 1 }));
+export const daysText = (days) => (days === null || days === undefined ? '—' : Number(days).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 }));
 
 /** Belge dosyasını yeni sekmede açar (oturum başlığıyla indirilir, `<a href>` gönderemez). @param {string} documentId */
 export async function openHrDocument(documentId) {
@@ -102,7 +104,7 @@ export async function openHrDocument(documentId) {
 export function readFileAsBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Dosya okunamadı'));
+    reader.onerror = () => reject(new Error(tNow('hr.fileReadFailed')));
     reader.onload = () => {
       const text = String(reader.result ?? '');
       const comma = text.indexOf(',');

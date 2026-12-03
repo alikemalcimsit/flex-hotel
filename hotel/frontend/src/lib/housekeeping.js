@@ -3,6 +3,7 @@ import {
   HOUSEKEEPING_TASK_STATUS_LABELS,
   HOUSEKEEPING_TASK_TYPE_LABELS,
 } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Kat hizmeti ekranlarının ortak yardımcıları (modül 14).
@@ -30,13 +31,13 @@ export const PRIORITY_TONES = Object.freeze({
 });
 
 /** @param {string} status */
-export const taskStatusLabel = (status) => HOUSEKEEPING_TASK_STATUS_LABELS[status] ?? status;
+export const taskStatusLabel = (status) => tNow(`housekeeping.taskStatus.${status}`, HOUSEKEEPING_TASK_STATUS_LABELS[status] ?? status);
 
 /** @param {string} type */
-export const taskTypeLabel = (type) => HOUSEKEEPING_TASK_TYPE_LABELS[type] ?? type;
+export const taskTypeLabel = (type) => tNow(`housekeeping.taskType.${type}`, HOUSEKEEPING_TASK_TYPE_LABELS[type] ?? type);
 
 /** @param {number} priority */
-export const priorityLabel = (priority) => HOUSEKEEPING_PRIORITY_LABELS[priority] ?? String(priority);
+export const priorityLabel = (priority) => tNow(`housekeeping.priority.${priority}`, HOUSEKEEPING_PRIORITY_LABELS[priority] ?? String(priority));
 
 /**
  * Görev kartındaki işlem düğmeleri: hangi durumda hangisi görünür?

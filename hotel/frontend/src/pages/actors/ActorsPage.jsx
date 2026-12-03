@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, EmptyState, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { actorKeys, formatCount, formatUsd } from '../../lib/actors.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -28,6 +29,7 @@ const TASKS_MIN_REFRESH_MS = 10_000;
  * ajanlarının bugünkü harcaması üstte, bütçeyle birlikte.
  */
 export function ActorsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.ACTORS_MANAGE);
   const now = useNow(CLOCK_TICK_MS);
@@ -46,34 +48,34 @@ export function ActorsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Aktörler"
-        description="İşi kendiliğinden yapan parçalar: oda atama, bildirim, kanal geçitleri, AI ajanları. Kapatılan aktörün işi kaybolmaz; “Görevler”e düşer ve personel elle yapar."
+        title={t('actors.list.title')}
+        description={t('actors.list.description')}
       />
 
-      {query.isPending && <Spinner label="Aktörler yükleniyor…" className="py-16" />}
-      {query.isError && <QueryError query={query} title="Aktörler yüklenemedi" />}
+      {query.isPending && <Spinner label={t('actors.list.loading')} className="py-16" />}
+      {query.isError && <QueryError query={query} title={t('actors.list.loadFailed')} />}
 
       {query.data && (
         <>
           <LlmSummary data={query.data} />
           <Card
-            title="Aktörler"
-            description={`Sayaçlar son ${query.data.windowHours} saatin. Satıra tıklayınca aktörün ne dinlediği, ne yayınladığı ve kapatılınca neyin duracağı görünür.`}
+            title={t('actors.list.title')}
+            description={t('actors.list.cardDescription', { hours: query.data.windowHours })}
           >
             {query.data.items.length === 0 ? (
-              <EmptyState icon="server" title="Kayıtlı aktör yok" description="Sunucu aktör kaydetmemiş; tüm işler personelde." />
+              <EmptyState icon="server" title={t('actors.list.emptyTitle')} description={t('actors.list.emptyDescription')} />
             ) : (
               <div className="-mx-2 overflow-x-auto">
                 <table className="w-full min-w-[56rem] text-sm">
                   <thead className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                     <tr>
-                      <th scope="col" className="px-2 py-2 font-bold">Aktör</th>
-                      <th scope="col" className="px-2 py-2 font-bold">Tür</th>
-                      <th scope="col" className="px-2 py-2 font-bold">Paket</th>
-                      <th scope="col" className="px-2 py-2 font-bold">Durum</th>
-                      <th scope="col" className="px-2 py-2 text-right font-bold">İş · uyarı · hata</th>
-                      <th scope="col" className="px-2 py-2 text-right font-bold">Açık görev</th>
-                      <th scope="col" className="px-2 py-2 text-right font-bold">Açık / kapalı</th>
+                      <th scope="col" className="px-2 py-2 font-bold">{t('actors.list.actor')}</th>
+                      <th scope="col" className="px-2 py-2 font-bold">{t('actors.list.type')}</th>
+                      <th scope="col" className="px-2 py-2 font-bold">{t('actors.list.package')}</th>
+                      <th scope="col" className="px-2 py-2 font-bold">{t('actors.list.status')}</th>
+                      <th scope="col" className="px-2 py-2 text-right font-bold">{t('actors.list.counts')}</th>
+                      <th scope="col" className="px-2 py-2 text-right font-bold">{t('actors.list.openTasks')}</th>
+                      <th scope="col" className="px-2 py-2 text-right font-bold">{t('actors.list.toggle')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -93,16 +95,18 @@ export function ActorsPage() {
                         <td className="px-2 py-3">
                           <HealthBadge health={actor.health} />
                           <p className="mt-1 text-xs text-ink-muted">
-                            {actor.stats.lastAt ? `Son iş ${formatElapsed(actor.stats.lastAt, now)} önce` : 'Henüz iş yok'}
+                            {actor.stats.lastAt ? t('actors.common.lastRun', { elapsed: formatElapsed(actor.stats.lastAt, now) }) : t('actors.common.noRuns')}
                           </p>
                           {!actor.enabled && actor.changedBy && (
                             <p className="text-xs text-ink-muted" title={actor.note ?? undefined}>
-                              {actor.changedByLabel ?? actor.changedBy} kapattı{actor.note ? `: ${actor.note}` : ''}
+                              {actor.note
+                                ? t('actors.list.disabledByNote', { user: actor.changedByLabel ?? actor.changedBy, note: actor.note })
+                                : t('actors.list.disabledBy', { user: actor.changedByLabel ?? actor.changedBy })}
                             </p>
                           )}
                           {actor.unavailableReason && <p className="text-xs text-ink-muted">{actor.unavailableReason}</p>}
                           {actor.backlog && actor.backlog.queued > 0 && (
-                            <p className="text-xs font-semibold text-warning-ink">Sırada {formatCount(actor.backlog.queued)} iş</p>
+                            <p className="text-xs font-semibold text-warning-ink">{t('actors.list.queued', { count: formatCount(actor.backlog.queued) })}</p>
                           )}
                         </td>
                         <td className="px-2 py-3 text-right tabular-nums">
@@ -125,10 +129,10 @@ export function ActorsPage() {
                               checked={actor.enabled}
                               onChange={onToggle(actor)}
                               busy={toggle.isPending && toggle.variables?.name === actor.name}
-                              label={`${actor.title}: ${actor.enabled ? 'açık, kapatmak için' : 'kapalı, açmak için'} tıklayın`}
+                              label={t(actor.enabled ? 'actors.list.switchOn' : 'actors.list.switchOff', { actor: actor.title })}
                             />
                           ) : (
-                            <Badge tone={actor.enabled ? 'success' : 'danger'}>{actor.enabled ? 'Açık' : 'Kapalı'}</Badge>
+                            <Badge tone={actor.enabled ? 'success' : 'danger'}>{actor.enabled ? t('actors.common.on') : t('actors.common.off')}</Badge>
                           )}
                         </td>
                       </tr>
@@ -151,6 +155,7 @@ export function ActorsPage() {
  * @param {{ data: { llm: any, items: any[] } }} props
  */
 function LlmSummary({ data }) {
+  const t = useT();
   const navigate = useNavigate();
   const canSeeSettings = useCan()(PERMISSIONS.SETTINGS_VIEW);
   const agents = data.items.filter((actor) => actor.type === 'agent');
@@ -158,26 +163,26 @@ function LlmSummary({ data }) {
   const { llm } = data;
   return (
     <Card
-      title="LLM ajanları — bugün"
-      description="Bütçe otelin tamamı için; ajanlar paylaşır. Tutarlar ayardaki model fiyatlarıyla hesaplanan tahmindir, sağlayıcının faturasıyla küçük farklar olabilir."
+      title={t('actors.list.llmTitle')}
+      description={t('actors.list.llmDescription')}
       actions={
         canSeeSettings && (
           <Button variant="outline" size="sm" icon="settings" onClick={() => navigate('/ayarlar/ai')}>
-            AI ayarları
+            {t('actors.list.aiSettings')}
           </Button>
         )
       }
     >
       <div className="flex flex-col gap-4">
         {!llm.keyConfigured && (
-          <Alert tone="info" title="Sunucuda OpenAI anahtarı tanımlı değil">
-            Ajanlar çalışmıyor; misafir konuşmaları personelde. Anahtar sunucu ayarına (`OPENAI_API_KEY`) girilince ajanlar başlar.
+          <Alert tone="info" title={t('actors.list.noKeyTitle')}>
+            {t('actors.list.noKeyBody')}
           </Alert>
         )}
         {llm.keyConfigured && !llm.aiEnabled && (
-          <Alert tone="info">AI asistanı bu otelde kapalı (Ayarlar › AI asistanı); ajanlar misafire cevap vermiyor.</Alert>
+          <Alert tone="info">{t('actors.list.aiOff')}</Alert>
         )}
-        <BudgetBar spent={llm.spentUsd} budget={llm.budgetUsd} label="Bugünkü AI harcamasının bütçeye oranı" />
+        <BudgetBar spent={llm.spentUsd} budget={llm.budgetUsd} label={t('actors.common.budgetLabel')} />
         <ul className="grid gap-3 sm:grid-cols-2">
           {agents.map((agent) => (
             <li key={agent.name} className="flex items-center justify-between gap-3 rounded-control border border-line px-4 py-3">
@@ -185,7 +190,7 @@ function LlmSummary({ data }) {
                 <Link to={`/aktorler/${encodeURIComponent(agent.name)}`} className="text-sm font-bold text-ink hover:underline">
                   {agent.title}
                 </Link>
-                <p className="text-xs text-ink-muted">{agent.enabled ? 'Açık' : 'Kapalı'}</p>
+                <p className="text-xs text-ink-muted">{agent.enabled ? t('actors.common.on') : t('actors.common.off')}</p>
               </div>
               <span className="text-sm font-bold tabular-nums text-ink">{formatUsd(agent.costTodayUsd)}</span>
             </li>

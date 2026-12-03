@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { BOARD_TYPES, BOARD_TYPE_LABELS, MAX_PACKAGE_COMPONENTS, packageInputSchema } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, MAX_PACKAGE_COMPONENTS, packageInputSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useCrudResource } from '../../lib/useCrudResource.js';
 
-const BOARD_OPTIONS = BOARD_TYPES.map((value) => ({ value, label: BOARD_TYPE_LABELS[value] }));
 
 const EMPTY = { code: '', name: '', description: '', boardType: 'HB', nightlyPrice: '', components: [], isActive: true };
 
@@ -19,17 +19,18 @@ const EMPTY = { code: '', name: '', description: '', boardType: 'HB', nightlyPri
  * fiyatından hesaplanır (sezon / plan / promosyon uygulanmaz).
  */
 export function PackagesTab() {
+  const t = useT();
   const resource = useCrudResource({ basePath: '/pricing/packages', queryKey: ['pricing', 'packages'], labels: { singular: 'Paket' } });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const columns = [
-    { key: 'code', header: 'Kod', className: 'font-semibold' },
-    { key: 'name', header: 'Ad' },
-    { key: 'boardType', header: 'Pansiyon', render: (row) => <Badge tone="neutral" dot={false}>{BOARD_TYPE_LABELS[row.boardType] ?? row.boardType}</Badge> },
-    { key: 'nightlyPrice', header: 'Gecelik', className: 'tabular-nums', render: (row) => formatMoney(row.nightlyPrice) },
-    { key: 'components', header: 'Bileşen', render: (row) => `${row.components?.length ?? 0} bileşen` },
-    { key: 'isActive', header: 'Durum', render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'} dot={false}>{row.isActive ? 'Aktif' : 'Pasif'}</Badge> },
+    { key: 'code', header: t('settings.common.code'), className: 'font-semibold' },
+    { key: 'name', header: t('settings.common.name') },
+    { key: 'boardType', header: t('settings.common.board'), render: (row) => <Badge tone="neutral" dot={false}>{t(`settings.board.${row.boardType}`, row.boardType)}</Badge> },
+    { key: 'nightlyPrice', header: t('settings.common.nightly'), className: 'tabular-nums', render: (row) => formatMoney(row.nightlyPrice) },
+    { key: 'components', header: t('settings.packages.components'), render: (row) => t('settings.packages.componentCount', { count: row.components?.length ?? 0 }) },
+    { key: 'isActive', header: t('settings.common.status'), render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'} dot={false}>{row.isActive ? t('settings.common.active') : t('settings.common.inactive')}</Badge> },
   ];
 
   return (
@@ -37,15 +38,15 @@ export function PackagesTab() {
       <Toolbar
         actions={
           <Button icon="plus" onClick={() => setEditing(EMPTY)}>
-            Yeni paket
+            {t('settings.packages.new')}
           </Button>
         }
       >
         <Input
           name="search"
-          label="Ara"
+          label={t('settings.common.search')}
           type="search"
-          placeholder="Paket adı ya da koduna göre ara…"
+          placeholder={t('settings.packages.searchPlaceholder')}
           value={resource.search}
           onChange={(event) => resource.setSearch(event.target.value)}
           className="w-full sm:w-80"
@@ -61,15 +62,15 @@ export function PackagesTab() {
         error={resource.error}
         onRetry={resource.refetch}
         onPageChange={resource.setPage}
-        emptyTitle={resource.search ? 'Aramanızla eşleşen paket yok' : 'Henüz paket tanımlanmamış'}
-        emptyHint={resource.search ? undefined : 'Paket, oda ve ek hizmetleri tek gecelik fiyatta birleştirir; rezervasyon formunda seçilir.'}
+        emptyTitle={resource.search ? t('settings.packages.emptySearch') : t('settings.packages.empty')}
+        emptyHint={resource.search ? undefined : t('settings.packages.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              Düzenle
+              {t('settings.common.edit')}
             </Button>
             <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-              Sil
+              {t('settings.common.delete')}
             </Button>
           </div>
         )}
@@ -91,8 +92,8 @@ export function PackagesTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Paketi sil"
-        message={`"${deleting?.name}" paketi silinecek. Bu paketle açılmış rezervasyonların fiyatı değişmez.`}
+        title={t('settings.packages.deleteTitle')}
+        message={t('settings.packages.deleteMessage', { name: deleting?.name ?? '' })}
         isPending={resource.deleteMutation.isPending}
         error={resource.deleteMutation.error}
         onClose={() => {
@@ -106,6 +107,8 @@ export function PackagesTab() {
 }
 
 function PackageFormModal({ initial, onSubmit, onClose, isPending }) {
+  const t = useT();
+  const boardOptions = BOARD_TYPES.map((value) => ({ value, label: t(`settings.board.${value}`) }));
   const [form, setForm] = useState({
     code: initial.code ?? '',
     name: initial.name ?? '',
@@ -146,44 +149,44 @@ function PackageFormModal({ initial, onSubmit, onClose, isPending }) {
   return (
     <Modal
       open
-      title={initial.id ? 'Paketi düzenle' : 'Yeni paket'}
+      title={initial.id ? t('settings.packages.editTitle') : t('settings.packages.new')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="package-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="package-form" onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-        <Input label="Kod" name="code" value={form.code} onChange={setField('code')} error={errors.code} placeholder="BALAYI" />
-        <Select label="Pansiyon" name="boardType" value={form.boardType} onChange={setField('boardType')} options={BOARD_OPTIONS} error={errors.boardType} />
-        <Input label="Paket adı" name="name" value={form.name} onChange={setField('name')} error={errors.name} placeholder="Balayı Paketi" className="sm:col-span-2" />
-        <Input label="Gecelik paket fiyatı" name="nightlyPrice" inputMode="decimal" value={form.nightlyPrice} onChange={setField('nightlyPrice')} error={errors.nightlyPrice} placeholder="5000" />
+        <Input label={t('settings.common.code')} name="code" value={form.code} onChange={setField('code')} error={errors.code} placeholder={t('settings.packages.codePlaceholder')} />
+        <Select label={t('settings.common.board')} name="boardType" value={form.boardType} onChange={setField('boardType')} options={boardOptions} error={errors.boardType} />
+        <Input label={t('settings.packages.name')} name="name" value={form.name} onChange={setField('name')} error={errors.name} placeholder={t('settings.packages.namePlaceholder')} className="sm:col-span-2" />
+        <Input label={t('settings.packages.nightlyPrice')} name="nightlyPrice" inputMode="decimal" value={form.nightlyPrice} onChange={setField('nightlyPrice')} error={errors.nightlyPrice} placeholder="5000" />
         <div className="flex items-center">
-          <Checkbox label="Aktif (satışta seçilebilsin)" name="isActive" checked={form.isActive} onChange={setField('isActive')} />
+          <Checkbox label={t('settings.packages.activeLabel')} name="isActive" checked={form.isActive} onChange={setField('isActive')} />
         </div>
-        <Textarea label="Açıklama (opsiyonel)" name="description" value={form.description} onChange={setField('description')} error={errors.description} className="sm:col-span-2" />
+        <Textarea label={t('settings.packages.descriptionOptional')} name="description" value={form.description} onChange={setField('description')} error={errors.description} className="sm:col-span-2" />
 
         <div className="sm:col-span-2">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-medium text-ink">Bileşenler (SPA, transfer, …)</span>
+            <span className="text-sm font-medium text-ink">{t('settings.packages.componentsLegend')}</span>
             <Button type="button" size="sm" variant="outline" icon="plus" onClick={addComponent} disabled={form.components.length >= MAX_PACKAGE_COMPONENTS}>
-              Bileşen ekle
+              {t('settings.packages.addComponent')}
             </Button>
           </div>
-          {form.components.length === 0 && <p className="text-xs text-ink-muted">Bileşen, pakete dahil hizmetleri gösterir (fiyata zaten dahildir).</p>}
+          {form.components.length === 0 && <p className="text-xs text-ink-muted">{t('settings.packages.componentsHint')}</p>}
           <div className="flex flex-col gap-2">
             {form.components.map((component, index) => (
               <div key={index} className="flex flex-wrap items-end gap-2 rounded-item border border-line p-2">
-                <Input label="Bileşen" value={component.label} onChange={(event) => setComponent(index, 'label', event.target.value)} className="flex-1" placeholder="SPA" />
-                <Input label="Not (opsiyonel)" value={component.note} onChange={(event) => setComponent(index, 'note', event.target.value)} className="flex-1" placeholder="çift masaj" />
+                <Input label={t('settings.packages.component')} value={component.label} onChange={(event) => setComponent(index, 'label', event.target.value)} className="flex-1" placeholder={t('settings.packages.componentPlaceholder')} />
+                <Input label={t('settings.packages.noteOptional')} value={component.note} onChange={(event) => setComponent(index, 'note', event.target.value)} className="flex-1" placeholder={t('settings.packages.notePlaceholder')} />
                 <Button type="button" size="sm" variant="dangerSoft" icon="trash" onClick={() => removeComponent(index)}>
-                  Sil
+                  {t('settings.common.delete')}
                 </Button>
               </div>
             ))}
@@ -191,8 +194,7 @@ function PackageFormModal({ initial, onSubmit, onClose, isPending }) {
         </div>
       </form>
       <Alert tone="info" className="mt-5">
-        Paket seçilen rezervasyonda pansiyon paketten gelir ve oda gece fiyatı paketin gecelik fiyatıdır. Sezon, fiyat planı ve
-        promosyon uygulanmaz; acente satışı ve elle fiyatla birlikte kullanılmaz.
+        {t('settings.packages.info')}
       </Alert>
     </Modal>
   );

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { PROMOTION_STATUSES, PROMOTION_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { PROMOTION_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { describeRule } from '../../lib/promotionForm.js';
-import { AVAILABILITY_LABELS, AVAILABILITY_TONES, PROMOTION_STATUS_TONES, promotionKeys, usePromotionLive } from '../../lib/promotions.js';
+import { AVAILABILITY_TONES, PROMOTION_STATUS_TONES, promotionKeys, usePromotionLive } from '../../lib/promotions.js';
 import { usePromotionContext } from './usePromotionContext.js';
 
 const PAGE_SIZE = 20;
@@ -17,12 +18,6 @@ const OFFLINE_REFRESH_MS = 60_000;
 /** Listede gösterilen koşul sayısı (fazlası kartta). */
 const LIST_CONDITIONS = 3;
 
-const STATUS_FILTERS = Object.freeze([{ value: '', label: 'Tümü' }, ...PROMOTION_STATUSES.map((value) => ({ value, label: PROMOTION_STATUS_LABELS[value] }))]);
-const KIND_FILTERS = Object.freeze([
-  { value: '', label: 'Hepsi' },
-  { value: 'AUTO', label: 'Kendiliğinden' },
-  { value: 'COUPON', label: 'Kuponla' },
-]);
 
 /** @param {{ label: string, options: ReadonlyArray<{ value: string, label: string }>, value: string, onChange: (value: string) => void }} props */
 function FilterChips({ label, options, value, onChange }) {
@@ -50,7 +45,14 @@ function FilterChips({ label, options, value, onChange }) {
  * bitmiş) görünür.
  */
 export function PromotionListTab() {
+  const t = useT();
   const can = useCan();
+  const statusFilters = [{ value: '', label: t('promotions.list.all') }, ...PROMOTION_STATUSES.map((value) => ({ value, label: t(`promotions.status.${value}`) }))];
+  const kindFilters = [
+    { value: '', label: t('promotions.list.any') },
+    { value: 'AUTO', label: t('promotions.list.auto') },
+    { value: 'COUPON', label: t('promotions.list.coupon') },
+  ];
   const context = usePromotionContext();
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
@@ -78,7 +80,7 @@ export function PromotionListTab() {
   const columns = [
     {
       key: 'name',
-      header: 'Promosyon',
+      header: t('promotions.list.colPromotion'),
       render: (row) => (
         <Link to={`/promosyonlar/${row.id}`} className="block min-w-0">
           <span className="block truncate font-semibold text-ink hover:underline">{row.name}</span>
@@ -88,7 +90,7 @@ export function PromotionListTab() {
     },
     {
       key: 'rule',
-      header: 'Koşullar',
+      header: t('promotions.list.colConditions'),
       render: (row) => {
         const { conditions } = describeRule(row, context);
         return (
@@ -96,43 +98,43 @@ export function PromotionListTab() {
             {conditions.slice(1, LIST_CONDITIONS + 1).map((line) => (
               <li key={line}>{line}</li>
             ))}
-            {conditions.length > LIST_CONDITIONS + 1 && <li className="text-ink-muted">+{conditions.length - LIST_CONDITIONS - 1} koşul daha</li>}
+            {conditions.length > LIST_CONDITIONS + 1 && <li className="text-ink-muted">{t('promotions.list.moreConditions', { count: conditions.length - LIST_CONDITIONS - 1 })}</li>}
           </ul>
         );
       },
     },
     {
       key: 'kind',
-      header: 'Uygulama',
+      header: t('promotions.list.colApply'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
-          <span className="block font-semibold text-ink">{row.requiresCoupon ? 'Kuponla' : 'Kendiliğinden'}</span>
-          {row.requiresCoupon && <span className="block text-ink-muted">{row.couponCount} kupon</span>}
+          <span className="block font-semibold text-ink">{row.requiresCoupon ? t('promotions.list.coupon') : t('promotions.list.auto')}</span>
+          {row.requiresCoupon && <span className="block text-ink-muted">{t('promotions.list.couponCount', { count: row.couponCount })}</span>}
         </span>
       ),
     },
     {
       key: 'usage',
-      header: 'Kullanım',
+      header: t('promotions.list.colUsage'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) =>
         row.usage.reservations === 0 ? (
-          <span className="text-xs text-ink-muted">Henüz kullanılmadı</span>
+          <span className="text-xs text-ink-muted">{t('promotions.list.unused')}</span>
         ) : (
           <span className="block text-xs">
-            <span className="block font-semibold text-ink">{row.usage.reservations} rezervasyon</span>
+            <span className="block font-semibold text-ink">{t('promotions.list.reservationCount', { count: row.usage.reservations })}</span>
             <span className="block text-ink-muted">−{formatMoney(row.usage.discountTotal, context.currency)}</span>
           </span>
         ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('promotions.list.colStatus'),
       render: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge tone={PROMOTION_STATUS_TONES[row.status]}>{PROMOTION_STATUS_LABELS[row.status]}</Badge>
-          {row.availability && row.availability !== 'LIVE' && <Badge tone={AVAILABILITY_TONES[row.availability]}>{AVAILABILITY_LABELS[row.availability]}</Badge>}
+          <Badge tone={PROMOTION_STATUS_TONES[row.status]}>{t(`promotions.status.${row.status}`)}</Badge>
+          {row.availability && row.availability !== 'LIVE' && <Badge tone={AVAILABILITY_TONES[row.availability]}>{t(`promotions.availability.${row.availability}`)}</Badge>}
         </span>
       ),
     },
@@ -143,13 +145,13 @@ export function PromotionListTab() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <FilterChips label="Durum" options={STATUS_FILTERS} value={status} onChange={(value) => { setStatus(value); setPage(1); }} />
-          <FilterChips label="Uygulama" options={KIND_FILTERS} value={kind} onChange={(value) => { setKind(value); setPage(1); }} />
+          <FilterChips label={t('promotions.list.status')} options={statusFilters} value={status} onChange={(value) => { setStatus(value); setPage(1); }} />
+          <FilterChips label={t('promotions.list.colApply')} options={kindFilters} value={kind} onChange={(value) => { setKind(value); setPage(1); }} />
           <Badge tone={isLive ? 'success' : 'warning'} className="ml-auto">
-            {isLive ? 'Canlı' : 'Canlı değil'}
+            {isLive ? t('common.live') : t('common.notLive')}
           </Badge>
         </div>
-        <Input label="Ara" name="promotion-search" placeholder="Promosyon adı" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
+        <Input label={t('promotions.list.search')} name="promotion-search" placeholder={t('promotions.list.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
       </div>
       <DataTable
         columns={columns}
@@ -160,12 +162,12 @@ export function PromotionListTab() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Süzgece uyan promosyon yok' : 'Henüz promosyon yok'}
+        emptyTitle={filtered ? t('promotions.list.emptyFiltered') : t('promotions.list.empty')}
         emptyHint={
           filtered
-            ? 'Aramayı ya da süzgeçleri değiştirin.'
+            ? t('promotions.list.emptyFilteredHint')
             : can(PERMISSIONS.PROMOTIONS_MANAGE)
-              ? '"Yeni promosyon" ile erken rezervasyon, uzun konaklama ya da kupon kampanyası tanımlayın.'
+              ? t('promotions.list.emptyHint')
               : undefined
         }
       />

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MAX_EVENT_PAX, VENUE_LAYOUT_LABELS, VENUE_PRICE_BASIS_LABELS, createSessionSchema } from '@hotelos/hotel-contracts';
+import { MAX_EVENT_PAX, createSessionSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { banquetKeys, eventPath, useVenues, wallRange } from '../../lib/banquet.js';
 import { sessionFormOf, sessionPayloadOf, venueLayouts } from '../../lib/banquetForm.js';
@@ -23,6 +24,7 @@ const AVAILABILITY_DEBOUNCE_MS = 400;
  * @param {{ event: any, canManage: boolean }} props
  */
 export function EventProgramTab({ event, canManage }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -35,36 +37,36 @@ export function EventProgramTab({ event, canManage }) {
       setRemoving(null);
       queryClient.setQueryData(banquetKeys.event(event.id), result);
       queryClient.invalidateQueries({ queryKey: banquetKeys.all });
-      toastSuccess('Oturum kaldırıldı');
+      toastSuccess(t('banquet.program.removed'));
     },
     onError: (error) => toastError(error.message),
   });
 
   return (
     <Card
-      title="Program"
-      description="Salon, düzen ve saat. Kurulum / söküm süresince salon doludur."
+      title={t('banquet.event.tab.program')}
+      description={t('banquet.program.description')}
       actions={
         editable && (
           <Button type="button" size="sm" icon="plus" onClick={() => setEditing('new')}>
-            Oturum ekle
+            {t('banquet.program.add')}
           </Button>
         )
       }
     >
       {event.sessions.length === 0 ? (
-        <EmptyState icon="calendar" title="Program boş" description={editable ? 'Oturum ekleyerek salon ve saati seçin; opsiyon ve kesinleştirme salonları bu programla tutar.' : 'Bu dosyada oturum yok.'} />
+        <EmptyState icon="calendar" title={t('banquet.status.emptyProgram')} description={editable ? t('banquet.program.emptyHint') : t('banquet.program.emptyReadOnly')} />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th scope="col" className="px-3 py-2 font-bold">Oturum</th>
-                <th scope="col" className="px-3 py-2 font-bold">Salon / düzen</th>
-                <th scope="col" className="px-3 py-2 font-bold">Saat</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">Kişi</th>
-                <th scope="col" className="px-3 py-2 font-bold">Hazırlık</th>
-                {editable && <th scope="col" className="px-3 py-2"><span className="sr-only">İşlemler</span></th>}
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.menu.session')}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.program.venueLayout')}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.program.time')}</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">{t('banquet.courses.guests')}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.program.prep')}</th>
+                {editable && <th scope="col" className="px-3 py-2"><span className="sr-only">{t('banquet.docs.colActions')}</span></th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -76,20 +78,20 @@ export function EventProgramTab({ event, canManage }) {
                   </td>
                   <td className="px-3 py-2.5 align-top">
                     <span className="block">{session.venue.name}</span>
-                    <span className="block text-xs text-ink-muted">{VENUE_LAYOUT_LABELS[session.layout]}</span>
+                    <span className="block text-xs text-ink-muted">{t(`banquet.venueLayout.${session.layout}`)}</span>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 align-top tabular-nums">{wallRange(session.startLocal, session.endLocal)}</td>
                   <td className="px-3 py-2.5 text-right align-top tabular-nums">{session.pax}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 align-top text-xs text-ink-muted">
-                    {session.setupMinutes} dk kurulum · {session.teardownMinutes} dk söküm
+                    {t('banquet.program.setupTeardown', { setup: session.setupMinutes, teardown: session.teardownMinutes })}
                   </td>
                   {editable && (
                     <td className="whitespace-nowrap px-3 py-2.5 text-right align-top">
                       <Button type="button" size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(session)}>
-                        Düzenle
+                        {t('kitchen.common.edit')}
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" icon="trash" onClick={() => setRemoving(session)} disabled={linkedItems(session.id) > 0} title={linkedItems(session.id) > 0 ? 'Bu oturuma bağlı kalem var' : undefined}>
-                        Kaldır
+                      <Button type="button" size="sm" variant="ghost" icon="trash" onClick={() => setRemoving(session)} disabled={linkedItems(session.id) > 0} title={linkedItems(session.id) > 0 ? t('banquet.program.hasItems') : undefined}>
+                        {t('banquet.items.remove')}
                       </Button>
                     </td>
                   )}
@@ -102,9 +104,9 @@ export function EventProgramTab({ event, canManage }) {
       {editing && <SessionDialog event={event} session={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Oturumu kaldır"
-        message={removing ? `"${removing.title}" programdan kalkar${event.status !== 'INQUIRY' ? '; salon tutması bırakılır' : ''}.` : ''}
-        confirmLabel="Kaldır"
+        title={t('banquet.program.removeTitle')}
+        message={removing ? t(event.status !== 'INQUIRY' ? 'banquet.program.removeMessageHeld' : 'banquet.program.removeMessage', { title: removing.title }) : ''}
+        confirmLabel={t('banquet.items.remove')}
         onConfirm={() => remove.mutate(removing)}
         onClose={() => setRemoving(null)}
         isPending={remove.isPending}
@@ -122,6 +124,7 @@ export function EventProgramTab({ event, canManage }) {
  * @param {{ event: any, session: any | null, onClose: () => void }} props
  */
 function SessionDialog({ event, session, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { today } = useHotelToday();
   const venues = useVenues();
@@ -176,7 +179,7 @@ function SessionDialog({ event, session, onClose }) {
     onSuccess: (result) => {
       queryClient.setQueryData(banquetKeys.event(event.id), result);
       queryClient.invalidateQueries({ queryKey: banquetKeys.all });
-      toastSuccess(session ? 'Oturum güncellendi' : 'Oturum eklendi');
+      toastSuccess(session ? t('banquet.program.updated') : t('banquet.program.added'));
       onClose();
     },
     onError: (error) => {
@@ -190,8 +193,8 @@ function SessionDialog({ event, session, onClose }) {
     submitEvent.preventDefault();
     const checked = validateWith(createSessionSchema, body);
     const next = checked.ok ? {} : { ...checked.errors };
-    if (capacity && Number(values.pax) > capacity) next.pax = `Bu düzende kapasite ${capacity} kişi`;
-    if (!session && values.startDate && values.startDate < today) next.startAt = 'Geçmiş güne oturum açılmaz';
+    if (capacity && Number(values.pax) > capacity) next.pax = t('banquet.program.capacity', { capacity });
+    if (!session && values.startDate && values.startDate < today) next.startAt = t('banquet.program.pastDay');
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -206,40 +209,40 @@ function SessionDialog({ event, session, onClose }) {
     <Modal
       open
       size="lg"
-      title={session ? 'Oturumu düzenle' : 'Oturum ekle'}
+      title={session ? t('banquet.program.editTitle') : t('banquet.program.add')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="event-session-form" icon="check" disabled={busy || venues.isPending}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="event-session-form" onSubmit={submit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input label="Oturum adı" name="session-title" value={values.title} onChange={set('title')} error={errors.title} placeholder="Ör. Nikâh, gala yemeği, sabah oturumu" required className="sm:col-span-2" disabled={busy} />
+        <Input label={t('banquet.program.title')} name="session-title" value={values.title} onChange={set('title')} error={errors.title} placeholder={t('banquet.program.titlePlaceholder')} required className="sm:col-span-2" disabled={busy} />
         {venues.isError ? (
-          <p className="text-sm text-sec-strong sm:col-span-2">Salonlar yüklenemedi: {venues.error.message}</p>
+          <p className="text-sm text-sec-strong sm:col-span-2">{t('banquet.program.venuesFailed', { message: venues.error.message })}</p>
         ) : (
           <Select
-            label="Salon"
+            label={t('banquet.calendar.venue')}
             name="session-venue"
             value={values.venueId}
             onChange={set('venueId')}
             error={errors.venueId}
             disabled={busy || venues.isPending}
             options={[
-              { value: '', label: venues.isPending ? 'Yükleniyor…' : 'Salon seçin' },
-              ...venueList.map((entry) => ({ value: entry.id, label: `${entry.parentId ? '— ' : ''}${entry.name}${entry.partCount ? ' (bütün)' : ''}${entry.status === 'PASSIVE' ? ' · pasif' : ''}` })),
+              { value: '', label: venues.isPending ? t('common.loading') : t('banquet.program.pickVenue') },
+              ...venueList.map((entry) => ({ value: entry.id, label: `${entry.parentId ? '— ' : ''}${entry.name}${entry.partCount ? t('banquet.program.whole') : ''}${entry.status === 'PASSIVE' ? t('banquet.program.passive') : ''}` })),
             ]}
             required
           />
         )}
         <Select
-          label="Düzen"
+          label={t('banquet.program.layout')}
           name="session-layout"
           value={values.layout}
           onChange={set('layout')}
@@ -247,46 +250,46 @@ function SessionDialog({ event, session, onClose }) {
           disabled={busy || !venue}
           options={(layouts.length ? layouts : [values.layout]).map((layout) => ({
             value: layout,
-            label: `${VENUE_LAYOUT_LABELS[layout]}${venue ? ` · en fazla ${venue.capacities.find((entry) => entry.layout === layout)?.capacity ?? '—'}` : ''}`,
+            label: `${t(`banquet.venueLayout.${layout}`)}${venue ? t('banquet.program.max', { max: venue.capacities.find((entry) => entry.layout === layout)?.capacity ?? '—' }) : ''}`,
           }))}
         />
-        <Input label="Kişi" name="session-pax" type="number" min={1} max={capacity ?? MAX_EVENT_PAX} value={values.pax} onChange={set('pax')} error={errors.pax} required disabled={busy} />
+        <Input label={t('banquet.courses.guests')} name="session-pax" type="number" min={1} max={capacity ?? MAX_EVENT_PAX} value={values.pax} onChange={set('pax')} error={errors.pax} required disabled={busy} />
         <div />
-        <Input label="Başlangıç günü" name="session-start-date" type="date" value={values.startDate} min={session ? undefined : today} onChange={(changeEvent) => setValues((current) => ({ ...current, startDate: changeEvent.target.value, endDate: current.endDate < changeEvent.target.value ? changeEvent.target.value : current.endDate }))} error={errors.startAt} required disabled={busy} />
-        <Input label="Başlangıç saati" name="session-start-time" type="time" value={values.startTime} onChange={set('startTime')} required disabled={busy} />
-        <Input label="Bitiş günü" name="session-end-date" type="date" value={values.endDate} min={values.startDate} onChange={set('endDate')} error={errors.endAt} required disabled={busy} />
-        <Input label="Bitiş saati" name="session-end-time" type="time" value={values.endTime} onChange={set('endTime')} required disabled={busy} />
-        <Input label="Kurulum (dk)" name="session-setup" type="number" min={0} max={720} value={values.setupMinutes} onChange={set('setupMinutes')} error={errors.setupMinutes} placeholder={venue ? `Salonun: ${venue.setupMinutes}` : 'Salonun varsayılanı'} disabled={busy} />
-        <Input label="Söküm (dk)" name="session-teardown" type="number" min={0} max={720} value={values.teardownMinutes} onChange={set('teardownMinutes')} error={errors.teardownMinutes} placeholder={venue ? `Salonun: ${venue.teardownMinutes}` : 'Salonun varsayılanı'} disabled={busy} />
-        <Textarea label="Not" name="session-notes" rows={2} value={values.notes} onChange={set('notes')} error={errors.notes} className="sm:col-span-2" disabled={busy} />
+        <Input label={t('banquet.program.startDay')} name="session-start-date" type="date" value={values.startDate} min={session ? undefined : today} onChange={(changeEvent) => setValues((current) => ({ ...current, startDate: changeEvent.target.value, endDate: current.endDate < changeEvent.target.value ? changeEvent.target.value : current.endDate }))} error={errors.startAt} required disabled={busy} />
+        <Input label={t('banquet.program.startTime')} name="session-start-time" type="time" value={values.startTime} onChange={set('startTime')} required disabled={busy} />
+        <Input label={t('banquet.program.endDay')} name="session-end-date" type="date" value={values.endDate} min={values.startDate} onChange={set('endDate')} error={errors.endAt} required disabled={busy} />
+        <Input label={t('banquet.program.endTime')} name="session-end-time" type="time" value={values.endTime} onChange={set('endTime')} required disabled={busy} />
+        <Input label={t('banquet.program.setup')} name="session-setup" type="number" min={0} max={720} value={values.setupMinutes} onChange={set('setupMinutes')} error={errors.setupMinutes} placeholder={venue ? t('banquet.program.venueValue', { value: venue.setupMinutes }) : t('banquet.program.venueDefault')} disabled={busy} />
+        <Input label={t('banquet.program.teardown')} name="session-teardown" type="number" min={0} max={720} value={values.teardownMinutes} onChange={set('teardownMinutes')} error={errors.teardownMinutes} placeholder={venue ? t('banquet.program.venueValue', { value: venue.teardownMinutes }) : t('banquet.program.venueDefault')} disabled={busy} />
+        <Textarea label={t('kitchen.editor.colNote')} name="session-notes" rows={2} value={values.notes} onChange={set('notes')} error={errors.notes} className="sm:col-span-2" disabled={busy} />
 
         <div className="sm:col-span-2" aria-live="polite">
-          {availability.isFetching && !data && <Spinner label="Salon durumu soruluyor…" />}
-          {availability.isError && <p className="text-sm text-sec-strong">Salon durumu alınamadı: {availability.error.message}</p>}
+          {availability.isFetching && !data && <Spinner label={t('banquet.program.checking')} />}
+          {availability.isError && <p className="text-sm text-sec-strong">{t('banquet.program.checkFailed', { message: availability.error.message })}</p>}
           {data && probe && (
             <Alert
               tone={data.definiteTaken ? 'danger' : data.conflicts.length ? 'warning' : 'success'}
               title={
                 data.definiteTaken
-                  ? 'Salon bu saatte kesin dolu'
+                  ? t('banquet.program.taken')
                   : data.conflicts.length
-                    ? `Salon opsiyonlu: bu oturum ${data.wouldBeRank}. opsiyon olur`
-                    : 'Salon bu saatte boş'
+                    ? t('banquet.program.optioned', { rank: data.wouldBeRank })
+                    : t('banquet.program.free')
               }
             >
-              <span className="block text-xs">Salon (kurulum / söküm dahil) {wallRange(data.occupiedFromLocal, data.occupiedUntilLocal)} arası dolu sayılır.</span>
+              <span className="block text-xs">{t('banquet.program.occupied', { range: wallRange(data.occupiedFromLocal, data.occupiedUntilLocal) })}</span>
               {data.conflicts.map((entry) => (
                 <span key={entry.eventId} className="block text-sm">
                   <Link to={eventPath(entry.eventId)} className="font-semibold underline-offset-2 hover:underline">
                     {entry.name} ({entry.code})
                   </Link>{' '}
-                  · {entry.venueName} · {wallRange(entry.startLocal, entry.endLocal)} · <Badge tone={entry.status === 'DEFINITE' ? 'danger' : 'warning'}>{entry.status === 'DEFINITE' ? 'kesin' : 'opsiyon'}</Badge>
+                  · {entry.venueName} · {wallRange(entry.startLocal, entry.endLocal)} · <Badge tone={entry.status === 'DEFINITE' ? 'danger' : 'warning'}>{entry.status === 'DEFINITE' ? t('banquet.program.definite') : t('banquet.program.option')}</Badge>
                 </span>
               ))}
               {data.priceSuggestion && (
                 <span className="mt-1 block text-sm">
-                  Önerilen kira: <strong>{formatMoney(data.priceSuggestion.total, event.currency)}</strong> ({VENUE_PRICE_BASIS_LABELS[data.priceSuggestion.basis]} {data.priceSuggestion.quantity} ×{' '}
-                  {formatMoney(data.priceSuggestion.unitPrice, event.currency)}) — fiyat kalemlerine "Salon kirası" olarak ekleyebilirsiniz.
+                  {t('banquet.program.suggestedRent')} <strong>{formatMoney(data.priceSuggestion.total, event.currency)}</strong> ({t(`banquet.venuePriceBasis.${data.priceSuggestion.basis}`)} {data.priceSuggestion.quantity} ×{' '}
+                  {formatMoney(data.priceSuggestion.unitPrice, event.currency)}) — {t('banquet.program.rentHint')}
                 </span>
               )}
             </Alert>

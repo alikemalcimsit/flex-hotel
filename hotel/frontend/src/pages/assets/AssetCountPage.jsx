@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ASSET_COUNT_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Checkbox, Icon, Input } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import {
   ASSET_COUNTS_PATH,
   ASSET_COUNT_STATUS_TONES,
-  COUNT_ITEM_STATE_LABELS,
   COUNT_ITEM_STATE_TONES,
   assetPath,
   locationValue,
@@ -24,10 +23,10 @@ import { CameraScanner, cameraScanSupported } from './CameraScanner.jsx';
 const RECENT_SCANS = 8;
 /** Sayım ekranının durum kutuları: süzgeç düğmesi + simge + renk. */
 const TILES = Object.freeze([
-  { state: 'MISSING', icon: 'alertCircle', tone: 'danger', hint: 'Henüz okutulmadı' },
-  { state: 'MISPLACED', icon: 'arrowRight', tone: 'warning', hint: 'Beklenen yerden başka yerde' },
-  { state: 'EXTRA', icon: 'plus', tone: 'warning', hint: 'Kapsam dışından okutuldu' },
-  { state: 'FOUND', icon: 'checkCircle', tone: 'neutral', hint: 'Beklenen yerinde' },
+  { state: 'MISSING', icon: 'alertCircle', tone: 'danger' },
+  { state: 'MISPLACED', icon: 'arrowRight', tone: 'warning' },
+  { state: 'EXTRA', icon: 'plus', tone: 'warning' },
+  { state: 'FOUND', icon: 'checkCircle', tone: 'neutral' },
 ]);
 const TOTAL_KEYS = Object.freeze({ MISSING: 'missing', MISPLACED: 'misplaced', EXTRA: 'extra', FOUND: 'found' });
 
@@ -76,15 +75,17 @@ function beep(ok) {
  * eksik / başka yerde / fazla / yerinde listeleri canlı (birden çok okuyucu aynı sayımda çalışabilir).
  */
 export function AssetCountPage() {
+  const t = useT();
   const { countId } = useParams();
   useAssetsLive();
   const query = useAssetCount(countId);
-  if (!query.data) return <QueryFallback query={query} errorTitle="Sayım okunamadı" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('assets.count.loadFailed')} />;
   return <CountView count={query.data} />;
 }
 
 /** @param {{ count: any }} props */
 function CountView({ count }) {
+  const t = useT();
   const access = useAssetAccess();
   const [filter, setFilter] = useState(count.status === 'OPEN' ? 'MISSING' : '');
   const [dialog, setDialog] = useState(null);
@@ -96,13 +97,13 @@ function CountView({ count }) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <Link to={ASSET_COUNTS_PATH} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink">
-            <Icon name="arrowLeft" className="size-3.5" /> Sayımlar
+            <Icon name="arrowLeft" className="size-3.5" /> {t('assets.count.back')}
           </Link>
           <h1 className="mt-1 text-[1.75rem] font-bold leading-tight text-ink">{count.title || count.scope.label}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             <span className="font-mono font-semibold text-ink">{count.number}</span>
-            <Badge tone={ASSET_COUNT_STATUS_TONES[count.status]}>{ASSET_COUNT_STATUS_LABELS[count.status]}</Badge>
-            <span>Kapsam: {count.scope.label}</span>
+            <Badge tone={ASSET_COUNT_STATUS_TONES[count.status]}>{t(`assets.countStatus.${count.status}`)}</Badge>
+            <span>{t('assets.count.scope', { scope: count.scope.label })}</span>
             <span>
               · {formatDateTime(count.openedAt)} · {count.openedBy}
             </span>
@@ -111,23 +112,23 @@ function CountView({ count }) {
         {open && access.manage && (
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" icon="close" onClick={() => setDialog('cancel')}>
-              İptal et
+              {t('assets.countCancel.submit')}
             </Button>
             <Button type="button" icon="checkCheck" onClick={() => setDialog('close')}>
-              Sayımı kapat
+              {t('assets.count.close')}
             </Button>
           </div>
         )}
       </header>
 
       {count.status === 'CLOSED' && (
-        <Alert tone="success" title={`Kapandı · ${formatDateTime(count.closedAt)} · ${count.closedBy}`}>
-          {count.transferredCount ? `${count.transferredCount} demirbaş bulunduğu yere taşındı. ` : ''}
-          {count.totals.missing ? `${count.totals.missing} demirbaş bulunamadı.` : 'Eksik yok.'}
+        <Alert tone="success" title={t('assets.count.closedTitle', { date: formatDateTime(count.closedAt), user: count.closedBy })}>
+          {count.transferredCount ? `${t('assets.count.transferred', { count: count.transferredCount })} ` : ''}
+          {count.totals.missing ? t('assets.count.missing', { count: count.totals.missing }) : t('assets.count.noMissing')}
           {count.note && <span className="block">{count.note}</span>}
         </Alert>
       )}
-      {count.status === 'CANCELLED' && <Alert tone="warning" title="İptal edildi">{count.cancelReason}</Alert>}
+      {count.status === 'CANCELLED' && <Alert tone="warning" title={t('assets.count.cancelled')}>{count.cancelReason}</Alert>}
 
       {open && access.count && <ScanPanel count={count} />}
 
@@ -135,9 +136,9 @@ function CountView({ count }) {
         {TILES.map((tile) => (
           <SummaryTile
             key={tile.state}
-            label={COUNT_ITEM_STATE_LABELS[tile.state]}
+            label={t(`assets.countItemState.${tile.state}`)}
             value={count.totals[TOTAL_KEYS[tile.state]]}
-            hint={tile.hint}
+            hint={t(`assets.count.tileHint.${tile.state}`)}
             icon={tile.icon}
             tone={tile.state === 'MISSING' && count.totals.missing ? 'danger' : tile.tone === 'warning' && count.totals[TOTAL_KEYS[tile.state]] ? 'warning' : 'neutral'}
             selected={filter === tile.state}
@@ -146,20 +147,20 @@ function CountView({ count }) {
         ))}
       </div>
 
-      <Card title={filter ? COUNT_ITEM_STATE_LABELS[filter] : `Tüm satırlar · beklenen ${count.totals.expected}`}>
-        {count.itemsTruncated && <p className="mb-3 text-xs text-warning-ink">Liste uzun; ilk satırlar gösteriliyor (sayılar tam).</p>}
+      <Card title={filter ? t(`assets.countItemState.${filter}`) : t('assets.count.allRows', { expected: count.totals.expected })}>
+        {count.itemsTruncated && <p className="mb-3 text-xs text-warning-ink">{t('assets.count.truncated')}</p>}
         {items.length === 0 ? (
-          <p className="text-sm text-ink-muted">{filter === 'MISSING' && open ? 'Eksik kalmadı.' : 'Bu grupta demirbaş yok.'}</p>
+          <p className="text-sm text-ink-muted">{filter === 'MISSING' && open ? t('assets.count.noneMissing') : t('assets.count.emptyGroup')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Demirbaş</th>
-                  <th className="px-3 py-2">Beklenen yer</th>
-                  <th className="px-3 py-2">Bulunduğu yer</th>
-                  <th className="px-3 py-2">Okutma</th>
-                  <th className="px-3 py-2">Durum</th>
+                  <th className="px-3 py-2">{t('assets.col.asset')}</th>
+                  <th className="px-3 py-2">{t('assets.count.expectedPlace')}</th>
+                  <th className="px-3 py-2">{t('assets.count.foundPlace')}</th>
+                  <th className="px-3 py-2">{t('assets.count.scanned')}</th>
+                  <th className="px-3 py-2">{t('assets.col.status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -177,7 +178,7 @@ function CountView({ count }) {
                     <td className="px-3 py-2 text-xs">{item.foundLabel ?? '—'}</td>
                     <td className="px-3 py-2 text-xs text-ink-muted">{item.foundAt ? `${formatDateTime(item.foundAt)} · ${item.foundBy}` : '—'}</td>
                     <td className="px-3 py-2">
-                      <Badge tone={COUNT_ITEM_STATE_TONES[item.state]}>{COUNT_ITEM_STATE_LABELS[item.state]}</Badge>
+                      <Badge tone={COUNT_ITEM_STATE_TONES[item.state]}>{t(`assets.countItemState.${item.state}`)}</Badge>
                     </td>
                   </tr>
                 ))}
@@ -199,6 +200,7 @@ function CountView({ count }) {
  * @param {{ count: any }} props
  */
 function ScanPanel({ count }) {
+  const t = useT();
   const options = useAssetOptions();
   const scan = useAssetCountScan(count.id);
   const inputRef = useRef(null);
@@ -220,7 +222,7 @@ function ScanPanel({ count }) {
     if (!raw) return;
     const place = parseLocationValue(location);
     if (!place.roomId && !place.areaId) {
-      setError('Önce bulunduğunuz yeri seçin');
+      setError(t('assets.scan.pickLocation'));
       if (sound) beep(false);
       return;
     }
@@ -249,45 +251,45 @@ function ScanPanel({ count }) {
 
   const latest = recent[0];
   return (
-    <Card title="Okut" description="El okuyucusu etiketi okuyunca kod alana yazılır ve kendiliğinden gönderilir; okuyucu yoksa kodu (DM-…) yazıp Enter'a basın.">
+    <Card title={t('assets.scan.title')} description={t('assets.scan.description')}>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
-          <LocationSelect label="Şu an buradayım" name="asset-count-here" value={location} onChange={setLocation} options={options.data} error={error && !location ? error : undefined} disabled={options.isPending} />
+          <LocationSelect label={t('assets.scan.here')} name="asset-count-here" value={location} onChange={setLocation} options={options.data} error={error && !location ? error : undefined} disabled={options.isPending} />
           <form onSubmit={submit} className="flex items-end gap-2">
             <Input
               ref={inputRef}
-              label="Etiket"
+              label={t('assets.card.label')}
               name="asset-count-code"
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              placeholder="Okutun ya da DM-000123 yazın"
+              placeholder={t('assets.scan.placeholder')}
               autoFocus
               autoComplete="off"
               className="flex-1"
             />
             <Button type="submit" icon="check" disabled={!code.trim()}>
-              Gönder
+              {t('assets.scan.send')}
             </Button>
           </form>
           <div className="flex flex-wrap items-center gap-4">
             {canCamera && !camera && (
               <Button type="button" variant="outline" icon="camera" onClick={() => setCamera(true)}>
-                Kamerayla okut
+                {t('assets.scan.camera')}
               </Button>
             )}
-            <Checkbox label="Sesli uyarı" checked={sound} onChange={(event) => setSound(event.target.checked)} />
+            <Checkbox label={t('assets.scan.sound')} checked={sound} onChange={(event) => setSound(event.target.checked)} />
           </div>
           {camera && <CameraScanner onDetected={send} onClose={() => setCamera(false)} />}
         </div>
         <div className="flex flex-col gap-2">
-          {error && location && <Alert tone="danger" title="Okutulamadı">{error}</Alert>}
+          {error && location && <Alert tone="danger" title={t('assets.scan.failed')}>{error}</Alert>}
           {latest ? (
             <Alert tone={latest.tone} title={`${latest.title}${latest.code ? ` · ${latest.code}` : ''}`}>
               {latest.name && <span className="block font-semibold">{latest.name}</span>}
               {latest.message}
             </Alert>
           ) : (
-            <p className="text-sm text-ink-muted">Okutulan etiketin sonucu burada görünür.</p>
+            <p className="text-sm text-ink-muted">{t('assets.scan.resultHint')}</p>
           )}
           {recent.length > 1 && (
             <ul className="flex flex-col gap-1 text-xs text-ink-muted">

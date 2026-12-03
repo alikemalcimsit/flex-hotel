@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
+import { cancellationTierRanges } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { api } from './api.js';
+import { dateTimeFormat } from './intlCached.js';
 import { BANQUET_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -82,13 +85,28 @@ export const HOLD_CLASSES = Object.freeze({
 /** @param {{ status: string, rank: number }} hold */
 export const holdClass = (hold) => (hold.status === 'DEFINITE' ? HOLD_CLASSES.DEFINITE : hold.rank === 1 ? HOLD_CLASSES.FIRST : HOLD_CLASSES.WAITING);
 
-const DAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const WEEKDAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' });
+const DAY_FORMAT = dateTimeFormat('banquetDay', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAY_FORMAT = dateTimeFormat('banquetWeekday', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' });
+
+/**
+ * İptal kademeleri, etkinlik gününe kalan gün aralığının etkin dildeki adıyla (sözleşmedeki `cancellationTierRanges`
+ * Türkçe ad üretir; burada aynı aralık çevrilir).
+ * @param {Array<{ daysBefore: number, feePct: string }>} tiers
+ */
+export function cancellationTiersText(tiers) {
+  const ordered = cancellationTierRanges(tiers);
+  return ordered.map((tier, index) => {
+    if (index === 0) return { ...tier, label: tNow('banquet.tier.orMore', { days: tier.daysBefore }) };
+    const upper = ordered[index - 1].daysBefore - 1;
+    if (upper !== tier.daysBefore) return { ...tier, label: tNow('banquet.tier.range', { from: tier.daysBefore, to: upper }) };
+    return { ...tier, label: tier.daysBefore === 0 ? tNow('banquet.tier.eventDay') : tNow('banquet.tier.days', { days: tier.daysBefore }) };
+  });
+}
 
 /** "2026-11-20" → "20 Kas 2026". @param {string | null | undefined} day */
-export const dayText = (day) => (day ? DAY_FORMAT.format(new Date(`${day.slice(0, 10)}T00:00:00Z`)) : '—');
+export const dayText = (day) => (day ? DAY_FORMAT().format(new Date(`${day.slice(0, 10)}T00:00:00Z`)) : '—');
 /** "2026-11-20" → "Cum 20 Kas". @param {string} day */
-export const weekdayText = (day) => WEEKDAY_FORMAT.format(new Date(`${day}T00:00:00Z`));
+export const weekdayText = (day) => WEEKDAY_FORMAT().format(new Date(`${day}T00:00:00Z`));
 
 /**
  * Otelin duvar saati ("2026-11-20T19:00") → "20 Kas 2026 19:00". Tarayıcının saat

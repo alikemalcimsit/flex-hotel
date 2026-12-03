@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { leaveAdjustmentSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate, formatDateTime } from '../../lib/format.js';
 import { daysText, employeeName, hrKeys } from '../../lib/hr.js';
@@ -15,17 +16,18 @@ import { HrFormDialog, useHrDialogSubmit } from './HrFormDialog.jsx';
  * @param {{ onClose: () => void, today: string, employee?: any | null }} props
  */
 export function LeaveAdjustmentDialog({ onClose, today, employee = null }) {
+  const t = useT();
   const [picked, setPicked] = useState(employee);
   const [values, setValues] = useState({ days: '', effectiveOn: today, reason: '' });
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
   const { submit, errors, serverError, busy } = useHrDialogSubmit({
     schema: leaveAdjustmentSchema,
     request: (body) => apiPost('/hr/leave-adjustments', body),
-    success: (result) => `Düzeltme kaydedildi; yeni bakiye ${daysText(result.balance.balance)} gün`,
+    success: (result) => t('hr.adjustment.saved', { days: daysText(result.balance.balance) }),
     onClose,
   });
   return (
-    <HrFormDialog title={picked ? `Bakiye düzeltmesi: ${employeeName(picked)}` : 'Bakiye düzeltmesi'} formId="leave-adjustment-form" busy={busy} onClose={onClose} submitLabel="Kaydet" serverError={serverError} submitDisabled={!picked}>
+    <HrFormDialog title={picked ? t('hr.adjustment.titleFor', { name: employeeName(picked) }) : t('hr.adjustment.title')} formId="leave-adjustment-form" busy={busy} onClose={onClose} submitLabel={t('common.save')} serverError={serverError} submitDisabled={!picked}>
       <form
         id="leave-adjustment-form"
         noValidate
@@ -36,10 +38,10 @@ export function LeaveAdjustmentDialog({ onClose, today, employee = null }) {
         }}
       >
         <EmployeeField value={picked} onChange={setPicked} error={errors.employeeId} disabled={busy} className="sm:col-span-2" />
-        <Input label="Gün (+ ekler, − düşer)" name="adjustment-days" inputMode="decimal" placeholder="örn. 5 ya da -1,5" value={values.days} onChange={set('days')} error={errors.days} />
-        <Input label="Geçerlilik günü" name="adjustment-date" type="date" value={values.effectiveOn} onChange={set('effectiveOn')} error={errors.effectiveOn} />
-        <Textarea label="Gerekçe" name="adjustment-reason" rows={2} placeholder="Önceki işverenden devir, toplu sözleşme ek izni, hatalı kayıt düzeltmesi…" value={values.reason} onChange={set('reason')} error={errors.reason} className="sm:col-span-2" />
-        <p className="text-xs text-ink-muted sm:col-span-2">Bakiye = yıl dönümlerinde doğan hak + düzeltmeler − onaylı yıllık izin. Düzeltme geçerlilik gününden itibaren bakiyeye girer.</p>
+        <Input label={t('hr.adjustment.days')} name="adjustment-days" inputMode="decimal" placeholder={t('hr.adjustment.daysPlaceholder')} value={values.days} onChange={set('days')} error={errors.days} />
+        <Input label={t('hr.adjustment.effectiveOn')} name="adjustment-date" type="date" value={values.effectiveOn} onChange={set('effectiveOn')} error={errors.effectiveOn} />
+        <Textarea label={t('hr.adjustment.reason')} name="adjustment-reason" rows={2} placeholder={t('hr.adjustment.reasonPlaceholder')} value={values.reason} onChange={set('reason')} error={errors.reason} className="sm:col-span-2" />
+        <p className="text-xs text-ink-muted sm:col-span-2">{t('hr.adjustment.hint')}</p>
       </form>
     </HrFormDialog>
   );
@@ -50,60 +52,61 @@ export function LeaveAdjustmentDialog({ onClose, today, employee = null }) {
  * @param {{ employee: { id: string, name?: string }, asOf: string, onClose: () => void, onAdjust?: () => void }} props
  */
 export function BalanceDetailDialog({ employee, asOf, onClose, onAdjust }) {
+  const t = useT();
   const query = useQuery({ queryKey: hrKeys.balance(employee.id, asOf), queryFn: () => api(withQuery(`/hr/employees/${employee.id}/leave-balance`, { asOf: asOf || undefined })) });
   const data = query.data;
   return (
     <Modal
       open
       size="lg"
-      title={`Yıllık izin bakiyesi: ${employeeName(employee)}`}
+      title={t('hr.balanceDetail.title', { name: employeeName(employee) })}
       onClose={onClose}
       footer={
         <>
           {onAdjust && (
             <Button type="button" variant="outline" icon="plus" onClick={onAdjust}>
-              Düzeltme ekle
+              {t('hr.balances.addAdjustment')}
             </Button>
           )}
           <Button type="button" onClick={onClose}>
-            Kapat
+            {t('common.close')}
           </Button>
         </>
       }
     >
       {query.isPending && <Spinner className="py-8" />}
       {query.isError && (
-        <Alert tone="danger" title="Bakiye okunamadı">
+        <Alert tone="danger" title={t('hr.balanceDetail.loadFailed')}>
           {query.error.message}
         </Alert>
       )}
       {data && (
         <div className="flex flex-col gap-5">
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-            <Stat label="Hak" value={data.earned} />
-            <Stat label="Düzeltme" value={data.adjusted} signed />
-            <Stat label="Kullanılan" value={data.used} />
-            <Stat label="Bekleyen" value={data.pendingDays} />
-            <Stat label="Kalan" value={data.balance} strong />
+            <Stat label={t('hr.balances.colEarned')} value={data.earned} />
+            <Stat label={t('hr.balances.colAdjusted')} value={data.adjusted} signed />
+            <Stat label={t('hr.employeeCard.used')} value={data.used} />
+            <Stat label={t('hr.balances.colPending')} value={data.pendingDays} />
+            <Stat label={t('hr.balances.colBalance')} value={data.balance} strong />
           </dl>
           <p className="text-xs text-ink-muted">
-            {formatDate(data.asOf)} itibarıyla · işe giriş {formatDate(data.employee.hireDate)}
-            {data.employee.terminationDate ? ` · çıkış ${formatDate(data.employee.terminationDate)}` : ''}
+            {t('hr.balanceDetail.asOf', { date: formatDate(data.asOf), hired: formatDate(data.employee.hireDate) })}
+            {data.employee.terminationDate ? ` · ${t('hr.balanceDetail.terminated', { date: formatDate(data.employee.terminationDate) })}` : ''}
           </p>
           <section>
-            <h3 className="mb-2 text-sm font-bold text-ink">Hak kayıtları</h3>
+            <h3 className="mb-2 text-sm font-bold text-ink">{t('hr.balanceDetail.accruals')}</h3>
             {data.accruals.length === 0 ? (
-              <p className="text-sm text-ink-muted">Henüz hak doğmadı: yıllık izin hakkı birinci iş yılı tamamlanınca doğar.</p>
+              <p className="text-sm text-ink-muted">{t('hr.balanceDetail.noAccruals')}</p>
             ) : (
               <SmallTable
-                headers={['Hizmet yılı', 'Hak günü', 'Gün']}
-                rows={data.accruals.map((row) => ({ id: `${row.serviceYear}`, cells: [`${row.serviceYear}. yıl`, formatDate(row.earnedOn), daysText(row.days)] }))}
+                headers={[t('hr.balanceDetail.serviceYear'), t('hr.balanceDetail.earnedOn'), t('hr.balanceDetail.days')]}
+                rows={data.accruals.map((row) => ({ id: `${row.serviceYear}`, cells: [t('hr.balanceDetail.yearN', { year: row.serviceYear }), formatDate(row.earnedOn), daysText(row.days)] }))}
               />
             )}
           </section>
           <section>
-            <h3 className="mb-2 text-sm font-bold text-ink">Düzeltmeler</h3>
-            {data.adjustments.length === 0 ? <p className="text-sm text-ink-muted">Düzeltme yok.</p> : <SmallTable headers={['Geçerlilik', 'Gün', 'Gerekçe', 'Kaydeden']} rows={data.adjustments.map((row) => ({ id: row.id, cells: [formatDate(row.effectiveOn), signedDays(row.days), row.reason, `${row.createdBy ?? '—'} · ${formatDateTime(row.createdAt)}`] }))} />}
+            <h3 className="mb-2 text-sm font-bold text-ink">{t('hr.balanceDetail.adjustments')}</h3>
+            {data.adjustments.length === 0 ? <p className="text-sm text-ink-muted">{t('hr.balanceDetail.noAdjustments')}</p> : <SmallTable headers={[t('hr.balanceDetail.validity'), t('hr.balanceDetail.days'), t('hr.adjustment.reason'), t('hr.balanceDetail.createdBy')]} rows={data.adjustments.map((row) => ({ id: row.id, cells: [formatDate(row.effectiveOn), signedDays(row.days), row.reason, `${row.createdBy ?? '—'} · ${formatDateTime(row.createdAt)}`] }))} />}
           </section>
         </div>
       )}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MAX_REPORT_QUESTION_LENGTH, REPORT_CHAT_REPORT_LABELS, askReportQuestionSchema } from '@hotelos/hotel-contracts';
+import { MAX_REPORT_QUESTION_LENGTH, askReportQuestionSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Icon, Spinner, Textarea } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDateTime } from '../../lib/format.js';
-import { EXAMPLE_QUESTIONS, SAVED_REPORTS_PATH, downloadReportExcel, isTextAnswer } from '../../lib/reportChat.js';
+import { SAVED_REPORTS_PATH, exampleQuestions, downloadReportExcel, isTextAnswer } from '../../lib/reportChat.js';
 import { useAskReportQuestion, useReportQuestions } from '../../lib/reportChatQueries.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError } from '../../store/toast.js';
@@ -17,6 +18,7 @@ import { ReportResult } from './ReportResult.jsx';
  * (sonraki soru bu raporun üzerinden devam eder). AI kullanılamıyorsa soru rapor talebi olarak personele iletilir.
  */
 export function ReportChatPage() {
+  const t = useT();
   const questions = useReportQuestions();
   const ask = useAskReportQuestion();
   const [text, setText] = useState('');
@@ -61,13 +63,13 @@ export function ReportChatPage() {
     inputRef.current?.focus();
   }
 
-  if (questions.isPending || questions.isError) return <QueryFallback query={questions} errorTitle="Sohbet yüklenemedi" />;
+  if (questions.isPending || questions.isError) return <QueryFallback query={questions} errorTitle={t('reportChat.chat.loadFailed')} />;
 
   return (
     <div className="flex flex-col gap-4">
       {!available && (
-        <Alert tone="warning" title="AI asistanı şu an kullanılamıyor">
-          {questions.data.reason} Sorunuz rapor talebi olarak rapor sorumlusuna iletilir.
+        <Alert tone="warning" title={t('reportChat.chat.unavailable')}>
+          {t('reportChat.chat.unavailableBody', { reason: questions.data.reason })}
         </Alert>
       )}
 
@@ -76,8 +78,8 @@ export function ReportChatPage() {
           {items.length === 0 ? (
             <EmptyState
               icon="sparkles"
-              title="Raporunuzu sorun"
-              description="Doluluk, oda geliri / ADR / RevPAR, oda tipi ve kaynak kırılımı, 30 günlük tahmin ve bütçe sapması hakkında sorabilirsiniz."
+              title={t('reportChat.chat.emptyTitle')}
+              description={t('reportChat.chat.emptyBody')}
             />
           ) : (
             items.map((question) => <Exchange key={question.id} question={question} onSave={setSaving} onContinue={continueFrom} />)
@@ -88,8 +90,8 @@ export function ReportChatPage() {
 
       <Card>
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2" aria-label="Örnek sorular">
-            {EXAMPLE_QUESTIONS.map((example) => (
+          <div className="flex flex-wrap gap-2" aria-label={t('reportChat.chat.examples')}>
+            {exampleQuestions().map((example) => (
               <button
                 key={example}
                 type="button"
@@ -106,8 +108,8 @@ export function ReportChatPage() {
           {followUp && (
             <div className="flex items-center gap-2 self-start rounded-full bg-info-soft py-1 pl-3 pr-1 text-xs font-semibold text-info-ink">
               <Icon name="link" className="size-3.5" />
-              Devam: {followUp.title ?? followUp.question}
-              <button type="button" className="rounded-full p-1 hover:bg-info-line" aria-label="Devamı kaldır" onClick={() => setFollowUp(null)}>
+              {t('reportChat.chat.followUp', { title: followUp.title ?? followUp.question })}
+              <button type="button" className="rounded-full p-1 hover:bg-info-line" aria-label={t('reportChat.chat.removeFollowUp')} onClick={() => setFollowUp(null)}>
                 <Icon name="close" className="size-3.5" />
               </button>
             </div>
@@ -120,7 +122,7 @@ export function ReportChatPage() {
             }}
           >
             <Textarea
-              label="Sorunuz"
+              label={t('reportChat.chat.question')}
               name="report-question"
               ref={inputRef}
               rows={2}
@@ -128,16 +130,16 @@ export function ReportChatPage() {
               value={text}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={followUp ? 'Bu raporu nasıl değiştireyim? (ör. aylık göster, geçen yılla karşılaştır)' : 'Ör. geçen ayın haftalık doluluğunu göster'}
+              placeholder={followUp ? t('reportChat.chat.followUpPlaceholder') : t('reportChat.chat.placeholder')}
               aria-describedby="report-question-help"
               disabled={ask.isPending}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p id="report-question-help" className={`text-xs ${error ? 'text-danger-ink' : 'text-ink-muted'}`}>
-                {error ?? `Enter gönderir, Shift+Enter yeni satır · ${text.length}/${MAX_REPORT_QUESTION_LENGTH}`}
+                {error ?? t('reportChat.chat.help', { count: text.length, max: MAX_REPORT_QUESTION_LENGTH })}
               </p>
               <Button type="submit" icon="send" disabled={ask.isPending || text.trim().length === 0}>
-                {ask.isPending ? 'Gönderiliyor…' : available ? 'Sor' : 'Rapor talebi gönder'}
+                {ask.isPending ? t('reportChat.chat.sending') : available ? t('reportChat.chat.ask') : t('reportChat.chat.sendRequest')}
               </Button>
             </div>
           </form>
@@ -167,16 +169,17 @@ function Exchange({ question, onSave, onContinue }) {
 
 /** @param {{ question: any, onSave: (question: any) => void, onContinue: (question: any) => void }} props */
 function Answer({ question, onSave, onContinue }) {
+  const t = useT();
   if (question.status === 'PENDING') {
     return (
       <div className="flex items-center gap-2 self-start rounded-card border border-line bg-surface-muted px-4 py-3 text-sm text-ink-soft">
-        <Spinner label="Hazırlanıyor…" />
+        <Spinner label={t('reportChat.chat.preparing')} />
       </div>
     );
   }
   if (question.status === 'FAILED') {
     return (
-      <Alert tone="warning" title="Cevaplanamadı" className="self-start">
+      <Alert tone="warning" title={t('reportChat.chat.failedTitle')} className="self-start">
         {question.failureReason}
       </Alert>
     );
@@ -194,7 +197,7 @@ function Answer({ question, onSave, onContinue }) {
     try {
       await downloadReportExcel({ title: question.title, periodLabel: question.periodLabel, dataset: question.dataset });
     } catch (failure) {
-      toastError(`Excel hazırlanamadı: ${failure.message}`);
+      toastError(t('reportChat.excelFailed', { message: failure.message }));
     }
   }
 
@@ -205,18 +208,18 @@ function Answer({ question, onSave, onContinue }) {
           <h3 className="text-base font-bold">{question.title}</h3>
           <p className="text-xs text-ink-muted">
             {/* Dönemin adı zaten "Geçen ay (1 Eki – 31 Eki 2026)": raporun adı önde, dönem bir kez. */}
-            {REPORT_CHAT_REPORT_LABELS[question.spec?.report] ?? 'Rapor'} · {question.periodLabel}
+            {question.spec?.report ? t(`reportChat.report.${question.spec.report}`) : t('reportChat.chat.defaultReport')} · {question.periodLabel}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon="link" onClick={() => onContinue(question)}>
-            Bunu değiştir
+            {t('reportChat.chat.change')}
           </Button>
           <Button size="sm" variant="outline" icon="download" onClick={exportExcel}>
-            Excel'e aktar
+            {t('reportChat.exportExcel')}
           </Button>
           <Button size="sm" icon="fileText" onClick={() => onSave(question)}>
-            Kaydet
+            {t('reportChat.chat.save')}
           </Button>
         </div>
       </header>
@@ -228,9 +231,9 @@ function Answer({ question, onSave, onContinue }) {
       )}
       <ReportResult dataset={question.dataset} chart={question.chart} />
       <p className="text-xs text-ink-muted">
-        Rakamlar sistemin raporundan; yorum AI tarafından yazıldı.{' '}
+        {t('reportChat.chat.footer')}{' '}
         <Link to={SAVED_REPORTS_PATH} className="font-semibold underline-offset-2 hover:underline">
-          Kayıtlı raporlar
+          {t('reportChat.layout.saved')}
         </Link>
       </p>
     </article>

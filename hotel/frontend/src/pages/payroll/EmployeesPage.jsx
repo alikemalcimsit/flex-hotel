@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { EMPLOYEE_STATUSES, EMPLOYEE_STATUS_LABELS, PAY_BASIS_LABELS } from '@hotelos/hotel-contracts';
+import { EMPLOYEE_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -21,6 +22,7 @@ const PAGE_SIZE = 25;
  */
 export function EmployeesPage() {
   usePayrollLive();
+  const t = useT();
   const can = useCan();
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
@@ -38,7 +40,7 @@ export function EmployeesPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Personel',
+      header: t('payroll.employees.colEmployee'),
       render: (row) => (
         <Link to={`/personel/${row.id}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.name}</span>
@@ -50,7 +52,7 @@ export function EmployeesPage() {
     },
     {
       key: 'job',
-      header: 'Departman / görev',
+      header: t('payroll.employees.colJob'),
       render: (row) => (
         <span className="block">
           <span className="block text-ink">{row.department?.name}</span>
@@ -58,15 +60,15 @@ export function EmployeesPage() {
         </span>
       ),
     },
-    { key: 'hire', header: 'İşe giriş', className: 'whitespace-nowrap', render: (row) => formatDate(row.hireDate) },
-    ...(withPay ? [{ key: 'salary', header: 'Aylık ücret', className: 'text-right tabular-nums', render: (row) => <span>{formatMoney(row.salary)} <span className="text-xs text-ink-muted">{PAY_BASIS_LABELS[row.payBasis]}</span></span> }] : []),
+    { key: 'hire', header: t('payroll.employees.colHire'), className: 'whitespace-nowrap', render: (row) => formatDate(row.hireDate) },
+    ...(withPay ? [{ key: 'salary', header: t('payroll.employees.colSalary'), className: 'text-right tabular-nums', render: (row) => <span>{formatMoney(row.salary)} <span className="text-xs text-ink-muted">{t(`payroll.payBasis.${row.payBasis}`)}</span></span> }] : []),
     {
       key: 'status',
-      header: 'Durum',
+      header: t('payroll.employees.colStatus'),
       render: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge tone={EMPLOYEE_STATUS_TONES[row.status]}>{EMPLOYEE_STATUS_LABELS[row.status]}</Badge>
-          {row.terminationDate && <span className="text-xs text-ink-muted">Çıkış {formatDate(row.terminationDate)}</span>}
+          <Badge tone={EMPLOYEE_STATUS_TONES[row.status]}>{t(`payroll.employeeStatus.${row.status}`)}</Badge>
+          {row.terminationDate && <span className="text-xs text-ink-muted">{t('payroll.employees.terminated', { date: formatDate(row.terminationDate) })}</span>}
         </span>
       ),
     },
@@ -74,19 +76,19 @@ export function EmployeesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Personel" description="Personel kartları: kimlik, departman, görev, sigorta türü; ücret ve bordro bilgisi yetkiye göre görünür." />
+      <PageHeader title={t('payroll.employees.title')} description={t('payroll.employees.description')} />
       <Toolbar
         actions={
           can(PERMISSIONS.EMPLOYEES_MANAGE) && (
             <Button type="button" icon="plus" onClick={() => setAdding(true)}>
-              Personel ekle
+              {t('payroll.employees.add')}
             </Button>
           )
         }
       >
-        <Input label="Ara" name="employee-search" placeholder="Ad, sicil ya da kimlik no" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
-        <Select label="Durum" options={[{ value: '', label: 'Hepsi' }, ...EMPLOYEE_STATUSES.map((value) => ({ value, label: EMPLOYEE_STATUS_LABELS[value] }))]} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
-        <Select label="Departman" options={[{ value: '', label: 'Hepsi' }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
+        <Input label={t('payroll.common.search')} name="employee-search" placeholder={t('payroll.employees.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
+        <Select label={t('payroll.employees.colStatus')} options={[{ value: '', label: t('payroll.common.all') }, ...EMPLOYEE_STATUSES.map((value) => ({ value, label: t(`payroll.employeeStatus.${value}`) }))]} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
+        <Select label={t('payroll.common.department')} options={[{ value: '', label: t('payroll.common.all') }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -97,8 +99,8 @@ export function EmployeesPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || departmentId ? 'Eşleşen personel yok' : status === 'TERMINATED' ? 'Ayrılan personel yok' : 'Henüz personel yok'}
-        emptyHint={can(PERMISSIONS.EMPLOYEES_MANAGE) && !search ? '"Personel ekle" ile ilk kartı açın; sicil numarası kendiliğinden verilir.' : undefined}
+        emptyTitle={search || departmentId ? t('payroll.employees.emptyMatch') : status === 'TERMINATED' ? t('payroll.employees.emptyTerminated') : t('payroll.employees.empty')}
+        emptyHint={can(PERMISSIONS.EMPLOYEES_MANAGE) && !search ? t('payroll.employees.emptyHint') : undefined}
       />
       {adding && <EmployeeFormDialog onClose={() => setAdding(false)} />}
     </div>

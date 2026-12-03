@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Input, Select, Spinner, Textarea } from '@hotelos
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { agencyKeys } from '../../lib/agencies.js';
 import { api, apiDelete, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
@@ -28,6 +29,7 @@ const allotmentKeys = {
 };
 
 export function AgencyAllotmentsTab() {
+  const t = useT();
   const { agency } = useAgencyContext();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -50,7 +52,7 @@ export function AgencyAllotmentsTab() {
     mutationFn: (values) => apiPost(`/agencies/${agency.id}/allotments`, values),
     onSuccess: () => {
       invalidate();
-      toastSuccess('Kota eklendi');
+      toastSuccess(t('agencies.allotment.added'));
       setEditing(null);
     },
   });
@@ -58,7 +60,7 @@ export function AgencyAllotmentsTab() {
     mutationFn: ({ id, values }) => apiPut(`/agencies/allotments/${id}`, values),
     onSuccess: () => {
       invalidate();
-      toastSuccess('Kota güncellendi');
+      toastSuccess(t('agencies.allotment.updated'));
       setEditing(null);
     },
   });
@@ -66,33 +68,32 @@ export function AgencyAllotmentsTab() {
     mutationFn: (id) => apiDelete(`/agencies/allotments/${id}`),
     onSuccess: () => {
       invalidate();
-      toastSuccess('Kota silindi');
+      toastSuccess(t('agencies.allotment.deleted'));
       setDeleting(null);
     },
   });
 
   const columns = [
-    { key: 'roomType', header: 'Oda tipi', className: 'font-semibold', render: (row) => `${row.roomTypeCode} — ${row.roomTypeName}` },
-    { key: 'period', header: 'Dönem', render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
-    { key: 'quantity', header: 'Gecelik kota', className: 'tabular-nums', render: (row) => `${row.quantity} oda` },
+    { key: 'roomType', header: t('agencies.allotment.colRoomType'), className: 'font-semibold', render: (row) => `${row.roomTypeCode} — ${row.roomTypeName}` },
+    { key: 'period', header: t('agencies.allotment.colPeriod'), render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
+    { key: 'quantity', header: t('agencies.allotment.colQuantity'), className: 'tabular-nums', render: (row) => t('agencies.allotment.rooms', { count: row.quantity }) },
     {
       key: 'releaseDays',
-      header: 'Release',
-      render: (row) => (row.releaseDays > 0 ? `Girişten ${row.releaseDays} gün önce` : <Badge tone="neutral" dot={false}>Girişe kadar</Badge>),
+      header: t('agencies.allotment.colRelease'),
+      render: (row) => (row.releaseDays > 0 ? t('agencies.allotment.releaseDays', { days: row.releaseDays }) : <Badge tone="neutral" dot={false}>{t('agencies.allotment.untilArrival')}</Badge>),
     },
-    { key: 'notes', header: 'Not', className: 'max-w-48 truncate text-ink-muted', render: (row) => row.notes ?? '—' },
+    { key: 'notes', header: t('agencies.allotment.colNote'), className: 'max-w-48 truncate text-ink-muted', render: (row) => row.notes ?? '—' },
   ];
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-ink-muted">
-          Kota, dönemdeki her gece için acenteye ayrılan oda adedidir: release tarihine kadar resepsiyon ve kanal satışına
-          kapalı sayılır. Kota dolunca acente, boş yer varsa genel havuzdan satmaya devam eder (kota garanti, tavan değil).
+          {t('agencies.allotment.hint')}
         </p>
         {canManage && (
           <Button icon="plus" onClick={() => setEditing(EMPTY)} disabled={!roomTypes.data?.items?.length}>
-            Yeni kota
+            {t('agencies.allotment.new')}
           </Button>
         )}
       </div>
@@ -106,20 +107,20 @@ export function AgencyAllotmentsTab() {
         error={query.error}
         onRetry={query.refetch}
         onPageChange={setPage}
-        emptyTitle="Henüz kota tanımlanmamış"
-        emptyHint="Kota olmayan dönemde acente genel müsaitlikten satar."
+        emptyTitle={t('agencies.allotment.empty')}
+        emptyHint={t('agencies.allotment.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="chart" onClick={() => setUsageOf(row)}>
-              Kullanım
+              {t('agencies.allotment.usage')}
             </Button>
             {canManage && (
               <>
                 <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-                  Düzenle
+                  {t('agencies.allotment.edit')}
                 </Button>
                 <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-                  Sil
+                  {t('agencies.allotment.delete')}
                 </Button>
               </>
             )}
@@ -148,8 +149,8 @@ export function AgencyAllotmentsTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Kotayı sil"
-        message={`${deleting?.roomTypeCode} tipindeki ${deleting ? formatDate(deleting.startDate) : ''} – ${deleting ? formatDate(deleting.endDate) : ''} kotası silinecek; bu geceler genel satışa açılır.`}
+        title={t('agencies.allotment.deleteTitle')}
+        message={t('agencies.allotment.deleteMessage', { code: deleting?.roomTypeCode, from: deleting ? formatDate(deleting.startDate) : '', to: deleting ? formatDate(deleting.endDate) : '' })}
         isPending={deleteMutation.isPending}
         error={deleteMutation.error}
         onClose={() => {
@@ -165,6 +166,7 @@ export function AgencyAllotmentsTab() {
 }
 
 function AllotmentFormModal({ initial, roomTypes, onSubmit, onClose, isPending, error }) {
+  const t = useT();
   const [form, setForm] = useState({
     roomTypeId: initial.roomTypeId ?? '',
     startDate: initial.startDate ?? '',
@@ -193,38 +195,37 @@ function AllotmentFormModal({ initial, roomTypes, onSubmit, onClose, isPending, 
   }
 
   const roomTypeOptions = [
-    { value: '', label: 'Oda tipi seçin', disabled: true },
+    { value: '', label: t('agencies.allotment.selectRoomType'), disabled: true },
     ...roomTypes.map((type) => ({ value: type.id, label: `${type.code} — ${type.name}` })),
   ];
 
   return (
     <Modal
       open
-      title={initial.id ? 'Kotayı düzenle' : 'Yeni kota'}
+      title={initial.id ? t('agencies.allotment.editTitle') : t('agencies.allotment.new')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="allotment-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('agencies.allotment.save')}
           </Button>
         </>
       }
     >
       <form id="allotment-form" onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-        <Select label="Oda tipi" name="roomTypeId" value={form.roomTypeId} onChange={setField('roomTypeId')} options={roomTypeOptions} error={errors.roomTypeId} className="sm:col-span-2" />
-        <Input label="Başlangıç" name="startDate" type="date" value={form.startDate} onChange={setField('startDate')} error={errors.startDate} />
-        <Input label="Bitiş" name="endDate" type="date" value={form.endDate} onChange={setField('endDate')} error={errors.endDate} />
-        <Input label="Gecelik kota (oda)" name="quantity" type="number" min={1} max={500} value={form.quantity} onChange={setField('quantity')} error={errors.quantity} />
-        <Input label="Release (girişten gün önce)" name="releaseDays" type="number" min={0} max={365} value={form.releaseDays} onChange={setField('releaseDays')} error={errors.releaseDays} />
-        <Textarea label="Not (opsiyonel)" name="notes" rows={2} maxLength={500} value={form.notes} onChange={setField('notes')} error={errors.notes} className="sm:col-span-2" />
+        <Select label={t('agencies.allotment.roomType')} name="roomTypeId" value={form.roomTypeId} onChange={setField('roomTypeId')} options={roomTypeOptions} error={errors.roomTypeId} className="sm:col-span-2" />
+        <Input label={t('agencies.allotment.from')} name="startDate" type="date" value={form.startDate} onChange={setField('startDate')} error={errors.startDate} />
+        <Input label={t('agencies.allotment.to')} name="endDate" type="date" value={form.endDate} onChange={setField('endDate')} error={errors.endDate} />
+        <Input label={t('agencies.allotment.quantity')} name="quantity" type="number" min={1} max={500} value={form.quantity} onChange={setField('quantity')} error={errors.quantity} />
+        <Input label={t('agencies.allotment.release')} name="releaseDays" type="number" min={0} max={365} value={form.releaseDays} onChange={setField('releaseDays')} error={errors.releaseDays} />
+        <Textarea label={t('agencies.allotment.note')} name="notes" rows={2} maxLength={500} value={form.notes} onChange={setField('notes')} error={errors.notes} className="sm:col-span-2" />
       </form>
-      {error && <Alert tone="danger" title="Kaydedilemedi" className="mt-5">{error.message}</Alert>}
+      {error && <Alert tone="danger" title={t('agencies.allotment.saveFailed')} className="mt-5">{error.message}</Alert>}
       <Alert tone="info" className="mt-5">
-        Aynı oda tipinde kotaların dönemleri çakışamaz — bir geceye tek kota satırı düşmeli. Release 0: kota giriş gününe
-        kadar tutulur, giriş günü serbest kalır.
+        {t('agencies.allotment.formHint')}
       </Alert>
     </Modal>
   );
@@ -232,6 +233,7 @@ function AllotmentFormModal({ initial, roomTypes, onSubmit, onClose, isPending, 
 
 /** Kota kullanım tablosu: gün gün verilen / kullanılan / kalan; release edilen günler soluk. */
 function AllotmentUsageModal({ allotment, onClose }) {
+  const t = useT();
   const query = useQuery({
     queryKey: allotmentKeys.usage(allotment.id),
     queryFn: () => api(`/agencies/allotments/${allotment.id}/usage`),
@@ -239,29 +241,29 @@ function AllotmentUsageModal({ allotment, onClose }) {
 
   const usage = query.data;
   return (
-    <Modal open title={`Kota kullanımı — ${allotment.roomTypeCode}`} onClose={onClose} footer={<Button variant="outline" onClick={onClose}>Kapat</Button>}>
+    <Modal open title={t('agencies.allotment.usageTitle', { code: allotment.roomTypeCode })} onClose={onClose} footer={<Button variant="outline" onClick={onClose}>{t('common.close')}</Button>}>
       {query.isPending && (
         <div className="flex justify-center py-10">
           <Spinner />
         </div>
       )}
-      {query.isError && <Alert tone="danger" title="Kullanım yüklenemedi">{query.error.message}</Alert>}
+      {query.isError && <Alert tone="danger" title={t('agencies.allotment.usageFailed')}>{query.error.message}</Alert>}
       {usage && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
-            <Badge tone="info" dot={false}>{usage.summary.givenNights} oda-gece verildi</Badge>
-            <Badge tone="success" dot={false}>{usage.summary.usedNights} kullanıldı</Badge>
-            <Badge tone="neutral" dot={false}>{usage.summary.remainingNights} kalan</Badge>
+            <Badge tone="info" dot={false}>{t('agencies.allotment.given', { count: usage.summary.givenNights })}</Badge>
+            <Badge tone="success" dot={false}>{t('agencies.allotment.used', { count: usage.summary.usedNights })}</Badge>
+            <Badge tone="neutral" dot={false}>{t('agencies.allotment.remaining', { count: usage.summary.remainingNights })}</Badge>
           </div>
           <div className="max-h-96 overflow-y-auto rounded-item border border-line">
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-surface-muted text-left text-xs text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Gece</th>
-                  <th className="px-3 py-2 text-right font-medium">Verilen</th>
-                  <th className="px-3 py-2 text-right font-medium">Kullanılan</th>
-                  <th className="px-3 py-2 text-right font-medium">Kalan</th>
-                  <th className="px-3 py-2 font-medium">Durum</th>
+                  <th className="px-3 py-2 font-medium">{t('agencies.allotment.colNight')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('agencies.allotment.colGiven')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('agencies.allotment.colUsed')}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t('agencies.allotment.colRemaining')}</th>
+                  <th className="px-3 py-2 font-medium">{t('agencies.allotment.colState')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -272,7 +274,7 @@ function AllotmentUsageModal({ allotment, onClose }) {
                     <td className="px-3 py-1.5 text-right tabular-nums">{day.used}</td>
                     <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{day.remaining}</td>
                     <td className="px-3 py-1.5">
-                      {day.released ? <Badge tone="neutral" dot={false}>Release</Badge> : <Badge tone="info" dot={false}>Tutulu</Badge>}
+                      {day.released ? <Badge tone="neutral" dot={false}>{t('agencies.allotment.released')}</Badge> : <Badge tone="info" dot={false}>{t('agencies.allotment.held')}</Badge>}
                     </td>
                   </tr>
                 ))}
@@ -280,7 +282,7 @@ function AllotmentUsageModal({ allotment, onClose }) {
             </table>
           </div>
           <p className="text-xs text-ink-muted">
-            Release edilen gecelerde kalan kota genel satışa açıktır; kullanım yine acentenin o geceki rezervasyon sayısıdır.
+            {t('agencies.allotment.usageHint')}
           </p>
         </div>
       )}

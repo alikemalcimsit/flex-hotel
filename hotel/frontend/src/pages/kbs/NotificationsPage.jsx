@@ -1,29 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { KBS_KINDS, KBS_KIND_LABELS, KBS_STATES, KBS_STATE_LABELS } from '@hotelos/hotel-contracts';
+import { KBS_KINDS, KBS_STATES } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
 import { KBS_PAGE_SIZE, kbsKeys, kbsRoomText, kbsStateTone } from '../../lib/kbs.js';
 import { useDebounced } from '../../lib/pos.js';
 
-const VIEW_OPTIONS = [
-  { value: 'open', label: 'Açık olanlar' },
-  { value: 'all', label: 'Hepsi' },
-];
-const STATE_OPTIONS = [{ value: '', label: 'Hepsi' }, ...KBS_STATES.map((value) => ({ value, label: KBS_STATE_LABELS[value] }))];
-const KIND_OPTIONS = [{ value: '', label: 'Hepsi' }, ...KBS_KINDS.map((value) => ({ value, label: KBS_KIND_LABELS[value] }))];
-
 const detailPath = (row) => `/kbs/bildirimler/${row.id}`;
 
-const COLUMNS = [
+/** @param {(key: string, fallbackOrVars?: any, vars?: any) => string} t */
+const buildColumns = (t) => [
   {
     key: 'createdAt',
-    header: 'Zaman',
+    header: t('kbs.list.time'),
     className: 'whitespace-nowrap text-xs',
     render: (row) => (
       <Link to={detailPath(row)} className="font-semibold text-ink hover:underline">
@@ -31,21 +26,21 @@ const COLUMNS = [
       </Link>
     ),
   },
-  { key: 'kind', header: 'Tür', className: 'whitespace-nowrap', render: (row) => KBS_KIND_LABELS[row.kind] ?? row.kind },
+  { key: 'kind', header: t('kbs.list.kind'), className: 'whitespace-nowrap', render: (row) => t(`kbs.kind.${row.kind}`, row.kind) },
   {
     key: 'guest',
-    header: 'Misafir',
+    header: t('kbs.list.guest'),
     render: (row) => (
       <span className="block">
         <span className="block font-semibold text-ink">{row.guestName}</span>
-        <span className="block text-xs text-ink-muted">{[row.documentMasked, row.nationality].filter(Boolean).join(' · ') || 'Belge yok'}</span>
+        <span className="block text-xs text-ink-muted">{[row.documentMasked, row.nationality].filter(Boolean).join(' · ') || t('kbs.list.noDocument')}</span>
       </span>
     ),
   },
-  { key: 'room', header: 'Oda', className: 'whitespace-nowrap tabular-nums', render: kbsRoomText },
+  { key: 'room', header: t('kbs.list.room'), className: 'whitespace-nowrap tabular-nums', render: kbsRoomText },
   {
     key: 'reservation',
-    header: 'Rezervasyon',
+    header: t('kbs.list.reservation'),
     className: 'whitespace-nowrap',
     render: (row) =>
       row.confirmationCode ? (
@@ -56,9 +51,9 @@ const COLUMNS = [
         '—'
       ),
   },
-  { key: 'state', header: 'Durum', render: (row) => <Badge tone={kbsStateTone(row.state)}>{KBS_STATE_LABELS[row.state] ?? row.state}</Badge> },
-  { key: 'attempts', header: 'Deneme', className: 'text-right tabular-nums', render: (row) => row.attempts },
-  { key: 'lastMessage', header: 'Son mesaj', className: 'max-w-xs text-xs text-ink-soft', render: (row) => row.lastMessage ?? '—' },
+  { key: 'state', header: t('kbs.list.state'), render: (row) => <Badge tone={kbsStateTone(row.state)}>{t(`kbs.state.${row.state}`, row.state)}</Badge> },
+  { key: 'attempts', header: t('kbs.list.attempts'), className: 'text-right tabular-nums', render: (row) => row.attempts },
+  { key: 'lastMessage', header: t('kbs.list.lastMessage'), className: 'max-w-xs text-xs text-ink-soft', render: (row) => row.lastMessage ?? '—' },
 ];
 
 /**
@@ -66,6 +61,13 @@ const COLUMNS = [
  * süzgeçli liste. Satır ayrıntıya, rezervasyon kodu rezervasyona gider.
  */
 export function NotificationsPage() {
+  const t = useT();
+  const viewOptions = [
+    { value: 'open', label: t('kbs.list.viewOpen') },
+    { value: 'all', label: t('kbs.list.all') },
+  ];
+  const stateOptions = [{ value: '', label: t('kbs.list.all') }, ...KBS_STATES.map((value) => ({ value, label: t(`kbs.state.${value}`) }))];
+  const kindOptions = [{ value: '', label: t('kbs.list.all') }, ...KBS_KINDS.map((value) => ({ value, label: t(`kbs.kind.${value}`) }))];
   const [view, setView] = useState('open');
   const [state, setState] = useState('');
   const [kind, setKind] = useState('');
@@ -95,20 +97,20 @@ export function NotificationsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="Sırada" value={counts?.pending} hint="Gönderilmeyi bekleyen" icon="clock" selected={state === 'PENDING'} onClick={() => pickState('PENDING')} />
-        <SummaryTile label="Gönderilemedi" value={counts?.failed} hint="Düzeltip tekrar gönderin ya da elle bildirin" icon="alertTriangle" tone={counts?.failed ? 'danger' : 'neutral'} selected={state === 'FAILED'} onClick={() => pickState('FAILED')} />
-        <SummaryTile label="Bugün bildirilen" value={counts?.sentToday} hint="Gönderilen ve elle bildirilen" icon="checkCircle" />
+        <SummaryTile label={t('kbs.list.pending')} value={counts?.pending} hint={t('kbs.list.pendingHint')} icon="clock" selected={state === 'PENDING'} onClick={() => pickState('PENDING')} />
+        <SummaryTile label={t('kbs.list.failed')} value={counts?.failed} hint={t('kbs.list.failedHint')} icon="alertTriangle" tone={counts?.failed ? 'danger' : 'neutral'} selected={state === 'FAILED'} onClick={() => pickState('FAILED')} />
+        <SummaryTile label={t('kbs.list.sentToday')} value={counts?.sentToday} hint={t('kbs.list.sentTodayHint')} icon="checkCircle" />
       </div>
       <Toolbar>
-        <Select label="Görünüm" name="kbs-view" options={VIEW_OPTIONS} value={view} onChange={(event) => setView(event.target.value)} disabled={Boolean(state)} className="w-full sm:w-40" />
-        <Select label="Durum" name="kbs-state" options={STATE_OPTIONS} value={state} onChange={(event) => setState(event.target.value)} className="w-full sm:w-44" />
-        <Select label="Tür" name="kbs-kind" options={KIND_OPTIONS} value={kind} onChange={(event) => setKind(event.target.value)} className="w-full sm:w-40" />
-        <Input label="Başlangıç" name="kbs-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-full sm:w-40" />
-        <Input label="Bitiş" name="kbs-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
-        <Input label="Ara" name="kbs-search" placeholder="Ad, oda, rezervasyon kodu" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
+        <Select label={t('kbs.list.view')} name="kbs-view" options={viewOptions} value={view} onChange={(event) => setView(event.target.value)} disabled={Boolean(state)} className="w-full sm:w-40" />
+        <Select label={t('kbs.list.state')} name="kbs-state" options={stateOptions} value={state} onChange={(event) => setState(event.target.value)} className="w-full sm:w-44" />
+        <Select label={t('kbs.list.kind')} name="kbs-kind" options={kindOptions} value={kind} onChange={(event) => setKind(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kbs.list.from')} name="kbs-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kbs.list.to')} name="kbs-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kbs.list.search')} name="kbs-search" placeholder={t('kbs.list.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
       </Toolbar>
       <DataTable
-        columns={COLUMNS}
+        columns={buildColumns(t)}
         rows={list.data?.items}
         meta={list.data?.meta}
         isLoading={list.isPending}
@@ -116,11 +118,11 @@ export function NotificationsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={view === 'open' && !state ? 'Açık bildirim yok' : 'Bildirim yok'}
-        emptyHint={view === 'open' && !state ? 'Sırada ya da gönderilemeyen bildirim kalmadı.' : 'Süzgeçlere uyan bildirim bulunamadı.'}
+        emptyTitle={view === 'open' && !state ? t('kbs.list.emptyOpenTitle') : t('kbs.list.emptyTitle')}
+        emptyHint={view === 'open' && !state ? t('kbs.list.emptyOpenHint') : t('kbs.list.emptyHint')}
         rowActions={(row) => (
           <Link to={detailPath(row)} className="inline-flex items-center gap-1.5 rounded-item px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-black/[0.04] hover:text-ink">
-            Ayrıntı
+            {t('kbs.list.detail')}
           </Link>
         )}
       />

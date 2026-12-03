@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { tNow } from '../i18n/translate.js';
 import { api } from './api.js';
+import { dateTimeFormat } from './intlCached.js';
 import { POS_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -94,7 +96,8 @@ export const KITCHEN_STATUS_TONES = Object.freeze({ NEW: 'info', PREPARING: 'vio
 export const ADJUSTMENT_STATUS_TONES = Object.freeze({ APPLIED: 'success', PENDING: 'violet', DECLINED: 'neutral' });
 export const SHIFT_STATUS_TONES = Object.freeze({ OPEN: 'info', CLOSED: 'neutral' });
 export const POSTING_TONES = Object.freeze({ POSTED: 'success', MANUAL: 'danger', PENDING: 'warning' });
-export const POSTING_LABELS = Object.freeze({ POSTED: 'Folyoya işlendi', MANUAL: 'Folyoya elle işlenecek', PENDING: 'Folyoya gidiyor' });
+/** Folyoya aktarım durumu etiketi: `pos.posting.<POSTED|MANUAL|PENDING>`. @param {string} status */
+export const postingLabel = (status) => tNow(`pos.posting.${status}`);
 
 /** @param {string} id */
 export const checkPath = (id) => `/pos/adisyon/${id}`;
@@ -108,17 +111,17 @@ export const shiftPath = (id) => `/pos/vardiyalar/${id}`;
  */
 export function elapsedText(openedAt, now) {
   const minutes = Math.max(0, Math.floor((now - Date.parse(openedAt)) / 60_000));
-  if (minutes < 60) return `${minutes} dk`;
-  return `${Math.floor(minutes / 60)} sa ${String(minutes % 60).padStart(2, '0')} dk`;
+  if (minutes < 60) return tNow('pos.duration.minutes', { minutes });
+  return tNow('pos.duration.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, '0') });
 }
 
-const TIME_FORMAT = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+const TIME_FORMAT = dateTimeFormat('posTime', { hour: '2-digit', minute: '2-digit' });
+const DATE_TIME_FORMAT = dateTimeFormat('posDateTime', { dateStyle: 'short', timeStyle: 'short' });
 
 /** @param {string | null | undefined} value ISO → "21:40" */
-export const timeText = (value) => (value ? TIME_FORMAT.format(new Date(value)) : '—');
+export const timeText = (value) => (value ? TIME_FORMAT().format(new Date(value)) : '—');
 /** @param {string | null | undefined} value ISO → "17.10.2026 21:40" */
-export const dateTimeText = (value) => (value ? DATE_TIME_FORMAT.format(new Date(value)) : '—');
+export const dateTimeText = (value) => (value ? DATE_TIME_FORMAT().format(new Date(value)) : '—');
 
 /** Arama kutusunun bekleme süresi (her tuşta istek gitmesin). */
 const SEARCH_DEBOUNCE_MS = 300;

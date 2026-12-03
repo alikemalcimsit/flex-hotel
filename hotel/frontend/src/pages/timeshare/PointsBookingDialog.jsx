@@ -4,10 +4,12 @@ import { timesharePointsBookingSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
-import { newRequestId, seasonLabel, timeshareKeys } from '../../lib/timeshare.js';
+import { formatCount, newRequestId, seasonLabel, timeshareKeys } from '../../lib/timeshare.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
+import { tNow } from '../../i18n/translate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { fieldErrorsOf } from './TimeshareShared.jsx';
 
@@ -20,6 +22,7 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
  * @param {{ ownerId?: string | null, onClose: () => void }} props
  */
 export function PointsBookingDialog({ ownerId = null, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { today } = useHotelToday();
   const [requestId] = useState(newRequestId);
@@ -37,7 +40,7 @@ export function PointsBookingDialog({ ownerId = null, onClose }) {
     mutationFn: (body) => apiPost('/timeshare/points/bookings', body),
     onSuccess: (booking) => {
       queryClient.invalidateQueries({ queryKey: timeshareKeys.all });
-      toastSuccess(`Puanla konaklama açıldı: ${booking.unit} · ${booking.points} puan (${booking.confirmationCode})`);
+      toastSuccess(t('timeshare.booking.created', { unit: booking.unit, points: booking.points, code: booking.confirmationCode }));
       onClose();
     },
     onError: (error) => {
@@ -59,41 +62,41 @@ export function PointsBookingDialog({ ownerId = null, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title="Puanla konaklama"
+      title={t('timeshare.common.pointsBooking')}
       size="lg"
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="timeshare-points-form" icon="check" disabled={save.isPending || Boolean(quote.data?.problem)}>{save.isPending ? 'Açılıyor…' : 'Rezervasyonu aç'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('timeshare.common.cancel')}</Button>
+          <Button type="submit" form="timeshare-points-form" icon="check" disabled={save.isPending || Boolean(quote.data?.problem)}>{save.isPending ? t('timeshare.booking.opening') : t('timeshare.booking.open')}</Button>
         </div>
       }
     >
       <form id="timeshare-points-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         {!ownerId && (
           <Select
-            label="Malik"
+            label={t('timeshare.common.owner')}
             className="sm:col-span-2"
             value={owner}
             onChange={(event) => setOwner(event.target.value)}
-            options={[{ value: '', label: owners.isPending ? 'Yükleniyor…' : 'Seçin' }, ...(owners.data ?? []).map((row) => ({ value: row.id, label: `${row.ownerNo} — ${row.name}` }))]}
+            options={[{ value: '', label: owners.isPending ? t('timeshare.common.loading') : t('timeshare.common.select') }, ...(owners.data ?? []).map((row) => ({ value: row.id, label: `${row.ownerNo} — ${row.name}` }))]}
             error={errors.ownerId}
           />
         )}
-        <RoomPicker label="Daire" value={room} onChange={setRoom} error={errors.roomId} />
+        <RoomPicker label={t('timeshare.common.unit')} value={room} onChange={setRoom} error={errors.roomId} />
         <div />
-        <Input label="Giriş" type="date" value={checkIn} min={today} onChange={(event) => setCheckIn(event.target.value)} error={errors.checkIn} />
-        <Input label="Çıkış" type="date" value={checkOut} min={checkIn} onChange={(event) => setCheckOut(event.target.value)} error={errors.checkOut} />
+        <Input label={t('timeshare.common.checkIn')} type="date" value={checkIn} min={today} onChange={(event) => setCheckIn(event.target.value)} error={errors.checkIn} />
+        <Input label={t('timeshare.common.checkOut')} type="date" value={checkOut} min={checkIn} onChange={(event) => setCheckOut(event.target.value)} error={errors.checkOut} />
         <div className="sm:col-span-2">
-          {quote.isError && <Alert tone="danger" title="Bedel hesaplanamadı">{quote.error.message}</Alert>}
-          {quote.data?.problem && <Alert tone="warning" title="Puan tablosu eksik">{quote.data.problem}</Alert>}
+          {quote.isError && <Alert tone="danger" title={t('timeshare.booking.quoteFailed')}>{quote.error.message}</Alert>}
+          {quote.data?.problem && <Alert tone="warning" title={t('timeshare.booking.chartMissing')}>{quote.data.problem}</Alert>}
           {quote.data && !quote.data.problem && (
             <p className="text-sm text-ink">
-              <span className="font-bold">{quote.data.total.toLocaleString('tr-TR')} puan</span>
-              <span className="text-ink-muted"> — {quote.data.nights.length} gece: {summarizeNights(quote.data.nights)}</span>
+              <span className="font-bold">{t('timeshare.booking.total', { points: formatCount(quote.data.total) })}</span>
+              <span className="text-ink-muted">{t('timeshare.booking.nights', { count: quote.data.nights.length, summary: summarizeNights(quote.data.nights) })}</span>
             </p>
           )}
         </div>
-        <Textarea label="Not" className="sm:col-span-2" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} error={errors.notes} />
+        <Textarea label={t('timeshare.common.note')} className="sm:col-span-2" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} error={errors.notes} />
       </form>
     </Modal>
   );
@@ -108,6 +111,6 @@ function summarizeNights(nights) {
   }
   return [...groups].map(([key, count]) => {
     const [season, points] = key.split('|');
-    return `${count} gece ${seasonLabel(season)} × ${points}`;
+    return tNow('timeshare.booking.nightGroup', { count, season: seasonLabel(season), points });
   }).join(', ');
 }

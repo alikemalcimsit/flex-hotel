@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EDOC_STATE_LABELS, INVOICE_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Button } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { EDOC_STATE_TONES, INVOICE_STATUS_TONES, invoiceKeys, useInvoicesLive } from '../../lib/invoicing.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -14,6 +14,7 @@ import { toastError } from '../../store/toast.js';
  * @param {{ kind: 'folio' | 'event', id: string }} props
  */
 export function SourceInvoice({ kind, id }) {
+  const t = useT();
   useInvoicesLive();
   const can = useCan();
   const navigate = useNavigate();
@@ -36,10 +37,10 @@ export function SourceInvoice({ kind, id }) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Link to={`/faturalar/${active.id}`} className="font-semibold text-info-ink hover:underline">
-          {active.number ? `Fatura ${active.number}` : 'Fatura taslağı'}
+          {active.number ? t('invoices.sourceBox.invoiceNumber', { number: active.number }) : t('invoices.sourceBox.draft')}
         </Link>
-        <Badge tone={INVOICE_STATUS_TONES[active.status]}>{INVOICE_STATUS_LABELS[active.status]}</Badge>
-        {active.edocState && <Badge tone={EDOC_STATE_TONES[active.edocState]}>{EDOC_STATE_LABELS[active.edocState]}</Badge>}
+        <Badge tone={INVOICE_STATUS_TONES[active.status]}>{t(`invoices.status.${active.status}`)}</Badge>
+        {active.edocState && <Badge tone={EDOC_STATE_TONES[active.edocState]}>{t(`invoices.edocState.${active.edocState}`)}</Badge>}
       </div>
     );
   }
@@ -47,7 +48,7 @@ export function SourceInvoice({ kind, id }) {
   return (
     <div>
       <Button type="button" variant="outline" icon="fileText" onClick={() => open.mutate()} disabled={open.isPending}>
-        {open.isPending ? 'Açılıyor…' : 'Fatura taslağı aç'}
+        {open.isPending ? t('invoices.common.opening') : t('invoices.sourceBox.open')}
       </Button>
     </div>
   );

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { GL_DEPARTMENTS, GL_DEPARTMENT_LABELS } from '@hotelos/hotel-contracts';
+import { GL_DEPARTMENTS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Checkbox, Icon, Input, Select, Spinner } from '@hotelos/ui';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { monthStart } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -11,7 +12,6 @@ import { ledgerKeys } from '../../lib/ledger.js';
 import { closingSides, onlyActiveRows, parentIdsOf, signedBalanceText, toggleCollapsed, visibleTreeRows } from '../../lib/ledgerTree.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 
-const DEPARTMENT_OPTIONS = [{ value: '', label: 'Bütün departmanlar' }, ...GL_DEPARTMENTS.map((value) => ({ value, label: GL_DEPARTMENT_LABELS[value] }))];
 const INDENT_REM = 1.1;
 
 /**
@@ -20,6 +20,8 @@ const INDENT_REM = 1.1;
  * rozeti ve fişlenmemiş hareket uyarısı; hesap satırı dönemi koruyarak ekstreye gider.
  */
 export function TrialBalancePage() {
+  const t = useT();
+  const departmentOptions = [{ value: '', label: t('ledger.trial.allDepartments') }, ...GL_DEPARTMENTS.map((value) => ({ value, label: t(`ledger.department.${value}`) }))];
   const { today } = useHotelToday();
   const [period, setPeriod] = useState(() => ({ from: monthStart(today), to: today }));
   const [onlyActive, setOnlyActive] = useState(true);
@@ -48,21 +50,21 @@ export function TrialBalancePage() {
       <Toolbar
         actions={
           data && (
-            <Badge tone={data.balanced ? 'success' : 'danger'}>{data.balanced ? 'Mizan dengeli' : 'Mizan dengesiz'}</Badge>
+            <Badge tone={data.balanced ? 'success' : 'danger'}>{data.balanced ? t('ledger.trial.balanced') : t('ledger.trial.unbalanced')}</Badge>
           )
         }
       >
-        <Input label="Başlangıç" type="date" value={period.from} max={period.to} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
-        <Input label="Bitiş" type="date" value={period.to} min={period.from} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
-        <Select label="Departman" options={DEPARTMENT_OPTIONS} value={department} onChange={(event) => setDepartment(event.target.value)} className="w-full sm:w-52" />
-        <Checkbox label="Yalnız hareketliler" name="trial-only-active" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className="pb-2.5" />
+        <Input label={t('ledger.common.from')} type="date" value={period.from} max={period.to} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('ledger.common.to')} type="date" value={period.to} min={period.from} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
+        <Select label={t('ledger.common.department')} options={departmentOptions} value={department} onChange={(event) => setDepartment(event.target.value)} className="w-full sm:w-52" />
+        <Checkbox label={t('ledger.trial.onlyActive')} name="trial-only-active" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className="pb-2.5" />
       </Toolbar>
 
       {unposted > 0 && (
-        <Alert tone="warning" title="Fişlenmemiş hareket var">
-          {data.unposted.ledgerEntries} cari ve {data.unposted.treasuryMovements} kasa / banka hareketi henüz yevmiyeye yazılmadı; mizan bunları içermez.{' '}
+        <Alert tone="warning" title={t('ledger.trial.unpostedTitle')}>
+          {t('ledger.trial.unpostedBody', { entries: data.unposted.ledgerEntries, movements: data.unposted.treasuryMovements })}{' '}
           <Link to="/genel-muhasebe/ayarlar" className="font-semibold hover:underline">
-            Ayarlar → Eşitle
+            {t('ledger.common.syncLink')}
           </Link>
         </Alert>
       )}
@@ -70,7 +72,7 @@ export function TrialBalancePage() {
       {query.isPending ? (
         <Spinner className="py-8" />
       ) : query.isError ? (
-        <Alert tone="danger" title="Mizan yüklenemedi">
+        <Alert tone="danger" title={t('ledger.trial.loadFailed')}>
           {query.error.message}
         </Alert>
       ) : (
@@ -79,20 +81,20 @@ export function TrialBalancePage() {
             <table className="w-full text-sm">
               <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="whitespace-nowrap px-5 py-3.5 font-bold">Kod</th>
-                  <th className="px-5 py-3.5 font-bold">Hesap</th>
-                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">Devir</th>
-                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">Borç</th>
-                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">Alacak</th>
-                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">Borç kalanı</th>
-                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">Alacak kalanı</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 font-bold">{t('ledger.common.code')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('ledger.common.account')}</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">{t('ledger.common.opening')}</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">{t('ledger.common.debit')}</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">{t('ledger.common.credit')}</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">{t('ledger.trial.debitBalance')}</th>
+                  <th className="whitespace-nowrap px-5 py-3.5 text-right font-bold">{t('ledger.trial.creditBalance')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={7} className="px-5 py-10 text-center text-ink-muted">
-                      {onlyActive ? 'Bu dönemde hareket gören hesap yok.' : 'Hesap planı boş; Ayarlar sayfasından Tek Düzen hesaplarını yükleyin.'}
+                      {onlyActive ? t('ledger.trial.emptyActive') : t('ledger.trial.emptyChart')}
                     </td>
                   </tr>
                 )}
@@ -104,7 +106,7 @@ export function TrialBalancePage() {
                       <td className="whitespace-nowrap px-5 py-2.5 tabular-nums">
                         <span className="inline-flex items-center gap-1" style={{ paddingLeft: `${row.depth * INDENT_REM}rem` }}>
                           {isParent ? (
-                            <button type="button" aria-label={collapsed.has(row.id) ? 'Genişlet' : 'Daralt'} aria-expanded={!collapsed.has(row.id)} onClick={() => setCollapsed((current) => toggleCollapsed(current, row.id))} className="grid size-5 place-items-center rounded text-ink-muted hover:bg-black/[0.06] hover:text-ink">
+                            <button type="button" aria-label={collapsed.has(row.id) ? t('ledger.common.expand') : t('ledger.common.collapse')} aria-expanded={!collapsed.has(row.id)} onClick={() => setCollapsed((current) => toggleCollapsed(current, row.id))} className="grid size-5 place-items-center rounded text-ink-muted hover:bg-black/[0.06] hover:text-ink">
                               <Icon name={collapsed.has(row.id) ? 'chevronRight' : 'chevronDown'} className="size-3.5" />
                             </button>
                           ) : (
@@ -117,7 +119,7 @@ export function TrialBalancePage() {
                         <Link to={`/genel-muhasebe/hesaplar/${row.id}${periodQuery}`} className="hover:underline">
                           {row.name}
                         </Link>
-                        {row.department && <span className="ml-2 text-xs font-normal text-ink-muted">{GL_DEPARTMENT_LABELS[row.department]}</span>}
+                        {row.department && <span className="ml-2 text-xs font-normal text-ink-muted">{t(`ledger.department.${row.department}`)}</span>}
                       </td>
                       <td className="whitespace-nowrap px-5 py-2.5 text-right tabular-nums">{signedBalanceText(row.opening, (value) => formatMoney(value))}</td>
                       <td className="whitespace-nowrap px-5 py-2.5 text-right tabular-nums">{money(row.debit)}</td>
@@ -132,7 +134,7 @@ export function TrialBalancePage() {
                 <tfoot className="border-t-2 border-line-strong font-semibold">
                   <tr>
                     <td className="px-5 py-3" colSpan={2}>
-                      Toplam · {formatDate(data.from)} – {formatDate(data.to)}
+                      {t('ledger.trial.totalLine', { from: formatDate(data.from), to: formatDate(data.to) })}
                       {currency ? ` · ${currency}` : ''}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{signedBalanceText(data.totals.opening, (value) => formatMoney(value))}</td>

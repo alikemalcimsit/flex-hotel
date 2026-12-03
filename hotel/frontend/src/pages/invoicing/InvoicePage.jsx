@@ -4,14 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   EDOC_REACHED_STATES,
   EDOC_RESENDABLE_STATES,
-  EDOC_STATE_LABELS,
   FOREIGN_COMPANY_BUYER_ID,
   INVOICE_BUYER_TYPES,
-  INVOICE_BUYER_TYPE_LABELS,
-  INVOICE_DOCUMENT_TYPE_LABELS,
-  INVOICE_SOURCE_LABELS,
-  INVOICE_STATUS_LABELS,
-  INVOICE_UNIT_LABELS,
   invoiceCancelSchema,
   invoiceDraftUpdateSchema,
   isCompanyBuyer,
@@ -24,7 +18,7 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { api, apiDelete, apiPost, apiPut } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
-import { EDOC_STATE_TONES, INVOICE_LOG_LABELS, INVOICE_STATUS_TONES, buyerDisplayName, invoiceKeys, openInvoicePdf, useInvoicesLive } from '../../lib/invoicing.js';
+import { EDOC_STATE_TONES, INVOICE_STATUS_TONES, buyerDisplayName, invoiceKeys, invoiceLogLabel, openInvoicePdf, useInvoicesLive } from '../../lib/invoicing.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { actorLabel } from '../../lib/activity.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
@@ -34,8 +28,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { useT } from '../../i18n/index.jsx';
 import { ForeignCurrencySelect, ForeignEquivalent, issueErrorText } from './ForeignCurrency.jsx';
 import { LinesEditor } from './LinesEditor.jsx';
-
-const CANCEL_METHOD_LABELS = Object.freeze({ LOCAL: "GİB'e ulaşmadan iptal", INTEGRATOR: 'e-Arşiv entegratörden iptal', PORTAL: 'GİB portalında iptal' });
 
 /**
  * Fatura ekranı (modül 16 / 49). Taslakta alıcı (ve serbest fatura / iptal bedelinde satırlar) düzenlenir, kesimi
@@ -63,7 +55,7 @@ export function InvoicePage() {
     mutationFn: () => apiPost(`/invoices/${invoiceId}/issue`, { expectedUpdatedAt: query.data?.invoice.updatedAt }),
     onSuccess: (data) => {
       refresh();
-      toastSuccess(`${data.invoice.number} kesildi (${INVOICE_DOCUMENT_TYPE_LABELS[data.invoice.documentType]}); gönderim sırasında`);
+      toastSuccess(t('invoices.detail.issued', { number: data.invoice.number, type: t(`invoices.documentType.${data.invoice.documentType}`) }));
     },
     onError: (error) => {
       refresh();
@@ -74,7 +66,7 @@ export function InvoicePage() {
     mutationFn: () => apiPost(`/invoices/${invoiceId}/resend`, {}),
     onSuccess: () => {
       refresh();
-      toastSuccess('Yeniden gönderim sırasına alındı');
+      toastSuccess(t('invoices.detail.resendQueued'));
     },
     onError: (error) => toastError(error.message),
   });
@@ -82,7 +74,7 @@ export function InvoicePage() {
     mutationFn: () => apiDelete(`/invoices/${invoiceId}`),
     onSuccess: () => {
       refresh();
-      toastSuccess('Taslak silindi');
+      toastSuccess(t('invoices.detail.draftDeleted'));
       navigate('/faturalar/taslaklar');
     },
     onError: (error) => toastError(error.message),
@@ -96,16 +88,21 @@ export function InvoicePage() {
     onError: (error) => toastError(error.message),
   });
 
-  if (!query.data) return <QueryFallback query={query} errorTitle="Fatura yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('invoices.detail.loadFailed')} />;
   const { invoice, lines, logs, source, linesEditable, deadline, issueProblems, environment } = query.data;
   const draft = invoice.status === 'DRAFT';
   const currency = invoice.currency;
   const testEnvironment = (invoice.edocEnvironment ?? environment) === 'TEST';
+  const [cancelPendingBefore, cancelPendingAfter = ''] = t('invoices.detail.cancelPendingText', {
+    by: invoice.cancelRequestedBy,
+    reason: invoice.cancelReason,
+    reference: invoice.cancelReference ? t('invoices.detail.portalReference', { reference: invoice.cancelReference }) : '',
+  }).split('{link}');
   const sourceLink = source.folio ? (
     <Link to={`/folyolar/${source.folio.reservationId}`} className="font-semibold hover:underline">
       {source.folio.room ? `${source.folio.room} · ` : ''}
       {source.folio.guest} · {source.folio.confirmationCode}
-      {source.folio.window > 1 ? ` · ${source.folio.window}. folyo` : ''}
+      {source.folio.window > 1 ? ` · ${t('invoices.detail.folioWindow', { number: source.folio.window })}` : ''}
     </Link>
   ) : source.event ? (
     <Link to={`/etkinlikler/${source.event.id}`} className="font-semibold hover:underline">
@@ -120,36 +117,36 @@ export function InvoicePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={draft ? 'Fatura taslağı' : `${invoice.number} · ${INVOICE_DOCUMENT_TYPE_LABELS[invoice.documentType]}`}
-        description={`${INVOICE_SOURCE_LABELS[invoice.source]} · ${buyerDisplayName(invoice.buyer)} · ${formatMoney(invoice.total, currency)}${invoice.issueDate ? ` · ${formatDate(invoice.issueDate)}` : ''}`}
+        title={draft ? t('invoices.sourceBox.draft') : `${invoice.number} · ${t(`invoices.documentType.${invoice.documentType}`)}`}
+        description={`${t(`invoices.source.${invoice.source}`)} · ${buyerDisplayName(invoice.buyer)} · ${formatMoney(invoice.total, currency)}${invoice.issueDate ? ` · ${formatDate(invoice.issueDate)}` : ''}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to={draft ? '/faturalar/taslaklar' : '/faturalar/liste'} className="text-sm font-semibold text-ink-soft hover:underline">
-              ← {draft ? 'Taslaklar' : 'Faturalar'}
+              ← {draft ? t('invoices.layout.tabDrafts') : t('invoices.layout.title')}
             </Link>
-            <Badge tone={INVOICE_STATUS_TONES[invoice.status]}>{INVOICE_STATUS_LABELS[invoice.status]}</Badge>
-            {invoice.edocState && <Badge tone={EDOC_STATE_TONES[invoice.edocState]}>{EDOC_STATE_LABELS[invoice.edocState]}</Badge>}
+            <Badge tone={INVOICE_STATUS_TONES[invoice.status]}>{t(`invoices.status.${invoice.status}`)}</Badge>
+            {invoice.edocState && <Badge tone={EDOC_STATE_TONES[invoice.edocState]}>{t(`invoices.edocState.${invoice.edocState}`)}</Badge>}
             <Button type="button" variant="outline" icon="download" onClick={() => openInvoicePdf(invoice.id, invoice.number ?? 'fatura-taslagi')}>
               PDF
             </Button>
             {draft && (canIssue || canManage) && (
               <Button type="button" variant="ghost" icon="trash" onClick={() => setConfirmDelete(true)} disabled={remove.isPending}>
-                Taslağı sil
+                {t('invoices.detail.deleteDraft')}
               </Button>
             )}
             {invoice.status === 'ISSUED' && canIssue && EDOC_RESENDABLE_STATES.includes(invoice.edocState) && (
               <Button type="button" variant="outline" icon="send" onClick={() => resend.mutate()} disabled={resend.isPending}>
-                Tekrar gönder
+                {t('invoices.common.resend')}
               </Button>
             )}
             {invoice.status === 'ISSUED' && canManage && (
               <Button type="button" variant="outline" icon="rotateCcw" onClick={() => setCancelling(true)}>
-                İptal iste
+                {t('invoices.detail.requestCancel')}
               </Button>
             )}
             {invoice.status === 'CANCELLED' && (canIssue || canManage) && (
               <Button type="button" icon="plus" onClick={() => copy.mutate()} disabled={copy.isPending}>
-                Yeni taslak
+                {t('invoices.detail.newDraft')}
               </Button>
             )}
           </div>
@@ -157,12 +154,12 @@ export function InvoicePage() {
       />
 
       {testEnvironment && (
-        <Alert tone="warning" title="Test ortamı">
-          e-belgeler GİB'e gönderilmez; fatura ve PDF'in mali değeri yoktur. Canlıya geçiş gerçek entegratörle (Faturalar → Ayarlar).
+        <Alert tone="warning" title={t('invoices.common.testEnvironment')}>
+          {t('invoices.detail.testText')}
         </Alert>
       )}
       {draft && issueProblems.length > 0 && (
-        <Alert tone="warning" title="Kesmeden önce">
+        <Alert tone="warning" title={t('invoices.detail.beforeIssue')}>
           <ul className="list-disc pl-5">
             {issueProblems.map((problem) => (
               <li key={problem}>{problem}</li>
@@ -171,36 +168,42 @@ export function InvoicePage() {
         </Alert>
       )}
       {draft && query.data.beforeStart && (
-        <Alert tone="warning" title="Faturalama başlangıcından önce kapandı">
-          Kaynak, faturalama başlangıcından ({formatDate(query.data.beforeStart)}) önce kapanmış: önceki sistemde faturalanmış olabilir. Mükerrer fatura kesmemek için kontrol edin.
+        <Alert tone="warning" title={t('invoices.detail.beforeStartTitle')}>
+          {t('invoices.detail.beforeStartText', { date: formatDate(query.data.beforeStart) })}
         </Alert>
       )}
       {draft && deadline && (
-        <Alert tone={deadline.overdue ? 'danger' : deadline.daysLeft <= 2 ? 'warning' : 'info'} title="Yasal süre">
-          Hizmetten sonra 7 gün içinde düzenlenmeli: son gün {formatDate(deadline.deadline)}
-          {deadline.overdue ? ` (${-deadline.daysLeft} gün gecikti)` : deadline.daysLeft === 0 ? ' (bugün)' : ` (${deadline.daysLeft} gün kaldı)`}.
+        <Alert tone={deadline.overdue ? 'danger' : deadline.daysLeft <= 2 ? 'warning' : 'info'} title={t('invoices.invoiceables.deadline')}>
+          {deadline.overdue
+            ? t('invoices.detail.deadlineOverdue', { date: formatDate(deadline.deadline), days: -deadline.daysLeft })
+            : deadline.daysLeft === 0
+              ? t('invoices.detail.deadlineToday', { date: formatDate(deadline.deadline) })
+              : t('invoices.detail.deadlineLeft', { date: formatDate(deadline.deadline), days: deadline.daysLeft })}
         </Alert>
       )}
       {invoice.status === 'CANCEL_PENDING' && (
-        <Alert tone="warning" title="İptal onayı bekliyor">
-          {invoice.cancelRequestedBy}: {invoice.cancelReason}
-          {invoice.cancelReference ? ` · portal ${invoice.cancelReference}` : ''}. Başka bir yetkili{' '}
+        <Alert tone="warning" title={t('invoices.list.cancelPending')}>
+          {cancelPendingBefore}
           <Link to={`/onaylar/bekleyen?onay=${invoice.cancelApprovalId}`} className="font-semibold hover:underline">
-            onay kuyruğundan
-          </Link>{' '}
-          karar verene kadar gönderim durur.
+            {t('invoices.detail.approvalQueueLink')}
+          </Link>
+          {cancelPendingAfter}
         </Alert>
       )}
       {invoice.status === 'CANCELLED' && (
-        <Alert tone="info" title="İptal edildi">
-          {at(invoice.cancelledAt)} · {CANCEL_METHOD_LABELS[invoice.cancelMethod] ?? ''}
-          {invoice.cancelReference ? ` (${invoice.cancelReference})` : ''} · {invoice.cancelReason}. Kaynağı yeniden faturalanabilir.
+        <Alert tone="info" title={t('invoices.detail.cancelledTitle')}>
+          {t('invoices.detail.cancelledText', {
+            at: at(invoice.cancelledAt),
+            method: invoice.cancelMethod ? t(`invoices.cancelMethod.${invoice.cancelMethod}`, '') : '',
+            reference: invoice.cancelReference ? ` (${invoice.cancelReference})` : '',
+            reason: invoice.cancelReason,
+          })}
         </Alert>
       )}
       {invoice.status === 'ISSUED' && (invoice.edocState === 'FAILED' || invoice.edocState === 'REJECTED') && (
-        <Alert tone="danger" title={invoice.edocState === 'FAILED' ? 'e-belge gönderilemedi' : 'e-belge reddedildi'}>
+        <Alert tone="danger" title={invoice.edocState === 'FAILED' ? t('invoices.detail.edocFailedTitle') : t('invoices.detail.edocRejectedTitle')}>
           {invoice.edocMessage && <p>{invoice.edocMessage}</p>}
-          <p className={invoice.edocMessage ? 'mt-1' : undefined}>{invoice.edocState === 'FAILED' ? 'Entegratöre yeniden gönderin.' : 'Hata belgedeyse faturayı iptal edip düzeltilmiş taslaktan yeniden kesin; geçici bir sorunsa tekrar gönderin.'}</p>
+          <p className={invoice.edocMessage ? 'mt-1' : undefined}>{invoice.edocState === 'FAILED' ? t('invoices.detail.edocFailedText') : t('invoices.detail.edocRejectedText')}</p>
         </Alert>
       )}
 
@@ -211,76 +214,76 @@ export function InvoicePage() {
           ) : (
             <BuyerCard invoice={invoice} />
           )}
-          <Card title="Satırlar" description={source.folio ? 'Folyo kalemleri gelir grubuna göre; iptal edilenler düşülmüş, indirim satır iskontosu.' : undefined}>
+          <Card title={t('invoices.detail.linesTitle')} description={source.folio ? t('invoices.detail.linesFolioDescription') : undefined}>
             <LinesTable lines={lines} currency={currency} />
           </Card>
-          <Card title="Toplamlar" description="KDV ve konaklama vergisi KDV hariç bedel üzerinden; biri ötekinin matrahına girmez.">
+          <Card title={t('invoices.detail.totalsTitle')} description={t('invoices.detail.totalsDescription')}>
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-sm">
-              <dt className="text-ink-muted">Mal / hizmet toplamı</dt>
+              <dt className="text-ink-muted">{t('invoices.detail.gross')}</dt>
               <dd className="text-right tabular-nums">{formatMoney(invoice.grossTotal, currency)}</dd>
               {invoice.discountTotal !== '0.00' && (
                 <>
-                  <dt className="text-ink-muted">Toplam iskonto</dt>
+                  <dt className="text-ink-muted">{t('invoices.detail.discount')}</dt>
                   <dd className="text-right tabular-nums">−{formatMoney(invoice.discountTotal, currency)}</dd>
                 </>
               )}
-              <dt className="text-ink-muted">Vergi matrahı</dt>
+              <dt className="text-ink-muted">{t('invoices.detail.net')}</dt>
               <dd className="text-right tabular-nums">{formatMoney(invoice.netTotal, currency)}</dd>
               {(invoice.taxes ?? []).map((tax) => (
                 <TaxRow key={`${tax.code}-${tax.rate}-${tax.exemptionCode ?? ''}`} tax={tax} currency={currency} />
               ))}
-              <dt className="font-semibold text-ink">Ödenecek</dt>
+              <dt className="font-semibold text-ink">{t('invoices.detail.payable')}</dt>
               <dd className="text-right font-semibold tabular-nums">{formatMoney(invoice.total, currency)}</dd>
             </dl>
             <ForeignEquivalent foreign={invoice.foreign} hotelCurrency={currency} />
           </Card>
         </div>
         <div className="flex flex-col gap-6">
-          <Card title="Kaynak">
+          <Card title={t('invoices.common.source')}>
             <p className="text-sm">{sourceLink ?? '—'}</p>
             {invoice.serviceFrom && (
               <p className="mt-1 text-xs text-ink-muted">
-                Hizmet dönemi {formatDate(invoice.serviceFrom)} – {formatDate(invoice.serviceTo)}
+                {t('invoices.detail.servicePeriod', { from: formatDate(invoice.serviceFrom), to: formatDate(invoice.serviceTo) })}
               </p>
             )}
           </Card>
           {!draft && (
-            <Card title="e-belge" description={invoice.edocEnvironment === 'TEST' ? 'Test ortamı' : 'Canlı'}>
+            <Card title={t('invoices.detail.edocTitle')} description={invoice.edocEnvironment === 'TEST' ? t('invoices.common.testEnvironment') : t('invoices.detail.live')}>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                 <dt className="text-ink-muted">ETTN</dt>
                 <dd className="break-all font-mono text-xs">{invoice.uuid}</dd>
                 {invoice.receiverAlias && (
                   <>
-                    <dt className="text-ink-muted">Posta kutusu</dt>
+                    <dt className="text-ink-muted">{t('invoices.detail.mailbox')}</dt>
                     <dd className="break-all text-xs">{invoice.receiverAlias}</dd>
                   </>
                 )}
-                <dt className="text-ink-muted">Gönderim</dt>
-                <dd>{invoice.edocSentAt ? at(invoice.edocSentAt) : invoice.edocAttempts ? `${invoice.edocAttempts} deneme` : 'Sırada'}</dd>
+                <dt className="text-ink-muted">{t('invoices.detail.sending')}</dt>
+                <dd>{invoice.edocSentAt ? at(invoice.edocSentAt) : invoice.edocAttempts ? t('invoices.detail.attempts', { count: invoice.edocAttempts }) : t('invoices.detail.queued')}</dd>
                 {invoice.edocCompletedAt && (
                   <>
-                    <dt className="text-ink-muted">Tamamlandı</dt>
+                    <dt className="text-ink-muted">{t('invoices.detail.completed')}</dt>
                     <dd>{at(invoice.edocCompletedAt)}</dd>
                   </>
                 )}
                 {invoice.edocStatusCode && (
                   <>
-                    <dt className="text-ink-muted">Son cevap</dt>
+                    <dt className="text-ink-muted">{t('invoices.detail.lastResponse')}</dt>
                     <dd className="text-xs">
                       {invoice.edocStatusCode} · {invoice.edocMessage}
                     </dd>
                   </>
                 )}
-                <dt className="text-ink-muted">Kesen</dt>
+                <dt className="text-ink-muted">{t('invoices.detail.issuedBy')}</dt>
                 <dd className="text-xs">{invoice.issuedBy}</dd>
               </dl>
             </Card>
           )}
-          <Card title="Zaman çizelgesi">
+          <Card title={t('invoices.detail.timeline')}>
             <ol className="flex flex-col gap-2 text-sm">
               {logs.map((log) => (
                 <li key={log.id} className="border-l-2 border-line pl-3">
-                  <span className="block font-semibold text-ink">{INVOICE_LOG_LABELS[log.kind] ?? log.kind}</span>
+                  <span className="block font-semibold text-ink">{invoiceLogLabel(log.kind)}</span>
                   <span className="block text-xs text-ink-muted">
                     {at(log.at)} · {actorLabel(log.actor)}
                     {log.code ? ` · ${log.code}` : ''}
@@ -298,20 +301,20 @@ export function InvoicePage() {
         <Modal
           open
           size="sm"
-          title="Taslak silinsin mi?"
+          title={t('invoices.detail.deleteTitle')}
           onClose={() => setConfirmDelete(false)}
           footer={
             <>
               <Button type="button" variant="outline" onClick={() => setConfirmDelete(false)}>
-                Vazgeç
+                {t('common.cancel')}
               </Button>
               <Button type="button" icon="trash" onClick={() => remove.mutate()} disabled={remove.isPending}>
-                Sil
+                {t('invoices.common.delete')}
               </Button>
             </>
           }
         >
-          <p className="text-sm text-ink-soft">Taslak silinir; kaynağı (folyo / etkinlik) Faturalanacaklar listesine döner, yeniden taslak açılabilir.</p>
+          <p className="text-sm text-ink-soft">{t('invoices.detail.deleteText')}</p>
         </Modal>
       )}
     </div>
@@ -320,10 +323,12 @@ export function InvoicePage() {
 
 /** @param {{ tax: any, currency: string }} props */
 function TaxRow({ tax, currency }) {
+  const t = useT();
   return (
     <>
       <dt className="text-ink-muted">
-        {tax.name} %{tax.rate} <span className="text-xs">(matrah {formatMoney(tax.base, currency)}{tax.exemptionCode ? ` · istisna ${tax.exemptionCode}` : ''})</span>
+        {tax.name} %{tax.rate} <span className="text-xs">({t('invoices.detail.taxBase', { amount: formatMoney(tax.base, currency) })}
+          {tax.exemptionCode ? t('invoices.detail.exemption', { code: tax.exemptionCode }) : ''})</span>
       </dt>
       <dd className="text-right tabular-nums">{formatMoney(tax.amount, currency)}</dd>
     </>
@@ -332,17 +337,18 @@ function TaxRow({ tax, currency }) {
 
 /** @param {{ lines: any[], currency: string }} props */
 function LinesTable({ lines, currency }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
           <tr>
-            <th className="py-2 pr-3">Açıklama</th>
-            <th className="px-3 py-2 text-right">Miktar</th>
-            <th className="px-3 py-2 text-right">Birim fiyat</th>
-            <th className="px-3 py-2 text-right">İskonto</th>
-            <th className="px-3 py-2">Vergiler</th>
-            <th className="py-2 pl-3 text-right">Tutar</th>
+            <th className="py-2 pr-3">{t('invoices.lines.description')}</th>
+            <th className="px-3 py-2 text-right">{t('invoices.lines.quantity')}</th>
+            <th className="px-3 py-2 text-right">{t('invoices.lines.unitPrice')}</th>
+            <th className="px-3 py-2 text-right">{t('invoices.lines.discount')}</th>
+            <th className="px-3 py-2">{t('invoices.lines.taxes')}</th>
+            <th className="py-2 pl-3 text-right">{t('invoices.common.amount')}</th>
           </tr>
         </thead>
         <tbody>
@@ -350,7 +356,7 @@ function LinesTable({ lines, currency }) {
             <tr key={line.id} className="border-b border-line align-top">
               <td className="py-2 pr-3">{line.description}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                {line.quantity} {INVOICE_UNIT_LABELS[line.unitCode] ?? line.unitCode}
+                {line.quantity} {t(`invoices.unit.${line.unitCode}`, line.unitCode)}
               </td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatMoney(line.discount !== '0.00' ? line.gross : line.unitPrice, currency)}</td>
               <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{line.discount !== '0.00' ? formatMoney(line.discount, currency) : '—'}</td>
@@ -366,21 +372,22 @@ function LinesTable({ lines, currency }) {
 
 /** Kesilmiş faturanın alıcısı (salt okunur). @param {{ invoice: any }} props */
 function BuyerCard({ invoice }) {
+  const t = useT();
   const buyer = invoice.buyer ?? {};
   const rows = [
-    ['Alıcı', buyerDisplayName(buyer)],
-    ['Tür', INVOICE_BUYER_TYPE_LABELS[buyer.type]],
+    [t('invoices.common.buyer'), buyerDisplayName(buyer)],
+    [t('invoices.buyer.type'), buyer.type ? t(`invoices.buyerType.${buyer.type}`) : undefined],
     buyer.type === 'FOREIGN'
-      ? ['Uyruk / pasaport', `${buyer.nationality ?? '—'} / ${buyer.passportNo ?? '—'}`]
+      ? [t('invoices.buyer.nationalityPassport'), `${buyer.nationality ?? '—'} / ${buyer.passportNo ?? '—'}`]
       : buyer.type === 'FOREIGN_COMPANY'
-        ? ['Vergi no (yurt dışı)', `${buyer.foreignTaxId || '—'} · GİB kimliği ${FOREIGN_COMPANY_BUYER_ID}`]
-        : ['Vergi / TC kimlik no', buyer.taxNumber],
-    [buyer.type === 'FOREIGN_COMPANY' ? 'Vergi makamı' : 'Vergi dairesi', isCompanyBuyer(buyer) ? buyer.taxOffice : null],
-    ['Adres', [buyer.street, [buyer.district, buyer.city].filter(Boolean).join(' / '), buyer.postalCode, buyer.country].filter(Boolean).join(' · ')],
-    ['E-posta / telefon', [buyer.email, buyer.phone].filter(Boolean).join(' · ')],
+        ? [t('invoices.buyer.foreignTaxNo'), t('invoices.buyer.foreignTaxValue', { taxId: buyer.foreignTaxId || '—', id: FOREIGN_COMPANY_BUYER_ID })]
+        : [t('invoices.buyer.taxOrIdNo'), buyer.taxNumber],
+    [buyer.type === 'FOREIGN_COMPANY' ? t('invoices.buyer.taxAuthority') : t('invoices.settings.taxOffice'), isCompanyBuyer(buyer) ? buyer.taxOffice : null],
+    [t('invoices.settings.street'), [buyer.street, [buyer.district, buyer.city].filter(Boolean).join(' / '), buyer.postalCode, buyer.country].filter(Boolean).join(' · ')],
+    [t('invoices.buyer.emailPhone'), [buyer.email, buyer.phone].filter(Boolean).join(' · ')],
   ].filter(([, value]) => value);
   return (
-    <Card title="Alıcı">
+    <Card title={t('invoices.common.buyer')}>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
@@ -400,6 +407,7 @@ const BLANK_BUYER = { type: 'PERSON', name: '', firstName: '', lastName: '', tax
  * @param {{ data: any, canEditLines: boolean, onIssue: () => void, issuing: boolean, canIssue: boolean }} props
  */
 function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { invoice, lines } = data;
   const initialBuyer = { ...BLANK_BUYER, ...Object.fromEntries(Object.entries(invoice.buyer ?? {}).map(([key, value]) => [key, value ?? ''])) };
@@ -420,7 +428,7 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
     mutationFn: (body) => apiPut(`/invoices/${invoice.id}`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: invoiceKeys.all });
-      toastSuccess('Taslak kaydedildi');
+      toastSuccess(t('invoices.draft.saved'));
     },
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
@@ -439,11 +447,11 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
   const field = (name, label, props = {}) => <Input label={label} value={buyer[name] ?? ''} onChange={set(name)} error={errors[`buyer.${name}`]} disabled={busy} {...props} />;
 
   return (
-    <Card title="Alıcı ve taslak" description="Folyo cariye aktarıldıysa alıcı cari, değilse misafirdir; adres aynı alıcının son faturasından gelir. Kesimde alıcının e-Fatura mükellefi olup olmadığı sorgulanır.">
+    <Card title={t('invoices.draft.title')} description={t('invoices.draft.description')}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <ChoiceChips
-          label="Alıcı türü"
-          options={INVOICE_BUYER_TYPES.map((type) => ({ value: type, label: INVOICE_BUYER_TYPE_LABELS[type] }))}
+          label={t('invoices.draft.buyerType')}
+          options={INVOICE_BUYER_TYPES.map((type) => ({ value: type, label: t(`invoices.buyerType.${type}`) }))}
           value={buyer.type}
           onChange={(value) => {
             if (!value) return;
@@ -455,42 +463,42 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {buyer.type === 'COMPANY' ? (
             <>
-              {field('name', 'Ünvan', { className: 'sm:col-span-2' })}
-              {field('taxNumber', 'Vergi no (şahıs işletmesinde TC kimlik no)', { inputMode: 'numeric' })}
-              {field('taxOffice', 'Vergi dairesi')}
+              {field('name', t('invoices.settings.legalName'), { className: 'sm:col-span-2' })}
+              {field('taxNumber', t('invoices.settings.taxNumber'), { inputMode: 'numeric' })}
+              {field('taxOffice', t('invoices.settings.taxOffice'))}
             </>
           ) : buyer.type === 'FOREIGN_COMPANY' ? (
             <>
-              {field('name', 'Ünvan', { className: 'sm:col-span-2' })}
-              {field('foreignTaxId', 'Kendi ülkesindeki vergi no (isteğe bağlı; faturada notta)')}
-              {field('taxOffice', 'Vergi makamı (isteğe bağlı)')}
-              <p className="text-xs text-ink-muted sm:col-span-2">Yurt dışındaki şirkete e-Arşiv kesilir; GİB kimliği {FOREIGN_COMPANY_BUYER_ID}.</p>
+              {field('name', t('invoices.settings.legalName'), { className: 'sm:col-span-2' })}
+              {field('foreignTaxId', t('invoices.draft.foreignTaxId'))}
+              {field('taxOffice', t('invoices.draft.taxAuthorityOptional'))}
+              <p className="text-xs text-ink-muted sm:col-span-2">{t('invoices.draft.foreignCompanyNote', { id: FOREIGN_COMPANY_BUYER_ID })}</p>
             </>
           ) : (
             <>
-              {field('firstName', 'Ad')}
-              {field('lastName', 'Soyad')}
+              {field('firstName', t('invoices.draft.firstName'))}
+              {field('lastName', t('invoices.draft.lastName'))}
               {buyer.type === 'PERSON' ? (
-                field('taxNumber', 'TC kimlik no', { inputMode: 'numeric' })
+                field('taxNumber', t('invoices.draft.idNumber'), { inputMode: 'numeric' })
               ) : (
                 <>
-                  {field('nationality', 'Uyruk (ülke kodu: DE, GB…)', { maxLength: 2 })}
-                  {field('passportNo', 'Pasaport / belge no')}
+                  {field('nationality', t('invoices.draft.nationality'), { maxLength: 2 })}
+                  {field('passportNo', t('invoices.draft.passportNo'))}
                 </>
               )}
             </>
           )}
-          {field('street', 'Adres', { className: 'sm:col-span-2' })}
-          {field('district', 'İlçe')}
-          {field('city', 'İl / şehir')}
-          {field('postalCode', 'Posta kodu')}
-          {field('country', 'Ülke')}
-          {field('email', 'E-posta (e-Arşiv gönderimi)', { type: 'email' })}
-          {field('phone', 'Telefon')}
+          {field('street', t('invoices.settings.street'), { className: 'sm:col-span-2' })}
+          {field('district', t('invoices.settings.district'))}
+          {field('city', t('invoices.draft.cityLong'))}
+          {field('postalCode', t('invoices.settings.postalCode'))}
+          {field('country', t('invoices.settings.country'))}
+          {field('email', t('invoices.draft.emailEarsiv'), { type: 'email' })}
+          {field('phone', t('invoices.settings.phone'))}
         </div>
         {canEditLines && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-ink">Satırlar</span>
+            <span className="text-sm font-semibold text-ink">{t('invoices.detail.linesTitle')}</span>
             <LinesEditor
               lines={editLines}
               onChange={(next) => {
@@ -503,7 +511,7 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
           </div>
         )}
         <Textarea
-          label="Not (faturada görünür)"
+          label={t('invoices.common.note')}
           rows={2}
           value={note}
           onChange={(event) => {
@@ -525,12 +533,12 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
         />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" variant="outline" icon="check" disabled={busy || !dirty}>
-            {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {save.isPending ? t('common.saving') : t('common.save')}
           </Button>
           <Button type="button" icon="send" disabled={busy || dirty || !canIssue} onClick={onIssue}>
-            {issuing ? 'Kesiliyor…' : 'Faturayı kes'}
+            {issuing ? t('invoices.draft.issuing') : t('invoices.draft.issue')}
           </Button>
-          {dirty && <span className="text-xs text-ink-muted">Kesmeden önce değişiklikleri kaydedin.</span>}
+          {dirty && <span className="text-xs text-ink-muted">{t('invoices.draft.saveFirst')}</span>}
         </div>
       </form>
     </Card>
@@ -539,6 +547,7 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
 
 /** İptal isteği (onay kuyruğu). @param {{ invoice: any, onClose: () => void }} props */
 function CancelDialog({ invoice, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [portalReference, setPortalReference] = useState('');
@@ -549,7 +558,7 @@ function CancelDialog({ invoice, onClose }) {
     mutationFn: (body) => apiPost(`/invoices/${invoice.id}/cancel`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: invoiceKeys.all });
-      toastSuccess('İptal isteği onay kuyruğuna gitti');
+      toastSuccess(t('invoices.cancel.queued'));
       onClose();
     },
     onError: (error) => {
@@ -562,42 +571,42 @@ function CancelDialog({ invoice, onClose }) {
     const body = { reason, portalReference };
     const checked = validateWith(invoiceCancelSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (needsPortal && !portalReference.trim()) return setErrors({ portalReference: 'GİB portalındaki iptal / itiraz referansını yazın' });
+    if (needsPortal && !portalReference.trim()) return setErrors({ portalReference: t('invoices.cancel.portalRefRequired') });
     setErrors({});
     save.mutate(checked.data);
   }
   const busy = save.isPending;
   const route = !EDOC_REACHED_STATES.includes(invoice.edocState)
-    ? "Fatura GİB'e ulaşmadı: onaylanınca yerelde iptal edilir, gönderilmez."
+    ? t('invoices.cancel.routeLocal')
     : invoice.documentType === 'E_ARSIV'
-      ? 'e-Arşiv: onaylanınca entegratörden iptal edilir (GİB raporuna iptal olarak geçer).'
-      : "e-Fatura alıcının posta kutusuna ulaştı: iptal GİB portalında (alıcının onayıyla) yapılır; buraya portal referansını yazın, onaylanınca fatura iptal sayılır.";
+      ? t('invoices.cancel.routeEarsiv')
+      : t('invoices.cancel.routeEfatura');
   return (
     <Modal
       open
       size="md"
-      title={`${invoice.number} iptali`}
+      title={t('invoices.cancel.title', { number: invoice.number })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="invoice-cancel-form" icon="rotateCcw" disabled={busy}>
-            {busy ? 'Gönderiliyor…' : 'İptal iste'}
+            {busy ? t('invoices.cancel.sending') : t('invoices.detail.requestCancel')}
           </Button>
         </>
       }
     >
       <form id="invoice-cancel-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="İstek gönderilmedi">
+          <Alert tone="danger" title={t('invoices.cancel.failed')}>
             {serverError.message}
           </Alert>
         )}
-        <p className="text-sm text-ink-soft">{route} İptali başka bir yetkili onay kuyruğundan onaylar; karar çıkana kadar gönderim durur. Kaynağı (folyo / etkinlik) sonra yeniden faturalanabilir.</p>
-        <Textarea label="Gerekçe" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
-        {needsPortal && <Input label="GİB portalı iptal / itiraz referansı" value={portalReference} onChange={(event) => setPortalReference(event.target.value)} error={errors.portalReference} disabled={busy} />}
+        <p className="text-sm text-ink-soft">{route} {t('invoices.cancel.info')}</p>
+        <Textarea label={t('invoices.cancel.reason')} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
+        {needsPortal && <Input label={t('invoices.cancel.portalReference')} value={portalReference} onChange={(event) => setPortalReference(event.target.value)} error={errors.portalReference} disabled={busy} />}
       </form>
     </Modal>
   );

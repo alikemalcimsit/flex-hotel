@@ -1,3 +1,4 @@
+import { getIntlLocale } from '../i18n/current.js';
 import { apiBlob } from './api.js';
 import { toastError } from '../store/toast.js';
 
@@ -27,8 +28,9 @@ export const EDEFTER_PROVIDER_STATUS_TONES = Object.freeze({ READY: 'success', D
 /** Bayt → "12,4 KB" / "3,1 MB". @param {number} bytes */
 export function fileSizeText(bytes) {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} KB`;
-  return `${(bytes / 1024 / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB`;
+  const locale = getIntlLocale();
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString(locale, { maximumFractionDigits: 1 })} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(locale, { maximumFractionDigits: 1 })} MB`;
 }
 
 /**

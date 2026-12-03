@@ -1,22 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MIN_REQUEST_REASON_LENGTH, PURCHASE_ORDER_STATUS_LABELS, PURCHASE_REQUEST_SOURCE_LABELS, PURCHASE_ROUND_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { MIN_REQUEST_REASON_LENGTH } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { dayText } from '../../lib/banquet.js';
-import { formatDate, formatMoney } from '../../lib/format.js';
+import { formatDate, formatMoney, formatPercent } from '../../lib/format.js';
+import { numberFormat } from '../../lib/intlCached.js';
 import { purchasingKeys, usePurchasingLive } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { ORDER_STATUS_TONES, ROUND_LINE_STATE_LABELS, ROUND_STATUS_TONES } from '../../lib/purchasingFormat.js';
+import { ORDER_STATUS_TONES, ROUND_STATUS_TONES, roundLineStateLabel } from '../../lib/purchasingFormat.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { QuoteDialog } from './QuoteDialog.jsx';
 import { ReasonDialog } from './ReasonDialog.jsx';
 
-const PRICE = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const PRICE = numberFormat('roundPrice', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /**
  * Teklif karşılaştırma (modül 45): satırlar malzeme × miktar × ihtiyaç, sütunlar tedarikçi teklifi
@@ -26,6 +28,7 @@ const PRICE = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximum
  * siparişe döner, eşik üstü onaya gider.
  */
 export function RoundPage() {
+  const t = useT();
   const { roundId } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -52,7 +55,7 @@ export function RoundPage() {
   const onFail = (error) => {
     if (['STALE_WRITE', 'ROUND_STATUS'].includes(error.code)) {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.round(roundId) });
-      return toastError('Tur bu arada değişti (yeni teklif ya da seçim); karşılaştırma yenilendi, tekrar bakın.');
+      return toastError(t('purchasing.round.stale'));
     }
     toastError(error.message);
   };
@@ -61,7 +64,7 @@ export function RoundPage() {
     onSuccess: (result) => {
       refresh(result.round);
       const pending = result.orders.filter((order) => order.status === 'PENDING_APPROVAL').length;
-      toastSuccess(`${result.orders.length} sipariş açıldı: ${result.orders.map((order) => order.number).join(', ')}${pending ? ` · ${pending} onay bekliyor` : ''}`);
+      toastSuccess(`${t('purchasing.round.awarded', { count: result.orders.length, numbers: result.orders.map((order) => order.number).join(', ') })}${pending ? t('purchasing.round.awaitingApproval', { count: pending }) : ''}`);
     },
     onError: onFail,
   });
@@ -70,7 +73,7 @@ export function RoundPage() {
     onSuccess: (result) => {
       refresh(result);
       setClosing(false);
-      toastSuccess('Tur kapatıldı; siparişe dönmemiş satırlar talebe geri bırakıldı');
+      toastSuccess(t('purchasing.round.closed'));
     },
     onError: onFail,
   });
@@ -84,14 +87,14 @@ export function RoundPage() {
 
   const back = (
     <Link to="/satin-alma/teklif-turlari" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-      <Icon name="arrowLeft" className="size-4" /> Teklif turları
+      <Icon name="arrowLeft" className="size-4" /> {t('purchasing.page.rounds')}
     </Link>
   );
   if (query.isPending || query.isError) {
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <QueryFallback query={query} errorTitle="Teklif turu yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('purchasing.round.loadFailed')} />
       </div>
     );
   }
@@ -119,7 +122,7 @@ export function RoundPage() {
   const pickedCount = [...groups.values()].reduce((sum, group) => sum + group.lines, 0);
 
   function submitAward() {
-    if (missingReasons.length) return toastError(`En uygun dışı seçim için gerekçe yazın: ${missingReasons.slice(0, 3).join(', ')}`);
+    if (missingReasons.length) return toastError(t('purchasing.round.reasonNeeded', { names: missingReasons.slice(0, 3).join(', ') }));
     const awards = pendingLines
       .filter((line) => picks[line.id] && cellIndex.has(picks[line.id].quoteLineId))
       .map((line) => ({ roundLineId: line.id, quoteLineId: picks[line.id].quoteLineId, reason: picks[line.id].quoteLineId === line.bestQuoteLineId ? null : picks[line.id].reason.trim() }));
@@ -139,17 +142,17 @@ export function RoundPage() {
       {back}
       <PageHeader
         title={round.number}
-        description={`${round.createdBy} · ${formatDate(round.createdAt)} · en erken ihtiyaç ${dayText(round.neededBy)} · ${round.lines.length} malzeme · ${round.quotes.length} teklif`}
+        description={`${round.createdBy} · ${formatDate(round.createdAt)} · ${t('purchasing.round.meta', { date: dayText(round.neededBy), items: round.lines.length, quotes: round.quotes.length })}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={ROUND_STATUS_TONES[round.status]}>{PURCHASE_ROUND_STATUS_LABELS[round.status]}</Badge>
+            <Badge tone={ROUND_STATUS_TONES[round.status]}>{t(`purchasing.roundStatus.${round.status}`)}</Badge>
             {editable && (
               <>
                 <Button type="button" icon="plus" onClick={() => setQuoting('new')}>
-                  Teklif ekle
+                  {t('purchasing.quote.add')}
                 </Button>
                 <Button type="button" variant="dangerSoft" icon="close" onClick={() => setClosing(true)}>
-                  Turu kapat
+                  {t('purchasing.round.close')}
                 </Button>
               </>
             )}
@@ -157,56 +160,56 @@ export function RoundPage() {
         }
       />
       {round.status === 'CANCELLED' && (
-        <Alert tone="info" title="Tur kapatıldı">
+        <Alert tone="info" title={t('purchasing.round.closedTitle')}>
           {round.cancelledBy} · {formatDate(round.cancelledAt)} · {round.cancelReason}
         </Alert>
       )}
       {round.status === 'AWARDED' && round.cancelReason && (
-        <Alert tone="info" title="Tur kapatıldı; siparişe dönmeyen satırlar talebe bırakıldı">
+        <Alert tone="info" title={t('purchasing.round.closedAwardedTitle')}>
           {round.cancelledBy} · {formatDate(round.cancelledAt)} · {round.cancelReason}
         </Alert>
       )}
-      {round.note && <Alert tone="info">Not: {round.note}</Alert>}
+      {round.note && <Alert tone="info">{t('kitchen.print.note', { note: round.note })}</Alert>}
       {open && round.quotes.length === 0 && (
-        <Alert tone="warning" title="Henüz teklif yok">
-          Tedarikçilerden fiyat alıp "Teklif ekle" ile girin; en az iki teklifle karşılaştırma anlamlı olur.
+        <Alert tone="warning" title={t('purchasing.round.noQuotesTitle')}>
+          {t('purchasing.round.noQuotes')}
         </Alert>
       )}
 
-      <Card title="Karşılaştırma" description="Fiyatlar KDV hariç, stok biriminde. Yeşil: satırın en uygun teklifi — ihtiyaca yetişenler arasında en düşük fiyat (eşitse kısa termin). Geç: beklenen teslim ihtiyaç gününden sonra; ucuz olsa da önerilmez, seçmek gerekçe ister.">
+      <Card title={t('purchasing.round.compare')} description={t('purchasing.round.compareHint')}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm" style={{ minWidth: `${420 + round.quotes.length * 190}px` }}>
             <thead>
               <tr className="border-b border-line align-bottom text-left">
-                <th className="py-2 pr-3 text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">Malzeme</th>
+                <th className="py-2 pr-3 text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">{t('kitchen.stockItems.colItem')}</th>
                 {round.quotes.map((quote) => (
                   <th key={quote.id} className="min-w-[180px] py-2 pr-3 align-bottom font-normal">
                     <span className="flex items-start justify-between gap-1">
                       <span className="block font-semibold text-ink">{quote.supplierName}</span>
                       {editable && (
-                        <button type="button" className="rounded-item p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" onClick={() => setQuoting(quote)} aria-label={`${quote.supplierName} teklifini düzenle`}>
+                        <button type="button" className="rounded-item p-1 text-ink-muted hover:bg-surface-muted hover:text-ink" onClick={() => setQuoting(quote)} aria-label={t('purchasing.round.editQuote', { name: quote.supplierName })}>
                           <Icon name="pencil" className="size-3.5" />
                         </button>
                       )}
                     </span>
                     <span className="block text-xs text-ink-muted">
-                      Termin {quote.deliveryDays} gün → {dayText(quote.expectedOn)}
+                      {t('purchasing.round.leadTo', { days: quote.deliveryDays, date: dayText(quote.expectedOn) })}
                     </span>
                     <span className="block text-xs text-ink-muted">
-                      {quote.validUntil ? `Geçerli: ${dayText(quote.validUntil)}` : 'Geçerlilik belirtilmedi'} · vade {quote.paymentTermDays} gün
+                      {quote.validUntil ? t('purchasing.round.validUntil', { date: dayText(quote.validUntil) }) : t('purchasing.round.noValidity')} · {t('purchasing.round.term', { days: quote.paymentTermDays })}
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1">
-                      {quote.expired && <Badge tone="danger">süresi doldu</Badge>}
-                      {!quote.supplierActive && <Badge tone="neutral">pasif</Badge>}
-                      {quote.bestLines > 0 && <Badge tone="success">{quote.bestLines} en uygun</Badge>}
-                      {quote.lateLines > 0 && <Badge tone="warning">{quote.lateLines} geç</Badge>}
+                      {quote.expired && <Badge tone="danger">{t('purchasing.round.expired')}</Badge>}
+                      {!quote.supplierActive && <Badge tone="neutral">{t('stock.levels.inactive')}</Badge>}
+                      {quote.bestLines > 0 && <Badge tone="success">{t('purchasing.round.bestCount', { count: quote.bestLines })}</Badge>}
+                      {quote.lateLines > 0 && <Badge tone="warning">{t('purchasing.round.lateCount', { count: quote.lateLines })}</Badge>}
                     </span>
                     <span className="mt-1 block text-xs tabular-nums text-ink-soft">
-                      {quote.pricedLines}/{round.lines.length} kalem · {formatMoney(quote.total, currency)}
+                      {t('purchasing.round.priced', { priced: quote.pricedLines, total: round.lines.length })} · {formatMoney(quote.total, currency)}
                     </span>
                   </th>
                 ))}
-                <th className="py-2 text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">Durum</th>
+                <th className="py-2 text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">{t('kitchen.common.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -220,29 +223,29 @@ export function RoundPage() {
                       <span className="block font-semibold text-ink">{line.name}</span>
                       <span className="block tabular-nums">{quantityText(line.quantity, line.unit)}</span>
                       <span className="block text-xs text-ink-muted">
-                        İhtiyaç {dayText(line.neededBy)} · kart {formatMoney(line.currentCost, currency)}/{KITCHEN_UNIT_LABELS[line.unit]}
+                        {t('purchasing.round.lineMeta', { date: dayText(line.neededBy), cost: `${formatMoney(line.currentCost, currency)}/${unitText(line.unit)}` })}
                       </span>
                       <span className="block text-xs text-ink-muted" title={line.requests.map((request) => request.number).join(', ')}>
-                        {line.requestCount} talep · {[...new Set(line.requests.map((request) => PURCHASE_REQUEST_SOURCE_LABELS[request.source]))].join(', ')}
+                        {t('purchasing.round.requestCount', { count: line.requestCount })} · {[...new Set(line.requests.map((request) => t(`purchasing.requestSource.${request.source}`)))].join(', ')}
                       </span>
                       {needsReason && (
                         <input
-                          aria-label={`${line.name} seçim gerekçesi`}
-                          placeholder="En uygun dışı seçimin gerekçesi"
+                          aria-label={t('purchasing.round.reasonOf', { name: line.name })}
+                          placeholder={t('purchasing.round.reasonPlaceholder')}
                           className={`mt-1.5 w-full rounded-item border bg-surface px-2 py-1 text-xs outline-none focus:border-ink ${pick.reason.trim().length < MIN_REQUEST_REASON_LENGTH ? 'border-sec-strong' : 'border-line-strong'}`}
                           value={pick.reason}
                           onChange={(event) => setPicks((current) => ({ ...current, [line.id]: { ...current[line.id], reason: event.target.value } }))}
                           disabled={award.isPending}
                         />
                       )}
-                      {line.awardReason && <span className="mt-1 block text-xs italic text-ink-soft">Gerekçe: {line.awardReason}</span>}
+                      {line.awardReason && <span className="mt-1 block text-xs italic text-ink-soft">{t('purchasing.round.reason', { reason: line.awardReason })}</span>}
                     </td>
                     {round.quotes.map((quote) => {
                       const cell = quote.lines.find((entry) => entry.roundLineId === line.id);
                       if (!cell || cell.unitPrice === null) {
                         return (
                           <td key={quote.id} className="py-2 pr-3 text-xs text-ink-muted">
-                            vermiyor
+                            {t('purchasing.quote.noOffer')}
                           </td>
                         );
                       }
@@ -265,15 +268,15 @@ export function RoundPage() {
                             )}
                             <span className={!usable ? 'opacity-50' : ''}>
                               <span className="block font-semibold tabular-nums text-ink">
-                                {PRICE.format(Number(cell.unitPrice))} <span className="text-xs font-normal text-ink-muted">/{KITCHEN_UNIT_LABELS[line.unit]}</span>
+                                {PRICE().format(Number(cell.unitPrice))} <span className="text-xs font-normal text-ink-muted">/{unitText(line.unit)}</span>
                               </span>
                               <span className="block text-xs tabular-nums text-ink-soft">
-                                {formatMoney(cell.net, currency)} · KDV %{cell.taxRatePct}
+                                {formatMoney(cell.net, currency)} · {t('purchasing.receive.vatRate', { rate: formatPercent(cell.taxRatePct) })}
                               </span>
                               <span className="flex flex-wrap gap-1">
-                                {cell.best && <Badge tone="success">en uygun</Badge>}
-                                {cell.late && <Badge tone="warning">geç</Badge>}
-                                {awarded && <Badge tone="success">kazandı</Badge>}
+                                {cell.best && <Badge tone="success">{t('purchasing.round.best')}</Badge>}
+                                {cell.late && <Badge tone="warning">{t('purchasing.round.late')}</Badge>}
+                                {awarded && <Badge tone="success">{t('purchasing.round.won')}</Badge>}
                               </span>
                             </span>
                           </label>
@@ -286,14 +289,14 @@ export function RoundPage() {
                           <Link to={`/satin-alma/siparisler/${line.order.id}`} className="font-mono font-semibold text-ink hover:underline">
                             {line.order.number}
                           </Link>
-                          <Badge tone={ORDER_STATUS_TONES[line.order.status]}>{PURCHASE_ORDER_STATUS_LABELS[line.order.status]}</Badge>
+                          <Badge tone={ORDER_STATUS_TONES[line.order.status]}>{t(`purchasing.orderStatus.${line.order.status}`)}</Badge>
                         </span>
                       ) : (
                         <span className="flex flex-col items-start gap-1">
-                          <span className="text-ink-soft">{ROUND_LINE_STATE_LABELS[line.state]}</span>
+                          <span className="text-ink-soft">{roundLineStateLabel(line.state)}</span>
                           {choosable && pick && (
                             <button type="button" className="text-ink-muted underline hover:text-ink" onClick={() => unpick(line.id)} disabled={award.isPending}>
-                              bu turda alma
+                              {t('purchasing.round.skip')}
                             </button>
                           )}
                         </span>
@@ -309,21 +312,21 @@ export function RoundPage() {
 
       {editable && pendingLines.length > 0 && round.quotes.length > 0 && (
         <Card
-          title="Kazanan seçimi"
-          description={`Seçimler tedarikçi başına ayrı siparişe döner. KDV dahil ${threshold > 0 ? `${formatMoney(threshold.toFixed(2), currency)} ve üstü` : 'hiçbir'} sipariş onay kuyruğuna gider (başka yetkili onaylar).`}
+          title={t('purchasing.round.awardTitle')}
+          description={threshold > 0 ? t('purchasing.round.awardHint', { amount: formatMoney(threshold.toFixed(2), currency) }) : t('purchasing.round.awardHintNone')}
         >
           {groups.size === 0 ? (
-            <p className="text-sm text-ink-muted">Seçili satır yok; matristen tedarikçi seçin.</p>
+            <p className="text-sm text-ink-muted">{t('purchasing.round.noneSelected')}</p>
           ) : (
             <ul className="flex flex-col gap-1.5 text-sm">
               {[...groups.entries()].map(([supplierId, group]) => (
                 <li key={supplierId} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-1.5 last:border-0">
                   <span>
-                    <span className="font-semibold text-ink">{group.name}</span> <span className="text-ink-muted">· {group.lines} kalem</span>
+                    <span className="font-semibold text-ink">{group.name}</span> <span className="text-ink-muted">· {t('purchasing.common.lineCount', { count: group.lines })}</span>
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="tabular-nums font-semibold">{formatMoney(group.total.toFixed(2), currency)}</span>
-                    {threshold > 0 && group.total >= threshold && <Badge tone="warning">onaya gider</Badge>}
+                    {threshold > 0 && group.total >= threshold && <Badge tone="warning">{t('purchasing.round.needsApproval')}</Badge>}
                   </span>
                 </li>
               ))}
@@ -331,15 +334,15 @@ export function RoundPage() {
           )}
           {missingReasons.length > 0 && (
             <Alert tone="warning" className="mt-3">
-              En uygun dışı seçimlerin gerekçesi eksik: {missingReasons.join(', ')}
+              {t('purchasing.round.missingReasons', { names: missingReasons.join(', ') })}
             </Alert>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
             <span className="text-sm text-ink-muted">
-              {pickedCount} / {pendingLines.length} bekleyen satır seçili
+              {t('purchasing.round.pickedCount', { picked: pickedCount, total: pendingLines.length })}
             </span>
             <Button type="button" icon="truck" onClick={submitAward} disabled={pickedCount === 0 || award.isPending}>
-              {award.isPending ? 'Siparişler açılıyor…' : `Seçilenleri siparişe çevir (${groups.size} sipariş)`}
+              {award.isPending ? t('purchasing.round.awarding') : t('purchasing.round.award', { count: groups.size })}
             </Button>
           </div>
         </Card>
@@ -348,9 +351,9 @@ export function RoundPage() {
       {quoting && <QuoteDialog round={round} quote={quoting === 'new' ? null : quoting} defaultTaxRatePct={settings.data?.defaultTaxRatePct ?? '10'} onClose={() => setQuoting(null)} />}
       {closing && (
         <ReasonDialog
-          title="Turu kapat"
-          message={`Siparişe dönmemiş ${pendingLines.length} satır talebe geri bırakılır (yeniden tura alınabilir). Açılmış siparişler sürer.`}
-          confirmLabel="Turu kapat"
+          title={t('purchasing.round.close')}
+          message={t('purchasing.round.closeMessage', { count: pendingLines.length })}
+          confirmLabel={t('purchasing.round.close')}
           busy={close.isPending}
           onConfirm={(reason) => close.mutate(reason)}
           onClose={() => setClosing(false)}

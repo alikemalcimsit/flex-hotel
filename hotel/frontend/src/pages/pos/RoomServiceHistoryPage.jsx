@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ROOM_SERVICE_LIST_STATES, ROOM_SERVICE_LIST_STATE_LABELS, ROOM_SERVICE_SOURCES, ROOM_SERVICE_SOURCE_LABELS, ROOM_SERVICE_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { ROOM_SERVICE_LIST_STATES, ROOM_SERVICE_SOURCES } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { useDebounced } from '../../lib/pos.js';
@@ -13,21 +14,22 @@ import { RoomServiceTabs } from './RoomServiceTabs.jsx';
 
 const PAGE_SIZE = 25;
 const OFFLINE_REFRESH_MS = 30_000;
-const STATE_OPTIONS = Object.freeze([{ value: '', label: 'Hepsi' }, ...ROOM_SERVICE_LIST_STATES.map((value) => ({ value, label: ROOM_SERVICE_LIST_STATE_LABELS[value] }))]);
-const SOURCE_OPTIONS = Object.freeze([{ value: '', label: 'Bütün kaynaklar' }, ...ROOM_SERVICE_SOURCES.map((value) => ({ value, label: ROOM_SERVICE_SOURCE_LABELS[value] }))]);
 
 /**
  * Oda servisi geçmişi (modül 41): en yeni önce, sayfalı ve canlı; durum grubu, kaynak ve sipariş günü aralığıyla
  * süzülür; sipariş no parçası, oda numarası ya da misafir adıyla aranır. Süreler (toplam, zamanında mı) satırda.
  */
 export function RoomServiceHistoryPage() {
+  const t = useT();
+  const stateOptions = [{ value: '', label: t('kitchen.common.any') }, ...ROOM_SERVICE_LIST_STATES.map((value) => ({ value, label: t(`pos.rsListState.${value}`) }))];
+  const sourceOptions = [{ value: '', label: t('purchasing.requests.allSources') }, ...ROOM_SERVICE_SOURCES.map((value) => ({ value, label: t(`pos.rsSource.${value}`) }))];
   const { isLive = true } = useOutletContext() ?? {};
   const { timeZone } = useHotelToday();
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
   const [filters, setFilters] = useState({ state: '', source: '', from: '', to: '' });
   const [page, setPage] = useState(1);
-  const rangeError = filters.from && filters.to && filters.to < filters.from ? 'Bitiş başlangıçtan önce olamaz' : null;
+  const rangeError = filters.from && filters.to && filters.to < filters.from ? t('banquet.events.rangeError') : null;
   const params = { ...filters, search, page };
   const list = useQuery({
     queryKey: rsKeys.orders(params),
@@ -57,43 +59,43 @@ export function RoomServiceHistoryPage() {
   const columns = [
     {
       key: 'order',
-      header: 'Sipariş',
+      header: t('purchasing.common.order'),
       render: (row) => (
         <Link to={orderPath(row.id)} className="block">
-          <span className="block font-semibold text-ink hover:underline">Oda {row.roomNumber}</span>
+          <span className="block font-semibold text-ink hover:underline">{t('pos.check.room', { room: row.roomNumber })}</span>
           <span className="block text-xs text-ink-muted">
             <span className="font-mono">{row.number}</span> · {row.guestName}
           </span>
         </Link>
       ),
     },
-    { key: 'source', header: 'Kaynak', render: (row) => <Badge tone={RS_SOURCE_TONES[row.source]} dot={false}>{ROOM_SERVICE_SOURCE_LABELS[row.source]}</Badge> },
+    { key: 'source', header: t('kitchen.editor.colSource'), render: (row) => <Badge tone={RS_SOURCE_TONES[row.source]} dot={false}>{t(`pos.rsSource.${row.source}`)}</Badge> },
     {
       key: 'time',
-      header: 'Sipariş / teslim',
+      header: t('pos.deliveryHistory.colTime'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
           <span className="block">{dayClockText(row.createdAt, timeZone)}</span>
-          <span className="block text-ink-muted">{row.deliveredAt ? dayClockText(row.deliveredAt, timeZone) : row.deliverAt ? `planlı ${dayClockText(row.deliverAt, timeZone)}` : '—'}</span>
+          <span className="block text-ink-muted">{row.deliveredAt ? dayClockText(row.deliveredAt, timeZone) : row.deliverAt ? t('pos.rsHistory.planned', { time: dayClockText(row.deliverAt, timeZone) }) : '—'}</span>
         </span>
       ),
     },
     {
       key: 'duration',
-      header: 'Süre',
+      header: t('pos.deliveryHistory.colDuration'),
       className: 'whitespace-nowrap',
       render: (row) =>
         row.durations.total === null ? (
           <span className="text-xs text-ink-muted">—</span>
         ) : (
           <span className={`text-xs ${row.durations.onTime ? 'text-success-ink' : 'font-semibold text-danger-ink'}`}>
-            {row.durations.total} dk · {row.durations.onTime ? 'zamanında' : 'gecikti'}
+            {t('pos.duration.minutes', { minutes: row.durations.total })} · {row.durations.onTime ? t('pos.deliveryHistory.onTime') : t('purchasing.common.late')}
           </span>
         ),
     },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={RS_STATUS_TONES[row.status]}>{ROOM_SERVICE_STATUS_LABELS[row.status]}</Badge> },
-    { key: 'total', header: 'Tutar', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => <span className="text-sm font-bold">{formatMoney(row.itemsTotal, currency)}</span> },
+    { key: 'status', header: t('kitchen.common.status'), render: (row) => <Badge tone={RS_STATUS_TONES[row.status]}>{t(`pos.rsStatus.${row.status}`)}</Badge> },
+    { key: 'total', header: t('stock.movements.total'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => <span className="text-sm font-bold">{formatMoney(row.itemsTotal, currency)}</span> },
   ];
 
   return (
@@ -101,19 +103,19 @@ export function RoomServiceHistoryPage() {
       <RoomServiceTabs />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Input
-          label="Ara"
+          label={t('kitchen.common.search')}
           name="rs-history-search"
           value={searchText}
           onChange={(event) => {
             setSearchText(event.target.value);
             setPage(1);
           }}
-          placeholder="Sipariş no, oda ya da misafir"
+          placeholder={t('pos.rsHistory.searchPlaceholder')}
         />
-        <Select label="Durum" value={filters.state} onChange={set('state')} options={STATE_OPTIONS} />
-        <Select label="Kaynak" value={filters.source} onChange={set('source')} options={SOURCE_OPTIONS} />
-        <Input label="Sipariş günü (başlangıç)" name="rs-history-from" type="date" value={filters.from} onChange={set('from')} />
-        <Input label="Sipariş günü (bitiş)" name="rs-history-to" type="date" value={filters.to} onChange={set('to')} error={rangeError ?? undefined} />
+        <Select label={t('kitchen.common.status')} value={filters.state} onChange={set('state')} options={stateOptions} />
+        <Select label={t('kitchen.editor.colSource')} value={filters.source} onChange={set('source')} options={sourceOptions} />
+        <Input label={t('pos.deliveryHistory.from')} name="rs-history-from" type="date" value={filters.from} onChange={set('from')} />
+        <Input label={t('pos.deliveryHistory.to')} name="rs-history-to" type="date" value={filters.to} onChange={set('to')} error={rangeError ?? undefined} />
       </div>
       <DataTable
         columns={columns}
@@ -124,8 +126,8 @@ export function RoomServiceHistoryPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Süzgece uyan sipariş yok' : 'Henüz oda servisi siparişi yok'}
-        emptyHint={filtered ? 'Aramayı ya da süzgeçleri değiştirin.' : 'Panodan ya da misafir isteğinden sipariş girildikçe burada görünür.'}
+        emptyTitle={filtered ? t('pos.deliveryHistory.emptyFiltered') : t('pos.rsHistory.empty')}
+        emptyHint={filtered ? t('banquet.events.emptyFilteredHint') : t('pos.rsHistory.emptyHint')}
       />
     </div>
   );

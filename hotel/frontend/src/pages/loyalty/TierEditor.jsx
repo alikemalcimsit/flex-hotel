@@ -1,5 +1,6 @@
 import { MAX_LOYALTY_TIERS } from '@hotelos/hotel-contracts';
 import { Button, Input } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 
 /** Yeni satırın geçici anahtarı (kod değişebilir; React anahtarı sabit kalsın). */
 let nextRowKey = 0;
@@ -21,6 +22,7 @@ export const tierBody = (row) => ({ code: row.code, name: row.name, minPoints: r
  * @param {{ rows: Array<ReturnType<typeof tierRow>>, onChange: (rows: Array<ReturnType<typeof tierRow>>) => void, errors: Record<string, string>, disabled: boolean }} props
  */
 export function TierEditor({ rows, onChange, errors, disabled }) {
+  const t = useT();
   const update = (key, field) => (event) => onChange(rows.map((row) => (row.key === key ? { ...row, [field]: event.target.value } : row)));
   const remove = (key) => onChange(rows.filter((row) => row.key !== key));
   const add = () => {
@@ -35,14 +37,14 @@ export function TierEditor({ rows, onChange, errors, disabled }) {
       <ul className="flex flex-col gap-3">
         {rows.map((row, index) => (
           <li key={row.key} className="grid gap-3 rounded-item border border-line p-3 sm:grid-cols-[8rem_1fr_7rem_6rem_auto] lg:grid-cols-[8rem_10rem_7rem_6rem_1fr_auto]">
-            <Input label="Kod" name={`tier-code-${index}`} value={row.code} onChange={update(row.key, 'code')} error={error(index, 'code')} disabled={disabled} />
-            <Input label="Ad" name={`tier-name-${index}`} value={row.name} onChange={update(row.key, 'name')} error={error(index, 'name')} disabled={disabled} />
-            <Input label="Eşik (puan)" name={`tier-min-${index}`} inputMode="numeric" value={row.minPoints} onChange={update(row.key, 'minPoints')} error={error(index, 'minPoints')} disabled={disabled} />
-            <Input label="Çarpan" name={`tier-multiplier-${index}`} inputMode="decimal" value={row.multiplier} onChange={update(row.key, 'multiplier')} error={error(index, 'multiplier')} disabled={disabled} />
-            <Input label="Avantaj" name={`tier-perks-${index}`} placeholder="Geç çıkış, oda yükseltme…" value={row.perks} onChange={update(row.key, 'perks')} error={error(index, 'perks')} disabled={disabled} className="sm:col-span-4 lg:col-span-1" />
+            <Input label={t('loyalty.tiers.code')} name={`tier-code-${index}`} value={row.code} onChange={update(row.key, 'code')} error={error(index, 'code')} disabled={disabled} />
+            <Input label={t('loyalty.tiers.name')} name={`tier-name-${index}`} value={row.name} onChange={update(row.key, 'name')} error={error(index, 'name')} disabled={disabled} />
+            <Input label={t('loyalty.tiers.minPoints')} name={`tier-min-${index}`} inputMode="numeric" value={row.minPoints} onChange={update(row.key, 'minPoints')} error={error(index, 'minPoints')} disabled={disabled} />
+            <Input label={t('loyalty.tiers.multiplier')} name={`tier-multiplier-${index}`} inputMode="decimal" value={row.multiplier} onChange={update(row.key, 'multiplier')} error={error(index, 'multiplier')} disabled={disabled} />
+            <Input label={t('loyalty.tiers.perks')} name={`tier-perks-${index}`} placeholder={t('loyalty.tiers.perksPlaceholder')} value={row.perks} onChange={update(row.key, 'perks')} error={error(index, 'perks')} disabled={disabled} className="sm:col-span-4 lg:col-span-1" />
             {!disabled && (
               <span className="flex items-end">
-                <Button type="button" size="sm" variant="ghost" icon="trash" aria-label={`${row.name || 'Seviye'} seviyesini sil`} onClick={() => remove(row.key)} disabled={rows.length <= 1} />
+                <Button type="button" size="sm" variant="ghost" icon="trash" aria-label={t('loyalty.tiers.delete', { name: row.name || t('loyalty.tiers.defaultName') })} onClick={() => remove(row.key)} disabled={rows.length <= 1} />
               </span>
             )}
           </li>
@@ -51,7 +53,7 @@ export function TierEditor({ rows, onChange, errors, disabled }) {
       {!disabled && (
         <div>
           <Button type="button" size="sm" variant="outline" icon="plus" onClick={add} disabled={rows.length >= MAX_LOYALTY_TIERS}>
-            Seviye ekle
+            {t('loyalty.tiers.add')}
           </Button>
         </div>
       )}

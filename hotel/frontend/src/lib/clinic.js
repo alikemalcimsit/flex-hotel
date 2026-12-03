@@ -1,11 +1,4 @@
-import {
-  CLINIC_APPOINTMENT_STATUS_LABELS,
-  CLINIC_CONSENT_KIND_LABELS,
-  CLINIC_CONSENT_METHOD_LABELS,
-  CLINIC_PLAN_STATUS_LABELS,
-  CLINIC_SESSION_STATUS_LABELS,
-  CLINIC_TRANSFER_DIRECTION_LABELS,
-} from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { CLINIC_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -48,12 +41,17 @@ export const APPOINTMENT_STATUS_TONES = Object.freeze({ PLANNED: 'neutral', CONF
 export const PLAN_STATUS_TONES = Object.freeze({ DRAFT: 'neutral', QUOTED: 'info', ACCEPTED: 'warning', COMPLETED: 'success', CANCELLED: 'neutral' });
 export const SESSION_STATUS_TONES = Object.freeze({ PLANNED: 'neutral', DONE: 'success', CANCELLED: 'neutral' });
 
-export const appointmentStatusLabel = (status) => CLINIC_APPOINTMENT_STATUS_LABELS[status] ?? status;
-export const planStatusLabel = (status) => CLINIC_PLAN_STATUS_LABELS[status] ?? status;
-export const sessionStatusLabel = (status) => CLINIC_SESSION_STATUS_LABELS[status] ?? status;
-export const consentKindLabel = (kind) => CLINIC_CONSENT_KIND_LABELS[kind] ?? kind;
-export const consentMethodLabel = (method) => CLINIC_CONSENT_METHOD_LABELS[method] ?? method;
-export const transferDirectionLabel = (direction) => CLINIC_TRANSFER_DIRECTION_LABELS[direction] ?? direction;
+// Etiketler etkin dilde (sözlük: i18n/<dil>/clinic.js; Türkçesi sözleşmedeki tablolardan). Bilinmeyen kod olduğu gibi.
+export const appointmentStatusLabel = (status) => tNow(`clinic.appointmentStatus.${status}`, status);
+export const planStatusLabel = (status) => tNow(`clinic.planStatus.${status}`, status);
+export const sessionStatusLabel = (status) => tNow(`clinic.sessionStatus.${status}`, status);
+export const consentKindLabel = (kind) => tNow(`clinic.consentKind.${kind}`, kind);
+export const consentMethodLabel = (method) => tNow(`clinic.consentMethod.${method}`, method);
+export const transferDirectionLabel = (direction) => tNow(`clinic.transferDirection.${direction}`, direction);
+export const transferStatusLabel = (status) => tNow(`clinic.transferStatus.${status}`, status);
+export const accessActionLabel = (action) => tNow(`clinic.accessAction.${action}`, action);
+export const genderLabel = (gender) => tNow(`clinic.gender.${gender}`, gender);
+export const exceptionKindLabel = (kind) => tNow(`clinic.exceptionKind.${kind}`, kind);
 
 /** Randevunun personelin seçebileceği sonraki durumları (sunucudaki geçişlerle aynı). */
 export const NEXT_STATUSES = Object.freeze({
@@ -70,7 +68,8 @@ export const timeOf = (minute) => `${String(Math.floor(minute / 60)).padStart(2,
 /** "YYYY-AA-GG" + n gün. */
 export const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 
-export const WEEKDAY_LABELS = Object.freeze(['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']);
+/** ISO gün (1 = pazartesi … 7 = pazar) adı, etkin dilde. @param {number} weekday */
+export const weekdayLabel = (weekday) => tNow(`clinic.weekday.${weekday}`);
 
 /** "1234,50" → "1234.50"; geçersiz / boşsa null. */
 export function toAmount(text) {

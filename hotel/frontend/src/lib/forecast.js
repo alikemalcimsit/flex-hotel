@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { FORECAST_DAYS } from '@hotelos/hotel-contracts';
 import { api, withQuery } from './api.js';
 import { dashboardKeys } from './dashboard.js';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Doluluk ve gelir tahmini (modül 25): sorgu anahtarları ve veri kancası.
@@ -41,9 +42,9 @@ export const ALERT_STYLE = Object.freeze({
 
 /** Kritik günde ne yapılabileceği (kısa). */
 export const ALERT_HINTS = Object.freeze({
-  OVERBOOKED: 'Eldeki satış satılabilir odayı aşıyor: oda planından çözün.',
-  HIGH: 'Talep yüksek: fiyatı ve fazla satış sınırını gözden geçirin.',
-  LOW: 'Doluluk düşük: fiyat, kampanya ve kanalları gözden geçirin.',
+  get OVERBOOKED() { return tNow('common.forecastHint.OVERBOOKED'); },
+  get HIGH() { return tNow('common.forecastHint.HIGH'); },
+  get LOW() { return tNow('common.forecastHint.LOW'); },
 });
 
 /** Eksi / artı işaretli gece farkı ("+12", "−3", "0"). @param {number} value */

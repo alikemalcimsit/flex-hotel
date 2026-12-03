@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  PRICE_SUGGESTION_SOURCE_LABELS,
-  PRICE_SUGGESTION_STATUSES,
-  PRICE_SUGGESTION_STATUS_LABELS,
-  updatePriceSuggestionSchema,
-} from '@hotelos/hotel-contracts';
+import { PRICE_SUGGESTION_STATUSES, updatePriceSuggestionSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, apiPut } from '../../lib/api.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -19,10 +16,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { ApprovalDetailDialog } from '../approvals/ApprovalDetailDialog.jsx';
 import { PriceHistoryCard } from './PriceHistoryCard.jsx';
 
-const STATUS_OPTIONS = [
-  ...PRICE_SUGGESTION_STATUSES.map((value) => ({ value, label: PRICE_SUGGESTION_STATUS_LABELS[value] })),
-  { value: 'ALL', label: 'Tümü' },
-];
 
 const STATUS_TONES = Object.freeze({ PENDING: 'warning', APPROVED: 'success', REJECTED: 'neutral', EXPIRED: 'neutral' });
 
@@ -34,7 +27,7 @@ const suggestionKeys = Object.freeze({
 /** "1.100" → "+%10", "0.850" → "−%15" */
 export function multiplierPctLabel(multiplier) {
   const pct = Math.round((Number(multiplier) - 1) * 100);
-  return pct >= 0 ? `+%${pct}` : `−%${Math.abs(pct)}`;
+  return pct >= 0 ? tNow('pricing.pctUp', { pct }) : tNow('pricing.pctDown', { pct: Math.abs(pct) });
 }
 
 /**
@@ -43,6 +36,11 @@ export function multiplierPctLabel(multiplier) {
  * karar verilmeden düzenlenebilir. Hiçbir fiyat onaysız değişmez.
  */
 export function PriceSuggestionsPage() {
+  const t = useT();
+  const statusOptions = [
+    ...PRICE_SUGGESTION_STATUSES.map((value) => ({ value, label: t(`pricing.status.${value}`) })),
+    { value: 'ALL', label: t('pricing.suggestions.all') },
+  ];
   const can = useCan();
   const canDecide = can(PERMISSIONS.APPROVALS_DECIDE);
   const { timeZone } = useHotelToday();
@@ -71,11 +69,11 @@ export function PriceSuggestionsPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: suggestionKeys.all });
 
   const columns = [
-    { key: 'roomTypeName', header: 'Oda tipi', className: 'font-semibold' },
-    { key: 'period', header: 'Dönem', render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
+    { key: 'roomTypeName', header: t('pricing.suggestions.roomType'), className: 'font-semibold' },
+    { key: 'period', header: t('pricing.suggestions.period'), render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
     {
       key: 'price',
-      header: 'Mevcut → Önerilen',
+      header: t('pricing.suggestions.price'),
       className: 'tabular-nums',
       render: (row) => (
         <span className="inline-flex items-center gap-2">
@@ -88,19 +86,19 @@ export function PriceSuggestionsPage() {
     },
     {
       key: 'source',
-      header: 'Kaynak',
+      header: t('pricing.suggestions.source'),
       render: (row) => (
         <Badge tone={row.source === 'AGENT' ? 'info' : 'neutral'} dot={false}>
-          {PRICE_SUGGESTION_SOURCE_LABELS[row.source] ?? row.source}
+          {t(`pricing.source.${row.source}`, row.source)}
         </Badge>
       ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('pricing.suggestions.status'),
       render: (row) => (
         <Badge tone={STATUS_TONES[row.status] ?? 'neutral'} dot={false}>
-          {PRICE_SUGGESTION_STATUS_LABELS[row.status] ?? row.status}
+          {t(`pricing.status.${row.status}`, row.status)}
         </Badge>
       ),
     },
@@ -109,32 +107,32 @@ export function PriceSuggestionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Fiyat önerileri"
-        description="Yield kuralının ve fiyat ajanının önerileri. Hiçbir fiyat kendiliğinden değişmez: onaylanan öneri geceye işlenir ve kanallara gider."
+        title={t('pricing.suggestions.title')}
+        description={t('pricing.suggestions.description')}
       />
 
       <Card>
         <div className="mb-4 flex flex-wrap items-end gap-3">
           <Select
-            label="Durum"
+            label={t('pricing.suggestions.status')}
             name="status"
             value={status}
             onChange={(event) => {
               setStatus(event.target.value);
               setPage(1);
             }}
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             className="w-44"
           />
           <Select
-            label="Oda tipi"
+            label={t('pricing.suggestions.roomType')}
             name="roomTypeId"
             value={roomTypeId}
             onChange={(event) => {
               setRoomTypeId(event.target.value);
               setPage(1);
             }}
-            options={[{ value: '', label: 'Tümü' }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
+            options={[{ value: '', label: t('pricing.suggestions.all') }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
             className="w-56"
           />
         </div>
@@ -148,20 +146,20 @@ export function PriceSuggestionsPage() {
           error={listQuery.error}
           onRetry={listQuery.refetch}
           onPageChange={setPage}
-          emptyTitle={status === 'PENDING' ? 'Bekleyen öneri yok' : 'Öneri yok'}
-          emptyHint="Öneriler günlük değerlendirmede üretilir; eşikler Ayarlar → Dinamik fiyat sekmesinde."
+          emptyTitle={status === 'PENDING' ? t('pricing.suggestions.emptyPending') : t('pricing.suggestions.empty')}
+          emptyHint={t('pricing.suggestions.emptyHint')}
           rowActions={(row) => (
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" icon="eye" onClick={() => setDetail(row)}>
-                Detay
+                {t('pricing.suggestions.detail')}
               </Button>
               {row.status === 'PENDING' && canDecide && (
                 <>
                   <Button size="sm" icon="check" onClick={() => setDeciding({ approvalId: row.approvalId, mode: 'grant' })}>
-                    Onayla
+                    {t('pricing.suggestions.approve')}
                   </Button>
                   <Button variant="dangerSoft" size="sm" icon="close" onClick={() => setDeciding({ approvalId: row.approvalId, mode: 'deny' })}>
-                    Reddet
+                    {t('pricing.suggestions.reject')}
                   </Button>
                 </>
               )}
@@ -211,6 +209,7 @@ export function PriceSuggestionsPage() {
  * bekleyen öneride çarpan düzenleme.
  */
 function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClose }) {
+  const t = useT();
   const [multiplier, setMultiplier] = useState(suggestion.multiplier);
   const [error, setError] = useState('');
   const editable = suggestion.status === 'PENDING' && canDecide;
@@ -219,7 +218,7 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
   const saveMutation = useMutation({
     mutationFn: (values) => apiPut(`/pricing/suggestions/${suggestion.id}`, values),
     onSuccess: (updated) => {
-      toastSuccess('Çarpan güncellendi; artık bu değerle onaylanır');
+      toastSuccess(t('pricing.detail.multiplierUpdated'));
       onSaved(updated);
     },
     onError: (err) => toastError(err.message),
@@ -228,7 +227,7 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
   function saveMultiplier() {
     const result = validateWith(updatePriceSuggestionSchema, { multiplier, expectedUpdatedAt: suggestion.updatedAt });
     if (!result.ok) {
-      setError(result.errors.multiplier ?? 'Çarpan geçersiz');
+      setError(result.errors.multiplier ?? t('pricing.detail.multiplierInvalid'));
       return;
     }
     setError('');
@@ -245,18 +244,18 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
         editable ? (
           <>
             <Button variant="outline" onClick={onClose}>
-              Kapat
+              {t('common.close')}
             </Button>
             <Button variant="dangerSoft" icon="close" onClick={() => onDecide('deny')}>
-              Reddet
+              {t('pricing.suggestions.reject')}
             </Button>
             <Button icon="check" onClick={() => onDecide('grant')}>
-              Onayla
+              {t('pricing.suggestions.approve')}
             </Button>
           </>
         ) : (
           <Button variant="outline" onClick={onClose}>
-            Kapat
+            {t('common.close')}
           </Button>
         )
       }
@@ -264,25 +263,25 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={suggestion.source === 'AGENT' ? 'info' : 'neutral'} dot={false}>
-            {PRICE_SUGGESTION_SOURCE_LABELS[suggestion.source] ?? suggestion.source}
+            {t(`pricing.source.${suggestion.source}`, suggestion.source)}
           </Badge>
           <Badge tone={STATUS_TONES[suggestion.status] ?? 'neutral'} dot={false}>
-            {PRICE_SUGGESTION_STATUS_LABELS[suggestion.status] ?? suggestion.status}
+            {t(`pricing.status.${suggestion.status}`, suggestion.status)}
           </Badge>
           {suggestion.decidedBy && (
             <span className="text-xs text-ink-muted">
-              Karar: {suggestion.decidedBy} · {formatDate(suggestion.decidedAt)}
+              {t('pricing.detail.decided', { name: suggestion.decidedBy, date: formatDate(suggestion.decidedAt) })}
             </span>
           )}
         </div>
 
-        <Alert tone="info" title="Gerekçe">
+        <Alert tone="info" title={t('pricing.detail.reason')}>
           {suggestion.reason}
         </Alert>
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="text-sm">
-            <p className="font-semibold text-ink">Fiyat</p>
+            <p className="font-semibold text-ink">{t('pricing.detail.price')}</p>
             <p className="tabular-nums">
               {formatMoney(suggestion.currentPrice)} → <strong>{formatMoney(suggestion.suggestedPrice)}</strong>{' '}
               <span className="text-ink-muted">({multiplierPctLabel(suggestion.multiplier)})</span>
@@ -291,7 +290,7 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
           {editable && (
             <div className="flex items-end gap-2">
               <Input
-                label="Çarpan (0.5 – 3)"
+                label={t('pricing.detail.multiplier')}
                 name="multiplier"
                 value={multiplier}
                 error={error}
@@ -299,7 +298,7 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
                 className="w-36"
               />
               <Button variant="outline" icon="pencil" disabled={saveMutation.isPending || multiplier === suggestion.multiplier} onClick={saveMultiplier}>
-                {saveMutation.isPending ? 'Kaydediliyor…' : 'Çarpanı değiştir'}
+                {saveMutation.isPending ? t('common.saving') : t('pricing.detail.changeMultiplier')}
               </Button>
             </div>
           )}
@@ -307,28 +306,28 @@ function SuggestionDetailModal({ suggestion, canDecide, onDecide, onSaved, onClo
 
         {days.length > 0 && (
           <div>
-            <p className="mb-2 text-sm font-semibold text-ink">Değerlendirmenin girdileri</p>
+            <p className="mb-2 text-sm font-semibold text-ink">{t('pricing.detail.inputs')}</p>
             <div className="overflow-x-auto rounded-control border border-line">
               <table className="w-full text-sm">
                 <thead className="bg-surface-muted text-left text-xs text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2">Gün</th>
-                    <th className="px-3 py-2">Doluluk</th>
-                    <th className="px-3 py-2">Satılan / Satılabilir</th>
-                    <th className="px-3 py-2">Kalan gün</th>
-                    <th className="px-3 py-2">Geçen yıl</th>
+                    <th className="px-3 py-2">{t('pricing.detail.day')}</th>
+                    <th className="px-3 py-2">{t('pricing.detail.occupancy')}</th>
+                    <th className="px-3 py-2">{t('pricing.detail.soldSellable')}</th>
+                    <th className="px-3 py-2">{t('pricing.detail.daysOut')}</th>
+                    <th className="px-3 py-2">{t('pricing.detail.lastYear')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {days.map((day) => (
                     <tr key={day.date} className="border-t border-line tabular-nums">
                       <td className="px-3 py-1.5">{formatDate(day.date)}</td>
-                      <td className="px-3 py-1.5">%{Math.round(day.occupancyPct)}</td>
+                      <td className="px-3 py-1.5">{t('pricing.pct', { pct: Math.round(day.occupancyPct) })}</td>
                       <td className="px-3 py-1.5">
                         {day.sold} / {day.sellable}
                       </td>
                       <td className="px-3 py-1.5">{day.daysOut}</td>
-                      <td className="px-3 py-1.5">{day.lastYearOccupancyPct === null ? '—' : `%${day.lastYearOccupancyPct}`}</td>
+                      <td className="px-3 py-1.5">{day.lastYearOccupancyPct === null ? '—' : t('pricing.pct', { pct: day.lastYearOccupancyPct })}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -3,6 +3,7 @@ import { api, apiDelete, apiPatch, apiPost, withQuery } from './api.js';
 import { reportChatKeys } from './reportChat.js';
 import { REPORT_CHAT_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 
 /**
@@ -61,7 +62,7 @@ export function useSaveReport({ onDone } = {}) {
     mutationFn: (body) => apiPost('/report-chat/saved', body),
     onSuccess: (saved) => {
       invalidate();
-      toastSuccess(`"${saved.title}" kaydedildi`);
+      toastSuccess(tNow('reportChat.saved', { title: saved.title }));
       onDone?.(saved);
     },
   });
@@ -90,7 +91,7 @@ export function useDeleteSavedReport({ onDone } = {}) {
     mutationFn: (id) => apiDelete(`/report-chat/saved/${id}`),
     onSuccess: () => {
       invalidate();
-      toastSuccess('Rapor silindi');
+      toastSuccess(tNow('reportChat.deleted'));
       onDone?.();
     },
   });

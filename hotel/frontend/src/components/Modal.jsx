@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { Icon } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 
 const WIDTHS = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' };
 
@@ -16,6 +17,7 @@ const WIDTHS = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl
  * @param {{ open: boolean, title: string, onClose: () => void, children: React.ReactNode, footer?: React.ReactNode, size?: 'sm' | 'md' | 'lg' | 'xl' }} props
  */
 export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
+  const t = useT();
   const panelRef = useRef(null);
   const bodyRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -75,7 +77,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Kapat"
+            aria-label={t('common.close')}
             className="grid size-9 shrink-0 place-items-center rounded-item text-ink-muted transition-colors duration-200 hover:bg-black/[0.05] hover:text-ink"
           >
             <Icon name="close" className="size-5" />

@@ -1,3 +1,4 @@
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 import { PAYMENT_GATEWAY_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
@@ -36,13 +37,13 @@ export function useGatewayLive() {
  */
 export async function copyPayLink(url) {
   if (!url) {
-    toastError('Bağlantı adresi yok: Misafir portalı ayarında portal adresini girin');
+    toastError(tNow('paymentGateway.copy.noUrl'));
     return;
   }
   try {
     await navigator.clipboard.writeText(url);
-    toastSuccess('Bağlantı kopyalandı');
+    toastSuccess(tNow('paymentGateway.copy.copied'));
   } catch {
-    toastError('Kopyalanamadı; adresi seçip elle kopyalayın');
+    toastError(tNow('paymentGateway.copy.failed'));
   }
 }

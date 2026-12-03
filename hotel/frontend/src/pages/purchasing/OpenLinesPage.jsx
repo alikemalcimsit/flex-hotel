@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MAX_PURCHASE_NOTE_LENGTH, MAX_ROUND_LINES, PURCHASE_REQUEST_SOURCE_LABELS, STOCK_ITEM_GROUPS, STOCK_ITEM_GROUP_LABELS, createPurchaseRoundSchema } from '@hotelos/hotel-contracts';
+import { MAX_PURCHASE_NOTE_LENGTH, MAX_ROUND_LINES, STOCK_ITEM_GROUPS, createPurchaseRoundSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input, Select, Textarea } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { dayText } from '../../lib/banquet.js';
 import { formatMoney } from '../../lib/format.js';
@@ -18,7 +19,6 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
-const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GROUPS.map((group) => ({ value: group, label: STOCK_ITEM_GROUP_LABELS[group] }))];
 
 /**
  * Açık talep satırları (modül 45): henüz teklif turuna alınmamış satırlar malzeme başına toplanır
@@ -27,6 +27,8 @@ const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GR
  * satırlarını birleştirir. Ekranın gördüğü toplam bu arada değiştiyse tur açılmaz, liste yenilenir.
  */
 export function OpenLinesPage() {
+  const t = useT();
+  const groupOptions = [{ value: '', label: t('kitchen.stockItems.allGroups') }, ...STOCK_ITEM_GROUPS.map((value) => ({ value, label: t(`kitchen.stockGroup.${value}`) }))];
   const can = useCan();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -54,7 +56,7 @@ export function OpenLinesPage() {
     mutationFn: (body) => apiPost('/purchasing/rounds', body),
     onSuccess: (round) => {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
-      toastSuccess(`${round.number} açıldı: ${round.lines.length} malzeme; tedarikçi tekliflerini girin`);
+      toastSuccess(t('purchasing.openLines.roundOpened', { number: round.number, count: round.lines.length }));
       navigate(`/satin-alma/teklif-turlari/${round.id}`);
     },
     onError: (error) => {
@@ -69,7 +71,7 @@ export function OpenLinesPage() {
 
   const selectable = (row) => row.unitMismatchLines === 0;
   const toggle = (row) => {
-    if (!selected.has(row.stockItemId) && selected.size >= MAX_ROUND_LINES) return toastError(`Bir turda en fazla ${MAX_ROUND_LINES} malzeme`);
+    if (!selected.has(row.stockItemId) && selected.size >= MAX_ROUND_LINES) return toastError(t('purchasing.openLines.maxLines', { max: MAX_ROUND_LINES }));
     setSelected((current) => {
       const next = new Map(current);
       if (next.has(row.stockItemId)) next.delete(row.stockItemId);
@@ -94,42 +96,42 @@ export function OpenLinesPage() {
       ? [
           {
             key: 'pick',
-            header: 'Seç',
+            header: t('purchasing.openLines.pick'),
             render: (row) => (
-              <input type="checkbox" className="size-4 accent-ink" aria-label={`${row.name} seç`} checked={selected.has(row.stockItemId)} onChange={() => toggle(row)} disabled={!selectable(row) || create.isPending} />
+              <input type="checkbox" className="size-4 accent-ink" aria-label={t('purchasing.openLines.pickItem', { name: row.name })} checked={selected.has(row.stockItemId)} onChange={() => toggle(row)} disabled={!selectable(row) || create.isPending} />
             ),
           },
         ]
       : []),
     {
       key: 'name',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">{[row.code, STOCK_ITEM_GROUP_LABELS[row.group]].filter(Boolean).join(' · ')}</span>
-          {row.unitMismatchLines > 0 && <span className="block text-xs font-semibold text-sec-strong">{row.unitMismatchLines} satır eski birimde: talebi iptal edip yeniden açın</span>}
+          <span className="block text-xs text-ink-muted">{[row.code, t(`kitchen.stockGroup.${row.group}`)].filter(Boolean).join(' · ')}</span>
+          {row.unitMismatchLines > 0 && <span className="block text-xs font-semibold text-sec-strong">{t('purchasing.openLines.unitMismatch', { count: row.unitMismatchLines })}</span>}
         </span>
       ),
     },
-    { key: 'quantity', header: 'Toplam', className: 'text-right tabular-nums font-semibold', render: (row) => quantityText(row.quantity, row.unit) },
-    { key: 'onHand', header: 'Eldeki', className: 'text-right tabular-nums', render: (row) => quantityText(row.onHand, row.unit) },
-    { key: 'neededBy', header: 'En erken ihtiyaç', render: (row) => dayText(row.neededBy) },
+    { key: 'quantity', header: t('purchasing.openLines.total'), className: 'text-right tabular-nums font-semibold', render: (row) => quantityText(row.quantity, row.unit) },
+    { key: 'onHand', header: t('purchasing.openLines.onHand'), className: 'text-right tabular-nums', render: (row) => quantityText(row.onHand, row.unit) },
+    { key: 'neededBy', header: t('purchasing.openLines.earliest'), render: (row) => dayText(row.neededBy) },
     {
       key: 'requests',
-      header: 'Talep',
+      header: t('purchasing.openLines.requests'),
       render: (row) => (
         <span className="flex flex-wrap items-center gap-1">
           <span className="tabular-nums">{row.requests}</span>
           {row.sources.map((source) => (
             <Badge key={source} tone="neutral">
-              {PURCHASE_REQUEST_SOURCE_LABELS[source]}
+              {t(`purchasing.requestSource.${source}`)}
             </Badge>
           ))}
         </span>
       ),
     },
-    { key: 'total', header: 'Tahmini', className: 'text-right tabular-nums', render: (row) => formatMoney(row.estimatedTotal, hotel?.currency) },
+    { key: 'total', header: t('purchasing.openLines.estimated'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.estimatedTotal, hotel?.currency) },
   ];
   const filtered = search || group || from || to;
 
@@ -140,19 +142,19 @@ export function OpenLinesPage() {
           canManage && (
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={togglePage} disabled={pageRows.length === 0}>
-                {allOnPage ? 'Sayfadakileri bırak' : 'Sayfadakileri seç'}
+                {allOnPage ? t('purchasing.openLines.unselectPage') : t('purchasing.openLines.selectPage')}
               </Button>
               <Button type="button" icon="layers" onClick={() => setConfirming(true)} disabled={selected.size === 0}>
-                {selected.size ? `${selected.size} malzemeyle teklif turu aç` : 'Teklif turu aç'}
+                {selected.size ? t('purchasing.openLines.openWith', { count: selected.size }) : t('purchasing.openLines.openRound')}
               </Button>
             </div>
           )
         }
       >
-        <Input label="Ara" name="open-search" placeholder="Malzeme adı ya da kodu" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
-        <Select label="Grup" name="open-group" options={GROUP_OPTIONS} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-48" />
-        <Input label="İhtiyaç (ilk)" name="open-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={invalidRange ? 'Bitiş başlangıçtan önce' : undefined} className="w-full sm:w-40" />
-        <Input label="İhtiyaç (son)" name="open-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kitchen.common.search')} name="open-search" placeholder={t('stock.manual.itemSearch')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
+        <Select label={t('kitchen.stockItems.group')} name="open-group" options={groupOptions} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-48" />
+        <Input label={t('purchasing.openLines.from')} name="open-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={invalidRange ? t('stock.cost.endBeforeStart') : undefined} className="w-full sm:w-40" />
+        <Input label={t('purchasing.openLines.to')} name="open-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -163,8 +165,8 @@ export function OpenLinesPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Eşleşen açık satır yok' : 'Teklif bekleyen açık talep yok'}
-        emptyHint={filtered ? undefined : 'Talep açıldıkça satırları burada malzeme başına toplanır; seçip teklif turu açın.'}
+        emptyTitle={filtered ? t('purchasing.openLines.emptyFiltered') : t('purchasing.openLines.empty')}
+        emptyHint={filtered ? undefined : t('purchasing.openLines.emptyHint')}
       />
       {confirming && <ConfirmRoundDialog items={[...selected.values()]} range={{ from, to }} busy={create.isPending} onConfirm={(note) => create.mutate(note)} onClose={() => setConfirming(false)} />}
     </div>
@@ -173,6 +175,7 @@ export function OpenLinesPage() {
 
 /** @param {{ items: any[], range: { from: string, to: string }, busy: boolean, onConfirm: (body: any) => void, onClose: () => void }} props */
 function ConfirmRoundDialog({ items, range, busy, onConfirm, onClose }) {
+  const t = useT();
   const [note, setNote] = useState('');
   const [error, setError] = useState(null);
   const body = {
@@ -184,7 +187,7 @@ function ConfirmRoundDialog({ items, range, busy, onConfirm, onClose }) {
   function submit(event) {
     event.preventDefault();
     const checked = validateWith(createPurchaseRoundSchema, body);
-    if (!checked.ok) return setError(Object.values(checked.errors)[0] ?? 'Seçim geçersiz');
+    if (!checked.ok) return setError(Object.values(checked.errors)[0] ?? t('purchasing.openLines.invalidSelection'));
     setError(null);
     onConfirm(body);
   }
@@ -192,22 +195,24 @@ function ConfirmRoundDialog({ items, range, busy, onConfirm, onClose }) {
     <Modal
       open
       size="md"
-      title="Teklif turu aç"
+      title={t('purchasing.openLines.openRound')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="round-create-form" icon="layers" disabled={busy}>
-            {busy ? 'Açılıyor…' : 'Turu aç'}
+            {busy ? t('stock.counts.opening') : t('purchasing.openLines.submit')}
           </Button>
         </>
       }
     >
       <form id="round-create-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          {items.length} malzemenin {range.from || range.to ? `${range.from ? dayText(range.from) : '…'} – ${range.to ? dayText(range.to) : '…'} ihtiyaçlı` : 'bütün'} açık talep satırları tek turda birleşir. Sonra tedarikçi tekliflerini girip satır bazında kazananı seçersiniz.
+          {range.from || range.to
+            ? t('purchasing.openLines.confirmRange', { count: items.length, from: range.from ? dayText(range.from) : '…', to: range.to ? dayText(range.to) : '…' })
+            : t('purchasing.openLines.confirmAll', { count: items.length })}
         </p>
         <ul className="max-h-48 overflow-y-auto rounded-item border border-line p-2 text-sm">
           {items.map((row) => (
@@ -218,7 +223,7 @@ function ConfirmRoundDialog({ items, range, busy, onConfirm, onClose }) {
           ))}
         </ul>
         {error && <Alert tone="danger">{error}</Alert>}
-        <Textarea label="Not (isteğe bağlı)" name="round-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
+        <Textarea label={t('purchasing.common.noteOptional')} name="round-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
       </form>
     </Modal>
   );

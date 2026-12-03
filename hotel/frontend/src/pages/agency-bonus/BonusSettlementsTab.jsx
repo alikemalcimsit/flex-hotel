@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AGENCY_BONUS_METRIC_LABELS, AGENCY_BONUS_STATUSES, AGENCY_BONUS_STATUS_LABELS, formatBonusPeriod } from '@hotelos/hotel-contracts';
+import { AGENCY_BONUS_STATUSES, formatBonusPeriod } from '@hotelos/hotel-contracts';
 import { Badge, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { SETTLEMENT_STATUS_TONES, agencyBonusKeys, formatQuantity, formatScore } from '../../lib/agencyBonus.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -21,6 +22,7 @@ const OFFLINE_REFRESH_MS = 60_000;
  * @param {{ agencyId?: string, embedded?: boolean }} [props] acente kartında yalnızca o acentenin hak edişleri
  */
 export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
+  const t = useT();
   const outlet = useOutletContext() ?? {};
   const isLive = outlet.isLive ?? true;
   const [searchText, setSearchText] = useState('');
@@ -38,7 +40,7 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
     return () => clearTimeout(timer);
   }, [searchText]);
 
-  const rangeError = from && to && to < from ? 'Bitiş başlangıçtan önce olamaz' : null;
+  const rangeError = from && to && to < from ? t('agencyBonus.settlements.rangeError') : null;
   const filters = { search, status, from, to, page, agencyId: agencyId ?? null };
   const list = useQuery({
     queryKey: agencyBonusKeys.settlements(filters),
@@ -64,7 +66,7 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
   const columns = [
     {
       key: 'agency',
-      header: embedded ? 'Kural' : 'Acente / kural',
+      header: embedded ? t('agencyBonus.settlements.colRule') : t('agencyBonus.settlements.colAgencyRule'),
       render: (row) => (
         <Link to={`/acente-primleri/hak-edis/${row.id}`} className="block min-w-0">
           {!embedded && <span className="block truncate font-semibold text-ink hover:underline">{row.agency.name}</span>}
@@ -75,7 +77,7 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
     },
     {
       key: 'production',
-      header: 'Gerçekleşen / hedef',
+      header: t('agencyBonus.settlements.colProduction'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
@@ -83,34 +85,39 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
             {formatQuantity(row.metric, row.achieved, currency)} / {formatQuantity(row.metric, row.target, currency)}
           </span>
           <span className="block text-ink-muted">
-            {AGENCY_BONUS_METRIC_LABELS[row.metric]} · {formatScore(row.scorePct)}
+            {t(`agencyBonus.metric.${row.metric}`)} · {formatScore(row.scorePct)}
           </span>
         </span>
       ),
     },
     {
       key: 'tier',
-      header: 'Kademe',
-      render: (row) => (row.tierIndex ? <Badge tone="success">{row.tierIndex}. kademe</Badge> : <span className="text-xs text-ink-muted">Ulaşılmadı</span>),
+      header: t('agencyBonus.settlements.colTier'),
+      render: (row) =>
+        row.tierIndex ? (
+          <Badge tone="success">{t('agencyBonus.tierNo', { n: row.tierIndex })}</Badge>
+        ) : (
+          <span className="text-xs text-ink-muted">{t('agencyBonus.settlements.notReached')}</span>
+        ),
     },
     {
       key: 'amount',
-      header: 'Prim',
+      header: t('agencyBonus.settlements.colAmount'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) => (
         <span className="block">
           <span className="block font-bold text-ink">{formatMoney(row.amount, currency)}</span>
-          {row.capped && <span className="block text-xs text-warning-ink">Tavana takıldı</span>}
+          {row.capped && <span className="block text-xs text-warning-ink">{t('agencyBonus.settlements.capped')}</span>}
         </span>
       ),
     },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('agencyBonus.settlements.colStatus'),
       render: (row) => (
         <span className="flex flex-col items-start gap-1">
-          <Badge tone={SETTLEMENT_STATUS_TONES[row.status]}>{AGENCY_BONUS_STATUS_LABELS[row.status]}</Badge>
-          {row.revision > 1 && <span className="text-xs text-ink-muted">{row.revision}. sürüm</span>}
+          <Badge tone={SETTLEMENT_STATUS_TONES[row.status]}>{t(`agencyBonus.status.${row.status}`)}</Badge>
+          {row.revision > 1 && <span className="text-xs text-ink-muted">{t('agencyBonus.revision', { n: row.revision })}</span>}
           {row.status === 'PAID' && <span className="text-xs text-ink-muted">{formatDate(row.paidAt)} · {row.paymentRef}</span>}
         </span>
       ),
@@ -120,7 +127,7 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
   const filtered = Boolean(search || status || from || to);
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label="Duruma göre">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="group" aria-label={t('agencyBonus.settlements.byStatus')}>
         {AGENCY_BONUS_STATUSES.map((value) => {
           const row = totals.get(value);
           const selected = status === value;
@@ -135,7 +142,7 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
               }}
               className={`rounded-card border bg-surface p-3 text-left shadow-soft transition-colors ${selected ? 'border-ink' : 'border-transparent hover:border-line-strong'}`}
             >
-              <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{AGENCY_BONUS_STATUS_LABELS[value]}</span>
+              <span className="block text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t(`agencyBonus.status.${value}`)}</span>
               <span className="mt-1 block text-xl font-bold tabular-nums text-ink">{row?.count ?? 0}</span>
               <span className="block text-xs text-ink-muted tabular-nums">{formatMoney(row?.amount ?? '0', currency)}</span>
             </button>
@@ -144,11 +151,11 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
       </div>
       <div className="flex flex-wrap items-end gap-3">
         {!embedded && (
-          <Input label="Ara" name="bonus-settlement-search" placeholder="Acente adı / kodu ya da kural adı" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:max-w-sm" />
+          <Input label={t('agencyBonus.settlements.search')} name="bonus-settlement-search" placeholder={t('agencyBonus.settlements.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:max-w-sm" />
         )}
-        <Input label="Dönem sonu (başlangıç)" name="bonus-settlement-from" type="date" value={from} max={to || undefined} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="w-full sm:w-48" />
+        <Input label={t('agencyBonus.settlements.from')} name="bonus-settlement-from" type="date" value={from} max={to || undefined} onChange={(event) => { setFrom(event.target.value); setPage(1); }} className="w-full sm:w-48" />
         <Input
-          label="Dönem sonu (bitiş)"
+          label={t('agencyBonus.settlements.to')}
           name="bonus-settlement-to"
           type="date"
           value={to}
@@ -167,8 +174,8 @@ export function BonusSettlementsTab({ agencyId, embedded = false } = {}) {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Süzgece uyan hak ediş yok' : 'Henüz hak ediş yok'}
-        emptyHint={filtered ? 'Süzgeçleri değiştirin.' : 'Yürürlükteki kuralın dönemi bitince hak ediş kendiliğinden hesaplanır.'}
+        emptyTitle={filtered ? t('agencyBonus.settlements.emptyFiltered') : t('agencyBonus.settlements.empty')}
+        emptyHint={filtered ? t('agencyBonus.settlements.emptyFilteredHint') : t('agencyBonus.settlements.emptyHint')}
       />
     </div>
   );

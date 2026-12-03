@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Card, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { longDay, shortDay } from '../../lib/dashboard.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
@@ -32,21 +33,22 @@ const COMPACT_STEP_PX = 48;
  * @param {{ query: import('@tanstack/react-query').UseQueryResult<any> }} props
  */
 export function WeekOccupancyChart({ query }) {
+  const t = useT();
   const [showTable, setShowTable] = useState(false);
   const week = query.data;
 
   return (
     <Card
-      title="Haftalık doluluk"
-      description="Satılan oda / satılabilir oda (arızalı oda paydadan düşer). Bugünden öncesi gerçekleşen, sonrası eldeki rezervasyon; gelir vergiler hariç."
+      title={t('dashboard.week.title')}
+      description={t('dashboard.week.description')}
       actions={
         <Button variant="outline" size="sm" icon={showTable ? 'dashboard' : 'list'} onClick={() => setShowTable((value) => !value)} aria-pressed={showTable}>
-          {showTable ? 'Grafik' : 'Tablo'}
+          {showTable ? t('dashboard.forecast.chart') : t('dashboard.forecast.table')}
         </Button>
       }
     >
-      {query.isPending && <Spinner label="Haftalık seri yükleniyor…" className="py-12" />}
-      {query.isError && <QueryError query={query} title="Haftalık seri yüklenemedi" />}
+      {query.isPending && <Spinner label={t('dashboard.week.loading')} className="py-12" />}
+      {query.isError && <QueryError query={query} title={t('dashboard.week.loadFailed')} />}
       {week && (
         <div className={`transition-opacity duration-200 ${query.isFetching && !query.isPending ? 'opacity-60' : ''}`}>
           {showTable ? <WeekTable week={week} /> : <Plot week={week} />}
@@ -58,6 +60,7 @@ export function WeekOccupancyChart({ query }) {
 
 /** @param {{ week: any }} props */
 function Plot({ week }) {
+  const t = useT();
   const [ref, width] = useElementWidth();
   const [active, setActive] = useState(/** @type {number | null} */ (null));
   const days = week.days;
@@ -75,12 +78,12 @@ function Plot({ week }) {
   const area = `${line} L${x(days.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
   const shown = active ?? null;
   const compact = step < COMPACT_STEP_PX;
-  const axisLabel = (day, index) => (index === todayIndex ? 'Bugün' : compact ? String(Number(day.date.slice(8))) : shortDay(day.date));
+  const axisLabel = (day, index) => (index === todayIndex ? t('common.today') : compact ? String(Number(day.date.slice(8))) : shortDay(day.date));
 
   return (
     <div ref={ref} className="relative w-full" style={{ height: HEIGHT }} onMouseLeave={() => setActive(null)}>
       {width > 0 && (
-        <svg width={width} height={HEIGHT} role="img" aria-label={`Haftalık doluluk, ${days[0].date} – ${days.at(-1).date}`} className="block">
+        <svg width={width} height={HEIGHT} role="img" aria-label={t('dashboard.week.ariaLabel', { from: days[0].date, to: days.at(-1).date })} className="block">
           {/* Izgara: düz, ince, geri planda */}
           {yTicks.map((tick) => (
             <g key={tick}>
@@ -94,7 +97,7 @@ function Plot({ week }) {
                 strokeWidth={1}
               />
               <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-ink-muted text-[11px] tabular-nums">
-                %{tick}
+                {t('dashboard.percent', { value: tick })}
               </text>
             </g>
           ))}
@@ -129,7 +132,7 @@ function Plot({ week }) {
           {/* Yalnızca bugünün değeri etiketli */}
           {todayIndex >= 0 && (
             <text x={x(todayIndex)} y={points[todayIndex][1] - 12} textAnchor="middle" className="fill-ink text-[12px] font-bold">
-              %{days[todayIndex].occupancyPct}
+              {t('dashboard.percent', { value: days[todayIndex].occupancyPct })}
             </text>
           )}
 
@@ -157,7 +160,7 @@ function Plot({ week }) {
               fill="transparent"
               tabIndex={0}
               role="button"
-              aria-label={`${longDay(day.date)}: doluluk yüzde ${day.occupancyPct}, ${day.sold} / ${day.sellable} oda`}
+              aria-label={t('dashboard.week.dayLabel', { day: longDay(day.date), value: day.occupancyPct, sold: day.sold, sellable: day.sellable })}
               onMouseEnter={() => setActive(index)}
               onFocus={() => setActive(index)}
               onBlur={() => setActive(null)}
@@ -178,6 +181,7 @@ function Plot({ week }) {
  * @param {{ day: any, currency: string, isToday: boolean, isPast: boolean, left: number, width: number }} props
  */
 function Tooltip({ day, currency, isToday, isPast, left, width }) {
+  const t = useT();
   const place = Math.min(Math.max(8, left - TOOLTIP_WIDTH / 2), width - TOOLTIP_WIDTH - 8);
   return (
     <div
@@ -186,24 +190,24 @@ function Tooltip({ day, currency, isToday, isPast, left, width }) {
       style={{ left: place, width: TOOLTIP_WIDTH }}
     >
       <p className="font-semibold text-ink-muted">
-        {longDay(day.date)} · {isToday ? 'bugün' : isPast ? 'gerçekleşen' : 'eldeki rezervasyon'}
+        {longDay(day.date)} · {isToday ? t('dashboard.forecastChart.todayLower') : isPast ? t('dashboard.week.actual') : t('dashboard.week.onBooks')}
       </p>
       <p className="mt-1 flex items-center gap-2">
         <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full bg-info" />
-        <span className="text-base font-bold text-ink">%{day.occupancyPct}</span>
+        <span className="text-base font-bold text-ink">{t('dashboard.percent', { value: day.occupancyPct })}</span>
         <span className="text-ink-muted">
-          {day.sold} / {day.sellable} oda
+          {t('dashboard.forecastChart.roomsOf', { sold: day.sold, sellable: day.sellable })}
         </span>
       </p>
       <p className="mt-1 text-ink-soft">
-        Oda geliri {formatMoney(day.revenue, currency)}
+        {t('dashboard.week.revenue', { amount: formatMoney(day.revenue, currency) })}
         {day.adr !== null && <> · ADR {formatMoney(day.adr, currency)}</>}
       </p>
       <p className="mt-0.5 text-ink-muted">
         {[
-          day.available < 0 ? `${-day.available} oda fazla satış` : `${day.available} oda kaldı`,
-          day.pendingSold > 0 ? `${day.pendingSold} opsiyonlu` : null,
-          day.outOfOrder > 0 ? `${day.outOfOrder} arızalı oda` : null,
+          day.available < 0 ? t('dashboard.week.oversold', { count: -day.available }) : t('dashboard.week.left', { count: day.available }),
+          day.pendingSold > 0 ? t('dashboard.week.optional', { count: day.pendingSold }) : null,
+          day.outOfOrder > 0 ? t('dashboard.week.outOfOrder', { count: day.outOfOrder }) : null,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -214,16 +218,17 @@ function Tooltip({ day, currency, isToday, isPast, left, width }) {
 
 /** Grafiğin erişilebilir ikizi: aynı değerler tabloda. @param {{ week: any }} props */
 function WeekTable({ week }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[40rem] text-sm">
         <thead className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
           <tr>
-            <th scope="col" className="px-2 py-2 font-bold">Gün</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Doluluk</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Satılan / satılabilir</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Kalan</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Oda geliri</th>
+            <th scope="col" className="px-2 py-2 font-bold">{t('dashboard.forecastTable.day')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colOccupancy')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colSold')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colAvailable')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.week.colRevenue')}</th>
             <th scope="col" className="px-2 py-2 text-right font-bold">ADR</th>
             <th scope="col" className="px-2 py-2 text-right font-bold">RevPAR</th>
           </tr>
@@ -233,9 +238,9 @@ function WeekTable({ week }) {
             <tr key={day.date} className={`border-t border-line ${day.date === week.businessDate ? 'font-bold' : ''}`}>
               <th scope="row" className="px-2 py-2 text-left font-semibold text-ink">
                 {longDay(day.date)}
-                {day.date === week.businessDate && <span className="ml-1 text-xs text-ink-muted">(bugün)</span>}
+                {day.date === week.businessDate && <span className="ml-1 text-xs text-ink-muted">{t('dashboard.week.todayParen')}</span>}
               </th>
-              <td className="px-2 py-2 text-right tabular-nums">%{day.occupancyPct}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{t('dashboard.percent', { value: day.occupancyPct })}</td>
               <td className="px-2 py-2 text-right tabular-nums">
                 {day.sold} / {day.sellable}
               </td>

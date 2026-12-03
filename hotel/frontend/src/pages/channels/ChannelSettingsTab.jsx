@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CHANNEX_ENVIRONMENTS,
-  CHANNEX_ENVIRONMENT_LABELS,
   ICAL_PROVIDERS,
-  ICAL_PROVIDER_LABELS,
   MAX_CHANNEL_HORIZON_DAYS,
   MAX_CHANNEL_NAME_LENGTH,
   MIN_CHANNEL_HORIZON_DAYS,
@@ -12,6 +10,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input, Select } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { API_URL, apiPatch, apiPost } from '../../lib/api.js';
 import { propertyChanged, settingsFormOf, settingsPayload } from '../../lib/channelForm.js';
 import { channelKeys } from '../../lib/channelManager.js';
@@ -20,9 +19,6 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { useChannelOutlet } from './ChannelPage.jsx';
 
-const ENVIRONMENT_OPTIONS = CHANNEX_ENVIRONMENTS.map((value) => ({ value, label: CHANNEX_ENVIRONMENT_LABELS[value] }));
-const PROVIDER_OPTIONS = ICAL_PROVIDERS.map((value) => ({ value, label: ICAL_PROVIDER_LABELS[value] }));
-const STALE_TEXT = 'Kanal siz düzenlerken başkası tarafından değiştirildi; ekran yenilendi, değişikliklerinizi yeniden girin.';
 
 /**
  * Kanal ayarları (modül 33): ad, kaç gün ileriye gönderileceği; Channex'te
@@ -31,6 +27,9 @@ const STALE_TEXT = 'Kanal siz düzenlerken başkası tarafından değiştirildi;
  * doğrular; mülk ya da ortam değişirse eşleştirme silinir (onay istenir).
  */
 export function ChannelSettingsTab() {
+  const t = useT();
+  const environmentOptions = CHANNEX_ENVIRONMENTS.map((value) => ({ value, label: t(`channels.environment.${value}`) }));
+  const providerOptions = ICAL_PROVIDERS.map((value) => ({ value, label: t(`channels.provider.${value}`) }));
   const { channel } = useChannelOutlet();
   const can = useCan();
   const canManage = can(PERMISSIONS.CHANNEL_MANAGER_MANAGE);
@@ -53,7 +52,7 @@ export function ChannelSettingsTab() {
   const save = useMutation({
     mutationFn: (payload) => apiPatch(`/channel-manager/${channel.id}`, payload),
     onSuccess: (result) => {
-      toastSuccess(result.type === 'CHANNEX' && values.apiKey ? 'Kaydedildi; Channex bağlantısı doğrulandı' : 'Kanal ayarı kaydedildi');
+      toastSuccess(result.type === 'CHANNEX' && values.apiKey ? t('channels.settings.savedVerified') : t('channels.settings.saved'));
       queryClient.setQueryData(channelKeys.detail(result.id), result);
       queryClient.invalidateQueries({ queryKey: channelKeys.all });
       setValues(settingsFormOf(result));
@@ -63,7 +62,7 @@ export function ChannelSettingsTab() {
     onError: (error) => {
       setConfirmProperty(false);
       if (error.fields && Object.keys(error.fields).length) setErrors(error.fields);
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('channels.settings.stale') : error.message);
       if (error.code === 'STALE_WRITE') {
         queryClient.invalidateQueries({ queryKey: channelKeys.all });
         setValues(settingsFormOf(channel));
@@ -96,19 +95,19 @@ export function ChannelSettingsTab() {
         {serverChanged && canManage && (
           <Alert
             tone="warning"
-            title="Kanal başka biri tarafından değiştirildi"
+            title={t('channels.settings.changedTitle')}
             action={
               <Button type="button" size="sm" variant="outline" icon="refresh" onClick={() => { setValues(settingsFormOf(channel)); setBase(channel.updatedAt); setErrors({}); }}>
-                Güncel hâli yükle
+                {t('channels.settings.loadCurrent')}
               </Button>
             }
           >
-            Bu formu kaydetmeden önce güncel hâli yükleyin; yoksa kayıt reddedilir.
+            {t('channels.settings.changedBody')}
           </Alert>
         )}
-        <Input label="Kanal adı" name="settings-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={MAX_CHANNEL_NAME_LENGTH} disabled={disabled} />
+        <Input label={t('channels.field.name')} name="settings-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={MAX_CHANNEL_NAME_LENGTH} disabled={disabled} />
         <Input
-          label={channel.type === 'CHANNEX' ? 'Kaç gün ileriye gönderilir' : 'Takvimde kaç gün ileri'}
+          label={channel.type === 'CHANNEX' ? t('channels.settings.horizonChannex') : t('channels.settings.horizonIcal')}
           name="settings-horizon"
           type="number"
           inputMode="numeric"
@@ -122,33 +121,33 @@ export function ChannelSettingsTab() {
         />
         {channel.type === 'CHANNEX' ? (
           <>
-            <Input label="Kanal fiyat farkı (%)" name="settings-markup" inputMode="decimal" value={values.priceMarkupPercent} onChange={set('priceMarkupPercent')} error={errors.priceMarkupPercent} disabled={disabled} className="w-48" />
-            <p className="-mt-2 text-xs text-ink-muted">Kanala giden fiyat = sistem fiyatı (taban × sezon) + bu yüzde. Değişince bütün günler yeniden gönderilir.</p>
-            <Select label="Ortam" name="settings-environment" value={values.environment} onChange={set('environment')} options={ENVIRONMENT_OPTIONS} error={errors.environment} disabled={disabled} className="sm:w-64" />
-            <Input label="Channex mülk kimliği" name="settings-property" value={values.propertyId} onChange={set('propertyId')} error={errors.propertyId} autoComplete="off" disabled={disabled} />
+            <Input label={t('channels.field.markup')} name="settings-markup" inputMode="decimal" value={values.priceMarkupPercent} onChange={set('priceMarkupPercent')} error={errors.priceMarkupPercent} disabled={disabled} className="w-48" />
+            <p className="-mt-2 text-xs text-ink-muted">{t('channels.settings.markupHint')}</p>
+            <Select label={t('channels.field.environment')} name="settings-environment" value={values.environment} onChange={set('environment')} options={environmentOptions} error={errors.environment} disabled={disabled} className="sm:w-64" />
+            <Input label={t('channels.field.propertyId')} name="settings-property" value={values.propertyId} onChange={set('propertyId')} error={errors.propertyId} autoComplete="off" disabled={disabled} />
             <Input
-              label="Channex API anahtarı"
+              label={t('channels.field.apiKey')}
               name="settings-api-key"
               type="password"
               value={values.apiKey}
               onChange={set('apiKey')}
               error={errors.apiKey}
-              placeholder={channel.hasApiKey ? 'Kayıtlı (değiştirmek için yenisini yazın)' : ''}
+              placeholder={channel.hasApiKey ? t('channels.settings.apiKeySaved') : ''}
               autoComplete="new-password"
               disabled={disabled}
             />
             {channel.externalCurrency && (
               <p className="-mt-2 text-xs text-ink-muted">
-                Bağlı mülk: <span className="font-semibold text-ink">{channel.externalName}</span> · para birimi {channel.externalCurrency}
+                {t('channels.settings.linkedProperty')} <span className="font-semibold text-ink">{channel.externalName}</span> · {t('channels.settings.currency', { currency: channel.externalCurrency })}
               </p>
             )}
           </>
         ) : (
-          <Select label="Takvimin geldiği yer" name="settings-provider" value={values.provider} onChange={set('provider')} options={PROVIDER_OPTIONS} error={errors.provider} disabled={disabled} className="sm:w-64" />
+          <Select label={t('channels.field.provider')} name="settings-provider" value={values.provider} onChange={set('provider')} options={providerOptions} error={errors.provider} disabled={disabled} className="sm:w-64" />
         )}
         {canManage && (
           <div className="flex gap-2">
-            <Button type="submit" icon="check" disabled={busy || serverChanged}>{busy ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+            <Button type="submit" icon="check" disabled={busy || serverChanged}>{busy ? t('common.saving') : t('channels.settings.save')}</Button>
           </div>
         )}
       </form>
@@ -157,9 +156,9 @@ export function ChannelSettingsTab() {
 
       <ConfirmDialog
         open={confirmProperty}
-        title="Channex mülkü değişiyor"
-        message={`Eşleştirme eski mülkün oda tiplerine ve fiyat planlarına bağlıydı: ${channel.rooms.length} oda tipi eşleşmesi silinecek, webhook kaldırılacak. Yeni mülk için eşleştirmeyi yeniden yapmanız gerekir.`}
-        confirmLabel="Mülkü değiştir"
+        title={t('channels.settings.propertyTitle')}
+        message={t('channels.settings.propertyMessage', { count: channel.rooms.length })}
+        confirmLabel={t('channels.settings.propertyConfirm')}
         confirmVariant="danger"
         onConfirm={() => save.mutate(settingsPayload(values, { ...channel, updatedAt: base }))}
         onClose={() => setConfirmProperty(false)}
@@ -177,33 +176,34 @@ export function ChannelSettingsTab() {
  * @param {{ channel: any, canManage: boolean }} props
  */
 function WebhookSection({ channel, canManage }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const callbackUrl = `${API_URL.replace(/\/+$/, '')}/webhooks/channex/${channel.id}`;
   const secure = API_URL.startsWith('https://');
   const setup = useMutation({
     mutationFn: () => apiPost(`/channel-manager/${channel.id}/webhook`, { expectedUpdatedAt: channel.updatedAt, callbackBaseUrl: API_URL }),
     onSuccess: (result) => {
-      toastSuccess('Webhook kuruldu: yeni rezervasyonlar anında gelecek');
+      toastSuccess(t('channels.webhook.installed'));
       queryClient.setQueryData(channelKeys.detail(result.id), result);
       queryClient.invalidateQueries({ queryKey: channelKeys.all });
     },
-    onError: (error) => toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message),
+    onError: (error) => toastError(error.code === 'STALE_WRITE' ? t('channels.settings.stale') : error.message),
   });
   return (
     <section aria-label="Webhook" className="flex max-w-2xl flex-col gap-3 rounded-item border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-bold text-ink">Rezervasyon webhook'u</h2>
-        <Badge tone={channel.webhookConfigured ? 'success' : 'neutral'}>{channel.webhookConfigured ? 'Kurulu' : 'Kurulmadı'}</Badge>
+        <h2 className="text-sm font-bold text-ink">{t('channels.webhook.title')}</h2>
+        <Badge tone={channel.webhookConfigured ? 'success' : 'neutral'}>{channel.webhookConfigured ? t('channels.webhook.on') : t('channels.webhook.off')}</Badge>
       </div>
       <p className="text-sm text-ink-soft">
-        Kurulursa Channex yeni, değişen ve iptal edilen rezervasyonu anında bildirir. Kurulmasa da rezervasyonlar dakikada bir okunur; hiçbiri kaybolmaz.
+        {t('channels.webhook.hint')}
       </p>
       <p className="break-all font-mono text-xs text-ink-muted">{callbackUrl}</p>
-      {!secure && <Alert tone="warning" title="Adres https değil">Channex yalnızca https adresine bildirim gönderir; bu ortamda webhook kurulamaz (rezervasyonlar dakikada bir okunur).</Alert>}
+      {!secure && <Alert tone="warning" title={t('channels.webhook.insecureTitle')}>{t('channels.webhook.insecureBody')}</Alert>}
       {canManage && (
         <div>
           <Button variant="outline" icon="link" onClick={() => setup.mutate()} disabled={setup.isPending || !secure || !channel.hasApiKey}>
-            {setup.isPending ? 'Kuruluyor…' : channel.webhookConfigured ? 'Webhook\'u yenile' : 'Webhook\'u kur'}
+            {setup.isPending ? t('channels.webhook.installing') : channel.webhookConfigured ? t('channels.webhook.renew') : t('channels.webhook.install')}
           </Button>
         </div>
       )}

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { EVENT_DOCUMENT_KIND_LABELS, EVENT_DOCUMENT_STATUS_LABELS, decideEventDocumentSchema, issueEventDocumentSchema } from '@hotelos/hotel-contracts';
+import { decideEventDocumentSchema, issueEventDocumentSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Input, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { apiBlob, apiPost } from '../../lib/api.js';
 import { DOCUMENT_STATUS_TONES, banquetKeys, dayText } from '../../lib/banquet.js';
 import { formatMoney } from '../../lib/format.js';
@@ -17,14 +19,18 @@ const ISSUABLE = Object.freeze({
   PROFORMA: ['COMPLETED', 'CANCELLED'],
 });
 
+/** Karar etiketi belge durumunun adıdır: `banquet.documentStatus.<decision>`. */
 const DECISIONS = Object.freeze({
   OFFER: [
-    { decision: 'ACCEPTED', label: 'Kabul edildi', icon: 'checkCircle' },
-    { decision: 'DECLINED', label: 'Reddedildi', icon: 'close' },
+    { decision: 'ACCEPTED', icon: 'checkCircle' },
+    { decision: 'DECLINED', icon: 'close' },
   ],
-  CONTRACT: [{ decision: 'SIGNED', label: 'İmzalandı', icon: 'pencil' }],
+  CONTRACT: [{ decision: 'SIGNED', icon: 'pencil' }],
   PROFORMA: [],
 });
+
+/** @param {(key: string) => string} t @param {{ kind: string }} document */
+const kindText = (t, document) => t(`banquet.documentKind.${document.kind}`);
 
 /**
  * Belgeler (modül 37): teklif → sözleşme → proforma. Her tür yeni sürümle
@@ -34,6 +40,7 @@ const DECISIONS = Object.freeze({
  * @param {{ event: any, canManage: boolean }} props
  */
 export function EventDocumentsTab({ event, canManage }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [issuing, setIssuing] = useState(null);
   const [deciding, setDeciding] = useState(null);
@@ -54,7 +61,7 @@ export function EventDocumentsTab({ event, canManage }) {
         // Açılır pencere engellendi: uygulamadan çıkmadan dosya indirilir.
         const link = window.document.createElement('a');
         link.href = url;
-        link.download = `${document.kindLabel}-${document.number.replace(/\//g, '-')}.pdf`;
+        link.download = `${kindText(t, document)}-${document.number.replace(/\//g, '-')}.pdf`;
         link.click();
       }
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -69,14 +76,14 @@ export function EventDocumentsTab({ event, canManage }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: banquetKeys.all });
   return (
     <Card
-      title="Belgeler"
-      description="Teklif ve sözleşme müşteriye gider; proforma faturaya hazır dosyanın tutarıdır (resmî fatura fatura modülünde)."
+      title={t('banquet.event.tab.belgeler')}
+      description={t('banquet.docs.description')}
       actions={
         canManage && (
           <div className="flex flex-wrap gap-2">
             {['OFFER', 'CONTRACT', 'PROFORMA'].map((kind) => (
               <Button key={kind} type="button" size="sm" variant={kind === 'CONTRACT' && event.status !== 'INQUIRY' ? 'primary' : 'outline'} icon="fileText" onClick={() => setIssuing(kind)} disabled={!can(kind)}>
-                {EVENT_DOCUMENT_KIND_LABELS[kind]} üret
+                {t('banquet.docs.issue', { kind: t(`banquet.documentKind.${kind}`) })}
               </Button>
             ))}
           </div>
@@ -84,22 +91,22 @@ export function EventDocumentsTab({ event, canManage }) {
       }
     >
       {canManage && !ready && ['INQUIRY', 'TENTATIVE', 'DEFINITE'].includes(event.status) && (
-        <Alert tone="info" title="Belge için program ve kalem gerekli" className="mb-3">
-          Teklif ve sözleşme, programdaki oturumlar ve fiyat kalemlerinden üretilir.
+        <Alert tone="info" title={t('banquet.docs.needTitle')} className="mb-3">
+          {t('banquet.docs.need')}
         </Alert>
       )}
       {event.documents.length === 0 ? (
-        <EmptyState icon="fileText" title="Belge yok" description="Teklif üretip müşteriye gönderin; kabulden sonra sözleşme." />
+        <EmptyState icon="fileText" title={t('banquet.docs.empty')} description={t('banquet.docs.emptyHint')} />
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th scope="col" className="px-3 py-2 font-bold">Belge</th>
-                <th scope="col" className="px-3 py-2 font-bold">Durum</th>
-                <th scope="col" className="px-3 py-2 text-right font-bold">Tutar</th>
-                <th scope="col" className="px-3 py-2 font-bold">Üreten</th>
-                <th scope="col" className="px-3 py-2"><span className="sr-only">İşlemler</span></th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.docs.colDocument')}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('kitchen.common.status')}</th>
+                <th scope="col" className="px-3 py-2 text-right font-bold">{t('stock.movements.total')}</th>
+                <th scope="col" className="px-3 py-2 font-bold">{t('banquet.docs.colIssuedBy')}</th>
+                <th scope="col" className="px-3 py-2"><span className="sr-only">{t('banquet.docs.colActions')}</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -109,16 +116,16 @@ export function EventDocumentsTab({ event, canManage }) {
                   <tr key={document.id} className={current ? '' : 'text-ink-muted'}>
                     <td className="px-3 py-2">
                       <span className="block font-semibold">
-                        {document.kindLabel} <span className="font-mono text-xs">{document.number}</span>
+                        {kindText(t, document)} <span className="font-mono text-xs">{document.number}</span>
                       </span>
                       <span className="block text-xs text-ink-muted">
-                        {new Date(document.createdAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}
-                        {document.validUntil ? ` · geçerli ${dayText(document.validUntil)}` : ''}
+                        {new Date(document.createdAt).toLocaleString(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' })}
+                        {document.validUntil ? t('banquet.docs.validUntil', { date: dayText(document.validUntil) }) : ''}
                       </span>
                       {document.note && <span className="block text-xs text-ink-muted">{document.note}</span>}
                     </td>
                     <td className="px-3 py-2">
-                      <Badge tone={DOCUMENT_STATUS_TONES[document.status]}>{EVENT_DOCUMENT_STATUS_LABELS[document.status]}</Badge>
+                      <Badge tone={DOCUMENT_STATUS_TONES[document.status]}>{t(`banquet.documentStatus.${document.status}`)}</Badge>
                       {document.decisionDate && (
                         <span className="block text-xs text-ink-muted">
                           {dayText(document.decisionDate)} · {document.decidedBy}
@@ -129,14 +136,14 @@ export function EventDocumentsTab({ event, canManage }) {
                     <td className="px-3 py-2 text-xs">{document.issuedBy}</td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
                       <Button type="button" size="sm" variant="ghost" icon="download" onClick={() => open(document)} disabled={opening === document.id}>
-                        {opening === document.id ? 'Açılıyor…' : 'PDF'}
+                        {opening === document.id ? t('stock.counts.opening') : 'PDF'}
                       </Button>
                       {canManage &&
                         current &&
                         document.status === 'ISSUED' &&
                         DECISIONS[document.kind].map((entry) => (
                           <Button key={entry.decision} type="button" size="sm" variant="ghost" icon={entry.icon} onClick={() => setDeciding({ document, ...entry })}>
-                            {entry.label}
+                            {t(`banquet.documentStatus.${entry.decision}`)}
                           </Button>
                         ))}
                     </td>
@@ -155,7 +162,7 @@ export function EventDocumentsTab({ event, canManage }) {
           onDone={(document) => {
             setIssuing(null);
             refresh();
-            toastSuccess(`${document.kindLabel} ${document.number} üretildi`);
+            toastSuccess(t('banquet.docs.issued', { kind: kindText(t, document), number: document.number }));
             open(document);
           }}
         />
@@ -168,7 +175,7 @@ export function EventDocumentsTab({ event, canManage }) {
           onDone={() => {
             setDeciding(null);
             refresh();
-            toastSuccess(`${deciding.document.kindLabel} ${deciding.label.toLocaleLowerCase('tr')} olarak işaretlendi`);
+            toastSuccess(t('banquet.docs.decided', { kind: kindText(t, deciding.document), decision: t(`banquet.documentStatus.${deciding.decision}`).toLocaleLowerCase(getIntlLocale()) }));
           }}
         />
       )}
@@ -178,6 +185,7 @@ export function EventDocumentsTab({ event, canManage }) {
 
 /** @param {{ event: any, kind: string, onClose: () => void, onDone: (document: any) => void }} props */
 function IssueDialog({ event, kind, onClose, onDone }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const [error, setError] = useState(null);
@@ -188,7 +196,7 @@ function IssueDialog({ event, kind, onClose, onDone }) {
     onError: (failure) => {
       if (failure.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: banquetKeys.event(event.id) });
       setError(failure.fields?.note ?? null);
-      toastError(failure.code === 'STALE_WRITE' ? 'Dosya bu arada değişti; ekran yenilendi, belgeyi güncel haliyle yeniden üretin.' : failure.message);
+      toastError(failure.code === 'STALE_WRITE' ? t('banquet.docs.stale') : failure.message);
     },
   });
 
@@ -196,7 +204,7 @@ function IssueDialog({ event, kind, onClose, onDone }) {
     submitEvent.preventDefault();
     const body = { expectedUpdatedAt: event.updatedAt, kind, note };
     const checked = validateWith(issueEventDocumentSchema, body);
-    if (!checked.ok) return setError(checked.errors.note ?? 'Geçersiz');
+    if (!checked.ok) return setError(checked.errors.note ?? t('banquet.docs.invalid'));
     issue.mutate(body);
   }
 
@@ -205,26 +213,26 @@ function IssueDialog({ event, kind, onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title={`${EVENT_DOCUMENT_KIND_LABELS[kind]} üret`}
+      title={t('banquet.docs.issue', { kind: t(`banquet.documentKind.${kind}`) })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="event-issue-form" icon="fileText" disabled={busy}>
-            {busy ? 'Üretiliyor…' : 'Üret'}
+            {busy ? t('banquet.docs.issuing') : t('banquet.docs.issueShort')}
           </Button>
         </>
       }
     >
       <form id="event-issue-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          Belge şu anki dosyadan üretilir: {formatMoney(event.status === 'CANCELLED' ? event.cancellationFee : event.grandTotal, event.currency)}.
-          {current ? ` ${current.number} "yenisiyle değişti" olur${current.status !== 'ISSUED' ? ` (şu an: ${EVENT_DOCUMENT_STATUS_LABELS[current.status].toLocaleLowerCase('tr')})` : ''}.` : ''}
-          {kind === 'CONTRACT' && event.requireSignedContract ? ' Kesinleştirme için yeni sözleşmenin imzalanması gerekir.' : ''}
+          {t('banquet.docs.fromFile', { amount: formatMoney(event.status === 'CANCELLED' ? event.cancellationFee : event.grandTotal, event.currency) })}
+          {current ? ` ${t('banquet.docs.supersedes', { number: current.number })}${current.status !== 'ISSUED' ? t('banquet.docs.currentStatus', { status: t(`banquet.documentStatus.${current.status}`).toLocaleLowerCase(getIntlLocale()) }) : ''}.` : ''}
+          {kind === 'CONTRACT' && event.requireSignedContract ? t('banquet.docs.mustSign') : ''}
         </p>
-        <Textarea label="Belgeye not (isteğe bağlı)" name="event-issue-note" rows={3} value={note} onChange={(changeEvent) => setNote(changeEvent.target.value)} error={error ?? undefined} disabled={busy} />
+        <Textarea label={t('banquet.docs.note')} name="event-issue-note" rows={3} value={note} onChange={(changeEvent) => setNote(changeEvent.target.value)} error={error ?? undefined} disabled={busy} />
       </form>
     </Modal>
   );
@@ -232,6 +240,8 @@ function IssueDialog({ event, kind, onClose, onDone }) {
 
 /** @param {{ event: any, choice: { document: any, decision: string, label: string }, onClose: () => void, onDone: () => void }} props */
 function DecisionDialog({ event, choice, onClose, onDone }) {
+  const t = useT();
+  const decisionLabel = t(`banquet.documentStatus.${choice.decision}`);
   const { today } = useHotelToday();
   const [values, setValues] = useState({ date: today, note: '' });
   const [errors, setErrors] = useState({});
@@ -249,7 +259,7 @@ function DecisionDialog({ event, choice, onClose, onDone }) {
     const body = { decision: choice.decision, date: values.date, note: values.note };
     const checked = validateWith(decideEventDocumentSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (values.date > today) return setErrors({ date: 'Karar günü ileri bir tarih olamaz' });
+    if (values.date > today) return setErrors({ date: t('banquet.docs.futureDate') });
     setErrors({});
     decide.mutate(body);
   }
@@ -260,25 +270,25 @@ function DecisionDialog({ event, choice, onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title={`${choice.document.kindLabel} ${choice.document.number}: ${choice.label.toLocaleLowerCase('tr')}`}
+      title={`${kindText(t, choice.document)} ${choice.document.number}: ${decisionLabel.toLocaleLowerCase(getIntlLocale())}`}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="event-decision-form" icon={choice.icon} variant={choice.decision === 'DECLINED' ? 'danger' : 'primary'} disabled={busy}>
-            {busy ? 'Kaydediliyor…' : choice.label}
+            {busy ? t('common.saving') : decisionLabel}
           </Button>
         </>
       }
     >
       <form id="event-decision-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {choice.document.validUntil && choice.decision === 'ACCEPTED' && (
-          <p className="text-sm text-ink-soft">Teklif {dayText(choice.document.validUntil)} tarihine kadar geçerli; sonrasında kabul işaretlenmez, yeni sürüm üretilir.</p>
+          <p className="text-sm text-ink-soft">{t('banquet.docs.offerValid', { date: dayText(choice.document.validUntil) })}</p>
         )}
-        <Input label="Gün" name="decision-date" type="date" value={values.date} min={issuedDay} max={today} onChange={(changeEvent) => setValues((current) => ({ ...current, date: changeEvent.target.value }))} error={errors.date} required disabled={busy} />
-        <Textarea label="Not" name="decision-note" rows={2} value={values.note} onChange={(changeEvent) => setValues((current) => ({ ...current, note: changeEvent.target.value }))} error={errors.note} disabled={busy} />
+        <Input label={t('banquet.docs.day')} name="decision-date" type="date" value={values.date} min={issuedDay} max={today} onChange={(changeEvent) => setValues((current) => ({ ...current, date: changeEvent.target.value }))} error={errors.date} required disabled={busy} />
+        <Textarea label={t('kitchen.editor.colNote')} name="decision-note" rows={2} value={values.note} onChange={(changeEvent) => setValues((current) => ({ ...current, note: changeEvent.target.value }))} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

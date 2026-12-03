@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MISSING_DAY_REASONS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { hrKeys } from '../../lib/hr.js';
 import { parsePeriod, payrollKeys, periodOptions } from '../../lib/payroll.js';
@@ -19,6 +19,7 @@ const PREVIEW_ROWS = 15;
  * @param {{ today: string, departments: Array<{ id: string, name: string }>, onClose: () => void }} props
  */
 export function PayrollExportDialog({ today, departments, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const options = periodOptions(today);
   const [period, setPeriod] = useState(options[1]?.value ?? options[0].value);
@@ -28,7 +29,7 @@ export function PayrollExportDialog({ today, departments, onClose }) {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: hrKeys.all });
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess(`${result.exported} personelin puantajı bordroya yazıldı`);
+      toastSuccess(t('hr.export.done', { count: result.exported }));
     },
   });
   const result = run.data;
@@ -37,34 +38,34 @@ export function PayrollExportDialog({ today, departments, onClose }) {
     <Modal
       open
       size="lg"
-      title="Puantajı bordroya aktar"
+      title={t('hr.export.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            {result ? 'Kapat' : 'Vazgeç'}
+            {result ? t('common.close') : t('common.cancel')}
           </Button>
           <Button type="button" icon="upload" onClick={() => run.mutate()} disabled={busy}>
-            {busy ? 'Aktarılıyor…' : result ? 'Yeniden aktar' : 'Aktar'}
+            {busy ? t('hr.export.running') : result ? t('hr.export.again') : t('hr.export.submit')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Select label="Ay" name="export-period" options={options.map((row) => ({ value: row.value, label: row.label }))} value={period} onChange={(event) => setPeriod(event.target.value)} disabled={busy} />
-          <Select label="Departman" name="export-department" options={[{ value: '', label: 'Hepsi' }, ...departments.map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} disabled={busy} />
+          <Select label={t('hr.export.month')} name="export-period" options={options.map((row) => ({ value: row.value, label: row.label }))} value={period} onChange={(event) => setPeriod(event.target.value)} disabled={busy} />
+          <Select label={t('hr.common.department')} name="export-department" options={[{ value: '', label: t('hr.common.all') }, ...departments.map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} disabled={busy} />
         </div>
-        <p className="text-xs text-ink-muted">Ayda çalışan her personel için satır yazılır: eksik gün (gelmedi + rapor / ücretsiz / doğum izni, en çok 30), çalışılan gün, norm üstü saat, resmî tatilde ve hafta tatilinde çalışılan gün. Elle girilmiş aylık puantaj üzerine yazılır.</p>
+        <p className="text-xs text-ink-muted">{t('hr.export.hint')}</p>
         {run.isError && (
-          <Alert tone="danger" title={run.error.code === 'PAYROLL_MONTH_LOCKED' ? 'Bordro ayı kilitli' : 'Aktarılamadı'}>
+          <Alert tone="danger" title={run.error.code === 'PAYROLL_MONTH_LOCKED' ? t('hr.export.locked') : t('hr.export.failed')}>
             {run.error.message}
             {run.error.code === 'PAYROLL_MONTH_LOCKED' && (
               <>
                 {' '}
-                Onaylı ayın düzeltmesi fark bordrosuyla yapılır:{' '}
+                {t('hr.export.lockedHint')}{' '}
                 <Link to="/bordro" className="font-semibold hover:underline">
-                  Bordrolar →
+                  {t('payroll.layout.runs')} →
                 </Link>
               </>
             )}
@@ -72,25 +73,25 @@ export function PayrollExportDialog({ today, departments, onClose }) {
         )}
         {result && (
           <div className="flex flex-col gap-3">
-            <Alert tone="success" title={`${result.period}: ${result.exported} satır yazıldı${result.skipped ? `, ${result.skipped} atlandı` : ''}`}>
-              Aylık puantaj{' '}
+            <Alert tone="success" title={result.skipped ? t('hr.export.resultSkipped', { period: result.period, count: result.exported, skipped: result.skipped }) : t('hr.export.result', { period: result.period, count: result.exported })}>
+              {t('hr.export.resultBefore')}{' '}
               <Link to="/bordro/puantaj" className="font-semibold hover:underline">
-                Bordro → Puantaj ve kalemler
+                {t('payroll.layout.title')} → {t('payroll.layout.attendance')}
               </Link>{' '}
-              sayfasında görülür; bordro hesabı yeniden alınmalı.
+              {t('hr.export.resultAfter')}
             </Alert>
             {result.rows?.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="border-b border-line text-left text-[0.65rem] uppercase tracking-[0.08em] text-ink-muted">
                     <tr>
-                      <th className="py-2 pr-3">Personel</th>
-                      <th className="py-2 pr-3 text-right">Eksik gün</th>
-                      <th className="py-2 pr-3">Neden</th>
-                      <th className="py-2 pr-3 text-right">Çalışılan</th>
-                      <th className="py-2 pr-3 text-right">Mesai (saat)</th>
-                      <th className="py-2 pr-3 text-right">Bayram</th>
-                      <th className="py-2 pr-3 text-right">Hafta tatili</th>
+                      <th className="py-2 pr-3">{t('hr.common.employee')}</th>
+                      <th className="py-2 pr-3 text-right">{t('payroll.attendance.colMissing')}</th>
+                      <th className="py-2 pr-3">{t('payroll.attendance.colReason')}</th>
+                      <th className="py-2 pr-3 text-right">{t('hr.export.colWorked')}</th>
+                      <th className="py-2 pr-3 text-right">{t('hr.export.colOvertime')}</th>
+                      <th className="py-2 pr-3 text-right">{t('hr.export.colHoliday')}</th>
+                      <th className="py-2 pr-3 text-right">{t('hr.timesheetStatus.REST')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
@@ -98,7 +99,7 @@ export function PayrollExportDialog({ today, departments, onClose }) {
                       <tr key={row.employee.id}>
                         <td className="py-1.5 pr-3 font-semibold text-ink">{row.employee.name}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{row.missingDays}</td>
-                        <td className="py-1.5 pr-3 text-ink-soft">{row.missingReason ? `${row.missingReason} ${MISSING_DAY_REASONS[row.missingReason] ?? ''}` : '—'}</td>
+                        <td className="py-1.5 pr-3 text-ink-soft">{row.missingReason ? `${row.missingReason} ${t(`payroll.missingReason.${row.missingReason}`, '')}` : '—'}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{row.workedDays}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{row.overtimeHours}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{row.holidayDays}</td>
@@ -107,7 +108,7 @@ export function PayrollExportDialog({ today, departments, onClose }) {
                     ))}
                   </tbody>
                 </table>
-                {result.rows.length > PREVIEW_ROWS && <p className="mt-2 text-xs text-ink-muted">İlk {PREVIEW_ROWS} satır gösteriliyor ({result.rows.length} personel).</p>}
+                {result.rows.length > PREVIEW_ROWS && <p className="mt-2 text-xs text-ink-muted">{t('hr.export.preview', { rows: PREVIEW_ROWS, count: result.rows.length })}</p>}
               </div>
             )}
           </div>

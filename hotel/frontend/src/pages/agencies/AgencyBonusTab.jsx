@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { useAgencyBonusLive } from '../../lib/agencyBonus.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { BonusRulesTab } from '../agency-bonus/BonusRulesTab.jsx';
@@ -12,6 +13,7 @@ import { useAgencyContext } from './AgencyPage.jsx';
  * `agency_bonus.view` iznine bağlıdır (kabuk izinsiz kullanıcıya göstermez).
  */
 export function AgencyBonusTab() {
+  const t = useT();
   const { agency } = useAgencyContext();
   const can = useCan();
   const navigate = useNavigate();
@@ -23,13 +25,13 @@ export function AgencyBonusTab() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="agency-bonus-rules" className="text-lg font-bold text-ink">
-              Hedef ve prim kuralları
+              {t('agencies.bonusTab.rulesTitle')}
             </h2>
-            <p className="text-sm text-ink-muted">Dönem hedefi, kademeli prim oranları ve şu ana kadarki ilerleme.</p>
+            <p className="text-sm text-ink-muted">{t('agencies.bonusTab.rulesHint')}</p>
           </div>
           {can(PERMISSIONS.AGENCY_BONUS_MANAGE) && (
             <Button type="button" icon="plus" onClick={() => navigate(`/acente-primleri/yeni?acente=${agency.id}`)}>
-              Yeni prim kuralı
+              {t('agencies.bonusTab.newRule')}
             </Button>
           )}
         </div>
@@ -38,9 +40,9 @@ export function AgencyBonusTab() {
       <section aria-labelledby="agency-bonus-settlements" className="flex flex-col gap-3">
         <div>
           <h2 id="agency-bonus-settlements" className="text-lg font-bold text-ink">
-            Hak edişler
+            {t('agencies.bonusTab.settlementsTitle')}
           </h2>
-          <p className="text-sm text-ink-muted">Dönem sonu hesaplanan primler: onay ve ödeme durumu.</p>
+          <p className="text-sm text-ink-muted">{t('agencies.bonusTab.settlementsHint')}</p>
         </div>
         <BonusSettlementsTab agencyId={agency.id} embedded />
       </section>

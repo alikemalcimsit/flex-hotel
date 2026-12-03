@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Button, Input, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { extrasKeys } from '../../lib/extras.js';
 import { formatDate } from '../../lib/format.js';
@@ -12,6 +13,7 @@ import { formatDate } from '../../lib/format.js';
  * @param {{ children: (lookup: any, reset: () => void) => React.ReactNode, autoFocus?: boolean }} props
  */
 export function RoomFinder({ children, autoFocus = true }) {
+  const t = useT();
   const [input, setInput] = useState('');
   const [number, setNumber] = useState('');
   const lookup = useQuery({
@@ -37,21 +39,21 @@ export function RoomFinder({ children, autoFocus = true }) {
     <div className="flex flex-col gap-4">
       <form onSubmit={submit} className="flex items-end gap-2" noValidate>
         <Input
-          label="Oda numarası"
+          label={t('extras.finder.roomNumber')}
           inputMode="numeric"
           autoComplete="off"
-          placeholder="ör. 204"
+          placeholder={t('extras.finder.placeholder')}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           className="w-40"
           autoFocus={autoFocus}
         />
         <Button type="submit" icon="search" disabled={!input.trim() || lookup.isFetching}>
-          {lookup.isFetching ? 'Aranıyor…' : 'Odayı aç'}
+          {lookup.isFetching ? t('extras.finder.searching') : t('extras.finder.open')}
         </Button>
       </form>
       {number && lookup.isPending && <Spinner className="py-4" />}
-      {lookup.isError && <Alert tone="warning" title="Oda açılamadı">{lookup.error.message}</Alert>}
+      {lookup.isError && <Alert tone="warning" title={t('extras.finder.failed')}>{lookup.error.message}</Alert>}
       {lookup.data && children(lookup.data, reset)}
     </div>
   );
@@ -62,24 +64,25 @@ export function RoomFinder({ children, autoFocus = true }) {
  * @param {{ data: any }} props
  */
 export function RoomHeader({ data }) {
+  const t = useT();
   const { room, inHouse } = data;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-panel border border-line bg-surface-muted px-4 py-3">
       <div>
-        <p className="text-lg font-bold text-ink">Oda {room.number}</p>
+        <p className="text-lg font-bold text-ink">{t('extras.room', { number: room.number })}</p>
         <p className="text-xs text-ink-muted">
-          {room.roomType?.name} · {room.floor}. kat
+          {room.roomType?.name} · {t('extras.floor', { floor: room.floor })}
         </p>
       </div>
       {inHouse ? (
         <div className="text-right text-sm">
           <p className="font-semibold text-ink">{inHouse.guestName}</p>
           <p className="text-xs text-ink-muted">
-            {inHouse.confirmationCode} · çıkış {formatDate(inHouse.checkOut)}
+            {t('extras.finder.inHouseLine', { code: inHouse.confirmationCode, date: formatDate(inHouse.checkOut) })}
           </p>
         </div>
       ) : (
-        <Badge tone="neutral">Odada konaklayan yok</Badge>
+        <Badge tone="neutral">{t('extras.finder.noGuest')}</Badge>
       )}
     </div>
   );

@@ -1,9 +1,10 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { GL_ACCOUNT_CLASS_LABELS, GL_DEPARTMENT_LABELS, JOURNAL_PAGE_SIZE, JOURNAL_SOURCE_LABELS } from '@hotelos/hotel-contracts';
+import { JOURNAL_PAGE_SIZE } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { monthStart } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -19,6 +20,7 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  * yürüyen bakiye), "daha fazla" (imleç) ve dönem toplamı. Üst hesapta alt hesapların satırları da gelir.
  */
 export function GlAccountPage() {
+  const t = useT();
   useLedgerLive();
   const { accountId } = useParams();
   const { today } = useHotelToday();
@@ -38,7 +40,7 @@ export function GlAccountPage() {
     enabled: Boolean(period.from && period.to && period.from <= period.to),
   });
   const first = lines.data?.pages[0];
-  if (!first) return <QueryFallback query={lines} errorTitle="Hesap ekstresi yüklenemedi" />;
+  if (!first) return <QueryFallback query={lines} errorTitle={t('ledger.account.loadFailed')} />;
   const { account } = first;
   const rows = lines.data.pages.flatMap((page) => page.items);
   const isParent = account.isPostable === false;
@@ -49,31 +51,31 @@ export function GlAccountPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={`${account.code} · ${account.name}`}
-        description={[GL_ACCOUNT_CLASS_LABELS[account.class] ?? account.class, account.department ? GL_DEPARTMENT_LABELS[account.department] : null, isParent ? 'üst hesap (alt hesapların toplamı)' : null, account.isActive === false ? 'pasif' : null].filter(Boolean).join(' · ')}
+        description={[t(`ledger.accountClass.${account.class}`, account.class), account.department ? t(`ledger.department.${account.department}`) : null, isParent ? t('ledger.account.parentNote') : null, account.isActive === false ? t('ledger.account.inactiveNote') : null].filter(Boolean).join(' · ')}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/genel-muhasebe/hesap-plani" className="text-sm font-semibold text-ink-soft hover:underline">
-              ← Hesap planı
+              ← {t('ledger.tabs.chart')}
             </Link>
             <Link to={`/genel-muhasebe/mizan`} className="text-sm font-semibold text-ink-soft hover:underline">
-              Mizan
+              {t('ledger.tabs.trialBalance')}
             </Link>
           </div>
         }
       />
 
       <Card
-        title="Ekstre"
-        description="Dönem başı devir, gün sırasıyla fiş satırları ve yürüyen bakiye (devir + borç − alacak). (B) borç, (A) alacak bakiyesi."
+        title={t('ledger.account.statement')}
+        description={t('ledger.account.statementDescription')}
         actions={
           <div className="flex flex-wrap items-end gap-2">
-            <Input label="Başlangıç" type="date" value={period.from} max={period.to} onChange={(event) => setPeriod({ from: event.target.value })} />
-            <Input label="Bitiş" type="date" value={period.to} min={period.from} onChange={(event) => setPeriod({ to: event.target.value })} />
+            <Input label={t('ledger.common.from')} type="date" value={period.from} max={period.to} onChange={(event) => setPeriod({ from: event.target.value })} />
+            <Input label={t('ledger.common.to')} type="date" value={period.to} min={period.from} onChange={(event) => setPeriod({ to: event.target.value })} />
           </div>
         }
       >
         {lines.isError ? (
-          <Alert tone="danger" title="Ekstre yüklenemedi" action={<Button size="sm" variant="outline" onClick={() => lines.refetch()}>Tekrar dene</Button>}>
+          <Alert tone="danger" title={t('ledger.account.statementFailed')} action={<Button size="sm" variant="outline" onClick={() => lines.refetch()}>{t('common.retry')}</Button>}>
             {lines.error.message}
           </Alert>
         ) : (
@@ -81,28 +83,28 @@ export function GlAccountPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Gün</th>
-                  <th className="px-3 py-2">Fiş</th>
-                  {isParent && <th className="px-3 py-2">Hesap</th>}
-                  <th className="px-3 py-2">Açıklama</th>
-                  <th className="px-3 py-2">Cari / kasa</th>
-                  <th className="px-3 py-2 text-right">Borç</th>
-                  <th className="px-3 py-2 text-right">Alacak</th>
-                  <th className="px-3 py-2 text-right">Bakiye</th>
+                  <th className="px-3 py-2">{t('ledger.common.date')}</th>
+                  <th className="px-3 py-2">{t('ledger.common.voucher')}</th>
+                  {isParent && <th className="px-3 py-2">{t('ledger.common.account')}</th>}
+                  <th className="px-3 py-2">{t('ledger.common.description')}</th>
+                  <th className="px-3 py-2">{t('ledger.common.counterparty')}</th>
+                  <th className="px-3 py-2 text-right">{t('ledger.common.debit')}</th>
+                  <th className="px-3 py-2 text-right">{t('ledger.common.credit')}</th>
+                  <th className="px-3 py-2 text-right">{t('ledger.account.balance')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-line bg-surface-muted">
                   <td className="whitespace-nowrap px-3 py-2">{formatDate(first.from)}</td>
                   <td className="px-3 py-2 font-semibold" colSpan={isParent ? 6 : 5}>
-                    Devir
+                    {t('ledger.common.opening')}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{balanceOf(first.opening)}</td>
                 </tr>
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={isParent ? 8 : 7} className="px-3 py-6 text-center text-ink-muted">
-                      Bu dönemde fiş satırı yok.
+                      {t('ledger.account.noLines')}
                     </td>
                   </tr>
                 )}
@@ -124,8 +126,8 @@ export function GlAccountPage() {
                     <td className="px-3 py-2">
                       <span className="block">{row.description}</span>
                       <span className="block text-xs text-ink-muted">
-                        {JOURNAL_SOURCE_LABELS[row.source] ?? row.source}
-                        {row.status === 'VOIDED' && <Badge tone="neutral" className="ml-1">İptal edildi</Badge>}
+                        {t(`ledger.source.${row.source}`, row.source)}
+                        {row.status === 'VOIDED' && <Badge tone="neutral" className="ml-1">{t('ledger.entryStatus.VOIDED')}</Badge>}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-ink-soft">
@@ -145,7 +147,7 @@ export function GlAccountPage() {
               <tfoot className="border-t-2 border-line-strong font-semibold">
                 <tr>
                   <td className="px-3 py-2" colSpan={isParent ? 5 : 4}>
-                    Dönem toplamı{currency ? ` · ${currency}` : ''}
+                    {t('ledger.account.periodTotal')}{currency ? ` · ${currency}` : ''}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatMoney(first.totals.debit)}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{formatMoney(first.totals.credit)}</td>
@@ -156,7 +158,7 @@ export function GlAccountPage() {
             {lines.hasNextPage && (
               <div className="mt-3 flex justify-center">
                 <Button type="button" variant="outline" onClick={() => lines.fetchNextPage()} disabled={lines.isFetchingNextPage}>
-                  {lines.isFetchingNextPage ? 'Yükleniyor…' : 'Daha fazla göster'}
+                  {lines.isFetchingNextPage ? t('common.loading') : t('ledger.account.showMore')}
                 </Button>
               </div>
             )}

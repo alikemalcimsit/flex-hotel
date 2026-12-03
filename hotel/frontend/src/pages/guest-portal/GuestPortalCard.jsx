@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ONLINE_CHECKIN_STATUS_LABELS, ONLINE_CHECKIN_STATUS_TONES } from '@hotelos/hotel-contracts';
+import { ONLINE_CHECKIN_STATUS_TONES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
 import { guestPortalKeys, useGuestPortalLive } from '../../lib/guestPortal.js';
@@ -18,6 +19,7 @@ import { OnlineCheckinDialog } from './OnlineCheckinDialog.jsx';
  * @param {{ reservationId: string }} props
  */
 export function GuestPortalCard({ reservationId }) {
+  const t = useT();
   useGuestPortalLive();
   const queryClient = useQueryClient();
   const can = useCan();
@@ -29,7 +31,7 @@ export function GuestPortalCard({ reservationId }) {
   const online = useQuery({ queryKey: guestPortalKeys.byReservation(reservationId), queryFn: () => api(`/guest-portal/online-checkins/by-reservation/${reservationId}`) });
   const data = link.data;
   const url = data?.link ? (data.link.url ?? `${window.location.origin}${data.link.path}`) : null;
-  const qr = useMemo(() => (url && showQr ? qrSvg(url, { title: 'Misafir portalı bağlantısı' }) : ''), [url, showQr]);
+  const qr = useMemo(() => (url && showQr ? qrSvg(url, { title: t('guestPortal.card.qrTitle') }) : ''), [url, showQr, t]);
   const refresh = (next) => {
     queryClient.setQueryData(guestPortalKeys.link(reservationId), next);
     queryClient.invalidateQueries({ queryKey: guestPortalKeys.link(reservationId) });
@@ -42,26 +44,27 @@ export function GuestPortalCard({ reservationId }) {
       setConfirm(null);
       if (kind === 'invite') {
         const { queued, skipped } = next.result;
-        if (queued > 0) toastSuccess(`Davet ${queued} kanaldan sıraya alındı${skipped ? ` (${skipped})` : ''}`);
-        else toastError(`Davet gönderilemedi: ${skipped ?? 'açık kanal yok'}`);
-      } else toastSuccess(kind === 'revoke' ? 'Bağlantı iptal edildi' : 'Yeni bağlantı verildi');
+        if (queued > 0) {
+          toastSuccess(skipped ? t('guestPortal.card.inviteQueuedSkipped', { count: queued, skipped }) : t('guestPortal.card.inviteQueued', { count: queued }));
+        } else toastError(t('guestPortal.card.inviteFailed', { reason: skipped ?? t('guestPortal.card.noOpenChannel') }));
+      } else toastSuccess(kind === 'revoke' ? t('guestPortal.card.revoked') : t('guestPortal.card.issued'));
     },
     onError: (error) => toastError(error.message),
   });
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toastSuccess('Bağlantı kopyalandı');
+      toastSuccess(t('guestPortal.card.copied'));
     } catch {
-      toastError('Kopyalanamadı; bağlantıyı elle seçin');
+      toastError(t('guestPortal.card.copyFailed'));
     }
   };
 
-  if (link.isPending) return <Card title="Misafir portalı"><Spinner label="Yükleniyor…" className="py-6" /></Card>;
+  if (link.isPending) return <Card title={t('guestPortal.card.title')}><Spinner label={t('common.loading')} className="py-6" /></Card>;
   if (link.isError) {
     return (
-      <Card title="Misafir portalı">
-        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => link.refetch()}>Tekrar dene</Button>}>
+      <Card title={t('guestPortal.card.title')}>
+        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => link.refetch()}>{t('common.retry')}</Button>}>
           {link.error.message}
         </Alert>
       </Card>
@@ -71,12 +74,12 @@ export function GuestPortalCard({ reservationId }) {
 
   return (
     <Card
-      title="Misafir portalı"
-      description="Online check-in, folyo, istek ve oda servisi; misafire özel bağlantıyla."
-      actions={checkin ? <Badge tone={ONLINE_CHECKIN_STATUS_TONES[checkin.status]}>{ONLINE_CHECKIN_STATUS_LABELS[checkin.status]}</Badge> : null}
+      title={t('guestPortal.card.title')}
+      description={t('guestPortal.card.description')}
+      actions={checkin ? <Badge tone={ONLINE_CHECKIN_STATUS_TONES[checkin.status]}>{t(`guestPortal.status.${checkin.status}`)}</Badge> : null}
     >
       <div className="flex flex-col gap-3 text-sm">
-        {!data.enabled && <Alert tone="info">Misafir portalı ayarlarda kapalı.</Alert>}
+        {!data.enabled && <Alert tone="info">{t('guestPortal.card.disabled')}</Alert>}
         {data.enabled && !data.open && <p className="text-ink-muted">{data.closedReason}.</p>}
         {data.enabled && data.open && (
           <>
@@ -84,44 +87,44 @@ export function GuestPortalCard({ reservationId }) {
               <div className="flex flex-col gap-2">
                 <code className="break-all rounded-item bg-surface-muted px-3 py-2 text-xs">{url}</code>
                 <p className="text-xs text-ink-muted">
-                  Verildi {formatDateTime(data.link.createdAt)} · {data.link.createdBy}
-                  {data.link.invitedAt ? ` · davet ${formatDateTime(data.link.invitedAt)}` : ' · davet gönderilmedi'}
-                  {data.link.lastUsedAt ? ` · son açılış ${formatDateTime(data.link.lastUsedAt)}` : ''}
+                  {t('guestPortal.card.issuedMeta', { date: formatDateTime(data.link.createdAt), user: data.link.createdBy })}
+                  {data.link.invitedAt ? t('guestPortal.card.invitedAt', { date: formatDateTime(data.link.invitedAt) }) : t('guestPortal.card.notInvited')}
+                  {data.link.lastUsedAt ? t('guestPortal.card.lastUsed', { date: formatDateTime(data.link.lastUsedAt) }) : ''}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="outline" icon="clipboard" onClick={copy}>
-                    Kopyala
+                    {t('guestPortal.card.copy')}
                   </Button>
                   <Button type="button" size="sm" variant="outline" icon="maximize" onClick={() => setShowQr((value) => !value)}>
-                    {showQr ? 'QR\'ı gizle' : 'QR'}
+                    {showQr ? t('guestPortal.card.hideQr') : t('guestPortal.card.showQr')}
                   </Button>
                   {canManage && (
                     <>
                       <Button type="button" size="sm" icon="send" onClick={() => action.mutate('invite')} disabled={action.isPending || !data.hasContact}>
-                        Davet gönder
+                        {t('guestPortal.card.sendInvite')}
                       </Button>
                       <Button type="button" size="sm" variant="ghost" icon="refresh" onClick={() => setConfirm('renew')} disabled={action.isPending}>
-                        Yenile
+                        {t('guestPortal.card.renew')}
                       </Button>
                       <Button type="button" size="sm" variant="ghost" icon="close" onClick={() => setConfirm('revoke')} disabled={action.isPending}>
-                        İptal et
+                        {t('guestPortal.card.revoke')}
                       </Button>
                     </>
                   )}
                 </div>
-                {!data.hasContact && canManage && <p className="text-xs text-warning-ink">Misafir kartında e-posta ya da telefon yok; bağlantıyı kopyalayıp iletin.</p>}
+                {!data.hasContact && canManage && <p className="text-xs text-warning-ink">{t('guestPortal.card.noContact')}</p>}
                 {showQr && <div className="size-48 rounded-item border border-line bg-white p-1" dangerouslySetInnerHTML={{ __html: qr }} />}
               </div>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-ink-muted">Bu rezervasyona henüz bağlantı verilmedi (davet zamanı gelince kendiliğinden verilir).</span>
+                <span className="text-ink-muted">{t('guestPortal.card.noLink')}</span>
                 {canManage && (
                   <div className="flex gap-2">
                     <Button type="button" size="sm" variant="outline" icon="link" onClick={() => action.mutate('issue')} disabled={action.isPending}>
-                      Bağlantı ver
+                      {t('guestPortal.card.issue')}
                     </Button>
                     <Button type="button" size="sm" icon="send" onClick={() => action.mutate('invite')} disabled={action.isPending || !data.hasContact}>
-                      Davet gönder
+                      {t('guestPortal.card.sendInvite')}
                     </Button>
                   </div>
                 )}
@@ -132,19 +135,19 @@ export function GuestPortalCard({ reservationId }) {
         {checkin && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
             <span>
-              Online check-in: {checkin.people} kişi, {checkin.photoCount} belge fotoğrafı · {formatDateTime(checkin.submittedAt)}
+              {t('guestPortal.card.checkinSummary', { people: checkin.people, photos: checkin.photoCount, date: formatDateTime(checkin.submittedAt) })}
             </span>
             <Button type="button" size="sm" variant={checkin.status === 'SUBMITTED' ? 'primary' : 'outline'} icon="eye" onClick={() => setReviewing(true)}>
-              {checkin.status === 'SUBMITTED' ? 'İncele' : 'Gör'}
+              {checkin.status === 'SUBMITTED' ? t('guestPortal.card.review') : t('guestPortal.card.view')}
             </Button>
           </div>
         )}
       </div>
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={confirm === 'revoke' ? 'Bağlantıyı iptal et' : 'Yeni bağlantı ver'}
-        message={confirm === 'revoke' ? 'Misafirin elindeki bağlantı ve davet artık açılmaz.' : 'Eski bağlantı ve davet artık açılmaz; misafire yenisini iletin.'}
-        confirmLabel={confirm === 'revoke' ? 'İptal et' : 'Yenile'}
+        title={confirm === 'revoke' ? t('guestPortal.card.revokeTitle') : t('guestPortal.card.renewTitle')}
+        message={confirm === 'revoke' ? t('guestPortal.card.revokeMessage') : t('guestPortal.card.renewMessage')}
+        confirmLabel={confirm === 'revoke' ? t('guestPortal.card.revoke') : t('guestPortal.card.renew')}
         isPending={action.isPending}
         onConfirm={() => action.mutate(confirm === 'revoke' ? 'revoke' : 'issue')}
         onClose={() => setConfirm(null)}

@@ -1,4 +1,5 @@
 import { utcToZonedWallTime } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Oda servisi (modül 41) ekranlarının sorgu anahtarları, renkleri, yolları ve saf yardımcıları (sorgu kancaları
@@ -63,10 +64,11 @@ export function dayClockText(value, timeZone) {
 
 /** Süre yazısı: "12 dk", "1 sa 05 dk", bir günü aşınca "3 gün 4 sa". @param {number} minutes */
 export function durationText(minutes) {
-  if (minutes < 60) return `${minutes} dk`;
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} sa ${String(minutes % 60).padStart(2, '0')} dk`;
+  if (minutes < 60) return tNow('pos.duration.minutes', { minutes });
+  if (minutes < 1440) return tNow('pos.duration.hoursMinutes', { hours: Math.floor(minutes / 60), minutes: String(minutes % 60).padStart(2, '0') });
+  const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
-  return `${Math.floor(minutes / 1440)} gün${hours ? ` ${hours} sa` : ''}`;
+  return hours ? tNow('pos.duration.daysHours', { days, hours }) : tNow('pos.duration.days', { days });
 }
 
 /**
@@ -76,12 +78,12 @@ export function durationText(minutes) {
  */
 export function dueState(dueAt, now) {
   const minutes = Math.round((Date.parse(dueAt) - now) / 60_000);
-  if (minutes < 0) return { text: `${durationText(-minutes)} gecikti`, tone: 'danger', late: true };
-  return { text: minutes === 0 ? 'şimdi' : `${durationText(minutes)} kaldı`, tone: minutes <= 5 ? 'warning' : 'neutral', late: false };
+  if (minutes < 0) return { text: tNow('pos.due.late', { duration: durationText(-minutes) }), tone: 'danger', late: true };
+  return { text: minutes === 0 ? tNow('pos.due.now') : tNow('pos.due.left', { duration: durationText(minutes) }), tone: minutes <= 5 ? 'warning' : 'neutral', late: false };
 }
 
 /** Bir süreden bu yana ("12 dk önce"). @param {string} value ISO @param {number} now ms */
-export const agoText = (value, now) => `${durationText(Math.max(0, Math.round((now - Date.parse(value)) / 60_000)))} önce`;
+export const agoText = (value, now) => tNow('pos.due.ago', { duration: durationText(Math.max(0, Math.round((now - Date.parse(value)) / 60_000))) });
 
 /**
  * Siparişin ekranda sunulan işlemleri (sunucu kuralının karşılığı; sunucu yine denetler): misafir siparişi kabul /
@@ -119,11 +121,11 @@ const money = (value) => (value / 100).toFixed(2);
 export function deliveryPreview({ balance, payments, chargeRemainder }) {
   const due = cents(balance);
   const entered = payments.map((payment) => cents(payment.amount || '0'));
-  if (entered.some((value) => !Number.isFinite(value) || value < 0)) return { paid: '0.00', remainder: money(due), error: 'Tutar geçersiz' };
+  if (entered.some((value) => !Number.isFinite(value) || value < 0)) return { paid: '0.00', remainder: money(due), error: tNow('pos.pay.invalidAmount') };
   const paid = entered.reduce((sum, value) => sum + value, 0);
   const remainder = Math.max(0, due - paid);
-  if (paid > due) return { paid: money(paid), remainder: '0.00', error: `Kapıda alınan kalan tutarı (${money(due)}) aşıyor; para üstünü elde verin.` };
-  if (remainder > 0 && !chargeRemainder) return { paid: money(paid), remainder: money(remainder), error: `Kalan ${money(remainder)} ödenmedi: kapıda alın ya da odaya yazın.` };
+  if (paid > due) return { paid: money(paid), remainder: '0.00', error: tNow('pos.pay.rsOverpaid', { due: money(due) }) };
+  if (remainder > 0 && !chargeRemainder) return { paid: money(paid), remainder: money(remainder), error: tNow('pos.pay.rsUnpaid', { remainder: money(remainder) }) };
   return { paid: money(paid), remainder: money(remainder), error: null };
 }
 
@@ -143,7 +145,7 @@ export function deliverAtShortcuts(now, timeZone, breakfastTimes) {
   const today = utcToZonedWallTime(new Date(now), timeZone).slice(0, 10);
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   return [
-    { value: inOneHour, label: `1 saat sonra (${inOneHour.slice(11, 16)})` },
-    ...breakfastTimes.map((time) => ({ value: `${tomorrow}T${time}`, label: `Yarın ${time}` })),
+    { value: inOneHour, label: tNow('pos.deliverAt.inOneHour', { time: inOneHour.slice(11, 16) }) },
+    ...breakfastTimes.map((time) => ({ value: `${tomorrow}T${time}`, label: tNow('pos.deliverAt.tomorrow', { time }) })),
   ];
 }

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DELIVERY_SOURCE_LABELS, DELIVERY_STATUS_LABELS, PAYMENT_STATUS_LABELS, POS_CHECK_STATUS_LABELS, displayPhone } from '@hotelos/hotel-contracts';
+import { displayPhone } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, Icon } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { DELIVERY_PATH, DELIVERY_SOURCE_TONES, DELIVERY_STATUS_TONES, deliveryActions, doorSummary } from '../../lib/delivery.js';
 import { useDeliveryAction, useDeliveryOrder } from '../../lib/deliveryQueries.js';
 import { formatMoney } from '../../lib/format.js';
-import { methodLabel } from '../../lib/payments.js';
+import { methodLabel, paymentStatusLabel } from '../../lib/payments.js';
 import { CHECK_STATUS_TONES, checkPath, usePosLive } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { dayClockText, dueState } from '../../lib/roomService.js';
@@ -15,14 +17,15 @@ import { useNow } from '../../lib/useNow.js';
 import { AssignCourierDialog, DeliveryCancelDialog, DeliveryDeliverDialog, DeliveryDispatchDialog } from './DeliveryDialogs.jsx';
 import { OnlineOrderPanel } from './OnlineOrderPanel.jsx';
 
+/** Düğme adı sözlükte: `pos.deliveryOrder.action.<kind>`; [ikon, görünüm]. */
 const ACTION_LABELS = Object.freeze({
-  preparing: ['Hazırlanıyor', 'utensils', 'outline'],
-  ready: ['Hazır', 'checkCircle', 'outline'],
-  assign: ['Kurye ata', 'user', 'outline'],
-  dispatch: ['Yola çıkar', 'truck', 'primary'],
-  back: ['Geri getirildi (kapıda yok)', 'rotateCcw', 'outline'],
-  deliver: ['Teslim et', 'checkCheck', 'primary'],
-  cancel: ['İptal et', 'close', 'dangerSoft'],
+  preparing: ['utensils', 'outline'],
+  ready: ['checkCircle', 'outline'],
+  assign: ['user', 'outline'],
+  dispatch: ['truck', 'primary'],
+  back: ['rotateCcw', 'outline'],
+  deliver: ['checkCheck', 'primary'],
+  cancel: ['close', 'dangerSoft'],
 });
 
 /**
@@ -31,15 +34,17 @@ const ACTION_LABELS = Object.freeze({
  * Kalem ekleme ve ikram adisyon ekranından (hazır sipariş mutfağa döner, yoldakine eklenmez).
  */
 export function DeliveryOrderPage() {
+  const t = useT();
   const { orderId } = useParams();
   usePosLive();
   const query = useDeliveryOrder(orderId);
-  if (query.isPending || query.isError) return <QueryFallback query={query} errorTitle="Paket sipariş yüklenemedi" />;
+  if (query.isPending || query.isError) return <QueryFallback query={query} errorTitle={t('pos.deliveryOrder.loadFailed')} />;
   return <OrderScreen order={query.data} />;
 }
 
 /** @param {{ order: any }} props */
 function OrderScreen({ order }) {
+  const t = useT();
   const can = useCan();
   const { timeZone } = useHotelToday();
   const now = useNow(30_000);
@@ -54,7 +59,7 @@ function OrderScreen({ order }) {
   const run = (kind) => {
     if (kind === 'preparing' || kind === 'ready' || kind === 'back') {
       const status = kind === 'preparing' ? 'PREPARING' : 'READY';
-      action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status }, message: `${order.number}: ${DELIVERY_STATUS_LABELS[status].toLocaleLowerCase('tr-TR')}` });
+      action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status }, message: `${order.number}: ${t(`pos.deliveryStatus.${status}`).toLocaleLowerCase(getIntlLocale())}` });
       return;
     }
     setDialog(kind);
@@ -64,19 +69,19 @@ function OrderScreen({ order }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Link to={DELIVERY_PATH} className="flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Icon name="arrowLeft" className="size-4" /> Paket servis panosu
+          <Icon name="arrowLeft" className="size-4" /> {t('pos.deliveryForm.back')}
         </Link>
         <h1 className="text-2xl font-bold text-ink">{order.customerName}</h1>
         <span className="font-mono text-sm text-ink-soft">{order.number}</span>
-        <Badge tone={DELIVERY_STATUS_TONES[order.status]}>{DELIVERY_STATUS_LABELS[order.status]}</Badge>
-        <Badge tone={DELIVERY_SOURCE_TONES[order.source]} dot={false}>{DELIVERY_SOURCE_LABELS[order.source]}</Badge>
+        <Badge tone={DELIVERY_STATUS_TONES[order.status]}>{t(`pos.deliveryStatus.${order.status}`)}</Badge>
+        <Badge tone={DELIVERY_SOURCE_TONES[order.source]} dot={false}>{t(`pos.deliverySource.${order.source}`)}</Badge>
         <span className="text-sm text-ink-soft">{order.outletName}</span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <CustomerCard order={order} money={money} />
-          <Card title="Kalemler" description={due ? `Hedef ${dayClockText(order.dueAt, timeZone)} · ${due.text}` : undefined}>
+          <Card title={t('pos.deliveryForm.items')} description={due ? `${t('pos.deliveryBoard.due', { time: dayClockText(order.dueAt, timeZone) })} · ${due.text}` : undefined}>
             <ul className="divide-y divide-line">
               {order.items.map((item, index) => (
                 <li key={`${item.name}:${index}`} className="flex items-center gap-3 py-2 text-sm">
@@ -88,14 +93,14 @@ function OrderScreen({ order }) {
                 </li>
               ))}
             </ul>
-            {order.note && <p className="mt-2 text-sm italic text-ink-soft">Not: {order.note}</p>}
+            {order.note && <p className="mt-2 text-sm italic text-ink-soft">{t('kitchen.print.note', { note: order.note })}</p>}
           </Card>
           {actions.length > 0 && (
-            <Card title="İşlemler">
+            <Card title={t('banquet.docs.colActions')}>
               <div className="flex flex-wrap gap-2">
                 {actions.map((kind) => (
-                  <Button key={kind} type="button" variant={ACTION_LABELS[kind][2]} icon={ACTION_LABELS[kind][1]} onClick={() => run(kind)} disabled={action.isPending}>
-                    {ACTION_LABELS[kind][0]}
+                  <Button key={kind} type="button" variant={ACTION_LABELS[kind][1]} icon={ACTION_LABELS[kind][0]} onClick={() => run(kind)} disabled={action.isPending}>
+                    {t(`pos.deliveryOrder.action.${kind}`)}
                   </Button>
                 ))}
               </div>
@@ -119,19 +124,20 @@ function OrderScreen({ order }) {
 
 /** Müşteri, adres, telefon ve kapıda alınacak. @param {{ order: any, money: (value: string) => string }} props */
 function CustomerCard({ order, money }) {
+  const t = useT();
   return (
-    <Card title="Teslim adresi">
+    <Card title={t('pos.deliveryOrder.address')}>
       <address className="text-sm not-italic text-ink">
         <strong className="block text-base">{order.customerName}</strong>
         {order.address}
-        {order.addressNote && <span className="block text-xs text-ink-soft">Tarif: {order.addressNote}</span>}
+        {order.addressNote && <span className="block text-xs text-ink-soft">{t('pos.deliveryOrder.directions', { note: order.addressNote })}</span>}
       </address>
       <a href={`tel:${displayPhone(order.phone)}`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-info-ink hover:underline">
         <Icon name="phone" className="size-4" /> {displayPhone(order.phone)}
       </a>
       <p className="mt-2 rounded-item bg-surface-muted px-3 py-2 text-sm">
         <strong>{doorSummary(order, money)}</strong>
-        {order.courierEmail && <span className="ml-2 text-ink-soft">· kurye {order.courierEmail}</span>}
+        {order.courierEmail && <span className="ml-2 text-ink-soft">· {t('pos.deliveryBoard.courier', { email: order.courierEmail })}</span>}
       </p>
     </Card>
   );
@@ -139,17 +145,18 @@ function CustomerCard({ order, money }) {
 
 /** Zaman izi ve süreler. @param {{ order: any, timeZone: string }} props */
 function TrailCard({ order, timeZone }) {
+  const t = useT();
   const trail = [
-    ['Sipariş', order.createdAt, `${DELIVERY_SOURCE_LABELS[order.source]} · ${order.createdBy}`],
-    ['Hazırlanıyor', order.preparingAt, null],
-    ['Hazır', order.readyAt, null],
-    ['Kurye atandı', order.assignedAt, order.courierEmail],
-    ['Yola çıktı', order.dispatchedAt, order.courierEmail],
-    ['Teslim edildi', order.deliveredAt, order.deliveredBy],
-    ['İptal edildi', order.cancelledAt, order.cancelReason ? `${order.cancelledBy} · ${order.cancelReason}` : order.cancelledBy],
+    [t('purchasing.common.order'), order.createdAt, `${t(`pos.deliverySource.${order.source}`)} · ${order.createdBy}`],
+    [t('pos.deliveryStatus.PREPARING'), order.preparingAt, null],
+    [t('pos.deliveryStatus.READY'), order.readyAt, null],
+    [t('pos.deliveryOrder.courierAssigned'), order.assignedAt, order.courierEmail],
+    [t('pos.deliveryDialogs.dispatched'), order.dispatchedAt, order.courierEmail],
+    [t('pos.deliveryStatus.DELIVERED'), order.deliveredAt, order.deliveredBy],
+    [t('pos.check.voidedTitle'), order.cancelledAt, order.cancelReason ? `${order.cancelledBy} · ${order.cancelReason}` : order.cancelledBy],
   ].filter(([, at]) => at);
   return (
-    <Card title="Zaman izi">
+    <Card title={t('pos.deliveryOrder.trail')}>
       <ol className="flex flex-col gap-2 text-sm">
         {trail.map(([label, at, who]) => (
           <li key={label} className="flex flex-wrap justify-between gap-x-3">
@@ -163,8 +170,8 @@ function TrailCard({ order, timeZone }) {
       </ol>
       {order.durations.total !== null && (
         <p className="mt-3 text-xs text-ink-muted">
-          Mutfak {order.durations.kitchen ?? '—'} dk · bekleme {order.durations.waiting ?? '—'} dk · yol {order.durations.transit ?? '—'} dk · toplam {order.durations.total} dk ·{' '}
-          {order.durations.onTime ? 'zamanında' : 'gecikmeli'}
+          {t('pos.deliveryOrder.durations', { kitchen: order.durations.kitchen ?? '—', waiting: order.durations.waiting ?? '—', transit: order.durations.transit ?? '—', total: order.durations.total })} ·{' '}
+          {order.durations.onTime ? t('pos.deliveryHistory.onTime') : t('pos.deliveryOrder.delayed')}
         </p>
       )}
     </Card>
@@ -173,30 +180,31 @@ function TrailCard({ order, timeZone }) {
 
 /** Adisyonun hesabı ve ödemeleri. @param {{ order: any, active: boolean, money: (value: string) => string, timeZone: string }} props */
 function AccountCard({ order, active, money, timeZone }) {
+  const t = useT();
   const { check } = order;
   return (
     <Card
-      title="Hesap"
+      title={t('pos.print.bill')}
       actions={
         <Link to={checkPath(check.id)}>
           <Button type="button" size="sm" variant="outline" icon="fileText">
-            Adisyon {check.number}
+            {t('pos.deliveryOrder.checkLink', { number: check.number })}
           </Button>
         </Link>
       }
     >
       <dl className="grid grid-cols-2 gap-y-1 text-sm">
-        <dt className="text-ink-soft">Toplam (paket ücreti dahil)</dt>
+        <dt className="text-ink-soft">{t('pos.deliveryOrder.totalInclFee')}</dt>
         <dd className="text-right font-bold tabular-nums">{money(check.grandTotal)}</dd>
         {Number(check.givenAway) > 0 && (
           <>
-            <dt className="text-ink-soft">İkram / iptal / indirim</dt>
+            <dt className="text-ink-soft">{t('pos.deliveryOrder.givenAway')}</dt>
             <dd className="text-right tabular-nums">{money(check.givenAway)}</dd>
           </>
         )}
-        <dt className="text-ink-soft">Alınan</dt>
+        <dt className="text-ink-soft">{t('purchasing.order.colReceived')}</dt>
         <dd className="text-right tabular-nums">{money(check.paidTotal)}</dd>
-        <dt className="text-ink-soft">Kalan</dt>
+        <dt className="text-ink-soft">{t('purchasing.order.colRemaining')}</dt>
         <dd className="text-right font-bold tabular-nums">{money(check.balance)}</dd>
       </dl>
       {order.payments.length > 0 && (
@@ -206,7 +214,7 @@ function AccountCard({ order, active, money, timeZone }) {
               <span>
                 <strong>{methodLabel(payment.method)}</strong> {money(payment.amount)}
                 {payment.reference && <span className="ml-1 text-ink-muted">· {payment.reference}</span>}
-                {payment.status !== 'POSTED' && <span className="ml-1 text-warning-ink">· {PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}</span>}
+                {payment.status !== 'POSTED' && <span className="ml-1 text-warning-ink">· {paymentStatusLabel(payment.status)}</span>}
               </span>
               <span className="text-ink-muted">
                 {dayClockText(payment.receivedAt, timeZone)} · {payment.receivedBy}
@@ -216,8 +224,8 @@ function AccountCard({ order, active, money, timeZone }) {
         </ul>
       )}
       <p className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
-        <Badge tone={CHECK_STATUS_TONES[check.status]}>{POS_CHECK_STATUS_LABELS[check.status]}</Badge>
-        {active ? 'Hesap teslimde kapanır. Müşteri bir şey daha isterse adisyondan tur ekleyin (hazır sipariş mutfağa döner).' : null}
+        <Badge tone={CHECK_STATUS_TONES[check.status]}>{t(`pos.checkStatus.${check.status}`)}</Badge>
+        {active ? t('pos.deliveryOrder.activeHint') : null}
       </p>
     </Card>
   );

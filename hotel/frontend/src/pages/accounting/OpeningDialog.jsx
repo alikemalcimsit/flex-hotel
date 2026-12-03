@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { OPENING_SIDES, OPENING_SIDE_LABELS, openingBalanceSchema } from '@hotelos/hotel-contracts';
+import { OPENING_SIDES, openingBalanceSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys } from '../../lib/accounting.js';
 import { api, apiPost } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
@@ -17,6 +18,7 @@ import { toastSuccess } from '../../store/toast.js';
  * @param {{ target: { kind: 'ledger' | 'treasury', id: string, name: string }, onClose: () => void }} props
  */
 export function OpeningDialog({ target, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [requestId] = useState(newRequestId);
   const [side, setSide] = useState('DEBIT');
@@ -31,7 +33,7 @@ export function OpeningDialog({ target, onClose }) {
     mutationFn: (body) => apiPost('/accounting/vouchers/opening', body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: accountingKeys.all });
-      toastSuccess(`${target.name} açılış bakiyesi işlendi (${result.voucher.number})`);
+      toastSuccess(t('accounting.opening.posted', { name: target.name, number: result.voucher.number }));
       onClose();
     },
     onError: (error) => {
@@ -61,36 +63,36 @@ export function OpeningDialog({ target, onClose }) {
     <Modal
       open
       size="md"
-      title={`Açılış bakiyesi — ${target.name}`}
+      title={t('accounting.opening.title', { name: target.name })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="opening-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'İşle'}
+            {busy ? t('common.saving') : t('accounting.common.post')}
           </Button>
         </>
       }
     >
       <form id="opening-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="İşlenmedi">
+          <Alert tone="danger" title={t('accounting.common.notPosted')}>
             {serverError.message}
           </Alert>
         )}
         <p className="text-sm text-ink-soft">
-          Muhasebe başlangıç günü {startDate ? formatDate(startDate) : '…'}; bundan önceki tahsilat, mal kabul ve aktarımlar otomatik işlenmez. Hesabın o günden önceki durumunu buraya girin.
+          {t('accounting.opening.intro', { date: startDate ? formatDate(startDate) : '…' })}
         </p>
         {ledger && (
-          <Select label="Yön" value={side} onChange={(event) => setSide(event.target.value)} options={OPENING_SIDES.map((value) => ({ value, label: OPENING_SIDE_LABELS[value] }))} error={errors.side} disabled={busy} />
+          <Select label={t('accounting.opening.side')} value={side} onChange={(event) => setSide(event.target.value)} options={OPENING_SIDES.map((value) => ({ value, label: t(`accounting.openingSide.${value}`) }))} error={errors.side} disabled={busy} />
         )}
-        <Input label={ledger ? 'Tutar' : 'Kasa / banka bakiyesi'} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} error={errors.amount} disabled={busy} autoFocus />
+        <Input label={ledger ? t('accounting.common.amount') : t('accounting.opening.treasuryBalance')} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} error={errors.amount} disabled={busy} autoFocus />
         {ledger && side === 'DEBIT' && (
-          <Input label="Vade (yaşlandırma için, isteğe bağlı)" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} error={errors.dueDate} disabled={busy} />
+          <Input label={t('accounting.opening.dueOptional')} type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} error={errors.dueDate} disabled={busy} />
         )}
-        <Input label="Açıklama (isteğe bağlı)" value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} />
+        <Input label={t('accounting.common.descriptionOptional')} value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} />
       </form>
     </Modal>
   );

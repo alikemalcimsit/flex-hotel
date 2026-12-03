@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MAX_PURCHASE_NOTE_LENGTH, STOCK_ITEM_GROUP_LABELS, createBanquetPurchaseRequestSchema } from '@hotelos/hotel-contracts';
+import { MAX_PURCHASE_NOTE_LENGTH, createBanquetPurchaseRequestSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { banquetKeys } from '../../lib/banquet.js';
 import { purchasingKeys } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -21,6 +22,7 @@ const CELL = 'w-28 rounded-item border bg-surface px-2 py-1.5 text-right text-sm
  *   `rows`: ihtiyaç satırları (eksiği olanlar)
  */
 export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [lines, setLines] = useState(() => rows.map((row) => ({ ...row, selected: true, quantity: row.shortfall })));
   const [note, setNote] = useState('');
@@ -31,7 +33,7 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
     onSuccess: (request) => {
       queryClient.invalidateQueries({ queryKey: banquetKeys.all });
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
-      toastSuccess(`${request.number} satın alma talebi açıldı · ${request.items.length} malzeme`);
+      toastSuccess(t('banquet.purchase.created', { number: request.number, count: request.items.length }));
       onCreated?.(request);
       onClose();
     },
@@ -75,22 +77,22 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
     <Modal
       open
       size="lg"
-      title="Satın alma talebine çevir"
+      title={t('banquet.purchase.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="purchase-request-form" icon="send" disabled={busy || chosen.length === 0}>
-            {busy ? 'Açılıyor…' : `Talep aç (${chosen.length})`}
+            {busy ? t('stock.counts.opening') : t('banquet.purchase.submit', { count: chosen.length })}
           </Button>
         </>
       }
     >
       <form id="purchase-request-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          Miktar etkinliklere ihtiyaç gününe göre dağıtılır; eksikten fazlası (ambalaj yuvarlaması) en erken ihtiyaca yazılır. Teklif, onay ve sipariş satın alma modülünde.
+          {t('banquet.purchase.hint')}
         </p>
         {errors.lines && <Alert tone="danger">{errors.lines}</Alert>}
         <div className="max-h-[50vh] overflow-auto">
@@ -98,10 +100,10 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
             <thead className="sticky top-0 bg-surface text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
                 <th className="w-8 py-2" />
-                <th className="py-2 pr-2">Malzeme</th>
-                <th className="py-2 pr-2 text-right">Eksik</th>
-                <th className="py-2 pr-2 text-right">Talep</th>
-                <th className="py-2">İhtiyaç</th>
+                <th className="py-2 pr-2">{t('kitchen.stockItems.colItem')}</th>
+                <th className="py-2 pr-2 text-right">{t('kitchen.print.colShortfall')}</th>
+                <th className="py-2 pr-2 text-right">{t('purchasing.openLines.requests')}</th>
+                <th className="py-2">{t('kitchen.print.colNeed')}</th>
               </tr>
             </thead>
             <tbody>
@@ -112,7 +114,7 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
                     <td className="py-2">
                       <input
                         type="checkbox"
-                        aria-label={`${line.name} talebe girsin`}
+                        aria-label={t('banquet.purchase.include', { name: line.name })}
                         checked={line.selected}
                         onChange={(event) => setLines((current) => current.map((entry) => (entry.stockItemId === line.stockItemId ? { ...entry, selected: event.target.checked } : entry)))}
                         disabled={busy}
@@ -120,20 +122,20 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
                     </td>
                     <td className="py-2 pr-2">
                       <span className="block font-semibold text-ink">{line.name}</span>
-                      <span className="block text-xs text-ink-muted">{STOCK_ITEM_GROUP_LABELS[line.group]}</span>
+                      <span className="block text-xs text-ink-muted">{t(`kitchen.stockGroup.${line.group}`)}</span>
                     </td>
                     <td className="py-2 pr-2 text-right tabular-nums">{quantityText(line.shortfall, line.unit)}</td>
                     <td className="py-2 pr-2 text-right">
                       <span className="inline-flex items-center gap-1.5">
                         <input
-                          aria-label={`${line.name} talep miktarı`}
+                          aria-label={t('banquet.purchase.quantityOf', { name: line.name })}
                           inputMode="decimal"
                           value={line.quantity}
                           onChange={(event) => setLines((current) => current.map((entry) => (entry.stockItemId === line.stockItemId ? { ...entry, quantity: event.target.value } : entry)))}
                           disabled={busy || !line.selected}
                           className={`${CELL} ${error ? 'border-sec-strong' : 'border-line-strong'}`}
                         />
-                        <span className="text-xs text-ink-muted">{KITCHEN_UNIT_LABELS[line.unit]}</span>
+                        <span className="text-xs text-ink-muted">{unitText(line.unit)}</span>
                       </span>
                       {error && <span className="mt-1 block text-xs text-sec-strong">{error}</span>}
                     </td>
@@ -144,7 +146,7 @@ export function PurchaseRequestDialog({ scope, rows, onClose, onCreated }) {
             </tbody>
           </table>
         </div>
-        <Textarea label="Not (isteğe bağlı)" name="purchase-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+        <Textarea label={t('purchasing.common.noteOptional')} name="purchase-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

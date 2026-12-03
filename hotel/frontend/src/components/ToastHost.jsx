@@ -1,4 +1,5 @@
 import { Icon } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 import { useToastStore } from '../store/toast.js';
 
 const VARIANTS = {
@@ -14,6 +15,7 @@ const VARIANTS = {
  * olan bölgeye eklenen metni güvenilir biçimde duyurur.
  */
 export function ToastHost() {
+  const t = useT();
   const { toasts, dismiss } = useToastStore();
 
   return (
@@ -36,7 +38,7 @@ export function ToastHost() {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              aria-label="Bildirimi kapat"
+              aria-label={t('components.toast.dismiss')}
               className="grid size-8 shrink-0 place-items-center rounded-item text-ink-muted transition-colors duration-200 hover:bg-black/[0.05] hover:text-ink"
             >
               <Icon name="close" className="size-4" />

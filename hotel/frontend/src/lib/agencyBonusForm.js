@@ -1,4 +1,7 @@
-import { AGENCY_BONUS_MODE_LABELS, MAX_BONUS_TIERS } from '@hotelos/hotel-contracts';
+import { MAX_BONUS_TIERS } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
+import { formatPercent } from './format.js';
 
 /**
  * Acente prim kuralı formunun saf dönüşümleri (modül 35): sunucudaki kural ↔
@@ -127,12 +130,12 @@ export function tierErrorsByRow(errors) {
 function quantity(metric, value, currency) {
   const number = Number(String(value).replace(',', '.'));
   if (!Number.isFinite(number)) return String(value);
-  if (metric === 'NIGHTS') return `${number.toLocaleString('tr-TR')} gece`;
-  return `${number.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ${currency}`.trim();
+  if (metric === 'NIGHTS') return tNow('agencyBonus.nights', { count: number.toLocaleString(getIntlLocale()) });
+  return `${number.toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 })} ${currency}`.trim();
 }
 
 /** "1,5" ya da "1.5" → "%1,5". */
-const rateText = (value) => `%${String(value).replace('.', ',')}`;
+const rateText = (value) => formatPercent(String(value).replace(',', '.'));
 
 /**
  * Kademelerin okunur cümleleri (formun yan paneli ve kural ekranı aynı metni gösterir).
@@ -148,13 +151,13 @@ export function describeTiers(terms, currency) {
   const tiers = terms.tiers.filter((tier) => text(tier.threshold).trim() && text(tier.ratePct).trim());
   const lines = tiers.map((tier, index) => {
     const from = quantity(terms.metric, tier.threshold, currency);
-    if (terms.mode === 'WHOLE') return `${from} ve üstü → bütün ciroya ${rateText(tier.ratePct)}`;
+    if (terms.mode === 'WHOLE') return tNow('agencyBonus.tier.whole', { from, rate: rateText(tier.ratePct) });
     const next = tiers[index + 1];
     return next
-      ? `${from} – ${quantity(terms.metric, next.threshold, currency)} arası → bu dilime ${rateText(tier.ratePct)}`
-      : `${from} üstü → aşan kısma ${rateText(tier.ratePct)}`;
+      ? tNow('agencyBonus.tier.slice', { from, to: quantity(terms.metric, next.threshold, currency), rate: rateText(tier.ratePct) })
+      : tNow('agencyBonus.tier.last', { from, rate: rateText(tier.ratePct) });
   });
   const cap = text(terms.maxBonus).trim();
-  if (cap) lines.push(`Prim en fazla ${quantity('REVENUE', cap, currency)} (tavan)`);
-  return { headline: AGENCY_BONUS_MODE_LABELS[terms.mode] ?? '', lines };
+  if (cap) lines.push(tNow('agencyBonus.tier.cap', { amount: quantity('REVENUE', cap, currency) }));
+  return { headline: terms.mode ? tNow(`agencyBonus.mode.${terms.mode}`, '') : '', lines };
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { HR_PAGE_SIZE, LEAVE_STATUSES, LEAVE_STATUS_LABELS, LEAVE_TYPES, LEAVE_TYPE_LABELS } from '@hotelos/hotel-contracts';
+import { HR_PAGE_SIZE, LEAVE_STATUSES, LEAVE_TYPES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatDateTime } from '../../lib/format.js';
 import { LEAVE_STATUS_TONES, daysText, hrKeys } from '../../lib/hr.js';
@@ -14,9 +15,8 @@ import { useDebounced } from '../../lib/pos.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { LeaveCancelDialog, LeaveDialog } from './LeaveDialog.jsx';
 
-const withAll = (values, labels) => [{ value: '', label: 'Hepsi' }, ...values.map((value) => ({ value, label: labels[value] }))];
-const STATUS_OPTIONS = withAll(LEAVE_STATUSES, LEAVE_STATUS_LABELS);
-const TYPE_OPTIONS = withAll(LEAVE_TYPES, LEAVE_TYPE_LABELS);
+/** Süzgeç seçenekleri ("Hepsi" + kodlar). @param {Function} t @param {string[]} values @param {string} prefix */
+const withAll = (t, values, prefix) => [{ value: '', label: t('hr.common.all') }, ...values.map((value) => ({ value, label: t(`${prefix}${value}`) }))];
 /** Onay kuyruğunda izin türü süzgeci (bkz. approvals/approvalTheme.js `FILTER_PARAMS`). */
 const APPROVAL_QUEUE_PATH = '/onaylar/bekleyen?tur=LEAVE';
 
@@ -26,6 +26,7 @@ const APPROVAL_QUEUE_PATH = '/onaylar/bekleyen?tur=LEAVE';
  * onay kuyruğu bağlantısı (karar kuyruktan verilir, isteyen onaylayamaz).
  */
 export function LeavesPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.HR_MANAGE);
   const { today } = useHotelToday();
@@ -49,7 +50,7 @@ export function LeavesPage() {
   const columns = [
     {
       key: 'employee',
-      header: 'Personel',
+      header: t('hr.common.employee'),
       render: (row) => (
         <Link to={`/personel/${row.employee.id}`} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.employee.name}</span>
@@ -60,10 +61,10 @@ export function LeavesPage() {
         </Link>
       ),
     },
-    { key: 'type', header: 'Tür', render: (row) => row.typeLabel },
+    { key: 'type', header: t('hr.leaves.colType'), render: (row) => t(`hr.leaveType.${row.type}`, row.typeLabel) },
     {
       key: 'range',
-      header: 'Tarih',
+      header: t('hr.settings.date'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block">
@@ -74,11 +75,11 @@ export function LeavesPage() {
         </span>
       ),
     },
-    { key: 'days', header: 'Gün', className: 'text-right tabular-nums', render: (row) => daysText(row.days) },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={LEAVE_STATUS_TONES[row.status]}>{LEAVE_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'days', header: t('hr.balanceDetail.days'), className: 'text-right tabular-nums', render: (row) => daysText(row.days) },
+    { key: 'status', header: t('hr.leaves.colStatus'), render: (row) => <Badge tone={LEAVE_STATUS_TONES[row.status]}>{t(`hr.leaveStatus.${row.status}`)}</Badge> },
     {
       key: 'requested',
-      header: 'İsteyen',
+      header: t('hr.leaves.colRequested'),
       render: (row) => (
         <span className="block text-xs text-ink-soft">
           <span className="block">{row.requestedBy ?? '—'}</span>
@@ -86,7 +87,7 @@ export function LeavesPage() {
         </span>
       ),
     },
-    { key: 'decision', header: 'Karar', render: (row) => <DecisionCell row={row} /> },
+    { key: 'decision', header: t('hr.leaves.colDecision'), render: (row) => <DecisionCell row={row} /> },
   ];
 
   return (
@@ -95,23 +96,23 @@ export function LeavesPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setDialog({ kind: 'create' })}>
-              İzin gir
+              {t('hr.leaveDialog.title')}
             </Button>
           )
         }
       >
-        <Input label="Ara" name="leave-search" placeholder="Ad ya da sicil" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-48" />
-        <Input label="Başlangıç" name="leave-from" type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
-        <Input label="Bitiş" name="leave-to" type="date" min={period.from || undefined} value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
-        <Select label="Durum" name="leave-status" options={STATUS_OPTIONS} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-40" />
-        <Select label="Tür" name="leave-type-filter" options={TYPE_OPTIONS} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-48" />
-        <Select label="Departman" name="leave-department" options={[{ value: '', label: 'Hepsi' }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
+        <Input label={t('hr.common.search')} name="leave-search" placeholder={t('hr.common.nameOrCode')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-48" />
+        <Input label={t('hr.leaveDialog.start')} name="leave-from" type="date" value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('hr.leaveDialog.end')} name="leave-to" type="date" min={period.from || undefined} value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
+        <Select label={t('hr.leaves.colStatus')} name="leave-status" options={withAll(t, LEAVE_STATUSES, 'hr.leaveStatus.')} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-40" />
+        <Select label={t('hr.leaves.colType')} name="leave-type-filter" options={withAll(t, LEAVE_TYPES, 'hr.leaveType.')} value={type} onChange={(event) => setType(event.target.value)} className="w-full sm:w-48" />
+        <Select label={t('hr.common.department')} name="leave-department" options={[{ value: '', label: t('hr.common.all') }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
       </Toolbar>
       {employeeId && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-          Yalnız <span className="font-semibold text-ink">{pinnedEmployee?.name ?? 'seçili personelin'}</span> izinleri gösteriliyor.
+          {t('hr.leaves.pinnedBefore')} <span className="font-semibold text-ink">{pinnedEmployee?.name ?? t('hr.leaves.pinnedFallback')}</span> {t('hr.leaves.pinnedAfter')}
           <Button type="button" size="sm" variant="ghost" icon="close" onClick={() => setParams({})}>
-            Süzgeci kaldır
+            {t('hr.common.clearFilter')}
           </Button>
         </p>
       )}
@@ -124,18 +125,18 @@ export function LeavesPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="İzin kaydı yok"
-        emptyHint="Süzgeçleri genişletin ya da yeni izin girin."
+        emptyTitle={t('hr.leaves.empty')}
+        emptyHint={t('hr.leaves.emptyHint')}
         rowActions={(row) => (
           <span className="inline-flex flex-wrap justify-end gap-1">
             {row.status === 'PENDING' && (
               <Link to={row.approvalId ? `${APPROVAL_QUEUE_PATH}&onay=${row.approvalId}` : APPROVAL_QUEUE_PATH} className="inline-flex items-center gap-1.5 rounded-item px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-black/[0.04] hover:text-ink">
-                Onay kuyruğu
+                {t('hr.leaves.approvalQueue')}
               </Link>
             )}
             {canManage && (row.status === 'PENDING' || row.status === 'APPROVED') && (
               <Button type="button" size="sm" variant="ghost" icon="close" onClick={() => setDialog({ kind: 'cancel', leave: row })}>
-                İptal et
+                {t('hr.leaveCancel.submit')}
               </Button>
             )}
           </span>

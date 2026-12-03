@@ -2,19 +2,18 @@ import { memo, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
-  CONVERSATION_CHANNEL_LABELS,
   CONVERSATION_CHANNELS,
   INBOX_PAGE_SIZE,
-  INBOX_VIEW_LABELS,
   INBOX_VIEWS,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, EmptyState, Icon, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { initialsFor } from '../../layout/initials.js';
 import { api, withQuery } from '../../lib/api.js';
 import { inboxKeys } from '../../lib/frontOffice.js';
 import { formatElapsed, formatListTime, minutesSince } from '../../lib/timeFormat.js';
 import { useNow } from '../../lib/useNow.js';
-import { CHANNEL_STYLES, PREVIEW_PREFIX } from './messageTheme.js';
+import { CHANNEL_STYLES, PREVIEW_PREFIX_AUTHORS } from './messageTheme.js';
 
 /** Satırlardaki "x dk önce / bekliyor" metninin akma sıklığı. */
 const LIST_TICK_MS = 30_000;
@@ -24,26 +23,12 @@ const OFFLINE_REFRESH_MS = 30_000;
 
 const ALL = '';
 
-const CHANNEL_OPTIONS = [
-  { value: ALL, label: 'Tüm kanallar' },
-  ...CONVERSATION_CHANNELS.map((value) => ({ value, label: CONVERSATION_CHANNEL_LABELS[value] })),
-];
-
 /** Görünüm → özet sayısı alanı ve acil sayılma koşulu. */
 const VIEW_COUNTS = Object.freeze({
   OPEN: { field: 'open' },
   WAITING: { field: 'waiting', urgentField: 'waitingTooLong' },
   MINE: { field: 'mine' },
   UNASSIGNED: { field: 'unassigned' },
-});
-
-const EMPTY_TITLES = Object.freeze({
-  OPEN: 'Açık konuşma yok',
-  WAITING: 'Cevap bekleyen misafir yok',
-  MINE: 'Size atanmış açık konuşma yok',
-  UNASSIGNED: 'Atanmamış konuşma yok',
-  CLOSED: 'Kapalı konuşma yok',
-  ALL: 'Henüz konuşma yok',
 });
 
 /**
@@ -84,7 +69,12 @@ export function ConversationList({
   isLive,
   timeZone,
 }) {
+  const t = useT();
   const listRef = useRef(null);
+  const channelOptions = [
+    { value: ALL, label: t('messages.list.allChannels') },
+    ...CONVERSATION_CHANNELS.map((value) => ({ value, label: t(`messages.channel.${value}`) })),
+  ];
   const filters = { view, channel, search };
 
   const query = useInfiniteQuery({
@@ -121,7 +111,7 @@ export function ConversationList({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-col gap-3 border-b border-line p-4">
-        <div role="group" aria-label="Gelen kutusu görünümleri" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('messages.list.viewsLabel')} className="flex flex-wrap gap-1.5">
           {INBOX_VIEWS.map((key) => {
             const selected = view === key;
             const config = VIEW_COUNTS[key];
@@ -139,7 +129,7 @@ export function ConversationList({
                     : 'border-line-strong bg-surface text-ink-soft hover:border-ink hover:text-ink'
                 }`}
               >
-                {INBOX_VIEW_LABELS[key]}
+                {t(`messages.inboxView.${key}`)}
                 {count > 0 && (
                   <span
                     className={`rounded-full px-1.5 text-[0.68rem] font-bold tabular-nums ${
@@ -155,7 +145,7 @@ export function ConversationList({
         </div>
         <div className="flex gap-2">
           <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Konuşmalarda ara</span>
+            <span className="sr-only">{t('messages.list.searchLabel')}</span>
             <Icon
               name="search"
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
@@ -164,17 +154,17 @@ export function ConversationList({
               type="search"
               value={searchText}
               onChange={(event) => onSearchText(event.target.value)}
-              placeholder="Ad, numara, oda, mesaj…"
+              placeholder={t('messages.list.searchPlaceholder')}
               className="w-full rounded-item border border-line-strong bg-surface py-2 pl-9 pr-3 text-sm font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-ink-muted/70 focus:border-ink focus:ring-[3px] focus:ring-black/[0.08]"
             />
           </label>
           <Select
             compact
-            aria-label="Kanal"
+            aria-label={t('messages.list.channel')}
             name="channel"
             value={channel}
             onChange={(event) => onChangeChannel(event.target.value)}
-            options={CHANNEL_OPTIONS}
+            options={channelOptions}
             className="w-32 shrink-0 [&_select]:py-2"
           />
         </div>
@@ -186,7 +176,7 @@ export function ConversationList({
         aria-busy={query.isFetching}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        {query.isPending && <Spinner label="Konuşmalar yükleniyor…" className="py-10" />}
+        {query.isPending && <Spinner label={t('messages.list.loading')} className="py-10" />}
 
         {query.isError && (
           <div className="p-4">
@@ -194,7 +184,7 @@ export function ConversationList({
               tone="danger"
               action={
                 <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-                  Tekrar dene
+                  {t('common.retry')}
                 </Button>
               }
             >
@@ -206,19 +196,19 @@ export function ConversationList({
         {query.isSuccess && conversations.length === 0 && (
           <EmptyState
             icon="message"
-            title={search || channel ? 'Aramaya uyan konuşma yok' : EMPTY_TITLES[view]}
+            title={search || channel ? t('messages.list.noMatch') : t(`messages.list.empty.${view}`)}
             description={
               search || channel
-                ? 'Aramayı ya da kanal filtresini değiştirin.'
+                ? t('messages.list.noMatchHint')
                 : view === 'OPEN'
-                  ? 'Misafirler WhatsApp ya da web chat üzerinden yazdığında konuşmalar burada görünür.'
+                  ? t('messages.list.emptyOpenHint')
                   : undefined
             }
           />
         )}
 
         {conversations.length > 0 && (
-          <ul aria-label="Konuşmalar" className="divide-y divide-line">
+          <ul aria-label={t('messages.list.conversations')} className="divide-y divide-line">
             {conversations.map((conversation) => (
               <li key={conversation.id}>
                 <ConversationItem
@@ -242,7 +232,7 @@ export function ConversationList({
               disabled={query.isFetchingNextPage}
               onClick={() => query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? 'Yükleniyor…' : 'Daha eski konuşmalar'}
+              {query.isFetchingNextPage ? t('common.loading') : t('messages.list.older')}
             </Button>
           </div>
         )}
@@ -261,6 +251,7 @@ const ConversationItem = memo(function ConversationItem({
   warningMinutes,
   timeZone,
 }) {
+  const t = useT();
   const now = useNow(LIST_TICK_MS);
   const style = CHANNEL_STYLES[conversation.channel] ?? CHANNEL_STYLES.WEBCHAT;
   const unread = conversation.unreadCount > 0;
@@ -270,10 +261,10 @@ const ConversationItem = memo(function ConversationItem({
   const closed = conversation.status === 'CLOSED';
 
   const srSummary = [
-    CONVERSATION_CHANNEL_LABELS[conversation.channel],
-    unread ? `${conversation.unreadCount} okunmamış mesaj` : null,
-    waitingMinutes !== null ? `${formatElapsed(conversation.awaitingReplySince, now)} cevap bekliyor` : null,
-    closed ? 'kapalı' : null,
+    t(`messages.channel.${conversation.channel}`),
+    unread ? t('messages.list.srUnread', { count: conversation.unreadCount }) : null,
+    waitingMinutes !== null ? t('messages.list.srWaiting', { elapsed: formatElapsed(conversation.awaitingReplySince, now) }) : null,
+    closed ? t('messages.list.srClosed') : null,
   ]
     .filter(Boolean)
     .join(', ');
@@ -316,8 +307,8 @@ const ConversationItem = memo(function ConversationItem({
 
         <span className="mt-0.5 flex items-center justify-between gap-2">
           <span className={`truncate text-[0.8rem] ${unread ? 'font-semibold text-ink-soft' : 'text-ink-muted'}`}>
-            {PREVIEW_PREFIX[conversation.lastMessageAuthor] ?? ''}
-            {conversation.lastMessagePreview ?? 'Mesaj yok'}
+            {PREVIEW_PREFIX_AUTHORS.includes(conversation.lastMessageAuthor) ? `${t(`messages.preview.${conversation.lastMessageAuthor}`)} ` : ''}
+            {conversation.lastMessagePreview ?? t('messages.list.noMessage')}
           </span>
           {unread && (
             <span
@@ -331,7 +322,7 @@ const ConversationItem = memo(function ConversationItem({
 
         <span className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.68rem] font-semibold">
           {conversation.stay?.roomNumber && (
-            <span className="rounded-full bg-info-soft px-2 py-0.5 text-info-ink">Oda {conversation.stay.roomNumber}</span>
+            <span className="rounded-full bg-info-soft px-2 py-0.5 text-info-ink">{t('messages.room', { room: conversation.stay.roomNumber })}</span>
           )}
           {waitingMinutes !== null && !closed && (
             <span
@@ -354,7 +345,7 @@ const ConversationItem = memo(function ConversationItem({
               {conversation.assignedTo.name}
             </span>
           )}
-          {closed && <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-ink-muted">Kapalı</span>}
+          {closed && <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-ink-muted">{t('messages.list.closed')}</span>}
         </span>
         <span className="sr-only">{srSummary}</span>
       </span>

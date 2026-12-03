@@ -1,9 +1,9 @@
-import { LEAVE_TYPE_LABELS, TIMESHEET_MANUAL_STATUSES, TIMESHEET_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { TIMESHEET_MANUAL_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { minutesText } from '../../lib/hr.js';
 import { cellMinutesOf } from '../../lib/hrWeek.js';
 
-const STATUS_OPTIONS = TIMESHEET_MANUAL_STATUSES.map((value) => ({ value, label: TIMESHEET_STATUS_LABELS[value] }));
 const SMALL_CONTROL = 'w-full rounded-item border bg-surface px-1.5 py-1 text-xs font-medium text-ink outline-none transition focus:border-ink disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-muted';
 
 /**
@@ -23,12 +23,13 @@ const SMALL_CONTROL = 'w-full rounded-item border bg-surface px-1.5 py-1 text-xs
  * }} props
  */
 export function TimesheetCell({ cell, dirty, disabled, future, dailyWorkMinutes, error, onChange, label }) {
+  const t = useT();
   if (cell.outside) return <span className="block text-center text-xs text-ink-muted/60">—</span>;
   if (cell.status === 'LEAVE') {
     return (
-      <span className="flex flex-col items-center gap-1" title={cell.leaveType ? LEAVE_TYPE_LABELS[cell.leaveType] : 'İzinli'}>
-        <Badge tone="info">İzinli</Badge>
-        {cell.leaveType && <span className="max-w-[7rem] truncate text-[0.65rem] text-ink-muted">{LEAVE_TYPE_LABELS[cell.leaveType]}</span>}
+      <span className="flex flex-col items-center gap-1" title={cell.leaveType ? t(`hr.leaveType.${cell.leaveType}`) : t('hr.timesheetStatus.LEAVE')}>
+        <Badge tone="info">{t('hr.timesheetStatus.LEAVE')}</Badge>
+        {cell.leaveType && <span className="max-w-[7rem] truncate text-[0.65rem] text-ink-muted">{t(`hr.leaveType.${cell.leaveType}`)}</span>}
       </span>
     );
   }
@@ -36,24 +37,24 @@ export function TimesheetCell({ cell, dirty, disabled, future, dailyWorkMinutes,
   const minutes = cellMinutesOf(cell, dailyWorkMinutes);
   const border = error ? 'border-sec-strong' : dirty ? 'border-warning-line ring-2 ring-warning-soft' : cell.saved ? 'border-line-strong' : 'border-line';
   return (
-    <div className={`flex flex-col gap-1 rounded-item border p-1 ${border}`} title={future ? 'İleri tarihe puantaj girilmez' : undefined}>
-      <select aria-label={`${label} durum`} className={`${SMALL_CONTROL} ${cell.status ? '' : 'text-ink-muted'}`} value={cell.status ?? ''} disabled={locked} onChange={(event) => onChange({ status: event.target.value || null })}>
+    <div className={`flex flex-col gap-1 rounded-item border p-1 ${border}`} title={future ? t('hr.timesheetCell.future') : undefined}>
+      <select aria-label={t('hr.timesheetCell.statusAria', { label })} className={`${SMALL_CONTROL} ${cell.status ? '' : 'text-ink-muted'}`} value={cell.status ?? ''} disabled={locked} onChange={(event) => onChange({ status: event.target.value || null })}>
         {!cell.status && <option value="">—</option>}
-        {STATUS_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
+        {TIMESHEET_MANUAL_STATUSES.map((value) => (
+          <option key={value} value={value}>
+            {t(`hr.timesheetStatus.${value}`)}
           </option>
         ))}
       </select>
       {cell.status === 'PRESENT' && (
         <>
           <div className="grid grid-cols-2 gap-1">
-            <input aria-label={`${label} giriş`} type="time" step={300} className={`${SMALL_CONTROL} px-1 tabular-nums`} value={cell.clockIn ?? ''} disabled={locked} onChange={(event) => onChange({ clockIn: event.target.value })} />
-            <input aria-label={`${label} çıkış`} type="time" step={300} className={`${SMALL_CONTROL} px-1 tabular-nums`} value={cell.clockOut ?? ''} disabled={locked} onChange={(event) => onChange({ clockOut: event.target.value })} />
+            <input aria-label={t('hr.timesheetCell.clockInAria', { label })} type="time" step={300} className={`${SMALL_CONTROL} px-1 tabular-nums`} value={cell.clockIn ?? ''} disabled={locked} onChange={(event) => onChange({ clockIn: event.target.value })} />
+            <input aria-label={t('hr.timesheetCell.clockOutAria', { label })} type="time" step={300} className={`${SMALL_CONTROL} px-1 tabular-nums`} value={cell.clockOut ?? ''} disabled={locked} onChange={(event) => onChange({ clockOut: event.target.value })} />
           </div>
           <div className="flex items-center gap-1">
-            <input aria-label={`${label} mola (dakika)`} inputMode="numeric" className={`${SMALL_CONTROL} w-14 text-right tabular-nums`} value={cell.breakMinutes ?? 0} disabled={locked} onChange={(event) => onChange({ breakMinutes: event.target.value.replace(/\D/g, '') })} />
-            <span className="text-[0.65rem] text-ink-muted">dk mola</span>
+            <input aria-label={t('hr.timesheetCell.breakAria', { label })} inputMode="numeric" className={`${SMALL_CONTROL} w-14 text-right tabular-nums`} value={cell.breakMinutes ?? 0} disabled={locked} onChange={(event) => onChange({ breakMinutes: event.target.value.replace(/\D/g, '') })} />
+            <span className="text-[0.65rem] text-ink-muted">{t('hr.timesheetCell.breakSuffix')}</span>
           </div>
           <span className="text-right text-[0.7rem] tabular-nums text-ink-soft">
             {minutesText(minutes.workedMinutes)}

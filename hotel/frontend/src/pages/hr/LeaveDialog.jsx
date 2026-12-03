@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CALENDAR_DAY_LEAVE_TYPES, LEAVE_TYPES, LEAVE_TYPE_LABELS, LEAVE_TYPE_MAX_DAYS, countLeaveDays, leaveCancelSchema, leaveCreateSchema } from '@hotelos/hotel-contracts';
+import { CALENDAR_DAY_LEAVE_TYPES, LEAVE_TYPES, LEAVE_TYPE_MAX_DAYS, countLeaveDays, leaveCancelSchema, leaveCreateSchema } from '@hotelos/hotel-contracts';
 import { Alert, Input, Select, Textarea } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { employeeName, hrKeys } from '../../lib/hr.js';
@@ -22,6 +23,7 @@ import { HrFormDialog, useHrDialogSubmit } from './HrFormDialog.jsx';
  * }} props `settings` verilmezse `/hr/settings` okunur (self sayfası `/hr/me`'den verir)
  */
 export function LeaveDialog({ onClose, self = false, settings = null, employee = null, today }) {
+  const t = useT();
   const [picked, setPicked] = useState(employee);
   const [values, setValues] = useState({ type: 'ANNUAL', startDate: today, endDate: today, reason: '' });
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
@@ -30,7 +32,7 @@ export function LeaveDialog({ onClose, self = false, settings = null, employee =
   const { submit, errors, serverError, busy } = useHrDialogSubmit({
     schema: leaveCreateSchema,
     request: (body) => apiPost(self ? '/hr/me/leaves' : '/hr/leaves', body),
-    success: (leave) => (leave.status === 'APPROVED' ? 'İzin kaydedildi (onaylı)' : 'İzin talebi onaya gönderildi'),
+    success: (leave) => (leave.status === 'APPROVED' ? t('hr.leaveDialog.savedApproved') : t('hr.leaveDialog.submitted')),
     onClose,
   });
 
@@ -43,7 +45,7 @@ export function LeaveDialog({ onClose, self = false, settings = null, employee =
   const byCalendar = CALENDAR_DAY_LEAVE_TYPES.includes(values.type);
 
   return (
-    <HrFormDialog title={self ? 'İzin talebi' : picked ? `İzin gir: ${employeeName(picked)}` : 'İzin gir'} formId="leave-form" busy={busy} onClose={onClose} submitLabel={self || effective?.leaveApprovalRequired ? 'Onaya gönder' : 'Kaydet'} serverError={serverError} submitDisabled={!self && !picked}>
+    <HrFormDialog title={self ? t('hr.leaveDialog.selfTitle') : picked ? t('hr.leaveDialog.titleFor', { name: employeeName(picked) }) : t('hr.leaveDialog.title')} formId="leave-form" busy={busy} onClose={onClose} submitLabel={self || effective?.leaveApprovalRequired ? t('hr.leaveDialog.sendForApproval') : t('common.save')} serverError={serverError} submitDisabled={!self && !picked}>
       <form
         id="leave-form"
         noValidate
@@ -54,26 +56,26 @@ export function LeaveDialog({ onClose, self = false, settings = null, employee =
         }}
       >
         {!self && <EmployeeField value={picked} onChange={setPicked} error={errors.employeeId} disabled={busy} className="sm:col-span-2" />}
-        <Select label="İzin türü" name="leave-type" options={LEAVE_TYPES.map((value) => ({ value, label: LEAVE_TYPE_LABELS[value] }))} value={values.type} onChange={set('type')} error={errors.type} className="sm:col-span-2" />
-        <Input label="Başlangıç" name="leave-start" type="date" value={values.startDate} onChange={set('startDate')} error={errors.startDate} />
-        <Input label="Bitiş" name="leave-end" type="date" min={values.startDate} value={values.endDate} onChange={set('endDate')} error={errors.endDate} />
-        <Textarea label="Açıklama" name="leave-reason" rows={2} value={values.reason} onChange={set('reason')} error={errors.reason} className="sm:col-span-2" />
+        <Select label={t('hr.leaveDialog.type')} name="leave-type" options={LEAVE_TYPES.map((value) => ({ value, label: t(`hr.leaveType.${value}`) }))} value={values.type} onChange={set('type')} error={errors.type} className="sm:col-span-2" />
+        <Input label={t('hr.leaveDialog.start')} name="leave-start" type="date" value={values.startDate} onChange={set('startDate')} error={errors.startDate} />
+        <Input label={t('hr.leaveDialog.end')} name="leave-end" type="date" min={values.startDate} value={values.endDate} onChange={set('endDate')} error={errors.endDate} />
+        <Textarea label={t('hr.leaveDialog.reason')} name="leave-reason" rows={2} value={values.reason} onChange={set('reason')} error={errors.reason} className="sm:col-span-2" />
         <div className="sm:col-span-2">
           {days !== null ? (
             <p className="text-sm text-ink-soft">
-              <span className="font-bold text-ink">{days} gün</span> · {formatDate(values.startDate)} – {formatDate(values.endDate)} ·{' '}
-              {byCalendar ? 'takvim günüyle sayılır' : 'iş günü (hafta tatili ve resmî tatiller düşüldü)'}
+              <span className="font-bold text-ink">{t('hr.common.days', { days })}</span> · {formatDate(values.startDate)} – {formatDate(values.endDate)} ·{' '}
+              {byCalendar ? t('hr.leaveDialog.calendarDays') : t('hr.leaveDialog.workDays')}
             </p>
           ) : (
-            <p className="text-xs text-ink-muted">{effective ? 'Tarihleri seçince gün sayısı burada görünür.' : 'Ayarlar yükleniyor…'}</p>
+            <p className="text-xs text-ink-muted">{effective ? t('hr.leaveDialog.pickDates') : t('hr.leaveDialog.settingsLoading')}</p>
           )}
           {overLimit && (
             <Alert tone="warning" className="mt-3">
-              {LEAVE_TYPE_LABELS[values.type]} en fazla {maxDays} iş günü; bu talep reddedilir.
+              {t('hr.leaveDialog.overLimit', { type: t(`hr.leaveType.${values.type}`), max: maxDays })}
             </Alert>
           )}
-          {values.type === 'ANNUAL' && days !== null && <p className="mt-1 text-xs text-ink-muted">Yıllık izinde bakiye yetmiyorsa talep reddedilir.</p>}
-          {!self && effective && !effective.leaveApprovalRequired && <p className="mt-1 text-xs text-ink-muted">Ayarlarda izin onayı kapalı: İK'nın girdiği izin doğrudan onaylı yazılır.</p>}
+          {values.type === 'ANNUAL' && days !== null && <p className="mt-1 text-xs text-ink-muted">{t('hr.leaveDialog.annualHint')}</p>}
+          {!self && effective && !effective.leaveApprovalRequired && <p className="mt-1 text-xs text-ink-muted">{t('hr.leaveDialog.noApproval')}</p>}
         </div>
       </form>
     </HrFormDialog>
@@ -86,10 +88,11 @@ export function LeaveDialog({ onClose, self = false, settings = null, employee =
  * @param {{ leave: any, onClose: () => void }} props
  */
 export function LeaveCancelDialog({ leave, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
-  const { submit, errors, serverError, busy } = useHrDialogSubmit({ schema: leaveCancelSchema, request: (body) => apiPost(`/hr/leaves/${leave.id}/cancel`, body), success: 'İzin iptal edildi', onClose });
+  const { submit, errors, serverError, busy } = useHrDialogSubmit({ schema: leaveCancelSchema, request: (body) => apiPost(`/hr/leaves/${leave.id}/cancel`, body), success: t('hr.leaveCancel.done'), onClose });
   return (
-    <HrFormDialog title="İzni iptal et" formId="leave-cancel-form" busy={busy} onClose={onClose} submitLabel="İptal et" submitIcon="close" submitVariant="danger" serverError={serverError} size="sm">
+    <HrFormDialog title={t('hr.leaveCancel.title')} formId="leave-cancel-form" busy={busy} onClose={onClose} submitLabel={t('hr.leaveCancel.submit')} submitIcon="close" submitVariant="danger" serverError={serverError} size="sm">
       <form
         id="leave-cancel-form"
         noValidate
@@ -100,10 +103,10 @@ export function LeaveCancelDialog({ leave, onClose }) {
         }}
       >
         <p className="text-sm text-ink-soft">
-          {employeeName(leave.employee)} · {leave.typeLabel} · {formatDate(leave.startDate)} – {formatDate(leave.endDate)} ({leave.days} gün)
+          {employeeName(leave.employee)} · {t(`hr.leaveType.${leave.type}`, leave.typeLabel)} · {formatDate(leave.startDate)} – {formatDate(leave.endDate)} ({t('hr.common.days', { days: leave.days })})
         </p>
-        <Textarea label="İptal sebebi" name="leave-cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
-        {leave.status === 'APPROVED' && <p className="text-xs text-ink-muted">Onaylı izin iptalinde o günlerin puantajı "Gelmedi" olur; düzeltmeyi unutmayın.</p>}
+        <Textarea label={t('hr.leaveCancel.reason')} name="leave-cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
+        {leave.status === 'APPROVED' && <p className="text-xs text-ink-muted">{t('hr.leaveCancel.hint')}</p>}
       </form>
     </HrFormDialog>
   );

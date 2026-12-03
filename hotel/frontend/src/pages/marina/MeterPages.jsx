@@ -7,6 +7,8 @@ import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatReading, formatStamp, marinaKeys, meterKindLabel, newRequestId } from '../../lib/marina.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -14,17 +16,17 @@ import { useHotelContext } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { MarinaSection, MoreButton, Tag } from './MarinaShared.jsx';
 
-const KIND_OPTIONS = MARINA_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
 /** Sayaç birim fiyatı 4 ondalığa kadar (0,4550): para biçimi 2 ondalığa yuvarlardı. */
-const formatUnitPrice = (value) => Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const formatUnitPrice = (value) => Number(value).toLocaleString(getIntlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const PAGE_SIZE = 50;
 
 export function MeterSection() {
+  const t = useT();
   return (
     <MarinaSection
       to="/marina/sayac"
-      title="Sayaç okuma"
-      description="Bağlama yerlerinin elektrik / su sayacı. Tüketim önceki okumadan hesaplanır, yerde bağlı teknenin folyosuna yazılır; yer boşsa okuma başlangıç değeri olur."
+      title={t('marina.meter.title')}
+      description={t('marina.meter.description')}
     />
   );
 }
@@ -46,6 +48,8 @@ function toValue(text) {
  * ("Kaydet" ya da Enter). Tüketim ve tutar gönderilmeden önce gösterilir; sayaç değiştiyse işaretlenir.
  */
 export function MeterRoundTab() {
+  const t = useT();
+  const kindOptions = MARINA_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
   const hotel = useHotelContext();
   const piers = useQuery({ queryKey: marinaKeys.piers(), queryFn: () => api('/marina/piers') });
   const [pierId, setPierId] = useState('');
@@ -57,12 +61,12 @@ export function MeterRoundTab() {
     enabled: Boolean(activePier),
   });
 
-  if (piers.isPending) return <Spinner label="İskeleler yükleniyor…" className="py-12" />;
-  if (piers.isError) return <Alert tone="danger" title="İskeleler alınamadı" action={<Button size="sm" variant="outline" onClick={() => piers.refetch()}>Tekrar dene</Button>}>{piers.error.message}</Alert>;
+  if (piers.isPending) return <Spinner label={t('marina.def.piersLoading')} className="py-12" />;
+  if (piers.isError) return <Alert tone="danger" title={t('marina.def.piersFailed')} action={<Button size="sm" variant="outline" onClick={() => piers.refetch()}>{t('common.retry')}</Button>}>{piers.error.message}</Alert>;
   if (piers.data.length === 0) {
     return (
       <div className="rounded-card bg-surface p-8 shadow-card">
-        <EmptyState icon="anchor" title="Henüz iskele yok" description="İskele ve bağlama yerleri Tanımlar › İskeleler'den açılır." />
+        <EmptyState icon="anchor" title={t('marina.def.noPiers')} description={t('marina.meter.noPiersHint')} />
       </div>
     );
   }
@@ -70,23 +74,23 @@ export function MeterRoundTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-        <ChoiceChips label="Sayaç" options={KIND_OPTIONS} value={kind} onChange={setKind} />
+        <ChoiceChips label={t('marina.meter.meter')} options={kindOptions} value={kind} onChange={setKind} />
         <div className="flex flex-wrap items-end gap-4">
           {data && (
             <span className="pb-2 text-sm text-ink-muted">
-              Birim fiyat: {Number(data.unitPrice) > 0 ? `${formatUnitPrice(data.unitPrice)} ${data.currency} / ${data.unit}` : <span className="text-warning-ink">girilmemiş (Tanımlar › Ayarlar)</span>}
+              {t('marina.meter.unitPrice')} {Number(data.unitPrice) > 0 ? `${formatUnitPrice(data.unitPrice)} ${data.currency} / ${data.unit}` : <span className="text-warning-ink">{t('marina.meter.unitPriceMissing')}</span>}
             </span>
           )}
-          <Select label="İskele" value={activePier} onChange={(event) => setPierId(event.target.value)} options={piers.data.map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))} className="w-56" />
+          <Select label={t('marina.contractDialog.pier')} value={activePier} onChange={(event) => setPierId(event.target.value)} options={piers.data.map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))} className="w-56" />
         </div>
       </div>
       {round.isPending ? (
-        <Spinner label="Sayaçlar yükleniyor…" className="py-12" />
+        <Spinner label={t('marina.meter.loading')} className="py-12" />
       ) : round.isError ? (
-        <Alert tone="danger" title="Sayaçlar alınamadı" action={<Button size="sm" variant="outline" onClick={() => round.refetch()}>Tekrar dene</Button>}>{round.error.message}</Alert>
+        <Alert tone="danger" title={t('marina.meter.loadFailed')} action={<Button size="sm" variant="outline" onClick={() => round.refetch()}>{t('common.retry')}</Button>}>{round.error.message}</Alert>
       ) : data.items.length === 0 ? (
         <div className="rounded-card bg-surface p-8 shadow-card">
-          <EmptyState icon={kind === 'WATER' ? 'droplet' : 'zap'} title={kind === 'WATER' ? 'Bu iskelede suyu olan yer yok' : 'Bu iskelede bağlama yeri yok'} />
+          <EmptyState icon={kind === 'WATER' ? 'droplet' : 'zap'} title={kind === 'WATER' ? t('marina.meter.noWaterBerths') : t('marina.def.noBerths')} />
         </div>
       ) : (
         <div className="overflow-hidden rounded-card bg-surface shadow-card">
@@ -103,6 +107,7 @@ export function MeterRoundTab() {
 
 /** Turun bir satırı: son okuma, yeni değer, tüketim önizlemesi. */
 function MeterRow({ row, kind, unit, unitPrice, currency, timeZone }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [value, setValue] = useState('');
   const [replaced, setReplaced] = useState(false);
@@ -121,7 +126,11 @@ function MeterRow({ row, kind, unit, unitPrice, currency, timeZone }) {
     mutationFn: () => apiPost('/marina/meters/readings', { berthId: row.berthId, kind, value: parsed, meterReplaced: replaced, requestId }),
     onSuccess: (reading) => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
-      toastSuccess(reading.charged ? `${row.number}: ${formatReading(reading.consumption)} ${unit} · ${reading.boatName} folyosuna yazıldı` : `${row.number}: okuma kaydedildi${reading.contractId ? '' : ' (yer boş — başlangıç değeri)'}`);
+      toastSuccess(
+        reading.charged
+          ? t('marina.meter.charged', { number: row.number, consumption: formatReading(reading.consumption), unit, boat: reading.boatName })
+          : t(reading.contractId ? 'marina.meter.saved' : 'marina.meter.savedEmpty', { number: row.number }),
+      );
       setValue('');
       setReplaced(false);
       setRequestId(newRequestId());
@@ -135,7 +144,7 @@ function MeterRow({ row, kind, unit, unitPrice, currency, timeZone }) {
   function submit(event) {
     event.preventDefault();
     if (!parsed) {
-      setError('Sayaç değerini girin (ör. 15234,5)');
+      setError(t('marina.meter.valueRequired'));
       return;
     }
     if (preview?.problem) {
@@ -148,25 +157,25 @@ function MeterRow({ row, kind, unit, unitPrice, currency, timeZone }) {
     <li className="grid gap-3 px-5 py-4 md:grid-cols-[10rem_1fr_auto] md:items-center">
       <div>
         <span className="text-base font-bold text-ink">{row.number}</span>
-        <span className="block text-xs text-ink-muted">{row.meterNo ? `Sayaç ${row.meterNo}` : 'Sayaç no girilmemiş'}</span>
+        <span className="block text-xs text-ink-muted">{row.meterNo ? t('marina.def.meterNos', { numbers: row.meterNo }) : t('marina.meter.noMeterNo')}</span>
       </div>
       <div className="min-w-0 text-sm">
-        <span className="font-semibold">{row.boatName ?? <span className="font-normal text-ink-muted">Yer boş</span>}</span>
+        <span className="font-semibold">{row.boatName ?? <span className="font-normal text-ink-muted">{t('marina.meter.berthEmpty')}</span>}</span>
         <span className="block text-xs text-ink-muted">
-          Son okuma: {row.lastValue ? `${formatReading(row.lastValue)} ${unit} · ${formatStamp(row.lastReadAt, timeZone)}` : 'yok (ilk okuma başlangıç değeri)'}
+          {t('marina.meter.lastReading')} {row.lastValue ? `${formatReading(row.lastValue)} ${unit} · ${formatStamp(row.lastReadAt, timeZone)}` : t('marina.meter.noLastReading')}
         </span>
         {preview && !preview.problem && (
           <span className="block text-xs text-ink">
-            Tüketim {formatReading(preview.consumption)} {unit}
-            {row.boatName && Number(preview.amount) > 0 && <> · <MoneyText value={preview.amount} currency={currency} /> folyoya</>}
+            {t('marina.meter.consumptionPreview', { consumption: formatReading(preview.consumption), unit })}
+            {row.boatName && Number(preview.amount) > 0 && <> · <MoneyText value={preview.amount} currency={currency} /> {t('marina.meter.toFolio')}</>}
           </span>
         )}
         {error && <span className="block text-xs text-danger-ink" role="alert">{error}</span>}
       </div>
       <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-        <Input label={`Yeni değer (${MARINA_METER_UNITS[kind]})`} inputMode="decimal" value={value} onChange={(event) => { setValue(event.target.value); setError(''); }} className="w-40" aria-invalid={Boolean(error)} />
-        <Checkbox id={`meter-replaced-${row.berthId}-${kind}`} label="Sayaç değişti" checked={replaced} onChange={(event) => setReplaced(event.target.checked)} />
-        <Button type="submit" size="sm" icon="check" disabled={save.isPending || !value}>{save.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+        <Input label={t('marina.meter.newValue', { unit: MARINA_METER_UNITS[kind] })} inputMode="decimal" value={value} onChange={(event) => { setValue(event.target.value); setError(''); }} className="w-40" aria-invalid={Boolean(error)} />
+        <Checkbox id={`meter-replaced-${row.berthId}-${kind}`} label={t('marina.meter.replaced')} checked={replaced} onChange={(event) => setReplaced(event.target.checked)} />
+        <Button type="submit" size="sm" icon="check" disabled={save.isPending || !value}>{save.isPending ? t('common.saving') : t('common.save')}</Button>
       </form>
     </li>
   );
@@ -177,6 +186,8 @@ function MeterRow({ row, kind, unit, unitPrice, currency, timeZone }) {
  * marina yönetimince gerekçeyle geri alınır: kalem ters kayıtla düşer.
  */
 export function ReadingsTab() {
+  const t = useT();
+  const kindOptions = MARINA_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
   const can = useCan();
   const hotel = useHotelContext();
   const [kind, setKind] = useState('');
@@ -194,35 +205,35 @@ export function ReadingsTab() {
   const tz = hotel.data?.timezone;
   const currency = hotel.data?.currency;
   const columns = [
-    { key: 'readAt', header: 'Zaman', render: (row) => <span className="whitespace-nowrap">{formatStamp(row.readAt, tz)}</span> },
-    { key: 'berth', header: 'Yer', render: (row) => <span className="font-semibold">{row.berth}</span> },
-    { key: 'kind', header: 'Sayaç', render: (row) => meterKindLabel(row.kind) },
+    { key: 'readAt', header: t('marina.meter.time'), render: (row) => <span className="whitespace-nowrap">{formatStamp(row.readAt, tz)}</span> },
+    { key: 'berth', header: t('marina.boats.colPlace'), render: (row) => <span className="font-semibold">{row.berth}</span> },
+    { key: 'kind', header: t('marina.meter.meter'), render: (row) => meterKindLabel(row.kind) },
     {
       key: 'value',
-      header: 'Değer',
+      header: t('marina.meter.value'),
       className: 'text-right',
       render: (row) => (
         <span className="tabular-nums">
           {formatReading(row.value)}
-          <span className="block text-xs text-ink-muted">{row.meterReplaced ? 'sayaç değişti' : row.previousValue ? `önceki ${formatReading(row.previousValue)}` : 'başlangıç'}</span>
+          <span className="block text-xs text-ink-muted">{row.meterReplaced ? t('marina.meter.replacedLower') : row.previousValue ? t('marina.meter.previous', { value: formatReading(row.previousValue) }) : t('marina.meter.initial')}</span>
         </span>
       ),
     },
-    { key: 'consumption', header: 'Tüketim', className: 'text-right', render: (row) => <span className="tabular-nums">{formatReading(row.consumption)}</span> },
+    { key: 'consumption', header: t('marina.meter.consumption'), className: 'text-right', render: (row) => <span className="tabular-nums">{formatReading(row.consumption)}</span> },
     {
       key: 'amount',
-      header: 'Folyo',
+      header: t('marina.meter.folio'),
       className: 'text-right',
-      render: (row) => (row.charged ? <span><MoneyText value={row.amount} currency={currency} /><span className="block text-xs text-ink-muted">{row.boatName}</span></span> : <Tag tone="neutral">{row.contractId ? 'Tutar yok' : 'Yer boş'}</Tag>),
+      render: (row) => (row.charged ? <span><MoneyText value={row.amount} currency={currency} /><span className="block text-xs text-ink-muted">{row.boatName}</span></span> : <Tag tone="neutral">{row.contractId ? t('marina.meter.noAmount') : t('marina.meter.berthEmpty')}</Tag>),
     },
   ];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-        <ChoiceChips label="Sayaç" options={[{ value: '', label: 'Tümü' }, ...KIND_OPTIONS]} value={kind} onChange={setKind} />
+        <ChoiceChips label={t('marina.meter.meter')} options={[{ value: '', label: t('common.all') }, ...kindOptions]} value={kind} onChange={setKind} />
         <div className="flex flex-wrap items-end gap-3">
-          <Input label="Başlangıç" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44" />
-          <Input label="Bitiş" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-44" />
+          <Input label={t('marina.contractDialog.start')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44" />
+          <Input label={t('marina.boat.expires')} type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-44" />
         </div>
       </div>
       <DataTable
@@ -232,8 +243,8 @@ export function ReadingsTab() {
         isFetching={list.isFetching}
         error={list.error}
         onRetry={() => list.refetch()}
-        emptyTitle="Bu süzgeçte okuma yok"
-        rowActions={can(PERMISSIONS.MARINA_MANAGE) ? (row) => <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setVoiding(row)} aria-label={`${row.berth} okumasını geri al`}>Geri al</Button> : undefined}
+        emptyTitle={t('marina.meter.emptyFilter')}
+        rowActions={can(PERMISSIONS.MARINA_MANAGE) ? (row) => <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setVoiding(row)} aria-label={t('marina.meter.voidAria', { berth: row.berth })}>{t('marina.meter.void')}</Button> : undefined}
       />
       <MoreButton query={list} />
       {voiding && <VoidReadingDialog reading={voiding} onClose={() => setVoiding(null)} />}
@@ -243,6 +254,7 @@ export function ReadingsTab() {
 
 /** Son okumayı geri alma (gerekçeli). */
 function VoidReadingDialog({ reading, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -251,7 +263,7 @@ function VoidReadingDialog({ reading, onClose }) {
     mutationFn: () => apiPost(`/marina/meters/readings/${reading.id}/void`, { reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
-      toastSuccess(`${reading.berth} okuması geri alındı${reading.charged ? '; folyo kalemi ters kayıtla düştü' : ''}`);
+      toastSuccess(t(reading.charged ? 'marina.meter.voidedCharged' : 'marina.meter.voided', { berth: reading.berth }));
       onClose();
     },
     onError: (failure) => setError(failure.fields?.reason ?? failure.message),
@@ -260,18 +272,18 @@ function VoidReadingDialog({ reading, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={`${reading.berth} · ${meterKindLabel(reading.kind)} okuması geri alınsın mı?`}
+      title={t('marina.meter.voidTitle', { berth: reading.berth, kind: meterKindLabel(reading.kind) })}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button variant="danger" icon="rotateCcw" disabled={run.isPending || reason.trim().length < 3} onClick={() => run.mutate()}>{run.isPending ? 'Geri alınıyor…' : 'Geri al'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="danger" icon="rotateCcw" disabled={run.isPending || reason.trim().length < 3} onClick={() => run.mutate()}>{run.isPending ? t('marina.meter.voiding') : t('marina.meter.void')}</Button>
         </div>
       }
     >
       <p className="mb-4 text-sm text-ink-muted">
-        Yalnız sayacın son okuması geri alınır. {reading.charged ? 'Folyoya yazılan tutar ters kayıtla düşer; ' : ''}sonraki okuma bir öncekinden hesaplanır.
+        {reading.charged ? t('marina.meter.voidHintCharged') : t('marina.meter.voidHint')}
       </p>
-      <Input label="Gerekçe" value={reason} onChange={(event) => setReason(event.target.value)} error={error || undefined} placeholder="Ör. değer yanlış yazıldı" required />
+      <Input label={t('marina.meter.reason')} value={reason} onChange={(event) => setReason(event.target.value)} error={error || undefined} placeholder={t('marina.meter.reasonPlaceholder')} required />
     </Modal>
   );
 }

@@ -5,28 +5,30 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
-import { formatPercent, TAX_APPLIES_TO_LABELS } from '../../lib/format.js';
+import { useT } from '../../i18n/index.jsx';
+import { formatPercent } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useSettingsResource } from './useSettingsResource.js';
 
 const EMPTY = { name: '', rate: '', isIncluded: true, appliesTo: ['ROOM'] };
 
 export function TaxesTab() {
+  const t = useT();
   const resource = useSettingsResource({ resource: 'taxes', labels: { singular: 'Vergi' } });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const columns = [
-    { key: 'name', header: 'Ad', className: 'font-semibold' },
-    { key: 'rate', header: 'Oran', className: 'tabular-nums', render: (row) => formatPercent(row.rate) },
+    { key: 'name', header: t('settings.common.name'), className: 'font-semibold' },
+    { key: 'rate', header: t('settings.taxes.rate'), className: 'tabular-nums', render: (row) => formatPercent(row.rate) },
     {
       key: 'isIncluded',
-      header: 'Fiyata dahil',
-      render: (row) => (row.isIncluded ? <Badge tone="success">Dahil</Badge> : <Badge>Hariç</Badge>),
+      header: t('settings.taxes.included'),
+      render: (row) => (row.isIncluded ? <Badge tone="success">{t('settings.taxes.includedBadge')}</Badge> : <Badge>{t('settings.taxes.excludedBadge')}</Badge>),
     },
     {
       key: 'appliesTo',
-      header: 'Uygulandığı kalemler',
+      header: t('settings.taxes.appliesTo'),
       render: (row) =>
         row.appliesTo.length === 0 ? (
           <span className="text-ink-muted">—</span>
@@ -34,7 +36,7 @@ export function TaxesTab() {
           <div className="flex flex-wrap gap-1.5">
             {row.appliesTo.map((key) => (
               <span key={key} className="rounded-item border border-line px-2 py-0.5 text-xs font-semibold text-ink-soft">
-                {TAX_APPLIES_TO_LABELS[key] ?? key}
+                {t(`settings.taxAppliesTo.${key}`, key)}
               </span>
             ))}
           </div>
@@ -47,15 +49,15 @@ export function TaxesTab() {
       <Toolbar
         actions={
           <Button icon="plus" onClick={() => setEditing(EMPTY)}>
-            Yeni vergi
+            {t('settings.taxes.new')}
           </Button>
         }
       >
         <Input
           name="search"
-          label="Ara"
+          label={t('settings.common.search')}
           type="search"
-          placeholder="Vergi adına göre ara…"
+          placeholder={t('settings.taxes.searchPlaceholder')}
           value={resource.search}
           onChange={(event) => resource.setSearch(event.target.value)}
           className="w-full sm:w-80"
@@ -71,15 +73,15 @@ export function TaxesTab() {
         error={resource.error}
         onRetry={resource.refetch}
         onPageChange={resource.setPage}
-        emptyTitle={resource.search ? 'Aramanızla eşleşen vergi yok' : 'Henüz vergi tanımlanmamış'}
-        emptyHint={resource.search ? undefined : 'KDV gibi vergiler burada tanımlanır ve folyo kalemlerine uygulanır.'}
+        emptyTitle={resource.search ? t('settings.taxes.emptySearch') : t('settings.taxes.empty')}
+        emptyHint={resource.search ? undefined : t('settings.taxes.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              Düzenle
+              {t('settings.common.edit')}
             </Button>
             <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-              Sil
+              {t('settings.common.delete')}
             </Button>
           </div>
         )}
@@ -103,8 +105,8 @@ export function TaxesTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Vergiyi sil"
-        message={`"${deleting?.name}" vergisi silinecek. Geçmiş folyo kalemlerinde kullanılmışsa işlem reddedilir.`}
+        title={t('settings.taxes.deleteTitle')}
+        message={t('settings.taxes.deleteMessage', { name: deleting?.name ?? '' })}
         isPending={resource.deleteMutation.isPending}
         error={resource.deleteMutation.error}
         onClose={() => {
@@ -118,6 +120,7 @@ export function TaxesTab() {
 }
 
 function TaxFormModal({ initial, onSubmit, onClose, isPending }) {
+  const t = useT();
   const [form, setForm] = useState({
     name: initial.name ?? '',
     rate: initial.rate ?? '',
@@ -155,15 +158,15 @@ function TaxFormModal({ initial, onSubmit, onClose, isPending }) {
   return (
     <Modal
       open
-      title={initial.id ? 'Vergiyi düzenle' : 'Yeni vergi'}
+      title={initial.id ? t('settings.taxes.editTitle') : t('settings.taxes.new')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="tax-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
@@ -171,14 +174,14 @@ function TaxFormModal({ initial, onSubmit, onClose, isPending }) {
       <form id="tax-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="Vergi adı"
+            label={t('settings.taxes.name')}
             name="name"
             value={form.name}
             onChange={(event) => setField('name', event.target.value)}
             error={errors.name}
           />
           <Input
-            label="Oran (%)"
+            label={t('settings.taxes.ratePct')}
             name="rate"
             inputMode="decimal"
             value={form.rate}
@@ -189,21 +192,21 @@ function TaxFormModal({ initial, onSubmit, onClose, isPending }) {
         </div>
 
         <Checkbox
-          label="Fiyata dahil"
+          label={t('settings.taxes.included')}
           name="isIncluded"
-          hint="İşaretliyse ilan edilen fiyat vergiyi içerir; değilse vergi folyoya ayrı kalem olarak eklenir."
+          hint={t('settings.taxes.includedHint')}
           checked={form.isIncluded}
           onChange={(event) => setField('isIncluded', event.target.checked)}
         />
 
         <fieldset className="rounded-panel border border-line p-4">
-          <legend className={`px-1.5 ${LABEL_CLASS}`}>Uygulandığı kalem tipleri</legend>
+          <legend className={`px-1.5 ${LABEL_CLASS}`}>{t('settings.taxes.appliesToLegend')}</legend>
           <div className="mt-1 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {TAX_APPLIES_TO.map((key) => (
               <Checkbox
                 key={key}
                 name={`appliesTo-${key}`}
-                label={TAX_APPLIES_TO_LABELS[key]}
+                label={t(`settings.taxAppliesTo.${key}`, key)}
                 checked={form.appliesTo.includes(key)}
                 onChange={() => toggleAppliesTo(key)}
               />

@@ -5,6 +5,7 @@ import {
   ROOM_OCCUPANCY_LABELS,
 } from '@hotelos/hotel-contracts';
 import { Badge } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 
 /**
  * Oda durumunun üç bağımsız bilgisi için rozetler.
@@ -43,25 +44,29 @@ const ASSIGNMENT_KIND_TONES = Object.freeze({
 
 /** @param {{ occupancy: string }} props */
 export function OccupancyBadge({ occupancy }) {
-  return <Badge tone={OCCUPANCY_TONES[occupancy] ?? 'neutral'}>{ROOM_OCCUPANCY_LABELS[occupancy] ?? occupancy}</Badge>;
+  const t = useT();
+  return <Badge tone={OCCUPANCY_TONES[occupancy] ?? 'neutral'}>{t(`components.occupancy.${occupancy}`, ROOM_OCCUPANCY_LABELS[occupancy] ?? occupancy)}</Badge>;
 }
 
 /** @param {{ status: string }} props */
 export function HousekeepingBadge({ status }) {
-  return <Badge tone={HOUSEKEEPING_TONES[status] ?? 'neutral'}>{HOUSEKEEPING_STATUS_LABELS[status] ?? status}</Badge>;
+  const t = useT();
+  return <Badge tone={HOUSEKEEPING_TONES[status] ?? 'neutral'}>{t(`components.housekeeping.${status}`, HOUSEKEEPING_STATUS_LABELS[status] ?? status)}</Badge>;
 }
 
 /** @param {{ type: string }} props */
 export function BlockTypeBadge({ type }) {
-  return <Badge tone={BLOCK_TYPE_TONES[type] ?? 'neutral'}>{ROOM_BLOCK_TYPE_LABELS[type] ?? type}</Badge>;
+  const t = useT();
+  return <Badge tone={BLOCK_TYPE_TONES[type] ?? 'neutral'}>{t(`components.blockType.${type}`, ROOM_BLOCK_TYPE_LABELS[type] ?? type)}</Badge>;
 }
 
 /** @param {{ kind: string }} props */
 export function AssignmentKindBadge({ kind }) {
+  const t = useT();
   if (kind === 'SAME' || !ASSIGNMENT_KIND_TONES[kind]) return null;
   return (
     <Badge tone={ASSIGNMENT_KIND_TONES[kind]} dot={false}>
-      {ROOM_ASSIGNMENT_KIND_LABELS[kind]}
+      {t(`components.assignmentKind.${kind}`, ROOM_ASSIGNMENT_KIND_LABELS[kind])}
     </Badge>
   );
 }

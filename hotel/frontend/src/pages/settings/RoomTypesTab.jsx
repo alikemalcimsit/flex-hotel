@@ -5,6 +5,7 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useSettingsResource } from './useSettingsResource.js';
@@ -12,6 +13,7 @@ import { useSettingsResource } from './useSettingsResource.js';
 const EMPTY = { code: '', name: '', capacityAdults: '2', capacityChildren: '0', basePrice: '', description: '' };
 
 export function RoomTypesTab() {
+  const t = useT();
   const resource = useSettingsResource({ resource: 'room-types', labels: { singular: 'Oda tipi' } });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -19,25 +21,28 @@ export function RoomTypesTab() {
   const columns = [
     {
       key: 'code',
-      header: 'Kod',
+      header: t('settings.common.code'),
       render: (row) => <span className="font-mono text-xs font-bold uppercase">{row.code}</span>,
     },
-    { key: 'name', header: 'Ad', className: 'font-semibold' },
+    { key: 'name', header: t('settings.common.name'), className: 'font-semibold' },
     {
       key: 'capacity',
-      header: 'Kapasite',
-      render: (row) => `${row.capacityAdults} yetişkin${row.capacityChildren > 0 ? ` + ${row.capacityChildren} çocuk` : ''}`,
+      header: t('settings.roomTypes.capacity'),
+      render: (row) =>
+        row.capacityChildren > 0
+          ? t('settings.roomTypes.adultsChildren', { adults: row.capacityAdults, children: row.capacityChildren })
+          : t('settings.roomTypes.adults', { count: row.capacityAdults }),
     },
     {
       key: 'basePrice',
-      header: 'Taban fiyat',
+      header: t('settings.roomTypes.basePrice'),
       className: 'tabular-nums',
       render: (row) => formatMoney(row.basePrice),
     },
     {
       key: 'roomCount',
-      header: 'Oda sayısı',
-      render: (row) => (row.roomCount === 0 ? <span className="text-ink-muted">henüz oda yok</span> : row.roomCount),
+      header: t('settings.roomTypes.roomCount'),
+      render: (row) => (row.roomCount === 0 ? <span className="text-ink-muted">{t('settings.roomTypes.noRooms')}</span> : row.roomCount),
     },
   ];
 
@@ -46,15 +51,15 @@ export function RoomTypesTab() {
       <Toolbar
         actions={
           <Button icon="plus" onClick={() => setEditing(EMPTY)}>
-            Yeni oda tipi
+            {t('settings.roomTypes.new')}
           </Button>
         }
       >
         <Input
           name="search"
-          label="Ara"
+          label={t('settings.common.search')}
           type="search"
-          placeholder="Kod veya ada göre ara…"
+          placeholder={t('settings.roomTypes.searchPlaceholder')}
           value={resource.search}
           onChange={(event) => resource.setSearch(event.target.value)}
           className="w-full sm:w-80"
@@ -70,19 +75,15 @@ export function RoomTypesTab() {
         error={resource.error}
         onRetry={resource.refetch}
         onPageChange={resource.setPage}
-        emptyTitle={resource.search ? 'Aramanızla eşleşen oda tipi yok' : 'Henüz oda tipi tanımlanmamış'}
-        emptyHint={
-          resource.search
-            ? 'Farklı bir kod veya ad deneyin.'
-            : 'Rezervasyon alabilmek için en az bir oda tipi tanımlamanız gerekir.'
-        }
+        emptyTitle={resource.search ? t('settings.roomTypes.emptySearch') : t('settings.roomTypes.empty')}
+        emptyHint={resource.search ? t('settings.roomTypes.emptySearchHint') : t('settings.roomTypes.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              Düzenle
+              {t('settings.common.edit')}
             </Button>
             <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-              Sil
+              {t('settings.common.delete')}
             </Button>
           </div>
         )}
@@ -106,8 +107,8 @@ export function RoomTypesTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Oda tipini sil"
-        message={`"${deleting?.name}" oda tipi silinecek. Bu oda tipine bağlı oda veya aktif rezervasyon varsa işlem reddedilir.`}
+        title={t('settings.roomTypes.deleteTitle')}
+        message={t('settings.roomTypes.deleteMessage', { name: deleting?.name ?? '' })}
         isPending={resource.deleteMutation.isPending}
         error={resource.deleteMutation.error}
         onClose={() => {
@@ -125,6 +126,7 @@ export function RoomTypesTab() {
 }
 
 function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
+  const t = useT();
   const [form, setForm] = useState({
     code: initial.code ?? '',
     name: initial.name ?? '',
@@ -157,24 +159,24 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
   return (
     <Modal
       open
-      title={initial.id ? 'Oda tipini düzenle' : 'Yeni oda tipi'}
+      title={initial.id ? t('settings.roomTypes.editTitle') : t('settings.roomTypes.new')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="room-type-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="room-type-form" onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-        <Input label="Kod" name="code" value={form.code} onChange={setField('code')} error={errors.code} />
-        <Input label="Ad" name="name" value={form.name} onChange={setField('name')} error={errors.name} />
+        <Input label={t('settings.common.code')} name="code" value={form.code} onChange={setField('code')} error={errors.code} />
+        <Input label={t('settings.common.name')} name="name" value={form.name} onChange={setField('name')} error={errors.name} />
         <Input
-          label="Yetişkin kapasitesi"
+          label={t('settings.roomTypes.adultCapacity')}
           name="capacityAdults"
           type="number"
           min="1"
@@ -183,7 +185,7 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
           error={errors.capacityAdults}
         />
         <Input
-          label="Çocuk kapasitesi"
+          label={t('settings.roomTypes.childCapacity')}
           name="capacityChildren"
           type="number"
           min="0"
@@ -192,7 +194,7 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
           error={errors.capacityChildren}
         />
         <Input
-          label="Taban fiyat"
+          label={t('settings.roomTypes.basePrice')}
           name="basePrice"
           inputMode="decimal"
           value={form.basePrice}
@@ -202,7 +204,7 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
           className="sm:col-span-2"
         />
         <Textarea
-          label="Açıklama"
+          label={t('settings.common.description')}
           name="description"
           value={form.description}
           onChange={setField('description')}
@@ -211,7 +213,7 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
         />
       </form>
       <Alert tone="info" className="mt-5">
-        Taban fiyat, sezon çarpanıyla birlikte rezervasyon fiyatını belirler. Nokta ondalık ayracıdır (2500.50).
+        {t('settings.roomTypes.priceHint')}
       </Alert>
     </Modal>
   );

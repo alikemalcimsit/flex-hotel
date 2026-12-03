@@ -1,4 +1,5 @@
 import { courseGuests } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Menü formlarının saf dönüşümleri (modül 43): set menü ve etkinlik menüsü kayıt ↔ form,
@@ -64,7 +65,7 @@ export const EMPTY_CATALOG_FORM = Object.freeze({ code: '', name: '', descriptio
 
 /** @param {any} menu */
 export function catalogFormOf(menu) {
-  if (!menu) return { ...EMPTY_CATALOG_FORM, courses: [emptyCourse('Çorba'), emptyCourse('Ana yemek'), emptyCourse('Tatlı')] };
+  if (!menu) return { ...EMPTY_CATALOG_FORM, courses: [emptyCourse(tNow('banquet.course.soup')), emptyCourse(tNow('banquet.course.main')), emptyCourse(tNow('banquet.course.dessert'))] };
   return {
     code: menu.code ?? '',
     name: menu.name,
@@ -108,7 +109,7 @@ export function eventMenuFromCatalog(session, catalog) {
     discountPct: '0',
     taxCategory: catalog?.taxCategory ?? 'FNB',
     notes: '',
-    courses: catalog ? coursesFormOf(catalog.courses) : [emptyCourse('Ana yemek')],
+    courses: catalog ? coursesFormOf(catalog.courses) : [emptyCourse(tNow('banquet.course.main'))],
   };
 }
 

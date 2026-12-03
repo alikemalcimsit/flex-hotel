@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { BOARD_TYPES, BOARD_TYPE_LABELS, createQuoteSchema, updateQuoteSchema } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, createQuoteSchema, updateQuoteSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
-
-const BOARD_OPTIONS = BOARD_TYPES.map((value) => ({ value, label: BOARD_TYPE_LABELS[value] }));
 
 /** Varsayılan geçerlilik: bugünden 7 gün sonrası. */
 function defaultValidUntil() {
@@ -23,6 +22,8 @@ function defaultValidUntil() {
  * @param {{ lead: object, quote?: object | null, onSaved: () => void, onClose: () => void }} props
  */
 export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
+  const t = useT();
+  const boardOptions = BOARD_TYPES.map((value) => ({ value, label: t(`reservations.board.${value}`) }));
   const [form, setForm] = useState(() => ({
     checkIn: quote?.checkIn ?? lead.checkIn ?? '',
     checkOut: quote?.checkOut ?? lead.checkOut ?? '',
@@ -41,7 +42,7 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
   const mutation = useMutation({
     mutationFn: (values) => (quote ? apiPut(`/sales/quotes/${quote.id}`, values) : apiPost(`/sales/leads/${lead.id}/quotes`, values)),
     onSuccess: (result) => {
-      toastSuccess(quote ? 'Taslak güncellendi (fiyat yeniden kilitlendi)' : `Teklif hazırlandı: ${result.code}`);
+      toastSuccess(quote ? t('agencies.sales.quote.draftUpdated') : t('agencies.sales.quote.created', { code: result.code }));
       setSaved(result);
     },
     onError: (error) => toastError(error.message),
@@ -73,21 +74,21 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
   return (
     <Modal
       open
-      title={quote ? `Taslağı düzenle · ${quote.code}` : 'Teklif hazırla'}
+      title={quote ? t('agencies.sales.quote.editTitle', { code: quote.code }) : t('agencies.sales.quote.newTitle')}
       onClose={() => (saved ? onSaved() : onClose())}
       size="lg"
       footer={
         saved ? (
           <Button icon="check" onClick={onSaved}>
-            Tamam
+            {t('agencies.sales.quote.ok')}
           </Button>
         ) : (
           <>
             <Button variant="outline" onClick={onClose}>
-              Vazgeç
+              {t('common.cancel')}
             </Button>
             <Button icon="check" disabled={mutation.isPending} onClick={save}>
-              {mutation.isPending ? 'Fiyat hesaplanıyor…' : 'Fiyatı kilitle ve kaydet'}
+              {mutation.isPending ? t('agencies.sales.quote.calculating') : t('agencies.sales.quote.lockAndSave')}
             </Button>
           </>
         )
@@ -95,15 +96,15 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
     >
       {saved ? (
         <div className="flex flex-col gap-4">
-          <Alert tone="success" title={`Teklif ${saved.code} · ${formatMoney(saved.total, saved.currency)}`}>
-            Fiyat bu teklifte kilitlendi; sonradan fiyat değişse de müşteriye verilen söz değişmez.
+          <Alert tone="success" title={t('agencies.sales.quote.savedTitle', { code: saved.code, total: formatMoney(saved.total, saved.currency) })}>
+            {t('agencies.sales.quote.savedBody')}
           </Alert>
           <div className="overflow-x-auto rounded-control border border-line">
             <table className="w-full text-sm">
               <thead className="bg-surface-muted text-left text-xs text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Gece</th>
-                  <th className="px-3 py-2 text-right">Tutar</th>
+                  <th className="px-3 py-2">{t('agencies.sales.quote.night')}</th>
+                  <th className="px-3 py-2 text-right">{t('agencies.sales.quote.amount')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,36 +115,36 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
                   </tr>
                 ))}
                 <tr className="border-t border-line font-bold tabular-nums">
-                  <td className="px-3 py-1.5">Toplam</td>
+                  <td className="px-3 py-1.5">{t('agencies.sales.quote.total')}</td>
                   <td className="px-3 py-1.5 text-right">{formatMoney(saved.total, saved.currency)}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-ink-muted">Geçerlilik: {formatDate(saved.validUntil)} (dahil). PDF'i teklif kartından indirebilirsiniz.</p>
+          <p className="text-xs text-ink-muted">{t('agencies.sales.quote.validity', { date: formatDate(saved.validUntil) })}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Giriş" name="checkIn" type="date" value={form.checkIn} error={errors.checkIn} onChange={setField('checkIn')} />
-            <Input label="Çıkış" name="checkOut" type="date" value={form.checkOut} error={errors.checkOut} onChange={setField('checkOut')} />
+            <Input label={t('agencies.sales.lead.checkIn')} name="checkIn" type="date" value={form.checkIn} error={errors.checkIn} onChange={setField('checkIn')} />
+            <Input label={t('agencies.sales.lead.checkOut')} name="checkOut" type="date" value={form.checkOut} error={errors.checkOut} onChange={setField('checkOut')} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <Select
-              label="Oda tipi"
+              label={t('agencies.sales.lead.roomType')}
               name="roomTypeId"
               value={form.roomTypeId}
               error={errors.roomTypeId}
               onChange={setField('roomTypeId')}
-              options={[{ value: '', label: 'Seçin…' }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
+              options={[{ value: '', label: t('agencies.sales.quote.select') }, ...(roomTypes.data?.items ?? []).map((type) => ({ value: type.id, label: type.name }))]}
             />
-            <Select label="Pansiyon" name="boardType" value={form.boardType} error={errors.boardType} onChange={setField('boardType')} options={BOARD_OPTIONS} />
+            <Select label={t('agencies.sales.quote.board')} name="boardType" value={form.boardType} error={errors.boardType} onChange={setField('boardType')} options={boardOptions} />
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Input label="Yetişkin" name="adults" type="number" min="1" value={form.adults} error={errors.adults} onChange={setField('adults')} />
-            <Input label="Çocuk" name="children" type="number" min="0" value={form.children} error={errors.children} onChange={setField('children')} />
+            <Input label={t('agencies.sales.lead.adults')} name="adults" type="number" min="1" value={form.adults} error={errors.adults} onChange={setField('adults')} />
+            <Input label={t('agencies.sales.lead.children')} name="children" type="number" min="0" value={form.children} error={errors.children} onChange={setField('children')} />
             <Input
-              label="Son geçerlilik"
+              label={t('agencies.sales.quote.validUntil')}
               name="validUntil"
               type="date"
               value={form.validUntil}
@@ -151,9 +152,9 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
               onChange={setField('validUntil')}
             />
           </div>
-          <Input label="Not (PDF'te görünür)" name="notes" value={form.notes} error={errors.notes} onChange={setField('notes')} />
+          <Input label={t('agencies.sales.quote.note')} name="notes" value={form.notes} error={errors.notes} onChange={setField('notes')} />
           <p className="text-xs text-ink-muted">
-            Kaydedince fiyat o anki sistem fiyatıyla (plan + onaylı dinamik çarpan dahil) gece gece kilitlenir.
+            {t('agencies.sales.quote.lockHint')}
           </p>
         </div>
       )}

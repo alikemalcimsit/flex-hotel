@@ -2,12 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  CONVERSATION_CHANNEL_LABELS,
-  GUEST_REQUEST_CATEGORY_LABELS,
   GUEST_REQUEST_PRIORITIES,
-  GUEST_REQUEST_PRIORITY_LABELS,
-  GUEST_REQUEST_SOURCE_LABELS,
-  GUEST_REQUEST_STATUS_LABELS,
   guestRequestTransitionError,
   MAX_REQUEST_DESCRIPTION_LENGTH,
   MAX_REQUEST_TITLE_LENGTH,
@@ -18,6 +13,7 @@ import {
 import { Alert, Badge, Button, Icon, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { requestKeys, useAssignees } from '../../lib/frontOffice.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -50,6 +46,7 @@ const FORM_ID = 'edit-request-form';
  * }} props
  */
 export function RequestDetailDialog({ requestId, canManage, actions, onStatus, onClose }) {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const navigate = useNavigate();
   const canOrder = useCan()(PERMISSIONS.POS_OPERATE);
@@ -81,38 +78,38 @@ export function RequestDetailDialog({ requestId, canManage, actions, onStatus, o
     <Modal
       open
       size="lg"
-      title={request ? request.title : 'İstek'}
+      title={request ? request.title : t('requests.detail.fallbackTitle')}
       onClose={actions.update.isPending ? () => {} : onClose}
       footer={
         editing ? (
           <>
             <Button variant="outline" onClick={() => setEditing(false)} disabled={actions.update.isPending}>
-              Vazgeç
+              {t('requests.common.cancel')}
             </Button>
             <Button type="submit" form={FORM_ID} icon="check" disabled={actions.update.isPending}>
-              {actions.update.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+              {actions.update.isPending ? t('requests.common.saving') : t('requests.common.save')}
             </Button>
           </>
         ) : (
           <>
             <Button variant="outline" onClick={onClose}>
-              Kapat
+              {t('requests.common.close')}
             </Button>
             {request && canManage && (
               <>
                 <Button variant="secondary" icon="pencil" onClick={() => setEditing(true)}>
-                  Düzenle
+                  {t('requests.detail.edit')}
                 </Button>
-                {statusButton('CANCELLED', 'İptal et', { variant: 'dangerSoft', icon: 'close' })}
+                {statusButton('CANCELLED', t('requests.common.cancelRequest'), { variant: 'dangerSoft', icon: 'close' })}
                 {request.status === 'IN_PROGRESS' &&
-                  statusButton('OPEN', 'Beklemeye al', { variant: 'outline', icon: 'rotateCcw' })}
-                {!active && statusButton('OPEN', 'Yeniden aç', { variant: 'outline', icon: 'rotateCcw' })}
-                {statusButton('IN_PROGRESS', 'Başlat', { variant: 'outline', icon: 'play' })}
-                {statusButton('DONE', 'Tamamla', { icon: 'check' })}
+                  statusButton('OPEN', t('requests.common.putOnHold'), { variant: 'outline', icon: 'rotateCcw' })}
+                {!active && statusButton('OPEN', t('requests.common.reopen'), { variant: 'outline', icon: 'rotateCcw' })}
+                {statusButton('IN_PROGRESS', t('requests.common.start'), { variant: 'outline', icon: 'play' })}
+                {statusButton('DONE', t('requests.common.complete'), { icon: 'check' })}
                 {/* Oda servisi (modül 41): istek siparişe çevrilir; sipariş teslim edilince istek tamamlanır. */}
                 {active && request.category === 'ROOM_SERVICE' && canOrder && (
                   <Button icon="utensils" onClick={() => navigate(`${NEW_ORDER_PATH}?istek=${request.id}`)}>
-                    Siparişe çevir
+                    {t('requests.detail.toOrder')}
                   </Button>
                 )}
               </>
@@ -121,14 +118,14 @@ export function RequestDetailDialog({ requestId, canManage, actions, onStatus, o
         )
       }
     >
-      {query.isPending && <Spinner label="İstek yükleniyor…" className="py-8" />}
+      {query.isPending && <Spinner label={t('requests.detail.loading')} className="py-8" />}
 
       {query.isError && (
         <Alert
           tone="danger"
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-              Tekrar dene
+              {t('requests.common.retry')}
             </Button>
           }
         >
@@ -153,22 +150,23 @@ export function RequestDetailDialog({ requestId, canManage, actions, onStatus, o
 
 /** @param {{ request: object, timeZone: string }} props */
 function RequestSummary({ request, timeZone }) {
+  const t = useT();
   const priority = PRIORITY_STYLES[request.priority] ?? PRIORITY_STYLES.NORMAL;
 
   const timeline = [
     {
       key: 'created',
       icon: 'plus',
-      label: `Açıldı · ${GUEST_REQUEST_SOURCE_LABELS[request.source]}`,
+      label: t('requests.detail.createdVia', { source: t(`requests.source.${request.source}`) }),
       at: request.createdAt,
       by: request.createdBy,
     },
     // Başlatanın kimliği kayıtta yok (atanan kişi sonradan değişebilir); yalnızca zaman.
-    request.startedAt && { key: 'started', icon: 'play', label: 'Üzerinde çalışılmaya başlandı', at: request.startedAt },
+    request.startedAt && { key: 'started', icon: 'play', label: t('requests.detail.started'), at: request.startedAt },
     request.completedAt && {
       key: 'done',
       icon: 'checkCircle',
-      label: 'Tamamlandı',
+      label: t('requests.detail.completed'),
       at: request.completedAt,
       by: request.completedBy,
       note: request.resolutionNote,
@@ -176,7 +174,7 @@ function RequestSummary({ request, timeZone }) {
     request.status === 'CANCELLED' && {
       key: 'cancelled',
       icon: 'close',
-      label: 'İptal edildi',
+      label: t('requests.detail.cancelled'),
       at: request.updatedAt,
       note: request.cancelledReason,
     },
@@ -188,10 +186,10 @@ function RequestSummary({ request, timeZone }) {
         <span className="grid size-9 place-items-center rounded-item bg-black/[0.05] text-ink-soft">
           <Icon name={CATEGORY_ICONS[request.category]} className="size-[18px]" />
         </span>
-        <span className="text-sm font-bold text-ink">{GUEST_REQUEST_CATEGORY_LABELS[request.category]}</span>
-        <Badge tone={STATUS_TONES[request.status]}>{GUEST_REQUEST_STATUS_LABELS[request.status]}</Badge>
+        <span className="text-sm font-bold text-ink">{t(`requests.category.${request.category}`)}</span>
+        <Badge tone={STATUS_TONES[request.status]}>{t(`requests.status.${request.status}`)}</Badge>
         <Badge tone={priority.tone} dot={false}>
-          {GUEST_REQUEST_PRIORITY_LABELS[request.priority]}
+          {t(`requests.priority.${request.priority}`)}
         </Badge>
         <RequestTimingBadge request={request} timeZone={timeZone} />
       </div>
@@ -203,30 +201,32 @@ function RequestSummary({ request, timeZone }) {
       )}
 
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-        <Field label="Oda">{request.room ? `Oda ${request.room.number} · ${request.room.floor}. kat` : 'Oda seçilmedi'}</Field>
-        <Field label="Misafir">
-          {request.guest?.name ?? <span className="text-ink-muted">Bağlı misafir yok</span>}
+        <Field label={t('requests.common.room')}>
+          {request.room ? t('requests.detail.roomFloor', { number: request.room.number, floor: request.room.floor }) : t('requests.detail.noRoom')}
+        </Field>
+        <Field label={t('requests.detail.guest')}>
+          {request.guest?.name ?? <span className="text-ink-muted">{t('requests.detail.noGuest')}</span>}
           {request.reservation && <div className="text-xs text-ink-muted">{request.reservation.confirmationCode}</div>}
         </Field>
-        <Field label="Atanan">{request.assignedTo?.name ?? <span className="text-ink-muted">Atanmamış</span>}</Field>
-        <Field label={request.scheduledFor ? 'İstenen saat' : 'Hedef'}>
+        <Field label={t('requests.page.assignee')}>{request.assignedTo?.name ?? <span className="text-ink-muted">{t('requests.common.unassigned')}</span>}</Field>
+        <Field label={request.scheduledFor ? t('requests.detail.requestedTime') : t('requests.detail.target')}>
           {formatDateTime(request.scheduledFor ?? request.dueAt, timeZone)}
         </Field>
         {request.conversation && (
-          <Field label="Kaynak konuşma">
+          <Field label={t('requests.detail.sourceConversation')}>
             <Link
               to={`/mesajlar/${request.conversation.id}`}
               className="inline-flex items-center gap-1.5 font-semibold text-info-ink underline-offset-2 hover:underline"
             >
               <Icon name="message" className="size-4" />
-              {CONVERSATION_CHANNEL_LABELS[request.conversation.channel]} konuşmasını aç
+              {t('requests.detail.openConversation', { channel: t(`requests.channel.${request.conversation.channel}`) })}
             </Link>
           </Field>
         )}
       </dl>
 
-      <section aria-label="Geçmiş">
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Geçmiş</h3>
+      <section aria-label={t('requests.detail.history')}>
+        <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('requests.detail.history')}</h3>
         <ol className="flex flex-col gap-2">
           {timeline.map((entry) => (
             <li key={entry.key} className="flex gap-3 text-sm">
@@ -254,6 +254,7 @@ function RequestSummary({ request, timeZone }) {
  * @param {{ request: object, timeZone: string, actions: object, onSaved: () => void }} props
  */
 function EditRequestForm({ request, timeZone, actions, onSaved }) {
+  const t = useT();
   const { options: assigneeOptions } = useAssignees();
   const initial = {
     title: request.title,
@@ -280,14 +281,14 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
     if (values.assignedToId !== initial.assignedToId) changes.assignedToId = values.assignedToId || null;
     if (request.room && !room) {
       // Odayı boşaltmak içerideki misafir bağlantısını da siler; bilinçli bir seçim olmalı.
-      setErrors({ roomId: 'Yeni odayı seçin' });
+      setErrors({ roomId: t('requests.detail.chooseNewRoom') });
       return;
     }
     if ((room?.id ?? null) !== (request.room?.id ?? null)) changes.roomId = room.id;
     if (values.scheduledWall !== initial.scheduledWall) {
       const scheduledFor = values.scheduledWall ? zonedWallTimeToUtc(values.scheduledWall, timeZone) : null;
       if (values.scheduledWall && !scheduledFor) {
-        setErrors({ scheduledFor: 'Geçerli bir tarih ve saat seçin' });
+        setErrors({ scheduledFor: t('requests.common.invalidDateTime') });
         return;
       }
       changes.scheduledFor = scheduledFor;
@@ -310,7 +311,7 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
       {
         request,
         changes: { ...changes, ...(changes.scheduledFor !== undefined ? { scheduledFor: changes.scheduledFor?.toISOString() ?? null } : {}) },
-        message: 'İstek güncellendi',
+        message: t('requests.toast.updated'),
       },
       {
         onSuccess: onSaved,
@@ -325,7 +326,7 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
   return (
     <form id={FORM_ID} onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <Input
-        label="Başlık"
+        label={t('requests.common.title')}
         name="title"
         value={values.title}
         maxLength={MAX_REQUEST_TITLE_LENGTH}
@@ -333,7 +334,7 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
         onChange={set('title')}
       />
       <Textarea
-        label="Açıklama"
+        label={t('requests.detail.description')}
         name="description"
         rows={3}
         value={values.description}
@@ -343,36 +344,36 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Select
-          label="Öncelik"
+          label={t('requests.common.priority')}
           name="priority"
           value={values.priority}
           onChange={set('priority')}
           error={errors.priority}
           options={GUEST_REQUEST_PRIORITIES.map((priority) => ({
             value: priority,
-            label: GUEST_REQUEST_PRIORITY_LABELS[priority],
+            label: t(`requests.priority.${priority}`),
           }))}
         />
         <Select
-          label="Atanan personel"
+          label={t('requests.common.assignedStaff')}
           name="assignedToId"
           value={values.assignedToId}
           onChange={set('assignedToId')}
           error={errors.assignedToId}
-          options={[{ value: '', label: 'Atanmamış' }, ...assigneeOptions]}
+          options={[{ value: '', label: t('requests.common.unassigned') }, ...assigneeOptions]}
         />
         <RoomPicker
-          label="Oda"
+          label={t('requests.common.room')}
           value={room}
           onChange={(next) => {
             setRoom(next);
             setErrors({});
           }}
           error={errors.roomId}
-          hint={room?.id !== request.room?.id ? 'Oda değişirse içerideki misafir yeniden bulunur.' : undefined}
+          hint={room?.id !== request.room?.id ? t('requests.detail.roomChangeHint') : undefined}
         />
         <Input
-          label={request.category === 'WAKE_UP' ? 'Uyandırma saati' : 'Belirli saat (isteğe bağlı)'}
+          label={request.category === 'WAKE_UP' ? t('requests.common.wakeUpTime') : t('requests.detail.scheduledOptional')}
           name="scheduledFor"
           type="datetime-local"
           value={values.scheduledWall}
@@ -381,8 +382,7 @@ function EditRequestForm({ request, timeZone, actions, onSaved }) {
         />
       </div>
       <p className="text-xs text-ink-muted">
-        Öncelik ya da saat değişirse hedef yeniden hesaplanır: saat verilmişse o saat, verilmemişse isteğin açıldığı
-        andan itibaren önceliğin süresi. Saatler otelin saatiyle ({timeZone}).
+        {t('requests.detail.recalcHint', { timeZone })}
       </p>
       {actions.update.isError && !actions.update.error.details?.field && (
         <Alert tone="danger">{actions.update.error.message}</Alert>

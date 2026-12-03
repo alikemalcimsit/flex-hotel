@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { actorKind, AUDIT_FIELD_LABELS, zonedWallTimeToUtc } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { ACTIVITY_CHANNEL, releaseChannel, retainChannel, socket } from './socket.js';
 
 /**
@@ -76,20 +78,21 @@ export function useActivityStream({ enabled, onSignal, onReconnect }) {
 export function formatDuration(ms) {
   if (ms === null || ms === undefined) return '—';
   if (ms < 1000) return `${Math.round(ms)} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn`;
+  if (ms < 60_000) return tNow('activity.duration.seconds', { value: (ms / 1000).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 }) });
   const minutes = Math.floor(ms / 60_000);
   const seconds = Math.round((ms % 60_000) / 1000);
-  return seconds ? `${minutes} dk ${seconds} sn` : `${minutes} dk`;
+  return seconds ? tNow('activity.duration.minutesSeconds', { minutes, seconds }) : tNow('activity.duration.minutes', { minutes });
 }
 
 /** Saniyeli saat: "14:05:09" (akış satırları aynı dakikada çok). */
 export function formatClockSeconds(value, timeZone) {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('tr-TR', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(getIntlLocale(), { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(date);
 }
 
-const KIND_LABELS = Object.freeze({ SYSTEM: 'Sistem', CHANNEL: 'Kanal', ACTOR: 'Aktör', USER: 'Personel' });
+/** @param {string | undefined} kind */
+const kindLabel = (kind) => (kind ? tNow(`activity.actorKind.${kind}`) : undefined);
 
 /**
  * Kaydı yazanın ekrandaki adı: personelse adı (bilinmiyorsa e-postası),
@@ -101,16 +104,16 @@ const KIND_LABELS = Object.freeze({ SYSTEM: 'Sistem', CHANNEL: 'Kanal', ACTOR: '
 export function actorLabel(actor, name) {
   const kind = actorKind(actor);
   if (kind === 'USER') return name ?? actor;
-  if (kind === 'CHANNEL') return `${actor.slice('kanal:'.length) === 'whatsapp' ? 'WhatsApp' : 'Web chat'} kanalı`;
-  if (kind === 'SYSTEM') return KIND_LABELS.SYSTEM;
+  if (kind === 'CHANNEL') return tNow('activity.actor.channel', { channel: actor.slice('kanal:'.length) === 'whatsapp' ? 'WhatsApp' : 'Web chat' });
+  if (kind === 'SYSTEM') return kindLabel('SYSTEM');
   return actor;
 }
 
 /** @param {string | null | undefined} actor */
-export const actorKindLabel = (actor) => KIND_LABELS[actorKind(actor)];
+export const actorKindLabel = (actor) => kindLabel(actorKind(actor));
 
 /** Alanın Türkçe adı (bilinmiyorsa kendisi). @param {string} field */
-export const fieldLabel = (field) => AUDIT_FIELD_LABELS[field] ?? field;
+export const fieldLabel = (field) => (field in AUDIT_FIELD_LABELS ? tNow(`activity.field.${field}`) : field);
 
 /**
  * Denetimdeki değerin ekranda gösterimi: boş "—", nesne kısa JSON.
@@ -118,7 +121,7 @@ export const fieldLabel = (field) => AUDIT_FIELD_LABELS[field] ?? field;
  */
 export function formatAuditValue(value) {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır';
+  if (typeof value === 'boolean') return value ? tNow('activity.value.yes') : tNow('activity.value.no');
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }

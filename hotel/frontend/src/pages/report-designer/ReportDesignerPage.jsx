@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DESIGNER_PREVIEW_ROWS, DESIGNER_SOURCES, DESIGNER_SOURCE_PERMISSIONS, reportDesignSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useCan } from '../../lib/permissions.js';
 import { SAVED_REPORTS_PATH, downloadReportExcel } from '../../lib/reportChat.js';
 import { REPORT_DESIGNER_PATH, designPayload, designReducer, designSummary, designerChart, designerEditPath, emptyDesign, groupDesignErrors } from '../../lib/reportDesigner.js';
@@ -20,10 +21,11 @@ import { ColumnsSection, GroupingSection, SourceSection } from './DesignerSectio
  * "farklı kaydet" ile kendi kopyasını alır. Sorguyu sunucu yalnız katalogdaki sütunlardan kurar.
  */
 export function ReportDesignerPage() {
+  const t = useT();
   const { id } = useParams();
   const definition = useDesignerDefinition(id);
   if (!id) return <DesignerEditor definition={null} />;
-  if (definition.isPending || definition.isError) return <QueryFallback query={definition} errorTitle="Kayıtlı rapor açılamadı" />;
+  if (definition.isPending || definition.isError) return <QueryFallback query={definition} errorTitle={t('reportDesigner.page.openFailed')} />;
   return <DesignerEditor key={definition.data.id} definition={definition.data} />;
 }
 
@@ -35,6 +37,7 @@ function initialDesign(definition, can) {
 
 /** @param {{ definition: any | null }} props */
 function DesignerEditor({ definition }) {
+  const t = useT();
   const can = useCan();
   const navigate = useNavigate();
   const [design, dispatch] = useReducer(designReducer, null, () => initialDesign(definition, can));
@@ -47,7 +50,7 @@ function DesignerEditor({ definition }) {
   const sections = groupDesignErrors(errors);
   const sourceAllowed = can(DESIGNER_SOURCE_PERMISSIONS[design.source]);
   const owned = Boolean(definition?.isMine);
-  const title = definition?.title ?? 'Tasarım raporu';
+  const title = definition?.title ?? t('reportDesigner.page.defaultTitle');
 
   /** Şemayla doğrular; geçerliyse sunucuya gidecek tasarım. */
   function validDesign() {
@@ -79,9 +82,9 @@ function DesignerEditor({ definition }) {
     try {
       const response = await run.mutateAsync({ design: data, preview: false });
       await downloadReportExcel({ title, periodLabel: designSummary(data), dataset: response.dataset });
-      if (response.truncated) toastError(`Rapor ${response.rowCount} satır; ilk ${data.limit} satır indirildi. Satır sınırını artırın ya da filtre ekleyin.`);
+      if (response.truncated) toastError(t('reportDesigner.page.truncatedToast', { count: response.rowCount, limit: data.limit }));
     } catch (failure) {
-      toastError(`Excel hazırlanamadı: ${failure.message}`);
+      toastError(t('reportDesigner.page.excelFailed', { message: failure.message }));
     } finally {
       setExporting(false);
     }
@@ -91,8 +94,8 @@ function DesignerEditor({ definition }) {
     const data = validDesign();
     if (!data) return;
     update.mutate(
-      { id: definition.id, body: { expectedUpdatedAt: definition.updatedAt, design: data }, message: 'Rapor güncellendi' },
-      { onError: (error) => toastError(error.code === 'STALE_WRITE' ? 'Rapor başka bir yerde değişti; sayfayı yenileyip tekrar deneyin.' : error.message) },
+      { id: definition.id, body: { expectedUpdatedAt: definition.updatedAt, design: data }, message: t('reportDesigner.page.updated') },
+      { onError: (error) => toastError(error.code === 'STALE_WRITE' ? t('reportDesigner.page.stale') : error.message) },
     );
   }
 
@@ -104,18 +107,18 @@ function DesignerEditor({ definition }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold">{definition ? definition.title : 'Yeni rapor'}</h2>
-          {definition && !owned && <Badge tone="neutral">{definition.owner} paylaştı — değişiklik için farklı kaydedin</Badge>}
-          {definition?.shared && owned && <Badge tone="info">Paylaşılan</Badge>}
+          <h2 className="text-lg font-bold">{definition ? definition.title : t('reportDesigner.page.newReport')}</h2>
+          {definition && !owned && <Badge tone="neutral">{t('reportDesigner.page.sharedBy', { owner: definition.owner })}</Badge>}
+          {definition?.shared && owned && <Badge tone="info">{t('reportDesigner.page.sharedBadge')}</Badge>}
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
           {definition && (
             <Link to={REPORT_DESIGNER_PATH} className="font-semibold text-info-ink underline-offset-2 hover:underline">
-              Yeni tasarım
+              {t('reportDesigner.page.newDesign')}
             </Link>
           )}
           <Link to={SAVED_REPORTS_PATH} className="font-semibold text-info-ink underline-offset-2 hover:underline">
-            Kayıtlı raporlar
+            {t('reportDesigner.page.saved')}
           </Link>
         </div>
       </div>
@@ -132,26 +135,27 @@ function DesignerEditor({ definition }) {
             <p className="text-sm text-ink-muted">{designSummary(design)}</p>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" icon="eye" onClick={preview} disabled={!sourceAllowed || run.isPending}>
-                {run.isPending && !exporting ? 'Hazırlanıyor…' : 'Önizle'}
+                {run.isPending && !exporting ? t('reportDesigner.page.preparing') : t('reportDesigner.page.preview')}
               </Button>
               <Button variant="outline" icon="download" onClick={exportExcel} disabled={!sourceAllowed || exporting}>
-                {exporting ? 'Hazırlanıyor…' : 'Excel indir'}
+                {exporting ? t('reportDesigner.page.preparing') : t('reportDesigner.page.exportExcel')}
               </Button>
               {owned && (
                 <Button icon="check" onClick={saveChanges} disabled={update.isPending}>
-                  {update.isPending ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
+                  {update.isPending ? t('reportDesigner.page.saving') : t('reportDesigner.page.saveChanges')}
                 </Button>
               )}
               <Button variant={owned ? 'outline' : 'primary'} icon="fileText" onClick={openSave} disabled={!sourceAllowed}>
-                {definition ? 'Farklı kaydet' : 'Kaydet'}
+                {definition ? t('reportDesigner.page.saveAs') : t('reportDesigner.page.save')}
               </Button>
             </div>
           </div>
-          {!sourceAllowed && <Alert tone="warning">Bu kaynağı görme yetkiniz yok; raporu çalıştıramazsınız.</Alert>}
+          {!sourceAllowed && <Alert tone="warning">{t('reportDesigner.page.noAccess')}</Alert>}
           {result && (
             <div className="flex flex-col gap-3 border-t border-line pt-4">
               <p className="text-xs font-semibold text-ink-soft">
-                {result.rowCount} satır{result.rowCount > DESIGNER_PREVIEW_ROWS ? ` (ilk ${DESIGNER_PREVIEW_ROWS} gösteriliyor; tamamı için Excel indirin)` : ''}
+                {t('reportDesigner.page.rows', { count: result.rowCount })}
+                {result.rowCount > DESIGNER_PREVIEW_ROWS ? t('reportDesigner.page.previewLimit', { shown: DESIGNER_PREVIEW_ROWS }) : ''}
               </p>
               <ReportResult dataset={result.dataset} chart={result.chart} />
             </div>
@@ -162,7 +166,7 @@ function DesignerEditor({ definition }) {
       {saving && (
         <SaveDefinitionDialog
           design={design}
-          initialTitle={definition ? `${definition.title} (kopya)` : ''}
+          initialTitle={definition ? t('reportDesigner.page.copy', { title: definition.title }) : ''}
           onClose={() => setSaving(false)}
           onSaved={(saved) => {
             setSaving(false);

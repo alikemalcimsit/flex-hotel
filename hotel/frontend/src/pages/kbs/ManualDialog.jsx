@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MAX_KBS_NOTE_LENGTH, kbsManualSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { kbsKeys } from '../../lib/kbs.js';
 import { validateWith } from '../../lib/validate.js';
@@ -14,6 +15,7 @@ import { toastSuccess } from '../../store/toast.js';
  * @param {{ notification: { id: string, guestName: string }, onClose: () => void }} props
  */
 export function ManualDialog({ notification, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState({});
@@ -22,7 +24,7 @@ export function ManualDialog({ notification, onClose }) {
     onSuccess: (result) => {
       queryClient.setQueryData(kbsKeys.notification(notification.id), result);
       queryClient.invalidateQueries({ queryKey: kbsKeys.all });
-      toastSuccess('Elle bildirildi olarak işaretlendi');
+      toastSuccess(t('kbs.manual.saved'));
       onClose();
     },
     onError: (error) => {
@@ -42,37 +44,37 @@ export function ManualDialog({ notification, onClose }) {
   return (
     <Modal
       open
-      title={`Elle bildirildi: ${notification.guestName}`}
+      title={t('kbs.manual.title', { guest: notification.guestName })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="kbs-manual-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'İşaretle'}
+            {busy ? t('common.saving') : t('kbs.manual.submit')}
           </Button>
         </>
       }
     >
       {mutation.isError && (
-        <Alert tone="danger" title="Yapılmadı" className="mb-4">
+        <Alert tone="danger" title={t('kbs.manual.failed')} className="mb-4">
           {mutation.error.message}
         </Alert>
       )}
       <form id="kbs-manual-form" noValidate onSubmit={submit} className="flex flex-col gap-3">
         <Textarea
-          label="Nasıl bildirildi"
+          label={t('kbs.manual.note')}
           name="kbs-manual-note"
           rows={3}
           maxLength={MAX_KBS_NOTE_LENGTH}
-          placeholder="ör. KBS ekranından elle girildi, saat 14:20"
+          placeholder={t('kbs.manual.notePlaceholder')}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           error={errors.note}
           disabled={busy}
         />
-        <p className="text-xs text-ink-muted">Sistem bu bildirimi bir daha göndermez; not iz kaydına yazılır.</p>
+        <p className="text-xs text-ink-muted">{t('kbs.manual.hint')}</p>
       </form>
     </Modal>
   );

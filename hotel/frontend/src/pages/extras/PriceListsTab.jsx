@@ -14,26 +14,28 @@ import { Alert, Badge, Button, Card, Checkbox, Input, Select } from '@hotelos/ui
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, apiDelete, apiPost, apiPut, withQuery } from '../../lib/api.js';
-import { categoryLabel, extrasKeys, serviceLabel } from '../../lib/extras.js';
+import { extrasKeys } from '../../lib/extras.js';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
 
-/** Katalog türleri: uç, başlık, şemalar, ürün türü alanı. */
+/** Katalog türleri: uç, başlık anahtarı, şemalar, ürün türü alanı. */
 const KINDS = Object.freeze({
   MINIBAR: {
     path: '/extras/minibar/items',
-    title: 'Minibar ürünleri',
+    titleKey: 'extras.prices.minibarTitle',
     create: minibarItemInputSchema,
     update: updateMinibarItemSchema,
     empty: { code: '', name: '', category: 'DRINK', price: '', parLevel: '1', active: true, sortOrder: '0' },
   },
   LAUNDRY: {
     path: '/extras/laundry/items',
-    title: 'Çamaşırhane fiyat listesi',
+    titleKey: 'extras.prices.laundryTitle',
     create: laundryItemInputSchema,
     update: updateLaundryItemSchema,
     empty: { code: '', name: '', service: 'WASH', price: '', active: true, sortOrder: '0' },
@@ -58,6 +60,7 @@ export function PriceListsTab() {
 
 /** @param {{ kind: 'MINIBAR' | 'LAUNDRY' }} props */
 function CatalogTable({ kind }) {
+  const t = useT();
   const config = KINDS[kind];
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -74,30 +77,30 @@ function CatalogTable({ kind }) {
   const remove = useMutation({
     mutationFn: (item) => apiDelete(`${config.path}/${item.id}`),
     onSuccess: () => {
-      toastSuccess(`${deleting.name} listeden kaldırıldı`);
+      toastSuccess(tNow('extras.prices.removed', { name: deleting.name }));
       setDeleting(null);
       refresh();
     },
   });
 
   const columns = [
-    { key: 'code', header: 'Kod', render: (row) => <span className="font-mono text-xs">{row.code}</span> },
-    { key: 'name', header: 'Ad', render: (row) => <span className="font-semibold">{row.name}</span> },
+    { key: 'code', header: t('extras.prices.code'), render: (row) => <span className="font-mono text-xs">{row.code}</span> },
+    { key: 'name', header: t('extras.prices.name'), render: (row) => <span className="font-semibold">{row.name}</span> },
     kind === 'MINIBAR'
-      ? { key: 'category', header: 'Kategori', render: (row) => categoryLabel(row.category) }
-      : { key: 'service', header: 'Hizmet', render: (row) => serviceLabel(row.service) },
-    { key: 'price', header: 'Fiyat', className: 'text-right', render: (row) => <span className="tabular-nums">{formatMoney(row.price)}</span> },
-    ...(kind === 'MINIBAR' ? [{ key: 'parLevel', header: 'Standart', className: 'text-right', render: (row) => row.parLevel }] : []),
-    { key: 'active', header: 'Durum', render: (row) => <Badge tone={row.active ? 'success' : 'neutral'}>{row.active ? 'Satışta' : 'Pasif'}</Badge> },
+      ? { key: 'category', header: t('extras.prices.category'), render: (row) => t(`extras.minibarCategory.${row.category}`) }
+      : { key: 'service', header: t('extras.prices.service'), render: (row) => t(`extras.laundryService.${row.service}`) },
+    { key: 'price', header: t('extras.prices.price'), className: 'text-right', render: (row) => <span className="tabular-nums">{formatMoney(row.price)}</span> },
+    ...(kind === 'MINIBAR' ? [{ key: 'parLevel', header: t('extras.prices.parLevel'), className: 'text-right', render: (row) => row.parLevel }] : []),
+    { key: 'active', header: t('extras.prices.status'), render: (row) => <Badge tone={row.active ? 'success' : 'neutral'}>{row.active ? t('extras.prices.active') : t('extras.prices.inactive')}</Badge> },
   ];
 
   return (
     <Card
-      title={config.title}
+      title={t(config.titleKey)}
       actions={
         <span className="flex flex-wrap items-center gap-3">
-          <Checkbox label="Pasifleri göster" checked={includeInactive} onChange={(event) => { setIncludeInactive(event.target.checked); setPage(1); }} />
-          <Button size="sm" icon="plus" onClick={() => setEditing({ ...config.empty })}>Ekle</Button>
+          <Checkbox label={t('extras.prices.showInactive')} checked={includeInactive} onChange={(event) => { setIncludeInactive(event.target.checked); setPage(1); }} />
+          <Button size="sm" icon="plus" onClick={() => setEditing({ ...config.empty })}>{t('extras.prices.add')}</Button>
         </span>
       }
     >
@@ -110,21 +113,21 @@ function CatalogTable({ kind }) {
         error={list.error}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="Liste boş"
-        emptyHint="Ekle düğmesiyle ilk kalemi girin."
+        emptyTitle={t('extras.prices.emptyTitle')}
+        emptyHint={t('extras.prices.emptyHint')}
         rowActions={(row) => (
           <span className="flex justify-end gap-1.5">
-            <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing({ ...row, price: row.price, parLevel: String(row.parLevel ?? ''), sortOrder: String(row.sortOrder) })}>Düzenle</Button>
-            <Button size="sm" variant="ghost" icon="trash" aria-label={`${row.name} kaldır`} onClick={() => setDeleting(row)} />
+            <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing({ ...row, price: row.price, parLevel: String(row.parLevel ?? ''), sortOrder: String(row.sortOrder) })}>{t('extras.prices.edit')}</Button>
+            <Button size="sm" variant="ghost" icon="trash" aria-label={t('extras.prices.removeLabel', { name: row.name })} onClick={() => setDeleting(row)} />
           </span>
         )}
       />
       {editing && <ItemDialog kind={kind} initial={editing} onClose={() => setEditing(null)} onDone={refresh} />}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={`${deleting?.name ?? ''} listeden kaldırılsın mı?`}
-        message="Geçmiş fiş ve siparişler etkilenmez (kendi ad ve fiyatlarını taşırlar). Kod yeniden kullanılabilir."
-        confirmLabel="Kaldır"
+        title={t('extras.prices.removeTitle', { name: deleting?.name ?? '' })}
+        message={t('extras.prices.removeMessage')}
+        confirmLabel={t('extras.prices.remove')}
         onConfirm={() => remove.mutate(deleting)}
         onClose={() => {
           remove.reset();
@@ -142,6 +145,7 @@ function CatalogTable({ kind }) {
  * @param {{ kind: 'MINIBAR' | 'LAUNDRY', initial: any, onClose: () => void, onDone: () => void }} props
  */
 function ItemDialog({ kind, initial, onClose, onDone }) {
+  const t = useT();
   const config = KINDS[kind];
   const editing = Boolean(initial.id);
   const [form, setForm] = useState(initial);
@@ -150,7 +154,7 @@ function ItemDialog({ kind, initial, onClose, onDone }) {
   const mutation = useMutation({
     mutationFn: (body) => (editing ? apiPut(`${config.path}/${initial.id}`, body) : apiPost(config.path, body)),
     onSuccess: (saved) => {
-      toastSuccess(`${saved.name} kaydedildi`);
+      toastSuccess(tNow('extras.prices.saved', { name: saved.name }));
       onDone();
       onClose();
     },
@@ -187,30 +191,30 @@ function ItemDialog({ kind, initial, onClose, onDone }) {
     <Modal
       open
       size="md"
-      title={editing ? `${initial.name} — düzenle` : `${config.title} — yeni kalem`}
+      title={editing ? t('extras.prices.editTitle', { name: initial.name }) : t('extras.prices.newTitle', { title: t(config.titleKey) })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
-          <Button type="submit" form="extras-item-form" icon="check" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button type="submit" form="extras-item-form" icon="check" disabled={busy}>{busy ? t('common.saving') : t('common.save')}</Button>
         </>
       }
     >
       <form id="extras-item-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
-        {serverError && <Alert tone={serverError.code === 'STALE_WRITE' ? 'warning' : 'danger'} title="Kaydedilmedi" className="sm:col-span-2">{serverError.message}</Alert>}
-        <Input label="Kod" value={form.code} maxLength={20} onChange={set('code')} error={errors.code} disabled={busy} />
-        <Input label="Ad" value={form.name} maxLength={100} onChange={set('name')} error={errors.name} disabled={busy} />
+        {serverError && <Alert tone={serverError.code === 'STALE_WRITE' ? 'warning' : 'danger'} title={t('common.notSaved')} className="sm:col-span-2">{serverError.message}</Alert>}
+        <Input label={t('extras.prices.code')} value={form.code} maxLength={20} onChange={set('code')} error={errors.code} disabled={busy} />
+        <Input label={t('extras.prices.name')} value={form.name} maxLength={100} onChange={set('name')} error={errors.name} disabled={busy} />
         {kind === 'MINIBAR' ? (
-          <Select label="Kategori" value={form.category} onChange={set('category')} options={MINIBAR_CATEGORIES.map((value) => ({ value, label: categoryLabel(value) }))} error={errors.category} disabled={busy} />
+          <Select label={t('extras.prices.category')} value={form.category} onChange={set('category')} options={MINIBAR_CATEGORIES.map((value) => ({ value, label: t(`extras.minibarCategory.${value}`) }))} error={errors.category} disabled={busy} />
         ) : (
-          <Select label="Hizmet" value={form.service} onChange={set('service')} options={LAUNDRY_SERVICES.map((value) => ({ value, label: serviceLabel(value) }))} error={errors.service} disabled={busy} />
+          <Select label={t('extras.prices.service')} value={form.service} onChange={set('service')} options={LAUNDRY_SERVICES.map((value) => ({ value, label: t(`extras.laundryService.${value}`) }))} error={errors.service} disabled={busy} />
         )}
-        <Input label="Fiyat" inputMode="decimal" placeholder="ör. 45 ya da 45,50" value={form.price} onChange={set('price')} error={errors.price} disabled={busy} />
+        <Input label={t('extras.prices.price')} inputMode="decimal" placeholder={t('extras.prices.pricePlaceholder')} value={form.price} onChange={set('price')} error={errors.price} disabled={busy} />
         {kind === 'MINIBAR' && (
-          <Input label="Odadaki standart adet" type="number" min={0} max={MINIBAR_MAX_PAR_LEVEL} value={form.parLevel} onChange={set('parLevel')} error={errors.parLevel} disabled={busy} />
+          <Input label={t('extras.prices.parLevelLabel')} type="number" min={0} max={MINIBAR_MAX_PAR_LEVEL} value={form.parLevel} onChange={set('parLevel')} error={errors.parLevel} disabled={busy} />
         )}
-        <Input label="Sıra" type="number" min={0} max={9999} value={form.sortOrder} onChange={set('sortOrder')} error={errors.sortOrder} disabled={busy} />
-        <Checkbox label="Satışta" hint="Pasif kalem giriş ekranında görünmez" checked={form.active} onChange={set('active')} disabled={busy} />
+        <Input label={t('extras.prices.sortOrder')} type="number" min={0} max={9999} value={form.sortOrder} onChange={set('sortOrder')} error={errors.sortOrder} disabled={busy} />
+        <Checkbox label={t('extras.prices.active')} hint={t('extras.prices.activeHint')} checked={form.active} onChange={set('active')} disabled={busy} />
       </form>
     </Modal>
   );
@@ -218,6 +222,7 @@ function ItemDialog({ kind, initial, onClose, onDone }) {
 
 /** Ekspres çamaşır farkı (yüzde). */
 function ExpressSettings() {
+  const t = useT();
   const queryClient = useQueryClient();
   const settings = useQuery({ queryKey: extrasKeys.laundrySettings, queryFn: () => api('/extras/laundry/settings') });
   const [value, setValue] = useState('');
@@ -228,13 +233,13 @@ function ExpressSettings() {
   const mutation = useMutation({
     mutationFn: (body) => apiPut('/extras/laundry/settings', body),
     onSuccess: () => {
-      toastSuccess('Ekspres farkı kaydedildi');
+      toastSuccess(tNow('extras.express.saved'));
       queryClient.invalidateQueries({ queryKey: extrasKeys.all });
     },
     onError: (failure) => {
       if (failure?.code === 'STALE_WRITE') {
         // Başkası bu arada değiştirdi: güncel değer forma gelsin, kullanıcı yeniden karar versin.
-        toastError('Ekspres farkı bu arada başkası tarafından değiştirildi; güncel değer yüklendi, tekrar kaydedin.');
+        toastError(tNow('extras.express.stale'));
         queryClient.invalidateQueries({ queryKey: extrasKeys.laundrySettings });
         return;
       }
@@ -246,7 +251,7 @@ function ExpressSettings() {
     event.preventDefault();
     const result = validateWith(laundrySettingsSchema, { expressPct: value.replace(',', '.'), expectedUpdatedAt: settings.data?.updatedAt });
     if (!result.ok) {
-      setError(result.errors.expressPct ?? 'Geçersiz');
+      setError(result.errors.expressPct ?? t('extras.express.invalid'));
       return;
     }
     setError('');
@@ -254,10 +259,10 @@ function ExpressSettings() {
   }
 
   return (
-    <Card title="Ekspres çamaşır" description="Ekspres siparişte parçaların toplamına eklenen yüzde. Açık siparişler alındıkları andaki yüzdeyi korur.">
+    <Card title={t('extras.express.title')} description={t('extras.express.description')}>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3" noValidate>
-        <Input label="Ekspres farkı (%)" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} error={error} className="w-40" disabled={settings.isPending || mutation.isPending} />
-        <Button type="submit" icon="check" disabled={settings.isPending || mutation.isPending}>{mutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+        <Input label={t('extras.express.label')} inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} error={error} className="w-40" disabled={settings.isPending || mutation.isPending} />
+        <Button type="submit" icon="check" disabled={settings.isPending || mutation.isPending}>{mutation.isPending ? t('common.saving') : t('common.save')}</Button>
       </form>
     </Card>
   );

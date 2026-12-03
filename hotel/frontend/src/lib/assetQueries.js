@@ -3,6 +3,7 @@ import { api, apiPatch, apiPost, withQuery } from './api.js';
 import { assetKeys } from './assets.js';
 import { ASSETS_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 
 /**
@@ -142,7 +143,7 @@ export function useOpenAssetCount({ onDone } = {}) {
     onSuccess: (count) => {
       queryClient.setQueryData(assetKeys.count(count.id), count);
       queryClient.invalidateQueries({ queryKey: assetKeys.all });
-      toastSuccess(`${count.number} sayımı açıldı`);
+      toastSuccess(tNow('assets.counts.opened', { number: count.number }));
       onDone?.(count);
     },
     onError: (error) => {
@@ -233,7 +234,7 @@ export function useAssetImport() {
     onSuccess: (result) => {
       if (result.dryRun) return;
       queryClient.invalidateQueries({ queryKey: assetKeys.all });
-      toastSuccess(`${result.created} demirbaş yüklendi`);
+      toastSuccess(tNow('assets.import.done', { count: result.created }));
     },
     onError: (error) => toastError(error.message),
   });

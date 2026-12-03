@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, STOCK_COUNT_STATUS_LABELS, cancelStockCountSchema } from '@hotelos/hotel-contracts';
+import { cancelStockCountSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input, Textarea } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { recipeKeys, stockKeys } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { quantityStep } from '../../lib/purchasingFormat.js';
 import { useHotelContext } from '../../lib/useHotel.js';
@@ -25,6 +26,7 @@ import { STOCK_COUNT_STATUS_TONES } from './StockCountsPage.jsx';
  * (`COUNT_ADJUST`), sayılmayan satıra dokunulmaz. İptal hiçbir şeyi değiştirmez.
  */
 export function StockCountPage() {
+  const t = useT();
   const { countId } = useParams();
   const can = useCan();
   const canManage = can(PERMISSIONS.STOCK_MANAGE);
@@ -66,7 +68,7 @@ export function StockCountPage() {
     onSuccess: (next) => {
       queryClient.setQueryData(stockKeys.count(countId), next);
       refresh();
-      toastSuccess(`${dirty.length} satır kaydedildi`);
+      toastSuccess(t('stock.count.linesSaved', { count: dirty.length }));
     },
     onError: onFailure,
   });
@@ -76,7 +78,7 @@ export function StockCountPage() {
       queryClient.setQueryData(stockKeys.count(countId), next);
       refresh();
       setConfirm(null);
-      toastSuccess(`${next.number} onaylandı: ${next.adjustedLines} düzeltme (${formatMoney(next.adjustedValue, hotel?.currency)})`);
+      toastSuccess(t('stock.count.approved', { number: next.number, count: next.adjustedLines, value: formatMoney(next.adjustedValue, hotel?.currency) }));
     },
     onError: onFailure,
   });
@@ -86,12 +88,12 @@ export function StockCountPage() {
       queryClient.setQueryData(stockKeys.count(countId), next);
       refresh();
       setConfirm(null);
-      toastSuccess(`${next.number} iptal edildi`);
+      toastSuccess(t('stock.count.cancelled', { number: next.number }));
     },
     onError: onFailure,
   });
 
-  if (!count) return <QueryFallback query={query} errorTitle="Sayım okunamadı" />;
+  if (!count) return <QueryFallback query={query} errorTitle={t('stock.count.loadFailed')} />;
   const counted = rows.filter((row) => (edits[row.stockItemId] ?? row.countedQuantity ?? '') !== '').length;
   const differing = count.lines.filter((line) => line.differenceQuantity !== null && Number(line.differenceQuantity) !== 0).length;
   const valueOf = (line) => (line.differenceValue === null ? null : Number(line.differenceValue));
@@ -103,53 +105,53 @@ export function StockCountPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/stok/sayim" className="text-xs font-semibold text-ink-muted hover:underline">
-            ← Sayımlar
+            ← {t('stock.count.back')}
           </Link>
           <h2 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-semibold text-ink">
             <span className="font-mono">{count.number}</span>
-            <Badge tone={STOCK_COUNT_STATUS_TONES[count.status]}>{STOCK_COUNT_STATUS_LABELS[count.status]}</Badge>
+            <Badge tone={STOCK_COUNT_STATUS_TONES[count.status]}>{t(`stock.countStatus.${count.status}`)}</Badge>
           </h2>
           <p className="text-sm text-ink-soft">
-            {count.warehouse.name} · açılış {formatDateTime(count.openedAt)} ({count.openedBy})
-            {count.approvedAt && ` · onay ${formatDateTime(count.approvedAt)} (${count.approvedBy})`}
-            {count.cancelledAt && ` · iptal ${formatDateTime(count.cancelledAt)}: ${count.cancelReason}`}
+            {t('stock.count.opened', { warehouse: count.warehouse.name, at: formatDateTime(count.openedAt), by: count.openedBy })}
+            {count.approvedAt && t('stock.count.approvedMeta', { at: formatDateTime(count.approvedAt), by: count.approvedBy })}
+            {count.cancelledAt && t('stock.count.cancelledMeta', { at: formatDateTime(count.cancelledAt), reason: count.cancelReason })}
             {count.note && ` · ${count.note}`}
           </p>
         </div>
         {isOpen && canManage && (
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" icon="close" onClick={() => setConfirm('cancel')} disabled={busy}>
-              İptal et
+              {t('stock.count.cancel')}
             </Button>
             <Button type="button" variant="outline" icon="check" onClick={() => saveLines.mutate()} disabled={busy || dirty.length === 0}>
-              {saveLines.isPending ? 'Kaydediliyor…' : `Kaydet${dirty.length ? ` (${dirty.length})` : ''}`}
+              {saveLines.isPending ? t('common.saving') : dirty.length ? t('stock.count.saveCount', { count: dirty.length }) : t('common.save')}
             </Button>
             <Button type="button" icon="checkCheck" onClick={() => setConfirm('approve')} disabled={busy || dirty.length > 0 || counted === 0}>
-              Onayla
+              {t('stock.count.approve')}
             </Button>
           </div>
         )}
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Satır" value={rows.length} hint="açılışta dondurulan + eklenen" icon="list" />
-        <SummaryTile label="Sayılan" value={counted} hint={`${rows.length - counted} sayılmadı`} icon="clipboard" tone={counted === rows.length ? 'success' : 'neutral'} />
-        <SummaryTile label="Farklı satır" value={differing} hint="sayılan ≠ mevcut" icon="alertTriangle" tone={differing ? 'warning' : 'neutral'} />
-        <SummaryTile label={count.status === 'APPROVED' ? 'İşlenen fark' : 'Fark (önizleme)'} value={formatMoney(count.status === 'APPROVED' ? count.adjustedValue : totalDifference.toFixed(2), hotel?.currency)} hint="sayılan − mevcut × ort. maliyet" icon="wallet" tone={(count.status === 'APPROVED' ? Number(count.adjustedValue) : totalDifference) < 0 ? 'danger' : 'neutral'} />
+        <SummaryTile label={t('stock.count.lines')} value={rows.length} hint={t('stock.count.linesHint')} icon="list" />
+        <SummaryTile label={t('stock.count.counted')} value={counted} hint={t('stock.count.notCountedCount', { count: rows.length - counted })} icon="clipboard" tone={counted === rows.length ? 'success' : 'neutral'} />
+        <SummaryTile label={t('stock.count.differing')} value={differing} hint={t('stock.count.differingHint')} icon="alertTriangle" tone={differing ? 'warning' : 'neutral'} />
+        <SummaryTile label={count.status === 'APPROVED' ? t('stock.count.postedDiff') : t('stock.count.previewDiff')} value={formatMoney(count.status === 'APPROVED' ? count.adjustedValue : totalDifference.toFixed(2), hotel?.currency)} hint={t('stock.count.diffHint')} icon="wallet" tone={(count.status === 'APPROVED' ? Number(count.adjustedValue) : totalDifference) < 0 ? 'danger' : 'neutral'} />
       </div>
-      {isOpen && dirty.length > 0 && <Alert tone="info">Girilen miktarlar henüz kaydedilmedi. Onaylamadan önce "Kaydet"e basın.</Alert>}
-      {actionError?.code === 'STALE_WRITE' && <Alert tone="warning" title="Sayım bu arada değişti">Başka bir sayımcı yazdı; liste yenilendi. Girdiklerinizi kontrol edip tekrar kaydedin.</Alert>}
+      {isOpen && dirty.length > 0 && <Alert tone="info">{t('stock.count.unsaved')}</Alert>}
+      {actionError?.code === 'STALE_WRITE' && <Alert tone="warning" title={t('stock.count.staleTitle')}>{t('stock.count.stale')}</Alert>}
       {isOpen && canManage && (
-        <Card title="Listede olmayan malzeme" description="Depoda beklenmeyen bir malzeme bulduysanız ekleyin; beklenen = şu anki depo mevcudu (çoğunlukla 0).">
+        <Card title={t('stock.count.extraTitle')} description={t('stock.count.extraDescription')}>
           <div className="max-w-md">
             <SearchPicker
-              label="Malzeme ara"
-              placeholder="Malzeme adı ya da kodu"
+              label={t('stock.count.search')}
+              placeholder={t('stock.manual.itemSearch')}
               queryOf={(search) => ({ queryKey: recipeKeys.stock({ search, picker: true }), queryFn: () => api(withQuery('/recipes/stock-items', { search: search || undefined, page: 1, pageSize: 30 })) })}
               itemsOf={(data) => data?.items ?? []}
               renderItem={(entry) => <span className="font-semibold">{entry.name}</span>}
-              isDisabled={(entry) => (rows.some((row) => row.stockItemId === entry.id) ? 'Listede' : null)}
+              isDisabled={(entry) => (rows.some((row) => row.stockItemId === entry.id) ? t('stock.manual.inList') : null)}
               onPick={(entry) => setAdded((current) => [...current, entry])}
-              emptyText="Malzeme bulunamadı"
+              emptyText={t('stock.manual.noItems')}
               disabled={busy}
             />
           </div>
@@ -160,19 +162,19 @@ export function StockCountPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th className="px-4 py-3">Malzeme</th>
-                <th className="px-4 py-3 text-right">Beklenen</th>
-                {isOpen && <th className="px-4 py-3 text-right">Şu anki</th>}
-                <th className="px-4 py-3 text-right">Sayılan</th>
-                <th className="px-4 py-3 text-right">Fark</th>
-                <th className="px-4 py-3 text-right">Fark değeri</th>
+                <th className="px-4 py-3">{t('kitchen.stockItems.colItem')}</th>
+                <th className="px-4 py-3 text-right">{t('stock.count.expected')}</th>
+                {isOpen && <th className="px-4 py-3 text-right">{t('stock.count.current')}</th>}
+                <th className="px-4 py-3 text-right">{t('stock.count.counted')}</th>
+                <th className="px-4 py-3 text-right">{t('stock.count.diff')}</th>
+                <th className="px-4 py-3 text-right">{t('stock.count.diffValue')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-ink-muted">
-                    Depoda stoklu malzeme yok; bulduğunuz malzemeyi yukarıdan ekleyin.
+                    {t('stock.count.empty')}
                   </td>
                 </tr>
               )}
@@ -187,7 +189,7 @@ export function StockCountPage() {
                   <tr key={line.id} className={line.isNew ? 'bg-surface-muted/50' : ''}>
                     <td className="px-4 py-2">
                       <span className="block font-semibold text-ink">{line.name}</span>
-                      <span className="block text-xs text-ink-muted">{[line.code, line.isNew ? 'yeni eklendi' : null].filter(Boolean).join(' · ') || KITCHEN_UNIT_LABELS[line.unit]}</span>
+                      <span className="block text-xs text-ink-muted">{[line.code, line.isNew ? t('stock.count.newlyAdded') : null].filter(Boolean).join(' · ') || unitText(line.unit)}</span>
                     </td>
                     <td className="px-4 py-2 text-right tabular-nums">{line.expectedQuantity === null ? '—' : quantityText(line.expectedQuantity, line.unit)}</td>
                     {isOpen && <td className="px-4 py-2 text-right tabular-nums">{quantityText(line.currentQuantity ?? '0', line.unit)}</td>}
@@ -198,14 +200,14 @@ export function StockCountPage() {
                           name={`counted-${line.stockItemId}`}
                           inputMode="decimal"
                           step={quantityStep(line.unit)}
-                          placeholder="sayılmadı"
+                          placeholder={t('stock.count.notCounted')}
                           value={value}
                           onChange={(event) => setEdits((currentEdits) => ({ ...currentEdits, [line.stockItemId]: event.target.value }))}
                           className="ml-auto w-32 text-right"
                           disabled={busy}
                         />
                       ) : line.countedQuantity === null ? (
-                        <span className="text-ink-muted">sayılmadı</span>
+                        <span className="text-ink-muted">{t('stock.count.notCounted')}</span>
                       ) : (
                         quantityText(line.countedQuantity, line.unit)
                       )}
@@ -221,9 +223,9 @@ export function StockCountPage() {
       </div>
       <ConfirmDialog
         open={confirm === 'approve'}
-        title={`${count.number} onaylansın mı?`}
-        message={`${counted} satır sayıldı. Sayılan ile şu anki mevcut arasındaki fark ${count.warehouse.name} deposuna sayım farkı hareketi olarak işlenir; sayılmayan satırlara dokunulmaz. Geri alınamaz.`}
-        confirmLabel="Onayla"
+        title={t('stock.count.approveTitle', { number: count.number })}
+        message={t('stock.count.approveMessage', { count: counted, warehouse: count.warehouse.name })}
+        confirmLabel={t('stock.count.approve')}
         confirmVariant="primary"
         confirmIcon="checkCheck"
         onConfirm={() => approve.mutate()}
@@ -238,12 +240,13 @@ export function StockCountPage() {
 
 /** @param {{ onClose: () => void, onConfirm: (reason: string) => void, isPending: boolean }} props */
 function CancelCountDialog({ onClose, onConfirm, isPending }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [error, setError] = useState(null);
   function submit(event) {
     event.preventDefault();
     const checked = cancelStockCountSchema.shape.reason.safeParse(reason);
-    if (!checked.success) return setError(checked.error.issues[0]?.message ?? 'Sebep yazın');
+    if (!checked.success) return setError(checked.error.issues[0]?.message ?? t('stock.count.reasonRequired'));
     setError(null);
     onConfirm(checked.data);
   }
@@ -251,22 +254,22 @@ function CancelCountDialog({ onClose, onConfirm, isPending }) {
     <Modal
       open
       size="sm"
-      title="Sayımı iptal et"
+      title={t('stock.count.cancelTitle')}
       onClose={isPending ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="cancel-count-form" variant="danger" icon="close" disabled={isPending}>
-            {isPending ? 'İptal ediliyor…' : 'İptal et'}
+            {isPending ? t('stock.count.cancelling') : t('stock.count.cancel')}
           </Button>
         </>
       }
     >
       <form id="cancel-count-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <p className="text-sm text-ink-soft">İptal edilen sayım stoğa hiçbir şey işlemez; girilen miktarlar kayıtta kalır.</p>
-        <Textarea label="Sebep" name="cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={error ?? undefined} required disabled={isPending} />
+        <p className="text-sm text-ink-soft">{t('stock.count.cancelHint')}</p>
+        <Textarea label={t('stock.count.reason')} name="cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={error ?? undefined} required disabled={isPending} />
       </form>
     </Modal>
   );

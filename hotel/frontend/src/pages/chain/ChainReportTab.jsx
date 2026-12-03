@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { chainReportQuerySchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
 import { api, withQuery } from '../../lib/api.js';
 import { CHANGE_TONES, chainKeys, withHotelRowIds } from '../../lib/chain.js';
 import { formatMoney } from '../../lib/format.js';
@@ -26,6 +28,7 @@ function Change({ value, unit = 'pct' }) {
  * Para birimine göre toplam; Excel'e aktarılır.
  */
 export function ChainReportTab() {
+  const t = useT();
   const today = useMemo(() => localDay(), []);
   const presets = useMemo(() => reportPresets(today), [today]);
   const [preset, setPreset] = useState('THIS_MONTH');
@@ -68,20 +71,20 @@ export function ChainReportTab() {
     try {
       const rows = data.hotels.filter((row) => !row.error);
       await downloadReportExcel({
-        title: `${data.group.name} zincir raporu`,
+        title: t('chain.report.excelTitle', { group: data.group.name }),
         periodLabel: `${fullDate(data.from)} – ${fullDate(data.to)}`,
         dataset: {
           columns: [
-            { key: 'name', label: 'Otel', kind: 'text' },
-            { key: 'code', label: 'Kod', kind: 'text' },
-            { key: 'currency', label: 'Para birimi', kind: 'text' },
-            { key: 'occupancyPct', label: 'Doluluk %', kind: 'percent' },
-            { key: 'lyOccupancyPct', label: 'Geçen yıl doluluk %', kind: 'percent' },
-            { key: 'sold', label: 'Satılan oda', kind: 'number' },
-            { key: 'sellable', label: 'Satılabilir oda', kind: 'number' },
-            { key: 'roomRevenue', label: 'Oda geliri', kind: 'money' },
-            { key: 'lyRoomRevenue', label: 'Geçen yıl oda geliri', kind: 'money' },
-            { key: 'totalRevenue', label: 'Toplam gelir', kind: 'money' },
+            { key: 'name', label: t('chain.common.hotel'), kind: 'text' },
+            { key: 'code', label: t('chain.report.code'), kind: 'text' },
+            { key: 'currency', label: t('chain.common.currency'), kind: 'text' },
+            { key: 'occupancyPct', label: t('chain.report.occupancyPct'), kind: 'percent' },
+            { key: 'lyOccupancyPct', label: t('chain.report.lyOccupancyPct'), kind: 'percent' },
+            { key: 'sold', label: t('chain.report.sold'), kind: 'number' },
+            { key: 'sellable', label: t('chain.report.sellable'), kind: 'number' },
+            { key: 'roomRevenue', label: t('chain.common.roomRevenue'), kind: 'money' },
+            { key: 'lyRoomRevenue', label: t('chain.report.lyRoomRevenue'), kind: 'money' },
+            { key: 'totalRevenue', label: t('chain.report.totalRevenue'), kind: 'money' },
             { key: 'adr', label: 'ADR', kind: 'money' },
             { key: 'revpar', label: 'RevPAR', kind: 'money' },
           ],
@@ -89,21 +92,21 @@ export function ChainReportTab() {
             ...rows.map((row) => ({ ...row, lyOccupancyPct: row.lastYear.occupancyPct, lyRoomRevenue: row.lastYear.roomRevenue })),
             ...data.totals.map((total) => ({
               ...total,
-              name: `Toplam (${total.hotels} otel)`,
+              name: t('chain.report.totalRow', { count: total.hotels }),
               code: '',
               lyOccupancyPct: total.lastYear.occupancyPct,
               lyRoomRevenue: total.lastYear.roomRevenue,
             })),
           ],
           notes: [
-            'Gelir vergiler hariç: geçmiş günler folyoya işlenen, bugün ve sonrası eldeki rezervasyon. Para birimleri ayrı toplanır.',
-            ...(data.hiddenHotels > 0 ? [`${data.hiddenHotels} otel yetki olmadığı için rapora katılmadı.`] : []),
-            ...(data.failedHotels > 0 ? [`${data.failedHotels} otel hesaplanamadı.`] : []),
+            t('chain.report.excelNote'),
+            ...(data.hiddenHotels > 0 ? [t('chain.report.excelHidden', { count: data.hiddenHotels })] : []),
+            ...(data.failedHotels > 0 ? [t('chain.report.excelFailed', { count: data.failedHotels })] : []),
           ],
         },
       });
     } catch (error) {
-      toastError(`Excel dosyası hazırlanamadı: ${error.message}`);
+      toastError(t('chain.report.excelFailedToast', { message: error.message }));
     } finally {
       setExporting(false);
     }
@@ -112,7 +115,7 @@ export function ChainReportTab() {
   const columns = [
     {
       key: 'name',
-      header: 'Otel',
+      header: t('chain.common.hotel'),
       render: (row) => (
         <div className="min-w-0">
           <span className="block truncate font-semibold text-ink">{row.name}</span>
@@ -122,18 +125,18 @@ export function ChainReportTab() {
     },
     {
       key: 'occupancy',
-      header: 'Doluluk',
+      header: t('chain.common.occupancy'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) => (row.error ? '—' : <><span className="font-semibold">{formatPct(row.occupancyPct)}</span><Change value={row.change.occupancyPts} unit="pts" /></>),
     },
-    { key: 'sold', header: 'Satılan / satılabilir', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : `${row.sold.toLocaleString('tr-TR')} / ${row.sellable.toLocaleString('tr-TR')}`) },
+    { key: 'sold', header: t('chain.report.soldSellable'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : `${row.sold.toLocaleString(getIntlLocale())} / ${row.sellable.toLocaleString(getIntlLocale())}`) },
     {
       key: 'roomRevenue',
-      header: 'Oda geliri',
+      header: t('chain.common.roomRevenue'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) => (row.error ? '—' : <>{formatMoney(row.roomRevenue, row.currency)}<Change value={row.change.roomRevenue} /></>),
     },
-    { key: 'totalRevenue', header: 'Toplam gelir', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : formatMoney(row.totalRevenue, row.currency)) },
+    { key: 'totalRevenue', header: t('chain.report.totalRevenue'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : formatMoney(row.totalRevenue, row.currency)) },
     { key: 'adr', header: 'ADR', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : <>{formatMoney(row.adr, row.currency)}<Change value={row.change.adr} /></>) },
     { key: 'revpar', header: 'RevPAR', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => (row.error ? '—' : <>{formatMoney(row.revpar, row.currency)}<Change value={row.change.revpar} /></>) },
     { key: 'state', header: '', render: (row) => (row.error ? <Badge tone="danger">{row.error}</Badge> : null) },
@@ -151,7 +154,7 @@ export function ChainReportTab() {
           }}
           noValidate
         >
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Hazır aralıklar">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('chain.report.presets')}>
             {presets.map((item) => (
               <button
                 key={item.key}
@@ -165,11 +168,11 @@ export function ChainReportTab() {
             ))}
           </div>
           <div className="flex flex-wrap items-end gap-3">
-            <Input label="Başlangıç" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} error={errors.from} className="w-44" />
-            <Input label="Bitiş" type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} error={errors.to} className="w-44" />
-            <Button type="submit" icon="refresh" disabled={report.isFetching}>Raporu getir</Button>
+            <Input label={t('chain.common.from')} type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} error={errors.from} className="w-44" />
+            <Input label={t('chain.common.to')} type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} error={errors.to} className="w-44" />
+            <Button type="submit" icon="refresh" disabled={report.isFetching}>{t('chain.report.run')}</Button>
             <Button variant="outline" icon="download" onClick={exportExcel} disabled={!data || exporting || report.isFetching}>
-              {exporting ? 'Hazırlanıyor…' : "Excel'e aktar"}
+              {exporting ? t('chain.report.preparing') : t('chain.report.export')}
             </Button>
           </div>
         </form>
@@ -179,15 +182,15 @@ export function ChainReportTab() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.totals.map((total) => (
             <Card key={total.currency}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Zincir toplamı · {total.hotels} otel · {total.currency}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('chain.report.totalHeading', { count: total.hotels, currency: total.currency })}</p>
               <div className="mt-3 grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <p className="text-xs text-ink-muted">Doluluk</p>
+                  <p className="text-xs text-ink-muted">{t('chain.common.occupancy')}</p>
                   <p className="text-2xl font-bold tabular-nums text-ink">{formatPct(total.occupancyPct)}</p>
                   <Change value={total.change.occupancyPts} unit="pts" />
                 </div>
                 <div>
-                  <p className="text-xs text-ink-muted">Oda geliri</p>
+                  <p className="text-xs text-ink-muted">{t('chain.common.roomRevenue')}</p>
                   <p className="text-lg font-bold tabular-nums text-ink">{formatMoney(total.roomRevenue, total.currency)}</p>
                   <Change value={total.change.roomRevenue} />
                 </div>
@@ -205,10 +208,10 @@ export function ChainReportTab() {
         </div>
       )}
 
-      {data?.hiddenHotels > 0 && <Alert tone="info">Zincirdeki {data.hiddenHotels} otel, orada zinciri görme yetkiniz olmadığı için rapora katılmadı.</Alert>}
+      {data?.hiddenHotels > 0 && <Alert tone="info">{t('chain.report.hidden', { count: data.hiddenHotels })}</Alert>}
       {data?.failedHotels > 0 && (
-        <Alert tone="warning" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => report.refetch()}>Tekrar dene</Button>}>
-          {data.failedHotels} otelin rakamları hesaplanamadı; toplamlara katılmadı.
+        <Alert tone="warning" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => report.refetch()}>{t('common.retry')}</Button>}>
+          {t('chain.report.failed', { count: data.failedHotels })}
         </Alert>
       )}
 
@@ -220,13 +223,13 @@ export function ChainReportTab() {
           isFetching={report.isFetching}
           error={report.isError ? report.error : null}
           onRetry={() => report.refetch()}
-          emptyTitle="Gösterilecek otel yok"
-          emptyHint="Zincirdeki otellerin hiçbirinde zinciri görme yetkiniz yok."
+          emptyTitle={t('chain.common.noHotelsTitle')}
+          emptyHint={t('chain.common.noHotelsHint')}
         />
       </div>
       {data && (
         <p className="text-xs text-ink-muted">
-          {fullDate(data.from)} – {fullDate(data.to)}. Gelir vergiler hariç: geçmiş günler folyoya işlenen, bugün ve sonrası eldeki rezervasyon. Değişimler geçen yılın aynı dönemine göre (haftanın aynı günü); doluluk farkı puan.
+          {t('chain.report.footnote', { from: fullDate(data.from), to: fullDate(data.to) })}
         </p>
       )}
     </div>

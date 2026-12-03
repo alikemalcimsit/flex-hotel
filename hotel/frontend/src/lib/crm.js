@@ -8,6 +8,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { api, apiDelete, apiPatch, apiPost, withQuery } from './api.js';
 import { toastError } from '../store/toast.js';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * CRM & misafir kartı (modül 22): sorgu anahtarları, React Query kancaları ve
@@ -30,7 +31,7 @@ export const allergenLabel = (v) => ALLERGEN_LABELS[v] ?? v;
 export const ALLERGEN_OPTIONS = ALLERGENS.map((code) => ({ value: code, label: ALLERGEN_LABELS[code] ?? code }));
 
 export const guestPath = (id) => `/misafirler/${id}`;
-export const contactText = (g) => [g.phone, g.email].filter(Boolean).join(' · ') || 'İletişim bilgisi yok';
+export const contactText = (g) => [g.phone, g.email].filter(Boolean).join(' · ') || tNow('common.noContact');
 
 /* ─────────────── Sorgular ─────────────── */
 

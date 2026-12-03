@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useNavText } from '../../i18n/useNavText.js';
 import { api, withQuery } from '../../lib/api.js';
 import { dormKeys, useDormLive } from '../../lib/dormitory.js';
@@ -19,20 +20,20 @@ import { useAuthStore } from '../../store/auth.js';
  * @param {{ children: React.ReactNode }} props
  */
 export function DormGuard({ children }) {
+  const t = useT();
   const hotel = useHotelContext();
-  if (hotel.isPending) return <Spinner label="Tesis bilgisi yükleniyor…" className="py-16" />;
+  if (hotel.isPending) return <Spinner label={t('dormitory.guard.loading')} className="py-16" />;
   if (hotel.isError) {
     return (
-      <Alert tone="danger" title="Tesis bilgisi alınamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={t('dormitory.guard.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>{t('common.retry')}</Button>}>
         {hotel.error.message}
       </Alert>
     );
   }
   if (hotel.data.vertical !== 'DORMITORY') {
     return (
-      <Alert tone="info" title="Bu tesis öğrenci yurdu değil">
-        Yurt ekranları yalnız türü "Öğrenci yurdu" olan tesiste açılır. Tür, Ayarlar → Otel bilgileri → Tesis türü alanından
-        değiştirilir.
+      <Alert tone="info" title={t('dormitory.guard.notDormTitle')}>
+        {t('dormitory.guard.notDormBody')}
       </Alert>
     );
   }
@@ -50,6 +51,7 @@ function DormLive({ children }) {
  * @param {{ to: string, title: string, description: string, actions?: React.ReactNode }} props
  */
 export function DormSection({ to, title, description, actions }) {
+  const t = useT();
   const role = useAuthStore((state) => state.user?.role);
   const permissions = useAuthStore((state) => state.permissions);
   const nav = useNavText();
@@ -58,7 +60,7 @@ export function DormSection({ to, title, description, actions }) {
     <DormGuard>
       <div className="flex flex-col gap-6">
         <PageHeader title={title} description={description} actions={actions} />
-        {tabs.length > 1 && <TabNav label={`${title} sayfaları`} tabs={tabs} />}
+        {tabs.length > 1 && <TabNav label={t('dormitory.section.tabs', { title })} tabs={tabs} />}
         <Outlet />
       </div>
     </DormGuard>
@@ -69,11 +71,12 @@ export function DormSection({ to, title, description, actions }) {
  * Öğrenci seçici (arama: ad, soyad, öğrenci no, okul, kart).
  * @param {{ label?: string, onPick: (student: any) => void, error?: string, filter?: string }} props
  */
-export function StudentPicker({ label = 'Öğrenci', onPick, error, filter = 'ALL' }) {
+export function StudentPicker({ label, onPick, error, filter = 'ALL' }) {
+  const t = useT();
   return (
     <SearchPicker
-      label={label}
-      placeholder="Ad, soyad, öğrenci no ya da kart"
+      label={label ?? t('dormitory.picker.label')}
+      placeholder={t('dormitory.picker.placeholder')}
       queryOf={(term) => ({
         queryKey: dormKeys.students({ search: term, filter, picker: true }),
         queryFn: () => api(withQuery('/dormitory/students', { search: term, filter, limit: 10 })),
@@ -90,7 +93,7 @@ export function StudentPicker({ label = 'Öğrenci', onPick, error, filter = 'AL
         </span>
       )}
       onPick={onPick}
-      emptyText="Bu aramaya uyan öğrenci yok"
+      emptyText={t('dormitory.picker.empty')}
       error={error}
     />
   );

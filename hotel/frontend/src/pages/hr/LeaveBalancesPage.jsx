@@ -5,6 +5,7 @@ import { HR_PAGE_SIZE } from '@hotelos/hotel-contracts';
 import { Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { daysText, hrKeys } from '../../lib/hr.js';
@@ -19,6 +20,7 @@ import { BalanceDetailDialog, LeaveAdjustmentDialog } from './LeaveAdjustmentDia
  * hak günü; bakiye günü (`asOf`) seçilir. Satıra tıklayınca hak kayıtları ve düzeltmeler; "Düzeltme ekle" (`hr.manage`).
  */
 export function LeaveBalancesPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.HR_MANAGE);
   const { today } = useHotelToday();
@@ -38,23 +40,23 @@ export function LeaveBalancesPage() {
   const columns = [
     {
       key: 'employee',
-      header: 'Personel',
+      header: t('hr.common.employee'),
       render: (row) => (
         <button type="button" className="block text-left hover:underline" onClick={() => setDialog({ kind: 'detail', employee: row.employee })}>
           <span className="block font-semibold text-ink">{row.employee.name}</span>
           <span className="block text-xs text-ink-muted">
-            {row.employee.code} · işe giriş {formatDate(row.employee.hireDate)}
+            {t('hr.balances.hired', { code: row.employee.code, date: formatDate(row.employee.hireDate) })}
           </span>
         </button>
       ),
     },
-    { key: 'department', header: 'Departman', render: (row) => row.employee.department?.name ?? '—' },
-    { key: 'earned', header: 'Hak', className: 'text-right tabular-nums', render: (row) => daysText(row.earned) },
-    { key: 'adjusted', header: 'Düzeltme', className: 'text-right tabular-nums', render: (row) => (Number(row.adjusted) > 0 ? `+${daysText(row.adjusted)}` : daysText(row.adjusted)) },
-    { key: 'used', header: 'Kullanılan', className: 'text-right tabular-nums', render: (row) => daysText(row.used) },
-    { key: 'pending', header: 'Bekleyen', className: 'text-right tabular-nums', render: (row) => (Number(row.pendingDays) > 0 ? <span className="text-warning-ink">{daysText(row.pendingDays)}</span> : '—') },
-    { key: 'balance', header: 'Kalan', className: 'text-right tabular-nums', render: (row) => <span className={`font-bold ${Number(row.balance) < 0 ? 'text-sec-strong' : 'text-ink'}`}>{daysText(row.balance)}</span> },
-    { key: 'next', header: 'Sonraki hak', className: 'whitespace-nowrap', render: (row) => (row.nextAccrualOn ? formatDate(row.nextAccrualOn) : '—') },
+    { key: 'department', header: t('hr.common.department'), render: (row) => row.employee.department?.name ?? '—' },
+    { key: 'earned', header: t('hr.balances.colEarned'), className: 'text-right tabular-nums', render: (row) => daysText(row.earned) },
+    { key: 'adjusted', header: t('hr.balances.colAdjusted'), className: 'text-right tabular-nums', render: (row) => (Number(row.adjusted) > 0 ? `+${daysText(row.adjusted)}` : daysText(row.adjusted)) },
+    { key: 'used', header: t('hr.employeeCard.used'), className: 'text-right tabular-nums', render: (row) => daysText(row.used) },
+    { key: 'pending', header: t('hr.balances.colPending'), className: 'text-right tabular-nums', render: (row) => (Number(row.pendingDays) > 0 ? <span className="text-warning-ink">{daysText(row.pendingDays)}</span> : '—') },
+    { key: 'balance', header: t('hr.balances.colBalance'), className: 'text-right tabular-nums', render: (row) => <span className={`font-bold ${Number(row.balance) < 0 ? 'text-sec-strong' : 'text-ink'}`}>{daysText(row.balance)}</span> },
+    { key: 'next', header: t('hr.balances.colNext'), className: 'whitespace-nowrap', render: (row) => (row.nextAccrualOn ? formatDate(row.nextAccrualOn) : '—') },
   ];
 
   return (
@@ -63,23 +65,23 @@ export function LeaveBalancesPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setDialog({ kind: 'adjust', employee: null })}>
-              Düzeltme ekle
+              {t('hr.balances.addAdjustment')}
             </Button>
           )
         }
       >
-        <Input label="Bakiye günü" name="balance-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} className="w-full sm:w-40" />
-        <Input label="Ara" name="balance-search" placeholder="Ad ya da sicil" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-52" />
-        <Select label="Departman" name="balance-department" options={[{ value: '', label: 'Hepsi' }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
+        <Input label={t('hr.balances.asOf')} name="balance-as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('hr.common.search')} name="balance-search" placeholder={t('hr.common.nameOrCode')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-52" />
+        <Select label={t('hr.common.department')} name="balance-department" options={[{ value: '', label: t('hr.common.all') }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
       </Toolbar>
       <p className="text-xs text-ink-muted">
-        Hak 4857 sayılı Kanun md. 53'e göre iş yıl dönümünde doğar (1–5 yıl 14, 5–15 yıl 20, 15+ yıl 26 iş günü; 18 yaş altı / 50 yaş üstü en az 20). Kullanılan yalnız onaylı yıllık izindir; izin talepleri{' '}
+        {t('hr.balances.ruleBefore')}{' '}
         <Link to="/ik/izinler" className="font-semibold hover:underline">
-          İzinler
+          {t('hr.layout.leaves')}
         </Link>{' '}
-        sayfasında.
+        {t('hr.balances.ruleAfter')}
       </p>
-      <DataTable columns={columns} rows={rows} meta={list.data?.meta} isLoading={list.isPending} isFetching={list.isFetching} error={list.isError ? list.error : null} onRetry={() => list.refetch()} onPageChange={setPage} emptyTitle="Bu günde çalışan personel yok" />
+      <DataTable columns={columns} rows={rows} meta={list.data?.meta} isLoading={list.isPending} isFetching={list.isFetching} error={list.isError ? list.error : null} onRetry={() => list.refetch()} onPageChange={setPage} emptyTitle={t('hr.balances.empty')} />
       {dialog?.kind === 'adjust' && <LeaveAdjustmentDialog today={today} employee={dialog.employee} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'detail' && <BalanceDetailDialog employee={dialog.employee} asOf={asOf} onClose={() => setDialog(null)} onAdjust={canManage ? () => setDialog({ kind: 'adjust', employee: dialog.employee }) : undefined} />}
     </div>

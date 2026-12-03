@@ -1,5 +1,6 @@
-import { BOARD_TYPE_LABELS, TAX_APPLIES_TO_LABELS } from '@hotelos/hotel-contracts';
+import { BOARD_TYPE_LABELS, TAX_APPLIES_TO_LABELS as TAX_APPLIES_TO_TR } from '@hotelos/hotel-contracts';
 import { getCurrentLocale, getIntlLocale, setCurrentLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Görüntüleme biçimlendiricileri.
@@ -13,7 +14,11 @@ import { getCurrentLocale, getIntlLocale, setCurrentLocale } from '../i18n/curre
  * kabul ettiği değerin ayrışmaması için.
  */
 
-export { BOARD_TYPE_LABELS, TAX_APPLIES_TO_LABELS };
+export { BOARD_TYPE_LABELS };
+/** Vergi kategorisi adı etkin dilde (modül 60): Türkçesi sözleşmeden, İngilizcesi `common.taxAppliesTo.*`. */
+export const TAX_APPLIES_TO_LABELS = Object.freeze(
+  Object.defineProperties({}, Object.fromEntries(Object.keys(TAX_APPLIES_TO_TR).map((code) => [code, { enumerable: true, get: () => tNow(`common.taxAppliesTo.${code}`, TAX_APPLIES_TO_TR[code]) }]))),
+);
 
 /**
  * Biçimlendiriciler etkin arayüz dilinde (modül 60: tr-TR / en-GB). Dil modül düzeyinde: `I18nProvider` değiştirir;

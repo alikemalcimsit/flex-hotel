@@ -3,37 +3,38 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DEFAULT_PHONE_COUNTRY_CODE,
   IDENTITY_POLICIES,
-  IDENTITY_POLICY_LABELS,
   OVERBOOKING_POLICIES,
-  OVERBOOKING_POLICY_LABELS,
   STAY_FEE_MODES,
-  STAY_FEE_MODE_LABELS,
   generalSettingsSchema,
 } from '@hotelos/hotel-contracts';
 import { Alert, Card, Input, Select } from '@hotelos/ui';
 import { FormActions } from '../../components/FormActions.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { HOTEL_CONTEXT_KEY, HOTEL_QUERY_KEY } from '../../lib/useHotel.js';
 import { BOARD_TYPE_LABELS } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-const BOARD_OPTIONS = Object.entries(BOARD_TYPE_LABELS).map(([value, label]) => ({ value, label }));
-const FEE_MODE_OPTIONS = STAY_FEE_MODES.map((value) => ({ value, label: STAY_FEE_MODE_LABELS[value] }));
-const IDENTITY_OPTIONS = IDENTITY_POLICIES.map((value) => ({ value, label: IDENTITY_POLICY_LABELS[value] }));
+const BOARD_CODES = Object.keys(BOARD_TYPE_LABELS);
 
 /**
  * Ücret politikasının cümlesi ("Giriş saatinden önce: ilk gecenin %50'si").
+ * @param {(key: string, vars?: object) => string} t
  * @param {string} mode @param {string} value @param {string} when @param {string} night @param {string} currency
  */
-function feeSummary(mode, value, when, night, currency) {
-  if (mode === 'FIXED') return `${when}: ${value || '…'} ${currency}.`;
-  if (mode === 'PERCENT_OF_NIGHT') return `${when}: ${night} fiyatının yüzde ${(value || '…').replace('.', ',')} kadarı.`;
-  return `${when}: ücret yok.`;
+function feeSummary(t, mode, value, when, night, currency) {
+  if (mode === 'FIXED') return t('settings.general.feeFixed', { when, value: value || '…', currency });
+  if (mode === 'PERCENT_OF_NIGHT') return t('settings.general.feePercent', { when, night, value: (value || '…').replace('.', ',') });
+  return t('settings.general.feeNone', { when });
 }
 
 export function GeneralTab() {
+  const t = useT();
+  const boardOptions = BOARD_CODES.map((value) => ({ value, label: t(`settings.board.${value}`) }));
+  const feeModeOptions = STAY_FEE_MODES.map((value) => ({ value, label: t(`settings.feeMode.${value}`) }));
+  const identityOptions = IDENTITY_POLICIES.map((value) => ({ value, label: t(`settings.identityPolicy.${value}`) }));
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     defaultBoardType: 'BB',
@@ -76,7 +77,7 @@ export function GeneralTab() {
     onSuccess: (updated) => {
       queryClient.setQueryData(HOTEL_QUERY_KEY, updated);
       queryClient.invalidateQueries({ queryKey: HOTEL_CONTEXT_KEY });
-      toastSuccess('Genel parametreler kaydedildi');
+      toastSuccess(t('settings.general.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -102,44 +103,44 @@ export function GeneralTab() {
     saveMutation.mutate({ ...result.data, expectedUpdatedAt: hotel.updatedAt });
   }
 
-  if (!hotel) return <QueryFallback query={hotelQuery} errorTitle="Genel parametreler yüklenemedi" />;
+  if (!hotel) return <QueryFallback query={hotelQuery} errorTitle={t('settings.general.loadFailed')} />;
 
   const days = Number(form.cancellationPolicyDays);
   const penalty = Number(form.cancellationPolicyPenaltyPct);
   const hasPolicy = !(days === 0 && penalty === 0);
   const policySummary = hasPolicy
-    ? `Girişten ${days} gün öncesine kadar ücretsiz iptal; sonrasında %${String(penalty).replace('.', ',')} ceza uygulanır.`
-    : 'Şu an iptal politikası uygulanmıyor — rezervasyonlar ücretsiz iptal edilebilir.';
+    ? t('settings.general.policyActive', { days, penalty: String(penalty).replace('.', ',') })
+    : t('settings.general.policyNone');
 
   return (
     <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-6">
       <Card
-        title="Varsayılanlar"
-        description="Yeni rezervasyon formu bu pansiyon tipiyle açılır; kullanıcı isterse değiştirebilir."
+        title={t('settings.general.defaultsTitle')}
+        description={t('settings.general.defaultsDescription')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
-            label="Varsayılan pansiyon"
+            label={t('settings.general.defaultBoard')}
             name="defaultBoardType"
             value={form.defaultBoardType}
             onChange={setField('defaultBoardType')}
-            options={BOARD_OPTIONS}
+            options={boardOptions}
             error={errors.defaultBoardType}
           />
           <Input
-            label="Para birimi"
+            label={t('settings.common.currency')}
             name="currency"
             value={hotel.currency}
             disabled
-            title="Para birimi 'Otel bilgileri' sekmesinden değiştirilir"
+            title={t('settings.general.currencyLocked')}
           />
         </div>
       </Card>
 
-      <Card title="İptal politikası" description="Ücretsiz iptal süresi ve süre geçtikten sonra uygulanacak ceza.">
+      <Card title={t('settings.general.cancellationTitle')} description={t('settings.general.cancellationDescription')}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="Ücretsiz iptal süresi (gün)"
+            label={t('settings.general.freeCancelDays')}
             name="cancellationPolicyDays"
             type="number"
             min="0"
@@ -149,7 +150,7 @@ export function GeneralTab() {
             error={errors.cancellationPolicyDays}
           />
           <Input
-            label="Ceza oranı (%)"
+            label={t('settings.general.penaltyPct')}
             name="cancellationPolicyPenaltyPct"
             inputMode="decimal"
             value={form.cancellationPolicyPenaltyPct}
@@ -158,18 +159,18 @@ export function GeneralTab() {
             placeholder="50"
           />
         </div>
-        <Alert tone="info" title="Özet" className="mt-5">
+        <Alert tone="info" title={t('settings.common.summary')} className="mt-5">
           {policySummary}
         </Alert>
       </Card>
 
       <Card
-        title="Misafir iletişimi"
-        description="Misafir kartına ülke kodu yazılmadan girilen telefonlar (ör. 0532 111 00 01) bu kodla okunur."
+        title={t('settings.general.guestContactTitle')}
+        description={t('settings.general.guestContactDescription')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="Telefon ülke kodu"
+            label={t('settings.general.phoneCountryCode')}
             name="phoneCountryCode"
             inputMode="numeric"
             maxLength={4}
@@ -180,48 +181,45 @@ export function GeneralTab() {
           />
         </div>
         <Alert tone="info" className="mt-5">
-          WhatsApp mesajı geldiğinde misafir kartı bu kodla bulunur: +{form.phoneCountryCode.replace(/^\+/, '') || '…'} 532 111
-          00 01 numarasından yazan misafir, kartında "0532 111 00 01" yazılıysa tanınır. Başka ülkeden misafirlerin
-          numarasını kartta + ile yazın.
+          {t('settings.general.phoneHint', { code: form.phoneCountryCode.replace(/^\+/, '') || '…' })}
         </Alert>
       </Card>
 
       <Card
-        title="Kapasite aşımı (overbooking)"
-        description="Bir oda tipinde yer kalmadığında yeni rezervasyon ne olsun? Kanaldan (WhatsApp, OTA) gelen istekler her zaman reddedilir."
+        title={t('settings.general.overbookingTitle')}
+        description={t('settings.general.overbookingDescription')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
-            label="Politika"
+            label={t('settings.general.policy')}
             name="overbookingPolicy"
             value={form.overbookingPolicy}
             onChange={setField('overbookingPolicy')}
-            options={OVERBOOKING_POLICIES.map((value) => ({ value, label: OVERBOOKING_POLICY_LABELS[value] }))}
+            options={OVERBOOKING_POLICIES.map((value) => ({ value, label: t(`settings.overbooking.${value}`) }))}
             error={errors.overbookingPolicy}
           />
         </div>
         <Alert tone="info" className="mt-5">
-          "Onaya gönder" seçilirse resepsiyonun açmak istediği rezervasyon Onaylar ekranına düşer; yönetici onaylarsa
-          kapasite aşılarak açılır, reddederse açılmaz. Tarih değişikliği ve iptal geri alma her durumda yer ister.
+          {t('settings.general.overbookingHint')}
         </Alert>
       </Card>
 
       <Card
-        title="Giriş / çıkış"
-        description={`Giriş saati ${hotel.checkInTime}, çıkış saati ${hotel.checkOutTime} (Otel bilgileri sekmesinden). Saatler otelin saat dilimine göredir.`}
+        title={t('settings.general.stayTitle')}
+        description={t('settings.general.stayDescription', { checkIn: hotel.checkInTime, checkOut: hotel.checkOutTime })}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
-            label="Erken giriş ücreti"
+            label={t('settings.general.earlyFee')}
             name="earlyCheckInFeeMode"
             value={form.earlyCheckInFeeMode}
             onChange={setField('earlyCheckInFeeMode')}
-            options={FEE_MODE_OPTIONS}
+            options={feeModeOptions}
             error={errors.earlyCheckInFeeMode}
           />
           {form.earlyCheckInFeeMode !== 'NONE' && (
             <Input
-              label={form.earlyCheckInFeeMode === 'FIXED' ? `Tutar (${hotel.currency})` : 'Yüzde (%)'}
+              label={form.earlyCheckInFeeMode === 'FIXED' ? t('settings.general.amount', { currency: hotel.currency }) : t('settings.general.percent')}
               name="earlyCheckInFeeValue"
               inputMode="decimal"
               value={form.earlyCheckInFeeValue}
@@ -231,16 +229,16 @@ export function GeneralTab() {
             />
           )}
           <Select
-            label="Geç çıkış ücreti"
+            label={t('settings.general.lateFee')}
             name="lateCheckOutFeeMode"
             value={form.lateCheckOutFeeMode}
             onChange={setField('lateCheckOutFeeMode')}
-            options={FEE_MODE_OPTIONS}
+            options={feeModeOptions}
             error={errors.lateCheckOutFeeMode}
           />
           {form.lateCheckOutFeeMode !== 'NONE' && (
             <Input
-              label={form.lateCheckOutFeeMode === 'FIXED' ? `Tutar (${hotel.currency})` : 'Yüzde (%)'}
+              label={form.lateCheckOutFeeMode === 'FIXED' ? t('settings.general.amount', { currency: hotel.currency }) : t('settings.general.percent')}
               name="lateCheckOutFeeValue"
               inputMode="decimal"
               value={form.lateCheckOutFeeValue}
@@ -250,29 +248,30 @@ export function GeneralTab() {
             />
           )}
           <Select
-            label="Girişte kimliği istenenler"
+            label={t('settings.general.identityPolicy')}
             name="checkInIdentityPolicy"
             value={form.checkInIdentityPolicy}
             onChange={setField('checkInIdentityPolicy')}
-            options={IDENTITY_OPTIONS}
+            options={identityOptions}
             error={errors.checkInIdentityPolicy}
           />
         </div>
-        <Alert tone="info" title="Özet" className="mt-5">
-          {feeSummary(form.earlyCheckInFeeMode, form.earlyCheckInFeeValue, `${hotel.checkInTime} öncesi giriş`, 'giriş gecesinin', hotel.currency)}{' '}
-          {feeSummary(form.lateCheckOutFeeMode, form.lateCheckOutFeeValue, `${hotel.checkOutTime} sonrası çıkış`, 'son gecenin', hotel.currency)}{' '}
-          Resepsiyon ücreti gerekçesiyle uygulamayabilir (denetim izine yazılır). Kimlik bilgisi Kimlik Bildirim
-          Sistemi'ne gider; {form.checkInIdentityPolicy === 'ALL_ADULTS' ? 'bütün yetişkinlerin' : 'en az rezervasyon sahibinin'} belgesi girilmeden giriş yapılmaz.
+        <Alert tone="info" title={t('settings.common.summary')} className="mt-5">
+          {feeSummary(t, form.earlyCheckInFeeMode, form.earlyCheckInFeeValue, t('settings.general.earlyWhen', { time: hotel.checkInTime }), t('settings.general.earlyNight'), hotel.currency)}{' '}
+          {feeSummary(t, form.lateCheckOutFeeMode, form.lateCheckOutFeeValue, t('settings.general.lateWhen', { time: hotel.checkOutTime }), t('settings.general.lateNight'), hotel.currency)}{' '}
+          {t('settings.general.identitySummary', {
+            who: form.checkInIdentityPolicy === 'ALL_ADULTS' ? t('settings.general.whoAllAdults') : t('settings.general.whoPrimary'),
+          })}
         </Alert>
       </Card>
 
       <Card
-        title="Ödeme onayı"
-        description="Bu tutar ve üstündeki ödeme (otelin para birimindeki karşılığı) ikinci bir yetkilinin onayına gider; onaylanana kadar bakiyeye ve kasaya girmez. İade her zaman onaya gider."
+        title={t('settings.general.paymentTitle')}
+        description={t('settings.general.paymentDescription')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label={`Büyük ödeme eşiği (${hotel.currency})`}
+            label={t('settings.general.threshold', { currency: hotel.currency })}
             name="largePaymentThreshold"
             inputMode="decimal"
             value={form.largePaymentThreshold}
@@ -280,10 +279,10 @@ export function GeneralTab() {
             error={errors.largePaymentThreshold}
           />
         </div>
-        <Alert tone="info" title="Özet" className="mt-5">
+        <Alert tone="info" title={t('settings.common.summary')} className="mt-5">
           {Number(form.largePaymentThreshold) > 0
-            ? `${form.largePaymentThreshold.replace('.', ',')} ${hotel.currency} ve üstü ödemeler onaya gider; isteyen kişi kendi isteğini onaylayamaz.`
-            : 'Eşik 0: ödemeler onaysız işlenir (iade ve ödeme iptali yine onaya gider).'}
+            ? t('settings.general.thresholdActive', { amount: form.largePaymentThreshold.replace('.', ','), currency: hotel.currency })
+            : t('settings.general.thresholdNone')}
         </Alert>
       </Card>
 

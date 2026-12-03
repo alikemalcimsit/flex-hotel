@@ -3,6 +3,7 @@ import { api, withQuery } from './api.js';
 import { frontDeskKeys } from './front-desk.js';
 import { INVENTORY_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { getIntlLocale } from '../i18n/current.js';
 
 /**
  * Günlük durum ekranı (modül 13): sorgu anahtarları ve veri kancaları.
@@ -77,8 +78,8 @@ export function shiftIsoDay(isoDay, days) {
   return new Date(time).toISOString().slice(0, 10);
 }
 
-const weekdayFormatter = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
-const longDayFormatter = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const weekdayFormatter = { format: (value) => new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'short', day: 'numeric', timeZone: 'UTC' }).format(value) };
+const longDayFormatter = { format: (value) => new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(value) };
 
 /** "Cmt 26" @param {string} isoDay */
 export const shortDay = (isoDay) => weekdayFormatter.format(new Date(`${isoDay}T00:00:00.000Z`));

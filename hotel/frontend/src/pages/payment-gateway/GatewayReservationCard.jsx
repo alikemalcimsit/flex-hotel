@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { PAYMENT_LINK_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { cardText, copyPayLink, gatewayKeys, gatewayMode, linkStatusTone, linkWarning, useGatewayLive } from '../../lib/paymentGateway.js';
@@ -16,17 +16,18 @@ import { useLinkActions } from './useLinkActions.js';
  * @param {{ reservationId: string }} props
  */
 export function GatewayReservationCard({ reservationId }) {
+  const t = useT();
   useGatewayLive();
   const can = useCan();
   const [creating, setCreating] = useState(false);
   const { send } = useLinkActions();
   const query = useQuery({ queryKey: gatewayKeys.reservation(reservationId), queryFn: () => api(`/payment-gateway/reservations/${reservationId}`) });
 
-  if (query.isPending) return <Card title="Sanal POS"><Spinner label="Yükleniyor…" className="py-4" /></Card>;
+  if (query.isPending) return <Card title={t('paymentGateway.layout.title')}><Spinner label={t('common.loading')} className="py-4" /></Card>;
   if (query.isError) {
     return (
-      <Card title="Sanal POS">
-        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Card title={t('paymentGateway.layout.title')}>
+        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
           {query.error.message}
         </Alert>
       </Card>
@@ -39,20 +40,20 @@ export function GatewayReservationCard({ reservationId }) {
 
   return (
     <Card
-      title="Sanal POS"
-      description={mode.kind === 'live' ? 'Kartla ödeme linkleri' : mode.title}
+      title={t('paymentGateway.layout.title')}
+      description={mode.kind === 'live' ? t('paymentGateway.card.description') : mode.title}
       actions={
         canSend && canLink ? (
           <Button type="button" size="sm" variant="outline" icon="link" onClick={() => setCreating(true)}>
-            Ödeme linki oluştur
+            {t('paymentGateway.create.title')}
           </Button>
         ) : mode.kind !== 'live' ? (
-          <Badge tone="warning">Test</Badge>
+          <Badge tone="warning">{t('paymentGateway.card.test')}</Badge>
         ) : undefined
       }
     >
       {links.length === 0 ? (
-        <p className="text-sm text-ink-muted">{canLink ? 'Bu konaklama için ödeme linki yok.' : 'İptal edilmiş rezervasyona ödeme linki açılmaz.'}</p>
+        <p className="text-sm text-ink-muted">{canLink ? t('paymentGateway.card.empty') : t('paymentGateway.card.cancelledReservation')}</p>
       ) : (
         <ul className="divide-y divide-line text-sm">
           {links.map((row) => {
@@ -70,15 +71,15 @@ export function GatewayReservationCard({ reservationId }) {
                   </span>
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
-                  <Badge tone={linkStatusTone(row.status)}>{PAYMENT_LINK_STATUS_LABELS[row.status] ?? row.status}</Badge>
+                  <Badge tone={linkStatusTone(row.status)}>{t(`paymentGateway.status.${row.status}`, row.status)}</Badge>
                   {row.status === 'OPEN' && (
                     <Button type="button" size="sm" variant="ghost" icon="clipboard" onClick={() => copyPayLink(row.url)}>
-                      Kopyala
+                      {t('paymentGateway.copy.button')}
                     </Button>
                   )}
                   {row.status === 'OPEN' && canSend && (
                     <Button type="button" size="sm" variant="ghost" icon="send" onClick={() => send.mutate(row.id)} disabled={send.isPending}>
-                      Gönder
+                      {t('paymentGateway.send.button')}
                     </Button>
                   )}
                 </span>

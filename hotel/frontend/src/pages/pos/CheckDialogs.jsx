@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
-  PAYMENT_REFERENCE_LABELS,
-  POS_ADJUSTMENT_KIND_LABELS,
   POS_PAYMENT_METHODS,
   equalShares,
   posAdjustmentSchema,
@@ -15,6 +13,7 @@ import {
 import { Alert, Button, Checkbox, EmptyState, Input, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { methodLabel } from '../../lib/payments.js';
@@ -29,11 +28,11 @@ import { toastError } from '../../store/toast.js';
  * Hepsi sunucunun şemasıyla önceden doğrulanır; sunucu hatası alanın altına ve bildirime düşer.
  */
 
-const METHOD_OPTIONS = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
+/** Hazır gerekçeler sözlükte: `pos.checkDialogs.reason.<tür>.<anahtar>` (seçilen metin gerekçe alanına yazılır). */
 const ADJUSTMENT_REASONS = Object.freeze({
-  COMP: ['Geç servis', 'Misafir memnuniyeti', 'Doğum günü', 'Yönetici ikramı'],
-  VOID: ['Yanlış girildi', 'Misafir vazgeçti', 'Yanlış masa', 'Hazırlanamadı'],
-  DISCOUNT: ['Sadakat kartı', 'Personel indirimi', 'Yönetici jesti', 'Grup indirimi'],
+  COMP: ['late', 'satisfaction', 'birthday', 'manager'],
+  VOID: ['wrongEntry', 'changedMind', 'wrongTable', 'notPrepared'],
+  DISCOUNT: ['loyalty', 'staff', 'gesture', 'group'],
 });
 
 /** Sunucu hatasının alanlarını forma işler. @param {(errors: any) => void} setErrors */
@@ -44,6 +43,7 @@ export const onFailure = (setErrors) => (error) => {
 
 /** @param {{ id: string, title: string, busy: boolean, onClose: () => void, submitLabel: string, icon?: string, variant?: 'primary' | 'danger', children: React.ReactNode, onSubmit: (event: any) => void, size?: 'sm' | 'md' }} props */
 export function FormDialog({ id, title, busy, onClose, submitLabel, icon = 'check', variant = 'primary', children, onSubmit, size = 'sm' }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -53,10 +53,10 @@ export function FormDialog({ id, title, busy, onClose, submitLabel, icon = 'chec
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={id} icon={icon} variant={variant} disabled={busy}>
-            {busy ? 'İşleniyor…' : submitLabel}
+            {busy ? t('purchasing.common.processing') : submitLabel}
           </Button>
         </>
       }
@@ -76,6 +76,8 @@ export function FormDialog({ id, title, busy, onClose, submitLabel, icon = 'chec
  * @param {{ check: any, onClose: () => void, onDone: (result: any, change: string | null) => void }} props
  */
 export function PaymentDialog({ check, onClose, onDone }) {
+  const t = useT();
+  const methodOptions = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
   const [requestId] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState({ method: 'CASH', amount: check.balance, reference: '', tendered: '' });
   const [errors, setErrors] = useState({});
@@ -91,21 +93,21 @@ export function PaymentDialog({ check, onClose, onDone }) {
     const body = { requestId, method: values.method, amount: values.amount, reference: cash ? null : values.reference };
     const checked = validateWith(posPaymentSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (Number(checked.data.amount) > Number(check.balance)) return setErrors({ amount: `En fazla ${formatMoney(check.balance, check.currency)} (kalan)` });
-    if (cash && values.tendered && change === null) return setErrors({ tendered: 'Verilen para tutarı karşılamıyor' });
+    if (Number(checked.data.amount) > Number(check.balance)) return setErrors({ amount: t('pos.checkDialogs.maxBalance', { amount: formatMoney(check.balance, check.currency) }) });
+    if (cash && values.tendered && change === null) return setErrors({ tendered: t('pos.checkDialogs.tenderedShort') });
     setErrors({});
     pay.mutate(checked.data, { onSuccess: (result) => onDone(result, change) });
   }
 
   const busy = pay.isPending;
   return (
-    <FormDialog id="pos-payment" title={`Ödeme · kalan ${formatMoney(check.balance, check.currency)}`} busy={busy} onClose={onClose} submitLabel="Ödemeyi al" icon="banknote" onSubmit={submit}>
-      <ChoiceChips label="Yöntem" required options={METHOD_OPTIONS} value={values.method} onChange={(method) => setValues((current) => ({ ...current, method }))} disabled={busy} />
-      <Input label={`Alınacak tutar (${check.currency})`} name="pos-pay-amount" inputMode="decimal" value={values.amount} onChange={set('amount')} error={errors.amount} required disabled={busy} />
+    <FormDialog id="pos-payment" title={t('pos.checkDialogs.paymentTitle', { amount: formatMoney(check.balance, check.currency) })} busy={busy} onClose={onClose} submitLabel={t('pos.checkDialogs.takePayment')} icon="banknote" onSubmit={submit}>
+      <ChoiceChips label={t('banquet.payments.method')} required options={methodOptions} value={values.method} onChange={(method) => setValues((current) => ({ ...current, method }))} disabled={busy} />
+      <Input label={t('pos.checkDialogs.amountToTake', { currency: check.currency })} name="pos-pay-amount" inputMode="decimal" value={values.amount} onChange={set('amount')} error={errors.amount} required disabled={busy} />
       {shares.length > 0 && (
         <ChoiceChips
-          label="Kişi başı"
-          options={[...new Set(shares)].map((share) => ({ value: share, label: `Kişi başı ${formatMoney(share)}` }))}
+          label={t('banquet.items.perPerson')}
+          options={[...new Set(shares)].map((share) => ({ value: share, label: t('pos.checkDialogs.perPerson', { amount: formatMoney(share) }) }))}
           value={shares.includes(amountText) ? amountText : ''}
           onChange={(share) => setValues((current) => ({ ...current, amount: share || check.balance }))}
           disabled={busy}
@@ -113,9 +115,9 @@ export function PaymentDialog({ check, onClose, onDone }) {
       )}
       {cash ? (
         <>
-          <Input label="Verilen nakit (para üstü için, isteğe bağlı)" name="pos-pay-tendered" inputMode="decimal" value={values.tendered} onChange={set('tendered')} error={errors.tendered} disabled={busy} />
+          <Input label={t('pos.checkDialogs.tendered')} name="pos-pay-tendered" inputMode="decimal" value={values.tendered} onChange={set('tendered')} error={errors.tendered} disabled={busy} />
           <ChoiceChips
-            label="Hızlı nakit"
+            label={t('pos.checkDialogs.quickCash')}
             options={cashSuggestions(Number(amountText) > 0 ? amountText : '0').map((value) => ({ value, label: formatMoney(value) }))}
             value={values.tendered}
             onChange={(tendered) => setValues((current) => ({ ...current, tendered }))}
@@ -123,12 +125,12 @@ export function PaymentDialog({ check, onClose, onDone }) {
           />
           {change !== null && (
             <p className="rounded-item bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink">
-              Para üstü: <span className="text-lg tabular-nums">{formatMoney(change, check.currency)}</span>
+              {t('pos.checkDialogs.change')} <span className="text-lg tabular-nums">{formatMoney(change, check.currency)}</span>
             </p>
           )}
         </>
       ) : (
-        <Input label={PAYMENT_REFERENCE_LABELS.CARD} name="pos-pay-reference" value={values.reference} onChange={set('reference')} error={errors.reference} required disabled={busy} placeholder="Slip / provizyon no — kart numarası yazılmaz" />
+        <Input label={t('folio.paymentReference.CARD')} name="pos-pay-reference" value={values.reference} onChange={set('reference')} error={errors.reference} required disabled={busy} placeholder={t('pos.checkDialogs.slipPlaceholder')} />
       )}
     </FormDialog>
   );
@@ -143,6 +145,7 @@ export function PaymentDialog({ check, onClose, onDone }) {
  * @param {{ check: any, onClose: () => void, onDone: (check: any) => void }} props
  */
 export function RoomChargeDialog({ check, onClose, onDone }) {
+  const t = useT();
   const [requestId] = useState(() => crypto.randomUUID());
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
@@ -169,7 +172,7 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
     const body = { requestId, reservationId: stay?.id ?? '', amount };
     const checked = validateWith(posRoomChargeSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (Number(checked.data.amount) > Number(check.balance)) return setErrors({ amount: `En fazla ${formatMoney(check.balance, check.currency)} (kalan)` });
+    if (Number(checked.data.amount) > Number(check.balance)) return setErrors({ amount: t('pos.checkDialogs.maxBalance', { amount: formatMoney(check.balance, check.currency) }) });
     setErrors({});
     setNearest([]);
     charge.mutate(checked.data);
@@ -177,13 +180,13 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
 
   const busy = charge.isPending;
   return (
-    <FormDialog id="pos-room-charge" title="Odaya yaz" busy={busy} onClose={onClose} submitLabel="Folyoya yaz" icon="bed" onSubmit={submit} size="md">
-      <Input label="Oda numarası ya da soyadı" name="pos-room-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} disabled={busy} placeholder="ör. 412 ya da Yılmaz" />
+    <FormDialog id="pos-room-charge" title={t('pos.checkDialogs.roomCharge')} busy={busy} onClose={onClose} submitLabel={t('pos.checkDialogs.postToFolio')} icon="bed" onSubmit={submit} size="md">
+      <Input label={t('pos.checkDialogs.roomSearch')} name="pos-room-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} disabled={busy} placeholder={t('pos.checkDialogs.roomSearchPlaceholder')} />
       {search.length > 0 && (
-        <div role="radiogroup" aria-label="İçerideki konaklamalar" className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+        <div role="radiogroup" aria-label={t('pos.checkDialogs.inHouse')} className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
           {stays.isPending && <Spinner className="py-3" />}
-          {stays.isError && <Alert tone="danger" title="Arama yapılamadı">{stays.error.message}</Alert>}
-          {stays.isSuccess && stays.data.stays.length === 0 && <EmptyState icon="bed" title="İçeride bu oda / misafir yok" description="Giriş yapmamış ya da çıkmış misafire yazılmaz." />}
+          {stays.isError && <Alert tone="danger" title={t('pos.checkDialogs.searchFailed')}>{stays.error.message}</Alert>}
+          {stays.isSuccess && stays.data.stays.length === 0 && <EmptyState icon="bed" title={t('pos.checkDialogs.noStay')} description={t('pos.checkDialogs.noStayHint')} />}
           {stays.data?.stays.map((row) => (
             <button
               key={row.id}
@@ -194,21 +197,21 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
               className={`flex items-center justify-between gap-3 rounded-item border px-3 py-2 text-left text-sm ${stay?.id === row.id ? 'border-ink bg-surface-muted' : 'border-line hover:border-ink'}`}
             >
               <span>
-                <strong>Oda {row.roomNumber}</strong> · {row.guestName}
+                <strong>{t('pos.print.room')} {row.roomNumber}</strong> · {row.guestName}
               </span>
               <span className="text-xs text-ink-muted">
-                {row.confirmationCode} · çıkış {row.checkOut}
+                {row.confirmationCode} · {t('pos.checkDialogs.checkOut', { date: row.checkOut })}
               </span>
             </button>
           ))}
         </div>
       )}
       {errors.reservationId && <p className="text-xs font-semibold text-sec-strong">{errors.reservationId}</p>}
-      <Input label={`Tutar (${check.currency})`} name="pos-room-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} error={errors.amount} required disabled={busy} />
+      <Input label={t('banquet.payments.amountLabel', { currency: check.currency })} name="pos-room-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} error={errors.amount} required disabled={busy} />
       {nearest.length > 0 && (
-        <ChoiceChips label="Yazılabilen en yakın tutar" options={nearest.map((value) => ({ value, label: `${formatMoney(value)} yaz` }))} value="" onChange={(value) => value && setAmount(value)} disabled={busy} />
+        <ChoiceChips label={t('pos.checkDialogs.nearest')} options={nearest.map((value) => ({ value, label: t('pos.checkDialogs.postAmount', { amount: formatMoney(value) }) }))} value="" onChange={(value) => value && setAmount(value)} disabled={busy} />
       )}
-      {!check.outlet.allowRoomCharge && <Alert tone="warning" title="Bu satış noktası odaya yazmaya kapalı">Ödemeyi nakit ya da kartla alın.</Alert>}
+      {!check.outlet.allowRoomCharge && <Alert tone="warning" title={t('pos.checkDialogs.noRoomCharge')}>{t('pos.checkDialogs.noRoomChargeHint')}</Alert>}
     </FormDialog>
   );
 }
@@ -217,6 +220,7 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
 
 /** @param {{ check: any, payment: any, onClose: () => void, onDone: (check: any) => void }} props */
 export function PaymentVoidDialog({ check, payment, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const request = useMutation({ mutationFn: (body) => apiPost(`/pos/checks/${check.id}/payments/${payment.id}/void`, body), onSuccess: onDone, onError: onFailure(setErrors) });
@@ -230,14 +234,14 @@ export function PaymentVoidDialog({ check, payment, onClose, onDone }) {
   }
 
   return (
-    <FormDialog id="pos-payment-void" title="Hatalı ödemeyi iptal et" busy={request.isPending} onClose={onClose} submitLabel="Onaya gönder" icon="close" variant="danger" onSubmit={submit}>
+    <FormDialog id="pos-payment-void" title={t('pos.checkDialogs.voidTitle')} busy={request.isPending} onClose={onClose} submitLabel={t('banquet.payments.sendApproval')} icon="close" variant="danger" onSubmit={submit}>
       <p className="text-sm text-ink-soft">
         <strong>
           {methodLabel(payment.method)} {formatMoney(payment.amount, check.currency)}
         </strong>{' '}
-        başka bir yetkili onaylayınca ters kayıtla düşülür (parayı alanın vardiya kasasından). Vardiyası kapanmış ödeme iptal edilemez.
+        {t('pos.checkDialogs.voidHint')}
       </p>
-      <Textarea label="Gerekçe" name="pos-void-reason" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={request.isPending} />
+      <Textarea label={t('purchasing.reason.label')} name="pos-void-reason" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={request.isPending} />
     </FormDialog>
   );
 }
@@ -250,6 +254,7 @@ export function PaymentVoidDialog({ check, payment, onClose, onDone }) {
  * @param {{ check: any, kind: 'COMP' | 'VOID' | 'DISCOUNT', line?: any, threshold: string, onClose: () => void, onDone: (check: any) => void }} props
  */
 export function AdjustmentDialog({ check, kind, line = null, threshold, onClose, onDone }) {
+  const t = useT();
   const [values, setValues] = useState({ quantity: line ? String(Math.min(1, line.freeQuantity)) : '', waste: false, discountMode: 'PCT', discount: '', reason: '' });
   const [errors, setErrors] = useState({});
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
@@ -272,22 +277,22 @@ export function AdjustmentDialog({ check, kind, line = null, threshold, onClose,
         : { kind, lineId: line.id, quantity: values.quantity, waste: kind === 'VOID' ? values.waste : false, reason: values.reason };
     const checked = validateWith(posAdjustmentSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (line && checked.data.quantity > line.freeQuantity) return setErrors({ quantity: `En fazla ${line.freeQuantity} adet` });
+    if (line && checked.data.quantity > line.freeQuantity) return setErrors({ quantity: t('pos.checkDialogs.maxQuantity', { count: line.freeQuantity }) });
     setErrors({});
     request.mutate(checked.data);
   }
 
   const busy = request.isPending;
-  const title = line ? `${POS_ADJUSTMENT_KIND_LABELS[kind]}: ${line.name}` : 'Adisyona indirim';
+  const title = line ? `${t(`pos.adjustmentKind.${kind}`)}: ${line.name}` : t('pos.checkDialogs.discountTitle');
   return (
-    <FormDialog id="pos-adjustment" title={title} busy={busy} onClose={onClose} submitLabel={needsApproval ? 'Onaya gönder' : 'Uygula'} icon={kind === 'VOID' ? 'close' : 'check'} variant={kind === 'VOID' ? 'danger' : 'primary'} onSubmit={submit}>
+    <FormDialog id="pos-adjustment" title={title} busy={busy} onClose={onClose} submitLabel={needsApproval ? t('banquet.payments.sendApproval') : t('pos.checkDialogs.apply')} icon={kind === 'VOID' ? 'close' : 'check'} variant={kind === 'VOID' ? 'danger' : 'primary'} onSubmit={submit}>
       {line ? (
         <>
-          <Input label={`Adet (en fazla ${line.freeQuantity})`} name="pos-adj-quantity" type="number" min={1} max={line.freeQuantity} value={values.quantity} onChange={set('quantity')} error={errors.quantity} required disabled={busy} />
+          <Input label={t('pos.checkDialogs.quantityLabel', { max: line.freeQuantity })} name="pos-adj-quantity" type="number" min={1} max={line.freeQuantity} value={values.quantity} onChange={set('quantity')} error={errors.quantity} required disabled={busy} />
           {kind === 'VOID' && (
             <Checkbox
-              label="Hazırlandı (zayi)"
-              hint="Mutfakta hazırlanıp atılan kalem zayi raporuna girer."
+              label={t('pos.checkDialogs.waste')}
+              hint={t('pos.checkDialogs.wasteHint')}
               checked={values.waste}
               onChange={(event) => setValues((current) => ({ ...current, waste: event.target.checked }))}
               disabled={busy}
@@ -297,18 +302,18 @@ export function AdjustmentDialog({ check, kind, line = null, threshold, onClose,
       ) : (
         <>
           <ChoiceChips
-            label="İndirim türü"
+            label={t('pos.checkDialogs.discountType')}
             required
             options={[
-              { value: 'PCT', label: 'Yüzde' },
-              { value: 'AMOUNT', label: `Tutar (${check.currency})` },
+              { value: 'PCT', label: t('pos.checkDialogs.percent') },
+              { value: 'AMOUNT', label: t('banquet.payments.amountLabel', { currency: check.currency }) },
             ]}
             value={values.discountMode}
             onChange={(discountMode) => setValues((current) => ({ ...current, discountMode }))}
             disabled={busy}
           />
           <Input
-            label={values.discountMode === 'PCT' ? 'İndirim (%)' : `İndirim (${check.currency})`}
+            label={values.discountMode === 'PCT' ? t('pos.checkDialogs.discountPct') : t('pos.checkDialogs.discountAmount', { currency: check.currency })}
             name="pos-adj-discount"
             inputMode="decimal"
             value={values.discount}
@@ -317,16 +322,14 @@ export function AdjustmentDialog({ check, kind, line = null, threshold, onClose,
             required
             disabled={busy}
           />
-          {check.totals.discountTotal !== '0.00' && <p className="text-xs text-ink-muted">Var olan indirim ({formatMoney(check.totals.discountTotal, check.currency)}) bunun yerine geçer.</p>}
+          {check.totals.discountTotal !== '0.00' && <p className="text-xs text-ink-muted">{t('pos.checkDialogs.replacesDiscount', { amount: formatMoney(check.totals.discountTotal, check.currency) })}</p>}
         </>
       )}
-      <ChoiceChips label="Hazır gerekçe" options={ADJUSTMENT_REASONS[kind].map((reason) => ({ value: reason, label: reason }))} value={values.reason} onChange={(reason) => setValues((current) => ({ ...current, reason }))} disabled={busy} />
-      <Textarea label="Gerekçe" name="pos-adj-reason" rows={2} value={values.reason} onChange={set('reason')} error={errors.reason} required disabled={busy} />
+      <ChoiceChips label={t('pos.checkDialogs.presetReason')} options={ADJUSTMENT_REASONS[kind].map((key) => t(`pos.checkDialogs.reason.${kind}.${key}`)).map((reason) => ({ value: reason, label: reason }))} value={values.reason} onChange={(reason) => setValues((current) => ({ ...current, reason }))} disabled={busy} />
+      <Textarea label={t('purchasing.reason.label')} name="pos-adj-reason" rows={2} value={values.reason} onChange={set('reason')} error={errors.reason} required disabled={busy} />
       <p className={`rounded-item px-3 py-2 text-sm ${needsApproval ? 'bg-warning-soft font-semibold text-warning-ink' : 'bg-surface-muted text-ink-soft'}`}>
-        Değer {formatMoney(value.toFixed(2), check.currency)}
-        {needsApproval
-          ? ` — eşik ${formatMoney(threshold, check.currency)} ve üstü: başka bir yetkili onaylayınca uygulanır; o zamana kadar ödeme alınmaz.`
-          : ' — hemen uygulanır.'}
+        {t('pos.checkDialogs.value', { amount: formatMoney(value.toFixed(2), check.currency) })}
+        {needsApproval ? t('pos.checkDialogs.needsApproval', { threshold: formatMoney(threshold, check.currency) }) : t('pos.checkDialogs.immediate')}
       </p>
     </FormDialog>
   );
@@ -336,6 +339,7 @@ export function AdjustmentDialog({ check, kind, line = null, threshold, onClose,
 
 /** @param {{ check: any, onClose: () => void, onDone: (check: any) => void }} props */
 export function ReopenDialog({ check, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const reopen = useMutation({ mutationFn: (body) => apiPost(`/pos/checks/${check.id}/reopen`, body), onSuccess: onDone, onError: onFailure(setErrors) });
@@ -349,17 +353,18 @@ export function ReopenDialog({ check, onClose, onDone }) {
   }
 
   return (
-    <FormDialog id="pos-reopen" title="Adisyonu yeniden aç" busy={reopen.isPending} onClose={onClose} submitLabel="Yeniden aç" icon="rotateCcw" onSubmit={submit}>
+    <FormDialog id="pos-reopen" title={t('pos.checkDialogs.reopenTitle')} busy={reopen.isPending} onClose={onClose} submitLabel={t('banquet.menu.reopen')} icon="rotateCcw" onSubmit={submit}>
       <p className="text-sm text-ink-soft">
-        Yalnızca bugünün, vardiyası açık ve odaya yazılmamış adisyonu açılır. Hatalı ödeme açık adisyonda iptal edilir; kalem eklenebilir.
+        {t('pos.checkDialogs.reopenHint')}
       </p>
-      <Textarea label="Gerekçe" name="pos-reopen-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={reopen.isPending} />
+      <Textarea label={t('purchasing.reason.label')} name="pos-reopen-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={reopen.isPending} />
     </FormDialog>
   );
 }
 
 /** Kişi sayısı ve not (sürüm damgasıyla). @param {{ check: any, onClose: () => void, onDone: (check: any) => void }} props */
 export function EditCheckDialog({ check, onClose, onDone }) {
+  const t = useT();
   const [values, setValues] = useState({ covers: String(check.covers), note: check.note ?? '' });
   const [errors, setErrors] = useState({});
   const save = useMutation({ mutationFn: (body) => apiPut(`/pos/checks/${check.id}`, body), onSuccess: onDone, onError: onFailure(setErrors) });
@@ -374,9 +379,9 @@ export function EditCheckDialog({ check, onClose, onDone }) {
   }
 
   return (
-    <FormDialog id="pos-edit-check" title="Kişi ve not" busy={save.isPending} onClose={onClose} submitLabel="Kaydet" onSubmit={submit}>
-      <Input label="Kişi" name="pos-edit-covers" type="number" min={1} value={values.covers} onChange={(event) => setValues((current) => ({ ...current, covers: event.target.value }))} error={errors.covers} required disabled={save.isPending} />
-      <Input label="Not" name="pos-edit-note" value={values.note} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} error={errors.note} disabled={save.isPending} />
+    <FormDialog id="pos-edit-check" title={t('pos.checkDialogs.editTitle')} busy={save.isPending} onClose={onClose} submitLabel={t('common.save')} onSubmit={submit}>
+      <Input label={t('banquet.courses.guests')} name="pos-edit-covers" type="number" min={1} value={values.covers} onChange={(event) => setValues((current) => ({ ...current, covers: event.target.value }))} error={errors.covers} required disabled={save.isPending} />
+      <Input label={t('kitchen.editor.colNote')} name="pos-edit-note" value={values.note} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} error={errors.note} disabled={save.isPending} />
     </FormDialog>
   );
 }

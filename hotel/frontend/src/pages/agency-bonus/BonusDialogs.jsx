@@ -8,6 +8,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 
@@ -27,6 +28,7 @@ import { validateWith } from '../../lib/validate.js';
  * }} props
  */
 export function ReasonDialog({ open, title, intro, label, confirmLabel, confirmVariant = 'danger', confirmIcon = 'check', version, busy, serverErrors = {}, onConfirm, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const formId = `reason-${title.replace(/\W+/g, '-')}`;
@@ -53,10 +55,10 @@ export function ReasonDialog({ open, title, intro, label, confirmLabel, confirmV
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={formId} variant={confirmVariant} icon={confirmIcon} disabled={busy}>
-            {busy ? 'İşleniyor…' : confirmLabel}
+            {busy ? t('agencyBonus.dialog.processing') : confirmLabel}
           </Button>
         </>
       }
@@ -86,6 +88,7 @@ export function ReasonDialog({ open, title, intro, label, confirmLabel, confirmV
  * @param {{ open: boolean, bonus: any, busy: boolean, onConfirm: (body: { expectedUpdatedAt: string, note: string | null }) => void, onClose: () => void }} props
  */
 export function SubmitDialog({ open, bonus, busy, onConfirm, onClose }) {
+  const t = useT();
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState({});
   const zero = Number(bonus.amount) <= 0;
@@ -105,31 +108,31 @@ export function SubmitDialog({ open, bonus, busy, onConfirm, onClose }) {
     <Modal
       open={open}
       size="sm"
-      title={zero ? 'Hak edişi kapat' : 'Onaya gönder'}
+      title={zero ? t('agencyBonus.dialog.closeTitle') : t('agencyBonus.dialog.submitTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="bonus-submit-form" icon={zero ? 'check' : 'send'} disabled={busy}>
-            {busy ? 'Gönderiliyor…' : zero ? 'Kapat (prim yok)' : 'Onaya gönder'}
+            {busy ? t('agencyBonus.dialog.sending') : zero ? t('agencyBonus.dialog.closeNoBonus') : t('agencyBonus.dialog.submitTitle')}
           </Button>
         </>
       }
     >
       <form id="bonus-submit-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {zero ? (
-          <Alert tone="info" title="Prim doğmadı">
-            Acente kademeye ulaşmadı; ödenecek prim yok. Hak ediş onay kuyruğuna gitmeden &quot;onaylandı (prim yok)&quot; olarak kapanır.
+          <Alert tone="info" title={t('agencyBonus.dialog.noBonusTitle')}>
+            {t('agencyBonus.dialog.noBonusBody')}
           </Alert>
         ) : (
-          <Alert tone="info" title={`${formatMoney(bonus.amount, bonus.currency)} onaya gidecek`}>
-            Onay kuyruğuna düşer; siz onaylayamazsınız (dört göz), başka bir yetkili onaylar. Onay bir hafta içinde verilmezse düşer ve hak ediş yeniden gönderilir.
+          <Alert tone="info" title={t('agencyBonus.dialog.toApproval', { amount: formatMoney(bonus.amount, bonus.currency) })}>
+            {t('agencyBonus.dialog.toApprovalBody')}
           </Alert>
         )}
         <Textarea
-          label="Not (isteğe bağlı)"
+          label={t('agencyBonus.dialog.noteOptional')}
           name="bonus-submit-note"
           rows={2}
           maxLength={MAX_BONUS_REASON_LENGTH}
@@ -150,6 +153,7 @@ export function SubmitDialog({ open, bonus, busy, onConfirm, onClose }) {
  * @param {{ open: boolean, bonus: any, today: string, busy: boolean, serverErrors?: Record<string, string>, onConfirm: (body: object) => void, onClose: () => void }} props
  */
 export function PayDialog({ open, bonus, today, busy, serverErrors = {}, onConfirm, onClose }) {
+  const t = useT();
   const [values, setValues] = useState({ paidAt: today, paymentRef: '', note: '' });
   const [errors, setErrors] = useState({});
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
@@ -164,7 +168,7 @@ export function PayDialog({ open, bonus, today, busy, serverErrors = {}, onConfi
       return;
     }
     if (today && values.paidAt > today) {
-      setErrors({ paidAt: 'Ödeme tarihi ileri bir gün olamaz' });
+      setErrors({ paidAt: t('agencyBonus.dialog.futurePayment') });
       return;
     }
     setErrors({});
@@ -175,36 +179,36 @@ export function PayDialog({ open, bonus, today, busy, serverErrors = {}, onConfi
     <Modal
       open={open}
       size="sm"
-      title="Ödendi işaretle"
+      title={t('agencyBonus.dialog.payTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="bonus-pay-form" icon="banknote" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Ödendi'}
+            {busy ? t('common.saving') : t('agencyBonus.dialog.paid')}
           </Button>
         </>
       }
     >
       <form id="bonus-pay-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          <strong className="text-ink">{formatMoney(bonus.amount, bonus.currency)}</strong> · {bonus.agency.name}. Kayıt yalnızca işarettir; acente carisinden düşüm ön muhasebe modülüyle bağlanacak.
+          <strong className="text-ink">{formatMoney(bonus.amount, bonus.currency)}</strong> {t('agencyBonus.dialog.payBody', { agency: bonus.agency.name })}
         </p>
-        <Input label="Ödeme günü" name="bonus-paid-at" type="date" value={values.paidAt} min={approvedDay} max={today} onChange={set('paidAt')} error={errors.paidAt ?? serverErrors.paidAt} disabled={busy} required />
+        <Input label={t('agencyBonus.dialog.paidAt')} name="bonus-paid-at" type="date" value={values.paidAt} min={approvedDay} max={today} onChange={set('paidAt')} error={errors.paidAt ?? serverErrors.paidAt} disabled={busy} required />
         <Input
-          label="Belge / dekont no"
+          label={t('agencyBonus.dialog.paymentRef')}
           name="bonus-payment-ref"
           value={values.paymentRef}
           maxLength={MAX_PAYMENT_REF_LENGTH}
           onChange={set('paymentRef')}
           error={errors.paymentRef ?? serverErrors.paymentRef}
-          placeholder="Ör. DK-2027-118"
+          placeholder={t('agencyBonus.dialog.paymentRefPlaceholder')}
           disabled={busy}
           required
         />
-        <Textarea label="Not (isteğe bağlı)" name="bonus-payment-note" rows={2} maxLength={MAX_BONUS_REASON_LENGTH} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
+        <Textarea label={t('agencyBonus.dialog.noteOptional')} name="bonus-payment-note" rows={2} maxLength={MAX_BONUS_REASON_LENGTH} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

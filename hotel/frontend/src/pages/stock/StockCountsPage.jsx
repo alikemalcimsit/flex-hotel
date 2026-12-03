@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { STOCK_COUNT_STATUSES, STOCK_COUNT_STATUS_LABELS, createStockCountSchema } from '@hotelos/hotel-contracts';
+import { STOCK_COUNT_STATUSES, createStockCountSchema } from '@hotelos/hotel-contracts';
 import { Badge, Button, Select, Textarea } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { stockKeys, useWarehouses } from '../../lib/kitchen.js';
@@ -16,13 +17,14 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
 export const STOCK_COUNT_STATUS_TONES = Object.freeze({ OPEN: 'info', APPROVED: 'success', CANCELLED: 'neutral' });
-const STATUS_OPTIONS = [{ value: '', label: 'Hepsi' }, ...STOCK_COUNT_STATUSES.map((status) => ({ value: status, label: STOCK_COUNT_STATUS_LABELS[status] }))];
 
 /**
  * Stok sayımları (modül 44): depo başına sayım; açılışta mevcutlar dondurulur, sayılan girilir, onayda fark
  * stoğa işler. Depoda aynı anda tek açık sayım. Açmak / saymak / onaylamak `stock.manage`.
  */
 export function StockCountsPage() {
+  const t = useT();
+  const statusOptions = [{ value: '', label: t('kitchen.common.any') }, ...STOCK_COUNT_STATUSES.map((value) => ({ value, label: t(`stock.countStatus.${value}`) }))];
   const can = useCan();
   const canManage = can(PERMISSIONS.STOCK_MANAGE);
   const navigate = useNavigate();
@@ -37,7 +39,7 @@ export function StockCountsPage() {
   const columns = [
     {
       key: 'number',
-      header: 'Sayım',
+      header: t('stock.counts.colCount'),
       render: (row) => (
         <Link to={`/stok/sayim/${row.id}`} className="block hover:underline">
           <span className="block font-mono text-sm font-semibold text-ink">{row.number}</span>
@@ -47,31 +49,31 @@ export function StockCountsPage() {
     },
     {
       key: 'progress',
-      header: 'Satır',
+      header: t('stock.count.lines'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
           <span className="block">
-            {row.counted} / {row.lines} sayıldı
+            {t('stock.counts.progress', { counted: row.counted, lines: row.lines })}
           </span>
-          <span className="block text-xs text-ink-muted">{row.differing} farklı</span>
+          <span className="block text-xs text-ink-muted">{t('stock.counts.differing', { count: row.differing })}</span>
         </span>
       ),
     },
     {
       key: 'result',
-      header: 'Onay sonucu',
+      header: t('stock.counts.colResult'),
       className: 'text-right tabular-nums',
       render: (row) => (row.status === 'APPROVED' ? (
         <span className="block">
-          <span className="block">{row.adjustedLines} düzeltme</span>
+          <span className="block">{t('stock.counts.adjustments', { count: row.adjustedLines })}</span>
           <span className={`block text-xs ${Number(row.adjustedValue) < 0 ? 'text-sec-strong' : 'text-ink-muted'}`}>{formatMoney(row.adjustedValue, hotel?.currency)}</span>
         </span>
       ) : '—'),
     },
     {
       key: 'time',
-      header: 'Açılış / kapanış',
+      header: t('stock.counts.colTime'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
@@ -82,7 +84,7 @@ export function StockCountsPage() {
         </span>
       ),
     },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={STOCK_COUNT_STATUS_TONES[row.status]}>{STOCK_COUNT_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'status', header: t('kitchen.common.status'), render: (row) => <Badge tone={STOCK_COUNT_STATUS_TONES[row.status]}>{t(`stock.countStatus.${row.status}`)}</Badge> },
   ];
 
   return (
@@ -91,12 +93,12 @@ export function StockCountsPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setOpening(true)}>
-              Sayım aç
+              {t('stock.counts.open')}
             </Button>
           )
         }
       >
-        <Select label="Durum" name="stock-count-status" className="w-full sm:w-56" value={status} onChange={(event) => setStatus(event.target.value)} options={STATUS_OPTIONS} />
+        <Select label={t('kitchen.common.status')} name="stock-count-status" className="w-full sm:w-56" value={status} onChange={(event) => setStatus(event.target.value)} options={statusOptions} />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -107,8 +109,8 @@ export function StockCountsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={status ? 'Bu durumda sayım yok' : 'Henüz sayım yok'}
-        emptyHint={canManage ? 'Sayım açın; deponun mevcutları beklenen olarak dondurulur, sayılanı girip onaylayınca fark stoğa işler.' : 'Sayım açıldığında burada görünür.'}
+        emptyTitle={status ? t('stock.counts.emptyFiltered') : t('stock.counts.empty')}
+        emptyHint={canManage ? t('stock.counts.emptyHintManage') : t('stock.counts.emptyHint')}
       />
       {opening && <OpenCountDialog onClose={() => setOpening(false)} onDone={(count) => navigate(`/stok/sayim/${count.id}`)} />}
     </div>
@@ -117,6 +119,7 @@ export function StockCountsPage() {
 
 /** @param {{ onClose: () => void, onDone: (count: any) => void }} props */
 function OpenCountDialog({ onClose, onDone }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const warehouses = useWarehouses();
   const [warehouseId, setWarehouseId] = useState('');
@@ -127,7 +130,7 @@ function OpenCountDialog({ onClose, onDone }) {
     mutationFn: (body) => apiPost('/stock/counts', body),
     onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastSuccess(`${count.number} açıldı: ${count.lines} malzeme sayılacak`);
+      toastSuccess(t('stock.counts.opened', { number: count.number, count: count.lines }));
       onDone(count);
     },
     onError: (failure) => {
@@ -148,23 +151,23 @@ function OpenCountDialog({ onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title="Sayım aç"
+      title={t('stock.counts.open')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="open-count-form" icon="check" disabled={busy}>
-            {busy ? 'Açılıyor…' : 'Aç'}
+            {busy ? t('stock.counts.opening') : t('stock.counts.openShort')}
           </Button>
         </>
       }
     >
       <form id="open-count-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <p className="text-sm text-ink-soft">Deponun mevcutları "beklenen" olarak dondurulur. Sayım sürerken giren mal listeyi kaydırmaz; onayda fark o anki mevcuda göre yazılır.</p>
-        <Select label="Depo" name="count-warehouse" options={[{ value: '', label: 'Depo seçin' }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={effective} onChange={(event) => setWarehouseId(event.target.value)} error={errors.warehouseId} disabled={busy} />
-        <Textarea label="Not" name="count-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+        <p className="text-sm text-ink-soft">{t('stock.counts.openHint')}</p>
+        <Select label={t('stock.manual.warehouse')} name="count-warehouse" options={[{ value: '', label: t('stock.manual.pickWarehouse') }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={effective} onChange={(event) => setWarehouseId(event.target.value)} error={errors.warehouseId} disabled={busy} />
+        <Textarea label={t('kitchen.editor.colNote')} name="count-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { SPA_CATEGORY_LABELS, SPA_SERVICE_KIND_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Select, Spinner } from '@hotelos/ui';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney, formatPercent } from '../../lib/format.js';
 import { dottedDay, rangeOf, spaKeys } from '../../lib/spa.js';
 
-const PERIODS = Object.freeze([
-  { value: 'past7', label: 'Son 7 gün' },
-  { value: 'past30', label: 'Son 30 gün' },
-  { value: 'past365', label: 'Son 1 yıl' },
-  { value: 'month', label: 'Önümüzdeki 30 gün' },
-]);
-const MONTHS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const bucketLabel = (bucket, kind) => (kind === 'DAY' ? `${bucket.slice(8, 10)}.${bucket.slice(5, 7)}` : `${MONTHS[Number(bucket.slice(5, 7)) - 1]} ${bucket.slice(2, 4)}`);
-const hours = (minutes) => `${Math.round(minutes / 6) / 10} sa`.replace('.', ',');
+const PERIODS = Object.freeze(['past7', 'past30', 'past365', 'month']);
+/** @param {(key: string) => string} t */
+const bucketLabel = (t, bucket, kind) => (kind === 'DAY' ? `${bucket.slice(8, 10)}.${bucket.slice(5, 7)}` : `${t(`spa.report.month${Number(bucket.slice(5, 7))}`)} ${bucket.slice(2, 4)}`);
+/** @param {(key: string, vars?: object) => string} t */
+const hours = (t, minutes) => t('spa.report.hours', { hours: (Math.round(minutes / 6) / 10).toLocaleString(getIntlLocale()) });
 
 /**
  * Spa raporu (modül 57): dönemin (randevu gününe göre) cirosu, tamamlanan / iptal / gelmedi sayıları, hizmet ve
@@ -24,6 +21,7 @@ const hours = (minutes) => `${Math.round(minutes / 6) / 10} sa`.replace('.', ','
  * (vergi dahil); geç iptal ve gelmedi bedelleri ayrı gösterilir.
  */
 export function SpaReportPage() {
+  const t = useT();
   const [period, setPeriod] = useState('past30');
   const range = rangeOf(period);
   const query = useQuery({ queryKey: spaKeys.report(range), queryFn: () => api(withQuery('/spa/report', range)), placeholderData: keepPreviousData });
@@ -33,40 +31,40 @@ export function SpaReportPage() {
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
-        <Select label="Dönem" compact options={PERIODS} value={period} onChange={(event) => setPeriod(event.target.value)} className="w-52" />
+        <Select label={t('spa.common.period')} compact options={PERIODS.map((value) => ({ value, label: t(`spa.range.${value}`) }))} value={period} onChange={(event) => setPeriod(event.target.value)} className="w-52" />
         <p className="pb-1 text-sm text-ink-muted">
-          {dottedDay(range.from)} – {dottedDay(range.to)} · randevu gününe göre
+          {t('spa.report.rangeNote', { from: dottedDay(range.from), to: dottedDay(range.to) })}
         </p>
       </Toolbar>
-      {query.isPending && <Spinner className="py-10" label="Rapor hazırlanıyor…" />}
+      {query.isPending && <Spinner className="py-10" label={t('spa.report.loading')} />}
       {query.isError && (
-        <Alert tone="danger" title="Rapor alınamadı" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('spa.report.loadFailed')} action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
           {query.error.message}
         </Alert>
       )}
-      {data && data.totals.appointments === 0 && <EmptyState icon="chart" title="Bu dönemde randevu yok" description="Dönemi değiştirin; randevular açıldıkça rapor dolar." />}
+      {data && data.totals.appointments === 0 && <EmptyState icon="chart" title={t('spa.report.emptyTitle')} description={t('spa.report.emptyDescription')} />}
       {data && data.totals.appointments > 0 && (
         <div className={`flex flex-col gap-4 ${query.isFetching ? 'opacity-80' : ''}`}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <SummaryTile label="Tamamlanan" value={data.totals.completed} hint={`${data.totals.guests} misafir · ${data.totals.booked} randevu açık`} icon="checkCircle" />
-            <SummaryTile label="İptal" value={data.totals.cancelled} hint={`Kapananların ${formatPercent(data.totals.cancellationPct)}'i`} icon="close" />
-            <SummaryTile label="Gelmedi" value={data.totals.noShow} hint={`Kapananların ${formatPercent(data.totals.noShowPct)}'i`} icon="alertCircle" tone={data.totals.noShow ? 'warning' : 'neutral'} />
-            <SummaryTile label="Portaldan" value={data.totals.portal} hint={`Randevuların ${formatPercent(data.totals.portalPct)}'i`} icon="globe" />
+            <SummaryTile label={t('spa.common.completed')} value={data.totals.completed} hint={t('spa.report.completedHint', { guests: data.totals.guests, booked: data.totals.booked })} icon="checkCircle" />
+            <SummaryTile label={t('spa.common.cancelled')} value={data.totals.cancelled} hint={t('spa.report.ofClosed', { pct: formatPercent(data.totals.cancellationPct) })} icon="close" />
+            <SummaryTile label={t('spa.common.noShow')} value={data.totals.noShow} hint={t('spa.report.ofClosed', { pct: formatPercent(data.totals.noShowPct) })} icon="alertCircle" tone={data.totals.noShow ? 'warning' : 'neutral'} />
+            <SummaryTile label={t('spa.common.fromPortal')} value={data.totals.portal} hint={t('spa.report.ofAppointments', { pct: formatPercent(data.totals.portalPct) })} icon="globe" />
           </div>
-          <Card title="Ciro" description="Misafirin ödediği toplam (vergi dahil). Bedel: geç iptal ve gelmedi.">
+          <Card title={t('spa.report.revenueTitle')} description={t('spa.report.revenueDescription')}>
             <dl className="grid gap-4 sm:grid-cols-4">
-              <Figure label="Hizmet cirosu" value={money(data.totals.revenue)} />
-              <Figure label="Bedel geliri" value={money(data.totals.feeRevenue)} />
-              <Figure label="Toplam" value={money(data.totals.totalRevenue)} strong />
-              <Figure label="Tahsil edilmemiş" value={money(data.totals.openBalance)} tone={Number(data.totals.openBalance) > 0 ? 'text-warning-ink' : ''} />
+              <Figure label={t('spa.report.serviceRevenue')} value={money(data.totals.revenue)} />
+              <Figure label={t('spa.report.feeRevenue')} value={money(data.totals.feeRevenue)} />
+              <Figure label={t('spa.report.total')} value={money(data.totals.totalRevenue)} strong />
+              <Figure label={t('spa.report.uncollected')} value={money(data.totals.openBalance)} tone={Number(data.totals.openBalance) > 0 ? 'text-warning-ink' : ''} />
             </dl>
           </Card>
 
           {data.trend.points.length > 1 && <TrendCard trend={data.trend} money={money} />}
 
-          <Card title="Terapist performansı" description="Tamamladığı randevu ve dersler. Çift terapistli randevuda ciro eşit bölünür. Doluluk, bugünkü haftalık çalışma saatlerine göre yaklaşıktır (izinler düşülmez).">
+          <Card title={t('spa.report.therapistsTitle')} description={t('spa.report.therapistsDescription')}>
             <ReportTable
-              head={['Terapist', 'Randevu', 'Ders', 'Süre', 'Doluluk', 'Ciro']}
+              head={[t('spa.common.therapist'), t('spa.report.colAppointments'), t('spa.report.colSessions'), t('spa.report.colDuration'), t('spa.report.colOccupancy'), t('spa.report.colRevenue')]}
               rows={data.therapists.map((row) => [
                 <span key="name" className="font-semibold text-ink">
                   {row.name}
@@ -74,24 +72,24 @@ export function SpaReportPage() {
                 </span>,
                 row.appointments,
                 row.sessions,
-                hours(row.minutes),
+                hours(t, row.minutes),
                 row.workMinutes ? <Occupancy key="occ" pct={row.occupancyPct} /> : '—',
                 money(row.revenue),
               ])}
-              empty="Bu dönemde tamamlanan iş yok."
+              empty={t('spa.report.therapistsEmpty')}
             />
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <Card title="Hizmetler" description="Ciroya göre.">
+            <Card title={t('spa.report.servicesTitle')} description={t('spa.report.servicesDescription')}>
               <ReportTable
-                head={['Hizmet', 'Tamamlanan', 'İptal', 'Gelmedi', 'Ciro', 'Bedel']}
+                head={[t('spa.common.service'), t('spa.common.completed'), t('spa.common.cancelled'), t('spa.common.noShow'), t('spa.report.colRevenue'), t('spa.report.colFee')]}
                 rows={data.services.map((row) => [
                   <span key="name" className="font-semibold text-ink">
                     {row.name}
                     <span className="block text-xs font-normal text-ink-muted">
-                      {SPA_CATEGORY_LABELS[row.category] ?? row.category}
-                      {row.kind === 'GROUP' ? ` · ${SPA_SERVICE_KIND_LABELS.GROUP}` : ''}
+                      {t(`spa.category.${row.category}`, row.category)}
+                      {row.kind === 'GROUP' ? ` · ${t('spa.serviceKind.GROUP')}` : ''}
                     </span>
                   </span>,
                   row.completed,
@@ -100,11 +98,11 @@ export function SpaReportPage() {
                   money(row.revenue),
                   Number(row.fees) ? money(row.fees) : '—',
                 ])}
-                empty="Kapanan randevu yok."
+                empty={t('spa.report.servicesEmpty')}
               />
             </Card>
-            <Card title="Kategoriler">
-              <ReportTable head={['Kategori', 'Misafir', 'Ciro']} rows={data.categories.map((row) => [SPA_CATEGORY_LABELS[row.category] ?? row.category, row.guests, money(row.revenue)])} empty="Tamamlanan randevu yok." />
+            <Card title={t('spa.report.categoriesTitle')}>
+              <ReportTable head={[t('spa.report.colCategory'), t('spa.shared.guest'), t('spa.report.colRevenue')]} rows={data.categories.map((row) => [t(`spa.category.${row.category}`, row.category), row.guests, money(row.revenue)])} empty={t('spa.report.categoriesEmpty')} />
             </Card>
           </div>
         </div>
@@ -169,23 +167,24 @@ function ReportTable({ head, rows, empty }) {
 
 /** Eğilim: dönem başına ciro çubuğu; altında tamamlanan ve kaybedilen sayıları. */
 function TrendCard({ trend, money }) {
+  const t = useT();
   const max = Math.max(...trend.points.map((point) => Number(point.revenue)), 1);
   return (
-    <Card title="Eğilim" description={trend.bucket === 'DAY' ? 'Günlük ciro (bedeller dahil).' : 'Aylık ciro (bedeller dahil).'}>
+    <Card title={t('spa.report.trendTitle')} description={trend.bucket === 'DAY' ? t('spa.report.trendDaily') : t('spa.report.trendMonthly')}>
       <div className="overflow-x-auto">
-        <ol className="flex min-w-max items-end gap-1.5" aria-label="Ciro eğilimi">
+        <ol className="flex min-w-max items-end gap-1.5" aria-label={t('spa.report.trendLabel')}>
           {trend.points.map((point) => (
-            <li key={point.bucket} className="flex w-9 flex-col items-center gap-1" title={`${bucketLabel(point.bucket, trend.bucket)}: ${money(point.revenue)} · ${point.completed} tamamlandı · ${point.lost} iptal / gelmedi`}>
+            <li key={point.bucket} className="flex w-9 flex-col items-center gap-1" title={t('spa.report.trendPoint', { label: bucketLabel(t, point.bucket, trend.bucket), amount: money(point.revenue), completed: point.completed, lost: point.lost })}>
               <span className="flex h-28 w-full items-end">
                 <span className="block w-full rounded-t-[4px] bg-info" style={{ height: `${Math.max(2, (Number(point.revenue) / max) * 100)}%` }} />
               </span>
-              <span className="text-[0.65rem] tabular-nums text-ink-muted">{bucketLabel(point.bucket, trend.bucket)}</span>
+              <span className="text-[0.65rem] tabular-nums text-ink-muted">{bucketLabel(t, point.bucket, trend.bucket)}</span>
               <span className="text-[0.65rem] font-semibold tabular-nums text-ink-soft">{point.completed}</span>
             </li>
           ))}
         </ol>
       </div>
-      <p className="mt-2 text-xs text-ink-muted">Çubuk: ciro · alttaki sayı: tamamlanan randevu. Ayrıntı için çubuğun üstüne gelin.</p>
+      <p className="mt-2 text-xs text-ink-muted">{t('spa.report.trendHint')}</p>
     </Card>
   );
 }

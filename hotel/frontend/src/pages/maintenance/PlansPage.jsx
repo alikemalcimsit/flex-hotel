@@ -7,15 +7,17 @@ import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { toastSuccess } from '../../store/toast.js';
 import { categoryLabel, PRIORITY_OPTIONS, priorityLabel, usePlanActions, usePlans } from '../../lib/maintenance.js';
 
 const PAGE_SIZE = 25;
-const CATEGORY_OPTIONS = MAINTENANCE_CATEGORIES.map((v) => ({ value: v, label: categoryLabel(v) }));
+const categoryOptions = () => MAINTENANCE_CATEGORIES.map((v) => ({ value: v, label: categoryLabel(v) }));
 const EMPTY = { title: '', description: '', category: 'OTHER', roomId: '', locationText: '', intervalDays: 30, priority: 3, checklist: [], active: true };
 
 /** Periyodik bakım planı (modül 20): aylık kontrol listeleri; zamanlanmış iş bilet üretir. */
 export function PlansPage() {
+  const t = useT();
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -23,21 +25,21 @@ export function PlansPage() {
   const planActions = usePlanActions();
 
   const columns = [
-    { key: 'title', header: 'Plan', className: 'font-semibold', render: (row) => row.title },
-    { key: 'scope', header: 'Kapsam', render: (row) => (row.roomNumber ? `Oda ${row.roomNumber}` : row.locationText ?? 'Genel') },
-    { key: 'category', header: 'Kategori', render: (row) => categoryLabel(row.category) },
-    { key: 'interval', header: 'Periyot', render: (row) => `${row.intervalDays} gün` },
-    { key: 'priority', header: 'Öncelik', render: (row) => priorityLabel(row.priority) },
-    { key: 'active', header: 'Durum', render: (row) => <Badge tone={row.active ? 'success' : 'neutral'}>{row.active ? 'Aktif' : 'Pasif'}</Badge> },
-    { key: 'lastRunOn', header: 'Son üretim', className: 'text-right', render: (row) => row.lastRunOn ?? '—' },
+    { key: 'title', header: t('maintenance.plans.col.plan'), className: 'font-semibold', render: (row) => row.title },
+    { key: 'scope', header: t('maintenance.plans.col.scope'), render: (row) => (row.roomNumber ? t('maintenance.roomNumber', { room: row.roomNumber }) : row.locationText ?? t('maintenance.plans.general')) },
+    { key: 'category', header: t('maintenance.col.category'), render: (row) => categoryLabel(row.category) },
+    { key: 'interval', header: t('maintenance.plans.col.interval'), render: (row) => t('maintenance.plans.days', { count: row.intervalDays }) },
+    { key: 'priority', header: t('maintenance.col.priority'), render: (row) => priorityLabel(row.priority) },
+    { key: 'active', header: t('maintenance.col.status'), render: (row) => <Badge tone={row.active ? 'success' : 'neutral'}>{row.active ? t('maintenance.plans.active') : t('maintenance.plans.inactive')}</Badge> },
+    { key: 'lastRunOn', header: t('maintenance.plans.col.lastRun'), className: 'text-right', render: (row) => row.lastRunOn ?? '—' },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Periyodik bakım planı"
-        description="Aylık kontrol listeleri; her periyotta otomatik bilet üretir."
-        actions={<Button icon="plus" onClick={() => setEditing(EMPTY)}>Yeni plan</Button>}
+        title={t('maintenance.plans.title')}
+        description={t('maintenance.plans.description')}
+        actions={<Button icon="plus" onClick={() => setEditing(EMPTY)}>{t('maintenance.plans.new')}</Button>}
       />
       <DataTable
         columns={columns}
@@ -48,12 +50,12 @@ export function PlansPage() {
         error={query.error}
         onRetry={() => query.refetch()}
         onPageChange={setPage}
-        emptyTitle="Bakım planı yok"
-        emptyHint="Yeni plan ekleyince burada listelenir."
+        emptyTitle={t('maintenance.plans.emptyTitle')}
+        emptyHint={t('maintenance.plans.emptyHint')}
         rowActions={(row) => (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>Düzenle</Button>
-            <Button variant="ghost" size="sm" icon="trash" onClick={() => setRemoving(row)}>Sil</Button>
+            <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>{t('maintenance.plans.edit')}</Button>
+            <Button variant="ghost" size="sm" icon="trash" onClick={() => setRemoving(row)}>{t('maintenance.plans.delete')}</Button>
           </div>
         )}
       />
@@ -67,18 +69,18 @@ export function PlansPage() {
           onSave={(body) => {
             const mutation = editing.id ? planActions.update : planActions.create;
             const args = editing.id ? { id: editing.id, body } : body;
-            mutation.mutate(args, { onSuccess: () => { toastSuccess('Plan kaydedildi'); setEditing(null); } });
+            mutation.mutate(args, { onSuccess: () => { toastSuccess(t('maintenance.plans.saved')); setEditing(null); } });
           }}
         />
       )}
 
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Plan silinsin mi?"
-        message={`"${removing?.title}" planı silinecek; yeni bilet üretmeyecek.`}
-        confirmLabel="Sil"
+        title={t('maintenance.plans.deleteTitle')}
+        message={t('maintenance.plans.deleteMessage', { title: removing?.title ?? '' })}
+        confirmLabel={t('maintenance.plans.delete')}
         confirmIcon="trash"
-        onConfirm={() => planActions.remove.mutate(removing.id, { onSuccess: () => { toastSuccess('Plan silindi'); setRemoving(null); } })}
+        onConfirm={() => planActions.remove.mutate(removing.id, { onSuccess: () => { toastSuccess(t('maintenance.plans.deleted')); setRemoving(null); } })}
         onClose={() => setRemoving(null)}
         isPending={planActions.remove.isPending}
       />
@@ -88,6 +90,7 @@ export function PlansPage() {
 
 /** @param {{ plan: any, saving: boolean, error: any, onSave: (body: any) => void, onClose: () => void }} props */
 function PlanForm({ plan, saving, error, onSave, onClose }) {
+  const t = useT();
   const [form, setForm] = useState(plan);
   const [room, setRoom] = useState(plan.roomId ? { id: plan.roomId, number: plan.roomNumber } : null);
   const [useRoom, setUseRoom] = useState(Boolean(plan.roomId) || !plan.locationText);
@@ -119,45 +122,45 @@ function PlanForm({ plan, saving, error, onSave, onClose }) {
   }
 
   return (
-    <Modal open size="lg" title={plan.id ? 'Planı düzenle' : 'Yeni bakım planı'} onClose={onClose}
+    <Modal open size="lg" title={plan.id ? t('maintenance.plans.editTitle') : t('maintenance.plans.newTitle')} onClose={onClose}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
-        <Button icon="check" disabled={saving} onClick={submit}>{saving ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+        <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+        <Button icon="check" disabled={saving} onClick={submit}>{saving ? t('common.saving') : t('common.save')}</Button>
       </>}>
       <div className="space-y-4">
-        <Input label="Başlık" value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Aylık klima bakımı" />
+        <Input label={t('maintenance.form.title')} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder={t('maintenance.plans.titlePlaceholder')} />
         <div className="flex gap-4">
-          <label className="flex items-center gap-2 text-sm font-medium"><input type="radio" checked={useRoom} onChange={() => setUseRoom(true)} /> Oda</label>
-          <label className="flex items-center gap-2 text-sm font-medium"><input type="radio" checked={!useRoom} onChange={() => setUseRoom(false)} /> Genel / konum</label>
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="radio" checked={useRoom} onChange={() => setUseRoom(true)} /> {t('maintenance.form.room')}</label>
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="radio" checked={!useRoom} onChange={() => setUseRoom(false)} /> {t('maintenance.plans.generalLocation')}</label>
         </div>
         {useRoom
-          ? <RoomPicker label="Oda" value={room} onChange={setRoom} />
-          : <Input label="Konum" value={form.locationText} onChange={(e) => set({ locationText: e.target.value })} placeholder="Tüm katlar, çatı…" />}
+          ? <RoomPicker label={t('maintenance.form.room')} value={room} onChange={setRoom} />
+          : <Input label={t('maintenance.detail.location')} value={form.locationText} onChange={(e) => set({ locationText: e.target.value })} placeholder={t('maintenance.plans.locationPlaceholder')} />}
         <div className="grid gap-4 sm:grid-cols-3">
-          <Select label="Kategori" value={form.category} onChange={(e) => set({ category: e.target.value })} options={CATEGORY_OPTIONS} />
-          <Input label="Periyot (gün)" type="number" min={1} value={form.intervalDays} onChange={(e) => set({ intervalDays: e.target.value })} />
-          <Select label="Öncelik" value={String(form.priority)} onChange={(e) => set({ priority: e.target.value })} options={PRIORITY_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))} />
+          <Select label={t('maintenance.col.category')} value={form.category} onChange={(e) => set({ category: e.target.value })} options={categoryOptions()} />
+          <Input label={t('maintenance.plans.intervalDays')} type="number" min={1} value={form.intervalDays} onChange={(e) => set({ intervalDays: e.target.value })} />
+          <Select label={t('maintenance.col.priority')} value={String(form.priority)} onChange={(e) => set({ priority: e.target.value })} options={PRIORITY_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))} />
         </div>
-        <Textarea label="Açıklama (opsiyonel)" value={form.description ?? ''} onChange={(e) => set({ description: e.target.value })} rows={2} />
+        <Textarea label={t('maintenance.plans.descriptionOptional')} value={form.description ?? ''} onChange={(e) => set({ description: e.target.value })} rows={2} />
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-medium text-ink">Kontrol listesi</span>
-            <Button type="button" variant="outline" size="sm" icon="plus" onClick={addItem}>Madde ekle</Button>
+            <span className="text-sm font-medium text-ink">{t('maintenance.plans.checklist')}</span>
+            <Button type="button" variant="outline" size="sm" icon="plus" onClick={addItem}>{t('maintenance.plans.addItem')}</Button>
           </div>
           <div className="space-y-2">
-            {form.checklist.length === 0 && <p className="text-sm text-ink-muted">Henüz madde yok.</p>}
+            {form.checklist.length === 0 && <p className="text-sm text-ink-muted">{t('maintenance.plans.noItems')}</p>}
             {form.checklist.map((item, index) => (
               <div key={index} className="flex gap-2">
-                <Input value={item} onChange={(e) => setItem(index, e.target.value)} placeholder="Filtre temizliği" className="flex-1" />
-                <Button type="button" variant="ghost" icon="trash" onClick={() => removeItem(index)} aria-label="Maddeyi sil" />
+                <Input value={item} onChange={(e) => setItem(index, e.target.value)} placeholder={t('maintenance.plans.itemPlaceholder')} className="flex-1" />
+                <Button type="button" variant="ghost" icon="trash" onClick={() => removeItem(index)} aria-label={t('maintenance.plans.removeItem')} />
               </div>
             ))}
           </div>
         </div>
 
-        <Switch checked={form.active} onChange={(v) => set({ active: v })} label="Plan aktif" showLabel />
-        {error && <Alert tone="danger" title="Kaydedilemedi">{error.message}</Alert>}
+        <Switch checked={form.active} onChange={(v) => set({ active: v })} label={t('maintenance.plans.activeSwitch')} showLabel />
+        {error && <Alert tone="danger" title={t('common.notSaved')}>{error.message}</Alert>}
       </div>
     </Modal>
   );

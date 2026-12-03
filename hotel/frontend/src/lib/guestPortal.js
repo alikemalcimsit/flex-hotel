@@ -1,5 +1,6 @@
 import { GUEST_PORTAL_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Misafir portalı ve online check-in (modül 53) — personel ekranları: sorgu anahtarları ve canlı tazeleme.
@@ -28,5 +29,5 @@ export const signaturePath = (onlineCheckinId) => `/guest-portal/online-checkins
 export function personLabel(person, detail) {
   if (person === 0 || person === null) return `${detail.guest?.firstName ?? ''} ${detail.guest?.lastName ?? ''}`.trim() || 'Rezervasyon sahibi';
   const companion = detail.companions?.[person - 1];
-  return companion ? `${companion.firstName} ${companion.lastName}`.trim() : `Kişi ${person + 1}`;
+  return companion ? `${companion.firstName} ${companion.lastName}`.trim() : tNow('common.personN', { n: person + 1 });
 }

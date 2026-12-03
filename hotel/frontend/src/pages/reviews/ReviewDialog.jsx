@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { reviewKeys } from '../../lib/reviews.js';
 import { validateWith } from '../../lib/validate.js';
 
@@ -13,6 +14,7 @@ import { validateWith } from '../../lib/validate.js';
  * }} props
  */
 export function ReviewDialog({ title, formId, busy = false, onClose, submitLabel, submitIcon = 'check', serverError, submitDisabled = false, size = 'md', footer, children }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -23,11 +25,11 @@ export function ReviewDialog({ title, formId, busy = false, onClose, submitLabel
         footer ?? (
           <>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              {submitLabel ? 'Vazgeç' : 'Kapat'}
+              {submitLabel ? t('reviews.dialog.cancel') : t('reviews.dialog.close')}
             </Button>
             {submitLabel && (
               <Button type="submit" form={formId} icon={submitIcon} disabled={busy || submitDisabled}>
-                {busy ? 'Kaydediliyor…' : submitLabel}
+                {busy ? t('reviews.dialog.saving') : submitLabel}
               </Button>
             )}
           </>
@@ -35,7 +37,7 @@ export function ReviewDialog({ title, formId, busy = false, onClose, submitLabel
       }
     >
       {serverError && (
-        <Alert tone="danger" title="Yapılmadı" className="mb-4">
+        <Alert tone="danger" title={t('reviews.dialog.failed')} className="mb-4">
           {serverError.message}
         </Alert>
       )}

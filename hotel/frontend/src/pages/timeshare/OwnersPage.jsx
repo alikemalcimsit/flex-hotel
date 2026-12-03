@@ -7,9 +7,10 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { newRequestId, timeshareKeys } from '../../lib/timeshare.js';
+import { formatCount, newRequestId, timeshareKeys } from '../../lib/timeshare.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -22,6 +23,7 @@ const SEARCH_DELAY_MS = 300;
  * kiralama payı alacağı eksi). Yeni malik: misafir kartı (aynı ad + telefon / e-posta varsa o kart) + malik carisi açılır.
  */
 export function OwnersPage() {
+  const t = useT();
   const can = useCan();
   const navigate = useNavigate();
   const hotel = useHotelContext();
@@ -38,22 +40,22 @@ export function OwnersPage() {
   const list = useQuery({ queryKey: timeshareKeys.owners(search), queryFn: () => api(withQuery('/timeshare/owners', { search: search || undefined })), placeholderData: (previous) => previous });
 
   const columns = [
-    { key: 'ownerNo', header: 'Malik no', className: 'whitespace-nowrap', render: (row) => <OwnerLink id={row.id}>{row.ownerNo}</OwnerLink> },
+    { key: 'ownerNo', header: t('timeshare.owners.ownerNo'), className: 'whitespace-nowrap', render: (row) => <OwnerLink id={row.id}>{row.ownerNo}</OwnerLink> },
     {
       key: 'name',
-      header: 'Malik',
+      header: t('timeshare.common.owner'),
       render: (row) => (
         <div className="min-w-0 max-w-[16rem]">
           <span className="block truncate font-semibold">{row.name}</span>
-          <span className="block truncate text-xs text-ink-muted">{row.phone ?? row.email ?? 'İletişim yok'}</span>
+          <span className="block truncate text-xs text-ink-muted">{row.phone ?? row.email ?? t('timeshare.common.noContact')}</span>
         </div>
       ),
     },
-    { key: 'shares', header: 'Hisse', className: 'text-right', render: (row) => row.activeShares },
-    { key: 'points', header: 'Yıllık puan', className: 'text-right', render: (row) => (row.annualPoints ? row.annualPoints.toLocaleString('tr-TR') : '—') },
+    { key: 'shares', header: t('timeshare.common.share'), className: 'text-right', render: (row) => row.activeShares },
+    { key: 'points', header: t('timeshare.owners.annualPoints'), className: 'text-right', render: (row) => (row.annualPoints ? formatCount(row.annualPoints) : '—') },
     {
       key: 'balance',
-      header: 'Cari bakiye',
+      header: t('timeshare.owners.balance'),
       className: 'text-right',
       render: (row) => (
         <span className={Number(row.ledgerAccount.balance) > 0 ? 'font-semibold text-danger-ink' : ''}>
@@ -68,12 +70,12 @@ export function OwnersPage() {
     <TimeshareGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Malikler"
-          description="Malik = misafir kartı + malik carisi (aidat borcu, kiralama payı alacağı) + puan üyeliği. Hisseler, yılların haftaları, puan ve aidat malik kartında."
-          actions={can(PERMISSIONS.TIMESHARE_OPERATE) ? <Button icon="plus" onClick={() => setCreating(true)}>Yeni malik</Button> : null}
+          title={t('timeshare.owners.title')}
+          description={t('timeshare.owners.description')}
+          actions={can(PERMISSIONS.TIMESHARE_OPERATE) ? <Button icon="plus" onClick={() => setCreating(true)}>{t('timeshare.owners.new')}</Button> : null}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-end">
-          <Input label="Ara" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Malik no ya da ad" className="lg:w-72" />
+          <Input label={t('timeshare.owners.search')} type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('timeshare.owners.searchPlaceholder')} className="lg:w-72" />
         </div>
         <DataTable
           columns={columns}
@@ -82,8 +84,8 @@ export function OwnersPage() {
           isFetching={list.isFetching}
           error={list.error}
           onRetry={() => list.refetch()}
-          emptyTitle={search ? 'Aramaya uyan malik yok' : 'Henüz malik yok'}
-          emptyHint={can(PERMISSIONS.TIMESHARE_OPERATE) ? 'Malik kartını açıp hisselerini (daire + hafta) ekleyin.' : undefined}
+          emptyTitle={search ? t('timeshare.owners.noMatch') : t('timeshare.owners.empty')}
+          emptyHint={can(PERMISSIONS.TIMESHARE_OPERATE) ? t('timeshare.owners.emptyHint') : undefined}
         />
       </div>
       {creating && <OwnerDialog onClose={() => setCreating(false)} onCreated={(owner) => navigate(`/devremulk/malikler/${owner.id}`)} />}
@@ -93,6 +95,7 @@ export function OwnersPage() {
 
 /** @param {{ onClose: () => void, onCreated: (owner: any) => void }} props */
 function OwnerDialog({ onClose, onCreated }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [requestId] = useState(newRequestId);
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', annualPoints: '0', notes: '' });
@@ -107,7 +110,7 @@ function OwnerDialog({ onClose, onCreated }) {
     mutationFn: (body) => apiPost('/timeshare/owners', body),
     onSuccess: (owner) => {
       queryClient.invalidateQueries({ queryKey: timeshareKeys.all });
-      toastSuccess(`${owner.name} malik olarak açıldı (${owner.ownerNo})`);
+      toastSuccess(t('timeshare.owners.created', { name: owner.name, ownerNo: owner.ownerNo }));
       onCreated(owner);
     },
     onError: (error) => {
@@ -130,25 +133,25 @@ function OwnerDialog({ onClose, onCreated }) {
     <Modal
       open
       onClose={onClose}
-      title="Yeni malik"
+      title={t('timeshare.owners.new')}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="timeshare-owner-form" icon="check" disabled={save.isPending}>{save.isPending ? 'Kaydediliyor…' : 'Malik aç'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('timeshare.common.cancel')}</Button>
+          <Button type="submit" form="timeshare-owner-form" icon="check" disabled={save.isPending}>{save.isPending ? t('timeshare.common.saving') : t('timeshare.owners.create')}</Button>
         </div>
       }
     >
       <form id="timeshare-owner-form" onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Input label="Ad" value={form.firstName} onChange={(event) => set('firstName', event.target.value)} error={errors['guest.firstName']} />
-        <Input label="Soyad" value={form.lastName} onChange={(event) => set('lastName', event.target.value)} error={errors['guest.lastName']} />
-        <Input label="Telefon" value={form.phone} onChange={(event) => set('phone', event.target.value)} error={errors['guest.phone']} placeholder="+90 5xx" />
-        <Input label="E-posta" type="email" value={form.email} onChange={(event) => set('email', event.target.value)} error={errors['guest.email']} />
-        <Input label="Yıllık puan (puan / kulüp modu)" inputMode="numeric" value={form.annualPoints} onChange={(event) => set('annualPoints', event.target.value)} error={errors.annualPoints} />
-        <Textarea label="Not" className="sm:col-span-2" rows={2} value={form.notes} onChange={(event) => set('notes', event.target.value)} error={errors.notes} />
+        <Input label={t('timeshare.owners.firstName')} value={form.firstName} onChange={(event) => set('firstName', event.target.value)} error={errors['guest.firstName']} />
+        <Input label={t('timeshare.owners.lastName')} value={form.lastName} onChange={(event) => set('lastName', event.target.value)} error={errors['guest.lastName']} />
+        <Input label={t('timeshare.owners.phone')} value={form.phone} onChange={(event) => set('phone', event.target.value)} error={errors['guest.phone']} placeholder="+90 5xx" />
+        <Input label={t('timeshare.owners.email')} type="email" value={form.email} onChange={(event) => set('email', event.target.value)} error={errors['guest.email']} />
+        <Input label={t('timeshare.owners.annualPointsField')} inputMode="numeric" value={form.annualPoints} onChange={(event) => set('annualPoints', event.target.value)} error={errors.annualPoints} />
+        <Textarea label={t('timeshare.common.note')} className="sm:col-span-2" rows={2} value={form.notes} onChange={(event) => set('notes', event.target.value)} error={errors.notes} />
         {matchWarning && (
           <div className="sm:col-span-2">
             <p className="mb-2 text-xs text-warning-ink">{matchWarning}</p>
-            <Checkbox id="timeshare-owner-force" label="Yine de yeni misafir kartı aç" checked={forceNewGuest} onChange={(event) => setForceNewGuest(event.target.checked)} />
+            <Checkbox id="timeshare-owner-force" label={t('timeshare.owners.forceNewGuest')} checked={forceNewGuest} onChange={(event) => setForceNewGuest(event.target.checked)} />
           </div>
         )}
       </form>

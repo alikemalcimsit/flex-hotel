@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { PURCHASE_ROUND_STATUSES, PURCHASE_ROUND_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { PURCHASE_ROUND_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { dayText } from '../../lib/banquet.js';
 import { formatDate } from '../../lib/format.js';
@@ -13,13 +14,14 @@ import { useDebounced } from '../../lib/pos.js';
 import { ROUND_STATUS_TONES } from '../../lib/purchasingFormat.js';
 
 const PAGE_SIZE = 25;
-const STATUS_OPTIONS = [{ value: '', label: 'Hepsi' }, ...PURCHASE_ROUND_STATUSES.map((status) => ({ value: status, label: PURCHASE_ROUND_STATUS_LABELS[status] }))];
 
 /**
  * Teklif turları (modül 45): numara, ihtiyaç, malzeme / teklif sayısı, siparişe dönen satır, durum.
  * Arama: tur numarası ya da malzeme adı. Tur "Açık satırlar"dan açılır.
  */
 export function RoundsPage() {
+  const t = useT();
+  const statusOptions = [{ value: '', label: t('kitchen.common.any') }, ...PURCHASE_ROUND_STATUSES.map((value) => ({ value, label: t(`purchasing.roundStatus.${value}`) }))];
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
   const [status, setStatus] = useState('');
@@ -31,7 +33,7 @@ export function RoundsPage() {
   const columns = [
     {
       key: 'number',
-      header: 'Tur',
+      header: t('purchasing.rounds.colRound'),
       render: (row) => (
         <Link to={`/satin-alma/teklif-turlari/${row.id}`} className="block hover:underline">
           <span className="block font-mono font-semibold text-ink">{row.number}</span>
@@ -39,28 +41,28 @@ export function RoundsPage() {
         </Link>
       ),
     },
-    { key: 'neededBy', header: 'En erken ihtiyaç', render: (row) => dayText(row.neededBy) },
-    { key: 'lines', header: 'Malzeme', className: 'text-right tabular-nums', render: (row) => row.lines },
-    { key: 'quotes', header: 'Teklif', className: 'text-right tabular-nums', render: (row) => row.quotes },
+    { key: 'neededBy', header: t('purchasing.openLines.earliest'), render: (row) => dayText(row.neededBy) },
+    { key: 'lines', header: t('kitchen.stockItems.colItem'), className: 'text-right tabular-nums', render: (row) => row.lines },
+    { key: 'quotes', header: t('purchasing.rounds.colQuotes'), className: 'text-right tabular-nums', render: (row) => row.quotes },
     {
       key: 'progress',
-      header: 'Siparişe dönen',
+      header: t('purchasing.rounds.colOrdered'),
       render: (row) => (
         <span className="tabular-nums">
           {row.orderedLines} / {row.lines}
-          {row.releasedLines > 0 && <span className="text-xs text-ink-muted"> · {row.releasedLines} bırakıldı</span>}
+          {row.releasedLines > 0 && <span className="text-xs text-ink-muted"> · {t('purchasing.rounds.released', { count: row.releasedLines })}</span>}
         </span>
       ),
     },
-    { key: 'created', header: 'Açıldı', render: (row) => formatDate(row.createdAt) },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={ROUND_STATUS_TONES[row.status]}>{PURCHASE_ROUND_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'created', header: t('purchasing.common.created'), render: (row) => formatDate(row.createdAt) },
+    { key: 'status', header: t('kitchen.common.status'), render: (row) => <Badge tone={ROUND_STATUS_TONES[row.status]}>{t(`purchasing.roundStatus.${row.status}`)}</Badge> },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <Toolbar>
-        <Input label="Ara" name="round-search" placeholder="Tur no ya da malzeme" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
-        <Select label="Durum" name="round-status" options={STATUS_OPTIONS} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-48" />
+        <Input label={t('kitchen.common.search')} name="round-search" placeholder={t('purchasing.rounds.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
+        <Select label={t('kitchen.common.status')} name="round-status" options={statusOptions} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-48" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -71,8 +73,8 @@ export function RoundsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || status ? 'Eşleşen tur yok' : 'Teklif turu yok'}
-        emptyHint={search || status ? undefined : 'Açık satırlar sekmesinde malzemeleri seçip teklif turu açın.'}
+        emptyTitle={search || status ? t('purchasing.rounds.emptyFiltered') : t('purchasing.rounds.empty')}
+        emptyHint={search || status ? undefined : t('purchasing.rounds.emptyHint')}
       />
     </div>
   );

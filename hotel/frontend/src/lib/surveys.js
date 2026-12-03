@@ -1,3 +1,5 @@
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { SURVEY_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -30,12 +32,16 @@ export function dayFromToday(offset) {
 }
 
 /** Hazır dönemler (rapor ve liste). */
-export const SURVEY_PERIODS = Object.freeze([
-  { value: '7', label: 'Son 7 gün' },
-  { value: '30', label: 'Son 30 gün' },
-  { value: '90', label: 'Son 90 gün' },
-  { value: '365', label: 'Son 1 yıl' },
-]);
+export const SURVEY_PERIODS = Object.freeze(
+  ['7', '30', '90', '365'].map((value) =>
+    Object.freeze({
+      value,
+      get label() {
+        return tNow(`surveys.period.${value}`);
+      },
+    }),
+  ),
+);
 
 /** @param {string} days */
 export const periodOf = (days) => ({ from: dayFromToday(-(Number(days) - 1)), to: dayFromToday(0) });
@@ -47,4 +53,4 @@ export const npsTone = (nps) => (nps === null ? 'neutral' : nps >= 50 ? 'success
 export const ratingTone = (value) => (value === null ? 'neutral' : value >= 4.2 ? 'success' : value >= 3.2 ? 'warning' : 'danger');
 
 /** "4,35" @param {number | null | undefined} value */
-export const formatScore = (value) => (value === null || value === undefined ? '—' : value.toLocaleString('tr-TR', { minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2 }));
+export const formatScore = (value) => (value === null || value === undefined ? '—' : value.toLocaleString(getIntlLocale(), { minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2 }));

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  NOTIFICATION_CHANNEL_LABELS,
   notificationTemplateSchema,
   renderTemplate,
   smsInfo,
   TEMPLATE_SAMPLE_VALUES,
-  TEMPLATE_VARIABLES,
   TRIGGER_VARIABLES,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Input, Textarea } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { apiPut } from '../../lib/api.js';
+import { formatDateTime } from '../../lib/format.js';
 import { notificationKeys } from '../../lib/notifications.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -21,9 +21,9 @@ const BODY_ROWS = Object.freeze({ EMAIL: 12, SMS: 4, WHATSAPP: 6 });
  * Kapalı metnin sonucu (sunucu: misafirin dilinde açık metin yoksa Türkçeye
  * düşülür; o da yoksa bildirim gitmez).
  */
-const ACTIVE_HINTS = Object.freeze({
-  tr: 'Kapalıysa Türk misafire bu bildirim gitmez; İngilizce metni olmayan yabancı misafire de gitmez.',
-  en: 'Kapalıysa yabancı misafire Türkçe metin gider (o da kapalıysa bildirim gitmez).',
+const ACTIVE_HINT_KEYS = Object.freeze({
+  tr: 'notifications.editor.activeHintTr',
+  en: 'notifications.editor.activeHintEn',
 });
 
 /**
@@ -45,6 +45,7 @@ const ACTIVE_HINTS = Object.freeze({
  * }} props
  */
 export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirtyChange }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { key, channel, language, template, defaultTemplate } = item;
   const initial = useMemo(
@@ -84,7 +85,7 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
             }
           : current,
       );
-      toastSuccess('Şablon kaydedildi');
+      toastSuccess(t('notifications.editor.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -138,38 +139,42 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
     body: renderTemplate(form.body, TEMPLATE_SAMPLE_VALUES),
   };
   const sms = channel === 'SMS' ? smsInfo(preview.body) : null;
-  const channelLabel = NOTIFICATION_CHANNEL_LABELS[channel];
+  const channelLabel = t(`notifications.channel.${channel}`);
   const restorable =
     defaultTemplate && (form.body !== defaultTemplate.body || (channel === 'EMAIL' && form.subject !== defaultTemplate.subject));
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Card
-        title={template ? 'Kayıtlı şablon' : 'Yeni şablon'}
+        title={template ? t('notifications.editor.savedTitle') : t('notifications.editor.newTitle')}
         description={
           template
-            ? `Son değişiklik: ${new Date(template.updatedAt).toLocaleString('tr-TR')}${template.updatedBy ? ` · ${template.updatedBy}` : ''}`
+            ? template.updatedBy
+              ? t('notifications.editor.lastChangeBy', { time: formatDateTime(template.updatedAt), user: template.updatedBy })
+              : t('notifications.editor.lastChange', { time: formatDateTime(template.updatedAt) })
             : defaultTemplate
-              ? 'Bu metin henüz kaydedilmedi; önerilen metinle başlıyor. Kaydedince kullanılmaya başlar.'
-              : 'Bu kanal için hazır metin yok; kendi metninizi yazın.'
+              ? t('notifications.editor.unsavedDefault')
+              : t('notifications.editor.noDefault')
         }
       >
         <div className="flex flex-col gap-4">
           {channel === 'WHATSAPP' && (
-            <Alert tone="info" title={channelAvailable ? 'WhatsApp şablonu' : 'WhatsApp geçidi henüz bağlı değil'}>
-              Metin, WhatsApp geçidi (modül 8) bağlandığında kullanılır; işletmenin başlattığı mesajlar için Meta
-              onaylı şablon gerekir ve bu onay geçidin işidir. O güne kadar WhatsApp'tan bildirim gitmez.
+            <Alert
+              tone="info"
+              title={channelAvailable ? t('notifications.editor.whatsappTemplate') : t('notifications.editor.whatsappNotConnected')}
+            >
+              {t('notifications.editor.whatsappBody')}
             </Alert>
           )}
           {channel !== 'WHATSAPP' && channelEnabled === false && (
             <Alert tone="warning">
-              {channelLabel} kanalı kapalı: metin kaydedilir ama kanal "Kanallar" sekmesinden açılana kadar gönderilmez.
+              {t('notifications.editor.channelOff', { channel: channelLabel })}
             </Alert>
           )}
 
           {channel === 'EMAIL' && (
             <Input
-              label="Konu"
+              label={t('notifications.editor.subject')}
               name="subject"
               value={form.subject}
               maxLength={200}
@@ -182,7 +187,7 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
             />
           )}
           <Textarea
-            label="Metin"
+            label={t('notifications.editor.body')}
             name="body"
             rows={BODY_ROWS[channel]}
             value={form.body}
@@ -196,34 +201,34 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
 
           <div>
             <p className="mb-2 text-xs font-bold text-ink-soft">
-              Değişken ekle{channel === 'EMAIL' ? ' (imlecin olduğu alana)' : ''}
+              {channel === 'EMAIL' ? t('notifications.editor.addVariableEmail') : t('notifications.editor.addVariable')}
             </p>
-            <div role="group" aria-label="Şablon değişkenleri" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t('notifications.editor.variables')} className="flex flex-wrap gap-1.5">
               {variables.map((name) => (
                 <button
                   key={name}
                   type="button"
-                  title={TEMPLATE_VARIABLES[name]}
+                  title={t(`notifications.variable.${name}`)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => insertVariable(name)}
                   className="rounded-full border border-line-strong bg-surface px-2.5 py-1 font-mono text-xs text-ink-soft transition-colors hover:border-ink hover:text-ink"
                 >
                   {`{${name}}`}
-                  <span className="sr-only"> — {TEMPLATE_VARIABLES[name]}</span>
+                  <span className="sr-only"> — {t(`notifications.variable.${name}`)}</span>
                 </button>
               ))}
             </div>
             {key === 'RESERVATION_CONFIRMED' && (
               <p className="mt-2 text-xs text-ink-muted">
-                Rezervasyon onayında oda henüz atanmamış olabilir; oda numarası bu metinde kullanılamaz.
+                {t('notifications.editor.noRoomHint')}
               </p>
             )}
           </div>
 
           <Checkbox
             id={`template-active-${channel}-${language}`}
-            label="Bu bildirim gönderilsin"
-            hint={ACTIVE_HINTS[language]}
+            label={t('notifications.editor.active')}
+            hint={ACTIVE_HINT_KEYS[language] ? t(ACTIVE_HINT_KEYS[language]) : undefined}
             checked={form.isActive}
             onChange={(event) => setField('isActive', event.target.checked)}
           />
@@ -239,29 +244,29 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
                   if (channel === 'EMAIL') setField('subject', defaultTemplate.subject ?? '');
                 }}
               >
-                Önerilen metne dön
+                {t('notifications.editor.restoreDefault')}
               </Button>
             )}
             {template && dirty && (
               <Button type="button" variant="outline" onClick={() => setForm(initial)} disabled={saveMutation.isPending}>
-                Değişiklikleri geri al
+                {t('notifications.editor.revert')}
               </Button>
             )}
             <Button type="submit" icon="check" disabled={saveMutation.isPending || (template && !dirty)}>
-              {saveMutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+              {saveMutation.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </div>
       </Card>
 
-      <Card title="Önizleme" description="Örnek misafir ve konaklama bilgileriyle.">
+      <Card title={t('notifications.editor.preview')} description={t('notifications.editor.previewHint')}>
         <div className="flex flex-col gap-3">
           <div className="rounded-panel border border-line bg-surface-muted p-4">
             {channel === 'EMAIL' && (
-              <p className="mb-2 border-b border-line pb-2 text-sm font-bold text-ink">{preview.subject || 'Konu yok'}</p>
+              <p className="mb-2 border-b border-line pb-2 text-sm font-bold text-ink">{preview.subject || t('notifications.editor.noSubject')}</p>
             )}
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-soft">
-              {preview.body || 'Metin boş'}
+              {preview.body || t('notifications.editor.emptyBody')}
             </p>
           </div>
           {sms && <SmsMeter info={sms} />}
@@ -276,20 +281,21 @@ export function TemplateEditor({ item, channelAvailable, channelEnabled, onDirty
  * @param {{ info: ReturnType<typeof smsInfo> }} props
  */
 function SmsMeter({ info }) {
+  const t = useT();
   const tone = info.tooLong || info.invalidChars.length > 0 ? 'text-sec-strong' : info.segments > 1 ? 'text-warning-ink' : 'text-ink';
   return (
     <div className="flex flex-col gap-2 text-xs" aria-live="polite">
       <p className={`font-bold tabular-nums ${tone}`}>
-        {info.length} / {info.maxLength} karakter · {info.segments} SMS
+        {t('notifications.editor.smsLength', { length: info.length, max: info.maxLength, segments: info.segments })}
       </p>
       <p className="text-ink-muted">
         {info.encoding === 'TR'
-          ? 'Türkçe karakter var (ç, ğ, ı, ş, İ): her biri 2 karakter sayılır, tek SMS 150 karakter.'
-          : 'Standart karakterler: tek SMS 155 karakter.'}{' '}
-        Örnek değerlerle hesaplandı; gerçek misafirde değişebilir.
+          ? t('notifications.editor.smsTr')
+          : t('notifications.editor.smsStandard')}{' '}
+        {t('notifications.editor.smsSample')}
       </p>
       {info.invalidChars.length > 0 && (
-        <p className="font-semibold text-sec-strong">SMS'te gönderilemeyen karakter: {info.invalidChars.join(' ')}</p>
+        <p className="font-semibold text-sec-strong">{t('notifications.editor.smsInvalid', { chars: info.invalidChars.join(' ') })}</p>
       )}
     </div>
   );

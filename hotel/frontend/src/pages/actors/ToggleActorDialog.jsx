@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MAX_ACTOR_NOTE_LENGTH, actorToggleSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { actorKeys, taskKeys } from '../../lib/actors.js';
 import { validateWith } from '../../lib/validate.js';
@@ -14,6 +15,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * yönetici aynı anda "kapat" derse sonuç yine kapalıdır.
  */
 export function useActorToggle() {
+  const t = useT();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ name, enabled, note }) => apiPost(`/actors/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, note ? { note } : {}),
@@ -21,7 +23,7 @@ export function useActorToggle() {
       queryClient.setQueryData(actorKeys.detail(detail.name), detail);
       queryClient.invalidateQueries({ queryKey: actorKeys.list });
       queryClient.invalidateQueries({ queryKey: taskKeys.all });
-      toastSuccess(enabled ? `${detail.title} açıldı; işleri yeniden kendisi yapıyor` : `${detail.title} kapatıldı; işleri manuel göreve düşecek`);
+      toastSuccess(t(enabled ? 'actors.toggle.enabled' : 'actors.toggle.disabled', { actor: detail.title }));
     },
     onError: (error) => toastError(error.message),
   });
@@ -38,6 +40,7 @@ export function useActorToggle() {
  * }} props
  */
 export function DisableActorDialog({ actor, downstream = null, onClose }) {
+  const t = useT();
   const toggle = useActorToggle();
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -47,7 +50,7 @@ export function DisableActorDialog({ actor, downstream = null, onClose }) {
     event.preventDefault();
     const result = validateWith(actorToggleSchema, { note });
     if (!result.ok) {
-      setError(result.errors.note ?? 'Gerekçe geçersiz');
+      setError(result.errors.note ?? t('actors.toggle.noteInvalid'));
       return;
     }
     setError('');
@@ -58,40 +61,39 @@ export function DisableActorDialog({ actor, downstream = null, onClose }) {
     <Modal
       open
       size="md"
-      title={`${actor.title} kapatılsın mı?`}
+      title={t('actors.toggle.title', { actor: actor.title })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="disable-actor-form" variant="danger" icon="close" disabled={busy}>
-            {busy ? 'Kapatılıyor…' : 'Kapat'}
+            {busy ? t('actors.toggle.closing') : t('actors.toggle.close')}
           </Button>
         </>
       }
     >
       <form id="disable-actor-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <Alert tone="warning" title="Kapatınca ne olur">
+        <Alert tone="warning" title={t('actors.toggle.whatHappens')}>
           <ul className="list-inside list-disc space-y-1">
             <li>
-              Bu aktörün yapacağı işler <strong>“{actor.fallbackModule}”</strong> manuel görevi olarak yetkili personelin önüne düşer;
-              hiçbir iş kaybolmaz.
+              {t('actors.toggle.fallbackBefore')} <strong>“{actor.fallbackModule}”</strong> {t('actors.toggle.fallbackAfter')}
             </li>
-            {actor.type === 'agent' && <li>AI misafire cevap vermez: yeni konuşmalar personelde açılır.</li>}
+            {actor.type === 'agent' && <li>{t('actors.toggle.agent')}</li>}
             {downstream && downstream.length > 0 && (
-              <li>Bu aktörün yayınladığı olayları bekleyenler ({downstream.map((other) => other.title).join(', ')}) bu olayları ondan almaz.</li>
+              <li>{t('actors.toggle.downstream', { actors: downstream.map((other) => other.title).join(', ') })}</li>
             )}
-            <li>Personel onayı verilmiş işler aktör kapalı olsa da yapılır.</li>
+            <li>{t('actors.toggle.approved')}</li>
           </ul>
         </Alert>
-        {!actor.registered && <p className="text-sm text-ink-soft">Aktör şu an sunucuda kurulu değil; ayar kurulduğu gün geçerli olur.</p>}
+        {!actor.registered && <p className="text-sm text-ink-soft">{t('actors.toggle.notRegistered')}</p>}
         <Textarea
-          label="Gerekçe (isteğe bağlı)"
+          label={t('actors.toggle.note')}
           name="actor-note"
           rows={3}
           maxLength={MAX_ACTOR_NOTE_LENGTH}
-          placeholder="Ör. OTA entegrasyonu bakımda"
+          placeholder={t('actors.toggle.notePlaceholder')}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           error={error || undefined}

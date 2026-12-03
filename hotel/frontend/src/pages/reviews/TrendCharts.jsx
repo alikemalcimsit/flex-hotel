@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/index.jsx';
 import { SENTIMENT_PARTS, weeklyChartData } from '../../lib/reviews.js';
 
 /** Trend ekranının (modül 54) CSS çubuk grafikleri: haftalık yorum sayısı + ortalama puan, haftalık duygu yığılmış çubuk. */
@@ -20,12 +21,13 @@ function WeekLabels({ bars, extra }) {
 
 /** Haftalık yorum sayısı (çubuk) ve ortalama puan (%, nokta). @param {{ weeks: any[] }} props */
 export function WeeklyCountChart({ weeks }) {
+  const t = useT();
   const { bars } = weeklyChartData(weeks);
   return (
     <div className="flex flex-col gap-2">
-      <div className={BAR_AREA} role="img" aria-label={bars.map((bar) => `${bar.label}: ${bar.count} yorum, ortalama ${bar.averagePct ?? '—'}`).join('; ')}>
+      <div className={BAR_AREA} role="img" aria-label={bars.map((bar) => t('reviews.chart.countAria', { week: bar.label, count: bar.count, average: bar.averagePct ?? '—' })).join('; ')}>
         {bars.map((bar) => (
-          <span key={bar.week} className="relative flex h-full min-w-7 flex-1 flex-col items-center justify-end" title={`${bar.label} · ${bar.count} yorum · ortalama %${bar.averagePct ?? '—'}`}>
+          <span key={bar.week} className="relative flex h-full min-w-7 flex-1 flex-col items-center justify-end" title={t('reviews.chart.countTitle', { week: bar.label, count: bar.count, average: bar.averagePct ?? '—' })}>
             {bar.averagePct !== null && (
               <span className="absolute left-1/2 size-2 -translate-x-1/2 rounded-full bg-ink" style={{ bottom: `calc(${bar.averagePct}% - 4px)` }} />
             )}
@@ -33,13 +35,13 @@ export function WeeklyCountChart({ weeks }) {
           </span>
         ))}
       </div>
-      <WeekLabels bars={bars} extra={(bar) => (bar.count ? `${bar.count} · %${bar.averagePct ?? '—'}` : '—')} />
+      <WeekLabels bars={bars} extra={(bar) => (bar.count ? t('reviews.chart.countExtra', { count: bar.count, average: bar.averagePct ?? '—' }) : '—')} />
       <p className="flex flex-wrap gap-4 text-xs text-ink-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2 rounded-sm bg-info/60" /> Yorum sayısı
+          <span className="inline-block size-2 rounded-sm bg-info/60" /> {t('reviews.chart.legendCount')}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block size-2 rounded-full bg-ink" /> Ortalama puan (100 üzerinden)
+          <span className="inline-block size-2 rounded-full bg-ink" /> {t('reviews.chart.legendAverage')}
         </span>
       </p>
     </div>

@@ -1,4 +1,6 @@
-import { MAX_REVIEW_IMPORT_ROWS, REVIEW_IMPORT_FIELDS, SURVEY_TOPIC_LABELS } from '@hotelos/hotel-contracts';
+import { MAX_REVIEW_IMPORT_ROWS, REVIEW_IMPORT_FIELDS } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { importCellText, mapImportRows } from './dataImport.js';
 
 /**
@@ -12,7 +14,7 @@ const STAR_COUNT = 5;
 /** "8,4 / 10"; puan yoksa "—". @param {number | null | undefined} rating @param {number | null | undefined} scale */
 export function formatReviewRating(rating, scale) {
   if (rating === null || rating === undefined || !scale) return '—';
-  return `${Number(rating).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} / ${scale}`;
+  return `${Number(rating).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 })} / ${scale}`;
 }
 
 /** 0–100 puan → dolu yıldız sayısı (0–5, en yakın). @param {number | null | undefined} ratingPct */
@@ -22,11 +24,11 @@ export const reviewStars = (ratingPct) => (ratingPct === null || ratingPct === u
 export const ratingPctTone = (pct) => (pct === null || pct === undefined ? 'neutral' : pct >= 80 ? 'success' : pct >= 60 ? 'warning' : 'danger');
 
 const SCORE_BANDS = Object.freeze([
-  { min: 50, tone: 'success', label: 'Çok olumlu' },
-  { min: 15, tone: 'success', label: 'Olumlu' },
-  { min: -15, tone: 'neutral', label: 'Nötr' },
-  { min: -50, tone: 'warning', label: 'Olumsuz' },
-  { min: -Infinity, tone: 'danger', label: 'Çok olumsuz' },
+  { min: 50, tone: 'success', labelKey: 'reviews.score.veryPositive' },
+  { min: 15, tone: 'success', labelKey: 'reviews.score.positive' },
+  { min: -15, tone: 'neutral', labelKey: 'reviews.score.neutral' },
+  { min: -50, tone: 'warning', labelKey: 'reviews.score.negative' },
+  { min: -Infinity, tone: 'danger', labelKey: 'reviews.score.veryNegative' },
 ]);
 
 /**
@@ -35,10 +37,10 @@ const SCORE_BANDS = Object.freeze([
  * @returns {{ tone: string, label: string, text: string }}
  */
 export function sentimentScoreView(score) {
-  if (score === null || score === undefined || !Number.isFinite(Number(score))) return { tone: 'neutral', label: 'Puan yok', text: '—' };
+  if (score === null || score === undefined || !Number.isFinite(Number(score))) return { tone: 'neutral', label: tNow('reviews.score.none'), text: '—' };
   const value = Math.round(Number(score));
   const band = SCORE_BANDS.find((item) => value >= item.min);
-  return { tone: band.tone, label: band.label, text: value > 0 ? `+${value}` : String(value) };
+  return { tone: band.tone, label: tNow(band.labelKey), text: value > 0 ? `+${value}` : String(value) };
 }
 
 const SOURCE_TONES = Object.freeze({ GOOGLE: 'info', BOOKING: 'sky', TRIPADVISOR: 'success', EXPEDIA: 'warning', AIRBNB: 'danger', OTHER: 'neutral' });
@@ -101,11 +103,11 @@ export function parseCsv(input) {
  * @param {unknown[][]} sheet @returns {{ headers: string[], rows: unknown[][], errors: string[] }}
  */
 export function splitReviewSheet(sheet) {
-  if (!sheet?.length) return { headers: [], rows: [], errors: ['Dosya boş.'] };
-  const headers = sheet[0].map((cell, index) => importCellText(cell) || `Sütun ${index + 1}`);
+  if (!sheet?.length) return { headers: [], rows: [], errors: [tNow('reviews.file.empty')] };
+  const headers = sheet[0].map((cell, index) => importCellText(cell) || tNow('reviews.file.column', { n: index + 1 }));
   const rows = sheet.slice(1).filter((row) => row.some((cell) => importCellText(cell) !== ''));
-  if (rows.length === 0) return { headers, rows: [], errors: ['Dosyada başlıktan sonra satır yok.'] };
-  if (rows.length > MAX_REVIEW_IMPORT_ROWS) return { headers, rows: [], errors: [`Bir seferde en fazla ${MAX_REVIEW_IMPORT_ROWS} satır yüklenir (dosyada ${rows.length} var); dosyayı bölün.`] };
+  if (rows.length === 0) return { headers, rows: [], errors: [tNow('reviews.file.noRows')] };
+  if (rows.length > MAX_REVIEW_IMPORT_ROWS) return { headers, rows: [], errors: [tNow('reviews.file.tooManyRows', { max: MAX_REVIEW_IMPORT_ROWS, count: rows.length })] };
   return { headers, rows, errors: [] };
 }
 
@@ -116,7 +118,7 @@ export function splitReviewSheet(sheet) {
 export const reviewImportRows = (rows, mapping) => mapImportRows(rows, mapping);
 
 /** Eşlenmemiş zorunlu alanların adları. @param {Record<string, number | null>} mapping */
-export const missingReviewFields = (mapping) => REVIEW_IMPORT_FIELDS.filter((field) => field.required && (mapping[field.key] === null || mapping[field.key] === undefined)).map((field) => field.label);
+export const missingReviewFields = (mapping) => REVIEW_IMPORT_FIELDS.filter((field) => field.required && (mapping[field.key] === null || mapping[field.key] === undefined)).map((field) => tNow(`reviews.importField.${field.key}`, field.label));
 
 /** Metinli bir sütun eşlendi mi (yorum, olumlu ya da olumsuz). @param {Record<string, number | null>} mapping */
 export const hasReviewTextColumn = (mapping) => ['text', 'positive', 'negative', 'rating'].some((key) => mapping[key] !== null && mapping[key] !== undefined);
@@ -124,10 +126,10 @@ export const hasReviewTextColumn = (mapping) => ['text', 'positive', 'negative',
 /* ─────────────── Trend ─────────────── */
 
 const SENTIMENT_PARTS = Object.freeze([
-  { key: 'positive', label: 'Olumlu', color: 'bg-success' },
-  { key: 'neutral', label: 'Nötr', color: 'bg-line-strong' },
-  { key: 'mixed', label: 'Karışık', color: 'bg-warning' },
-  { key: 'negative', label: 'Olumsuz', color: 'bg-danger' },
+  { key: 'positive', get label() { return tNow('reviews.sentiment.POSITIVE'); }, color: 'bg-success' },
+  { key: 'neutral', get label() { return tNow('reviews.sentiment.NEUTRAL'); }, color: 'bg-line-strong' },
+  { key: 'mixed', get label() { return tNow('reviews.sentiment.MIXED'); }, color: 'bg-warning' },
+  { key: 'negative', get label() { return tNow('reviews.sentiment.NEGATIVE'); }, color: 'bg-danger' },
 ]);
 export { SENTIMENT_PARTS };
 
@@ -169,7 +171,7 @@ export const sortTopicsByNegative = (topics) => [...topics].sort((a, b) => negat
  * @param {{ topic: string, count: number, baseline: number, factor: number }} anomaly
  */
 export function anomalyText(anomaly) {
-  const label = SURVEY_TOPIC_LABELS[anomaly.topic] ?? anomaly.topic;
-  const number = (value) => Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-  return `${label} şikâyeti bu hafta ${number(anomaly.factor)} kat arttı — ${anomaly.count} yorum, önceki ortalama ${number(anomaly.baseline)}`;
+  const label = tNow(`reviews.topic.${anomaly.topic}`, anomaly.topic);
+  const number = (value) => Number(value).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 });
+  return tNow('reviews.anomaly', { topic: label, factor: number(anomaly.factor), count: anomaly.count, baseline: number(anomaly.baseline) });
 }

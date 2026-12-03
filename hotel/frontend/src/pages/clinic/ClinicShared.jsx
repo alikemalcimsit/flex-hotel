@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { useClinicLive } from '../../lib/clinic.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 
@@ -12,19 +14,20 @@ import { useHotelContext } from '../../lib/useHotel.js';
  * @param {{ children: React.ReactNode }} props
  */
 export function ClinicGuard({ children }) {
+  const t = useT();
   const hotel = useHotelContext();
-  if (hotel.isPending) return <Spinner label="Tesis bilgisi yükleniyor…" className="py-16" />;
+  if (hotel.isPending) return <Spinner label={t('clinic.shared.hotelLoading')} className="py-16" />;
   if (hotel.isError) {
     return (
-      <Alert tone="danger" title="Tesis bilgisi alınamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={t('clinic.shared.hotelLoadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>{t('common.retry')}</Button>}>
         {hotel.error.message}
       </Alert>
     );
   }
   if (hotel.data.vertical !== 'CLINIC') {
     return (
-      <Alert tone="info" title="Bu tesis klinik değil">
-        Klinik ekranları yalnız türü "Klinik" olan tesiste açılır. Tür, Ayarlar → Otel bilgileri → Tesis türü alanından değiştirilir.
+      <Alert tone="info" title={t('clinic.shared.notClinicTitle')}>
+        {t('clinic.shared.notClinicBody')}
       </Alert>
     );
   }
@@ -60,12 +63,15 @@ export function PlanLink({ id, children }) {
   );
 }
 
-/** Bir sorgunun yükleniyor / hata hâli; ikisi de değilse null. @param {{ query: any, label: string, errorTitle: string }} props */
+/**
+ * Bir sorgunun yükleniyor / hata hâli; ikisi de değilse null. Bileşen değil, düz çağrılır (`QueryState({...}) ?? …`): kanca
+ * kullanmaz, metin `tNow` ile.
+ * @param {{ query: any, label: string, errorTitle: string }} props */
 export function QueryState({ query, label, errorTitle }) {
   if (query.isPending) return <Spinner label={label} className="py-12" />;
   if (query.isError) {
     return (
-      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>{tNow('common.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );

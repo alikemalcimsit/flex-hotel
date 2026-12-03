@@ -1,4 +1,5 @@
-import { DELIVERY_DOOR_METHOD_LABELS, kitchenStarted } from '@hotelos/hotel-contracts';
+import { kitchenStarted } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Paket servis (modül 42) ekranlarının sorgu anahtarları, renkleri, yolları ve saf yardımcıları (sorgu kancaları
@@ -74,9 +75,9 @@ const money = (value) => (value / 100).toFixed(2);
  * @param {(value: string) => string} format para biçimi
  */
 export function doorSummary(order, format) {
-  if (cents(order.balance) <= 0) return 'Ödendi';
-  const label = order.doorMethod ? DELIVERY_DOOR_METHOD_LABELS[order.doorMethod] : 'Kapıda';
-  const change = order.doorMethod === 'CASH' && order.changeFor ? ` · ${format(order.changeFor)} bozuk` : '';
+  if (cents(order.balance) <= 0) return tNow('pos.door.paid');
+  const label = order.doorMethod ? tNow(`pos.doorMethod.${order.doorMethod}`) : tNow('pos.door.atDoor');
+  const change = order.doorMethod === 'CASH' && order.changeFor ? tNow('pos.door.change', { amount: format(order.changeFor) }) : '';
   return `${label} ${format(order.balance)}${change}`;
 }
 
@@ -98,11 +99,11 @@ export function defaultDoorPayments(order) {
 export function doorPreview({ balance, payments }) {
   const due = cents(balance);
   const entered = payments.map((payment) => cents(payment.amount || '0'));
-  if (entered.some((value) => !Number.isFinite(value) || value < 0)) return { paid: '0.00', remainder: money(due), error: 'Tutar geçersiz' };
+  if (entered.some((value) => !Number.isFinite(value) || value < 0)) return { paid: '0.00', remainder: money(due), error: tNow('pos.pay.invalidAmount') };
   const paid = entered.reduce((sum, value) => sum + value, 0);
   const remainder = Math.max(0, due - paid);
-  if (paid > due) return { paid: money(paid), remainder: '0.00', error: `Kapıda alınan kalan tutarı (${money(due)}) aşıyor; para üstünü elde verin, kasaya alınan tutarı yazın.` };
-  if (remainder > 0) return { paid: money(paid), remainder: money(remainder), error: `Kalan ${money(remainder)} ödenmedi; paket serviste açık hesap kalmaz — kapıda tamamını alın.` };
+  if (paid > due) return { paid: money(paid), remainder: '0.00', error: tNow('pos.pay.doorOverpaid', { due: money(due) }) };
+  if (remainder > 0) return { paid: money(paid), remainder: money(remainder), error: tNow('pos.pay.doorUnpaid', { remainder: money(remainder) }) };
   return { paid: money(paid), remainder: '0.00', error: null };
 }
 
@@ -120,6 +121,6 @@ export function orderPaymentPreview({ itemsTotal, fee, minOrder, prepayments }) 
   const invalid = entered.some((value) => !Number.isFinite(value) || value < 0);
   const prepaid = invalid ? 0 : entered.reduce((sum, value) => sum + value, 0);
   const short = cents(minOrder || '0') - items;
-  const error = invalid ? 'Ön ödeme tutarı geçersiz' : prepaid > total ? `Ön ödeme (${money(prepaid)}) sipariş toplamını (${money(total)}) aşıyor` : null;
+  const error = invalid ? tNow('pos.pay.prepaidInvalid') : prepaid > total ? tNow('pos.pay.prepaidOver', { prepaid: money(prepaid), total: money(total) }) : null;
   return { total: money(total), prepaid: money(prepaid), remainder: money(Math.max(0, total - prepaid)), shortfall: short > 0 ? money(short) : null, error };
 }

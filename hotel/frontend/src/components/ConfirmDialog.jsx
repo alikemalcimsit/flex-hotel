@@ -1,4 +1,5 @@
 import { Alert, Button } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 import { Modal } from './Modal.jsx';
 
 /**
@@ -23,7 +24,7 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = 'Sil',
+  confirmLabel,
   confirmVariant = 'danger',
   confirmIcon = 'trash',
   onConfirm,
@@ -31,6 +32,7 @@ export function ConfirmDialog({
   isPending = false,
   error = null,
 }) {
+  const t = useT();
   const usage = error?.details?.usage;
 
   return (
@@ -42,10 +44,10 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button variant={confirmVariant} icon={confirmIcon} onClick={onConfirm} disabled={isPending}>
-            {isPending ? 'İşleniyor…' : confirmLabel}
+            {isPending ? t('components.confirm.processing') : confirmLabel ?? t('components.confirm.delete')}
           </Button>
         </>
       }

@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { MANUAL_TASKS_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 import { useAuthStore } from '../store/auth.js';
+import { getIntlLocale } from '../i18n/current.js';
 
 /**
  * Aktör paneli ve manuel görevler (modül 12): sorgu anahtarları, rozet ve
@@ -45,11 +46,11 @@ export const HEALTH_STYLES = Object.freeze({
  */
 export function formatUsd(value) {
   const number = Number(value ?? 0);
-  return `$${number.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+  return `$${number.toLocaleString(getIntlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
 }
 
 /** @param {number | null | undefined} value */
-export const formatCount = (value) => Number(value ?? 0).toLocaleString('tr-TR');
+export const formatCount = (value) => Number(value ?? 0).toLocaleString(getIntlLocale());
 
 /**
  * Bütçe çubuğunun doluluğu (0–1) ve rengi. Bütçe 0 ise AI çağrı yapmaz (tam).

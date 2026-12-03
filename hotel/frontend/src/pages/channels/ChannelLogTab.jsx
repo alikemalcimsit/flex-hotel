@@ -1,17 +1,12 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import {
-  BOARD_TYPE_LABELS,
-  CHANNEL_SYNC_KINDS,
-  CHANNEL_SYNC_KIND_LABELS,
-  CHANNEL_SYNC_STATUSES,
-  CHANNEL_SYNC_STATUS_LABELS,
-  CHANNEL_SYNC_TRIGGER_LABELS,
-  channelLogQuerySchema,
-} from '@hotelos/hotel-contracts';
+import { CHANNEL_SYNC_KINDS, CHANNEL_SYNC_STATUSES, channelLogQuerySchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input, Select, Spinner } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { tNow } from '../../i18n/translate.js';
 import { api, withQuery } from '../../lib/api.js';
 import { SYNC_STATUS_TONES, channelKeys, useChannelTime } from '../../lib/channelManager.js';
 import { formatDate } from '../../lib/format.js';
@@ -19,11 +14,12 @@ import { validateWith } from '../../lib/validate.js';
 import { useChannelOutlet } from './ChannelPage.jsx';
 
 const PAGE_SIZE = 30;
-const KIND_OPTIONS = [{ value: '', label: 'Bütün işler' }, ...CHANNEL_SYNC_KINDS.map((value) => ({ value, label: CHANNEL_SYNC_KIND_LABELS[value] }))];
-const STATUS_OPTIONS = [{ value: '', label: 'Bütün sonuçlar' }, ...CHANNEL_SYNC_STATUSES.map((value) => ({ value, label: CHANNEL_SYNC_STATUS_LABELS[value] }))];
 
 /** @param {number} ms */
-const durationText = (ms) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn`);
+const durationText = (ms) =>
+  ms < 1000
+    ? tNow('channels.log.ms', { value: ms })
+    : tNow('channels.log.seconds', { value: (ms / 1000).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 }) });
 
 /**
  * Senkron logu (modül 33): kanala ne gönderildi / kanaldan ne alındı, sonuç,
@@ -31,6 +27,9 @@ const durationText = (ms) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toLocaleSt
  * reddettiği satırlar, Channex görev kimlikleri). 90 gün saklanır.
  */
 export function ChannelLogTab() {
+  const t = useT();
+  const kindOptions = [{ value: '', label: t('channels.log.allKinds') }, ...CHANNEL_SYNC_KINDS.map((value) => ({ value, label: t(`channels.syncKind.${value}`) }))];
+  const statusOptions = [{ value: '', label: t('channels.log.allStatuses') }, ...CHANNEL_SYNC_STATUSES.map((value) => ({ value, label: t(`channels.syncStatus.${value}`) }))];
   const { channel } = useChannelOutlet();
   const formatDateTime = useChannelTime();
   const [kind, setKind] = useState('');
@@ -51,21 +50,21 @@ export function ChannelLogTab() {
   });
 
   const columns = [
-    { key: 'createdAt', header: 'Zaman', className: 'whitespace-nowrap text-xs', render: (row) => formatDateTime(row.createdAt) },
+    { key: 'createdAt', header: t('channels.log.colTime'), className: 'whitespace-nowrap text-xs', render: (row) => formatDateTime(row.createdAt) },
     {
       key: 'kind',
-      header: 'İş',
+      header: t('channels.log.colKind'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
-          <span className="block font-semibold text-ink">{CHANNEL_SYNC_KIND_LABELS[row.kind]}</span>
-          <span className="block text-ink-muted">{CHANNEL_SYNC_TRIGGER_LABELS[row.trigger]}</span>
+          <span className="block font-semibold text-ink">{t(`channels.syncKind.${row.kind}`)}</span>
+          <span className="block text-ink-muted">{t(`channels.syncTrigger.${row.trigger}`)}</span>
         </span>
       ),
     },
     {
       key: 'summary',
-      header: 'Ne oldu',
+      header: t('channels.log.colSummary'),
       render: (row) => (
         <button type="button" onClick={() => setOpenId(row.id)} className="block text-left text-sm text-ink hover:underline">
           {row.summary}
@@ -73,18 +72,18 @@ export function ChannelLogTab() {
         </button>
       ),
     },
-    { key: 'duration', header: 'Süre', className: 'whitespace-nowrap text-right text-xs tabular-nums text-ink-muted', render: (row) => durationText(row.durationMs) },
-    { key: 'status', header: 'Sonuç', render: (row) => <Badge tone={SYNC_STATUS_TONES[row.status]}>{CHANNEL_SYNC_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'duration', header: t('channels.log.colDuration'), className: 'whitespace-nowrap text-right text-xs tabular-nums text-ink-muted', render: (row) => durationText(row.durationMs) },
+    { key: 'status', header: t('channels.log.colStatus'), render: (row) => <Badge tone={SYNC_STATUS_TONES[row.status]}>{t(`channels.syncStatus.${row.status}`)}</Badge> },
   ];
 
   const filtered = Boolean(kind || status || period.from || period.to);
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-2 sm:grid-cols-[14rem_12rem_10rem_10rem]">
-        <Select label="İş" name="log-kind" value={kind} onChange={(event) => { setKind(event.target.value); setPage(1); }} options={KIND_OPTIONS} />
-        <Select label="Sonuç" name="log-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} options={STATUS_OPTIONS} />
-        <Input label="Başlangıç" name="log-from" type="date" value={period.from} onChange={(event) => { setPeriod((current) => ({ ...current, from: event.target.value })); setPage(1); }} />
-        <Input label="Bitiş" name="log-to" type="date" value={period.to} onChange={(event) => { setPeriod((current) => ({ ...current, to: event.target.value })); setPage(1); }} error={periodError ?? undefined} />
+        <Select label={t('channels.log.kind')} name="log-kind" value={kind} onChange={(event) => { setKind(event.target.value); setPage(1); }} options={kindOptions} />
+        <Select label={t('channels.log.status')} name="log-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} options={statusOptions} />
+        <Input label={t('channels.log.from')} name="log-from" type="date" value={period.from} onChange={(event) => { setPeriod((current) => ({ ...current, from: event.target.value })); setPage(1); }} />
+        <Input label={t('channels.log.to')} name="log-to" type="date" value={period.to} onChange={(event) => { setPeriod((current) => ({ ...current, to: event.target.value })); setPage(1); }} error={periodError ?? undefined} />
       </div>
       <DataTable
         columns={columns}
@@ -95,8 +94,8 @@ export function ChannelLogTab() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Süzgece uyan kayıt yok' : 'Henüz senkron kaydı yok'}
-        emptyHint={filtered ? undefined : channel.status === 'ACTIVE' ? 'İlk iş birkaç saniye içinde yazılır.' : 'Kanal senkrona alınınca kayıtlar burada görünür.'}
+        emptyTitle={filtered ? t('channels.log.emptyFiltered') : t('channels.log.empty')}
+        emptyHint={filtered ? undefined : channel.status === 'ACTIVE' ? t('channels.log.emptyActive') : t('channels.log.emptyInactive')}
       />
       {openId && <LogDetailDialog channelId={channel.id} logId={openId} onClose={() => setOpenId(null)} />}
     </div>
@@ -109,6 +108,7 @@ export function ChannelLogTab() {
  * @param {{ channelId: string, logId: string, onClose: () => void }} props
  */
 function LogDetailDialog({ channelId, logId, onClose }) {
+  const t = useT();
   const formatDateTime = useChannelTime();
   const query = useQuery({ queryKey: channelKeys.log(channelId, logId), queryFn: () => api(`/channel-manager/${channelId}/logs/${logId}`) });
   const log = query.data;
@@ -118,53 +118,55 @@ function LogDetailDialog({ channelId, logId, onClose }) {
   const channelWarnings = warnings.filter((item) => typeof item !== 'string');
   const textWarnings = warnings.filter((item) => typeof item === 'string');
   return (
-    <Modal open title="Senkron kaydı" onClose={onClose} size="lg" footer={<Button variant="outline" onClick={onClose}>Kapat</Button>}>
+    <Modal open title={t('channels.log.detailTitle')} onClose={onClose} size="lg" footer={<Button variant="outline" onClick={onClose}>{t('common.close')}</Button>}>
       {query.isPending && <Spinner className="py-6" />}
-      {query.isError && <Alert tone="danger" title="Kayıt yüklenemedi">{query.error.message}</Alert>}
+      {query.isError && <Alert tone="danger" title={t('channels.log.loadFailed')}>{query.error.message}</Alert>}
       {log && (
         <div className="flex flex-col gap-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={SYNC_STATUS_TONES[log.status]}>{CHANNEL_SYNC_STATUS_LABELS[log.status]}</Badge>
-            <span className="font-semibold text-ink">{CHANNEL_SYNC_KIND_LABELS[log.kind]}</span>
-            <span className="text-ink-muted">{formatDateTime(log.createdAt)} · {CHANNEL_SYNC_TRIGGER_LABELS[log.trigger]} · {durationText(log.durationMs)}</span>
+            <Badge tone={SYNC_STATUS_TONES[log.status]}>{t(`channels.syncStatus.${log.status}`)}</Badge>
+            <span className="font-semibold text-ink">{t(`channels.syncKind.${log.kind}`)}</span>
+            <span className="text-ink-muted">{formatDateTime(log.createdAt)} · {t(`channels.syncTrigger.${log.trigger}`)} · {durationText(log.durationMs)}</span>
           </div>
           <p className="text-ink">{log.summary}</p>
-          {details.reason && <p className="text-xs text-ink-muted">Sebep: {details.reason}</p>}
-          {log.error && <Alert tone="danger" title="Hata">{log.error}{details.error?.retryInSeconds ? ` — ${details.error.retryInSeconds} sn sonra yeniden denendi` : ''}</Alert>}
+          {details.reason && <p className="text-xs text-ink-muted">{t('channels.log.reason', { reason: details.reason })}</p>}
+          {log.error && <Alert tone="danger" title={t('channels.log.error')}>{log.error}{details.error?.retryInSeconds ? t('channels.log.retried', { seconds: details.error.retryInSeconds }) : ''}</Alert>}
           {details.availability?.length > 0 && (
             <DetailTable
-              title="Müsaitlik"
+              title={t('channels.log.availability')}
               rows={details.availability}
-              describe={(row) => `${row.roomType} → ${row.external}: ${row.days} gün, ${row.ranges} aralık`}
-              sample={(item) => `${formatDate(item.from)} – ${formatDate(item.to)}: ${item.availability} oda`}
+              describe={(row) => t('channels.log.availabilityRow', { roomType: row.roomType, external: row.external, days: row.days, ranges: row.ranges })}
+              sample={(item) => t('channels.log.availabilitySample', { from: formatDate(item.from), to: formatDate(item.to), count: item.availability })}
             />
           )}
           {details.restrictions?.length > 0 && (
             <DetailTable
-              title="Fiyat ve stop-sale"
+              title={t('channels.log.restrictions')}
               rows={details.restrictions}
-              describe={(row) => `${row.roomType} · ${BOARD_TYPE_LABELS[row.boardType] ?? row.boardType} → ${row.external}: ${row.days} gün`}
-              sample={(item) => `${formatDate(item.from)} – ${formatDate(item.to)}: ${item.rate}${item.stopSell ? ' · satışa kapalı' : ''}`}
+              describe={(row) =>
+                t('channels.log.restrictionRow', { roomType: row.roomType, board: t(`reservations.board.${row.boardType}`, row.boardType), external: row.external, days: row.days })
+              }
+              sample={(item) => `${t('channels.log.restrictionSample', { from: formatDate(item.from), to: formatDate(item.to), rate: item.rate })}${item.stopSell ? t('channels.log.stopSell') : ''}`}
             />
           )}
           {channelWarnings.length > 0 && (
             <section className="flex flex-col gap-1">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-warning-ink">Kanalın reddettiği satırlar</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wide text-warning-ink">{t('channels.log.rejected')}</h3>
               <pre className="max-h-48 overflow-auto rounded-item bg-surface-muted p-2 text-xs">{JSON.stringify(channelWarnings, null, 2)}</pre>
             </section>
           )}
           {details.counts && (
             <p className="text-xs text-ink-soft">
-              Yeni {details.counts.NEW} · değişiklik {details.counts.MODIFIED} · iptal {details.counts.CANCELLED}
-              {details.duplicates ? ` · daha önce alınmış ${details.duplicates}` : ''}
+              {t('channels.log.counts', { new: details.counts.NEW, modified: details.counts.MODIFIED, cancelled: details.counts.CANCELLED })}
+              {details.duplicates ? t('channels.log.duplicates', { count: details.duplicates }) : ''}
             </p>
           )}
           {details.invalid?.length > 0 && (
             <section className="flex flex-col gap-1">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-danger-ink">Okunamayan revizyonlar</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wide text-danger-ink">{t('channels.log.invalid')}</h3>
               <ul className="list-disc pl-5 text-xs">
                 {details.invalid.map((item, index) => (
-                  <li key={index}>{[item.otaCode, item.bookingId].filter(Boolean).join(' · ') || 'kimliksiz'}: {item.error}</li>
+                  <li key={index}>{[item.otaCode, item.bookingId].filter(Boolean).join(' · ') || t('channels.log.noId')}: {item.error}</li>
                 ))}
               </ul>
             </section>
@@ -173,8 +175,8 @@ function LogDetailDialog({ channelId, logId, onClose }) {
             <ul className="flex flex-col gap-1 text-xs">
               {details.calendars.map((row) => (
                 <li key={row.roomType}>
-                  <span className="font-semibold text-ink">{row.roomType}:</span> {row.new} yeni, {row.modified} değişiklik, {row.cancelled} iptal, {row.closed} kanal kapatması
-                  {row.invalid ? `, ${row.invalid} bozuk kayıt` : ''}
+                  <span className="font-semibold text-ink">{row.roomType}:</span> {t('channels.log.calendarRow', { new: row.new, modified: row.modified, cancelled: row.cancelled, closed: row.closed })}
+                  {row.invalid ? t('channels.log.calendarInvalid', { count: row.invalid }) : ''}
                   {row.error && <span className="block text-danger-ink">{row.error}</span>}
                 </li>
               ))}
@@ -187,7 +189,7 @@ function LogDetailDialog({ channelId, logId, onClose }) {
               ))}
             </ul>
           )}
-          {log.externalIds.length > 0 && <p className="break-all text-xs text-ink-muted">Kanal iş kimlikleri: {log.externalIds.join(', ')}</p>}
+          {log.externalIds.length > 0 && <p className="break-all text-xs text-ink-muted">{t('channels.log.externalIds', { ids: log.externalIds.join(', ') })}</p>}
         </div>
       )}
     </Modal>
@@ -198,6 +200,7 @@ function LogDetailDialog({ channelId, logId, onClose }) {
  * @param {{ title: string, rows: any[], describe: (row: any) => string, sample: (item: any) => string }} props
  */
 function DetailTable({ title, rows, describe, sample }) {
+  const t = useT();
   return (
     <section className="flex flex-col gap-1">
       <h3 className="text-xs font-bold uppercase tracking-wide text-ink-muted">{title}</h3>
@@ -207,7 +210,7 @@ function DetailTable({ title, rows, describe, sample }) {
             <span className="block text-xs font-semibold text-ink">{describe(row)}</span>
             <span className="block text-xs text-ink-soft">
               {row.sample.map(sample).join(' · ')}
-              {row.ranges > row.sample.length ? ` · +${row.ranges - row.sample.length} aralık daha` : ''}
+              {row.ranges > row.sample.length ? t('channels.log.moreRanges', { count: row.ranges - row.sample.length }) : ''}
             </span>
           </li>
         ))}

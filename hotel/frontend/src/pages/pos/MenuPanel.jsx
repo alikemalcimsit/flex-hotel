@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MAX_ORDER_LINES } from '@hotelos/hotel-contracts';
 import { Button, Card } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { posKeys } from '../../lib/pos.js';
 import { cartPayload } from '../../lib/posCart.js';
@@ -16,6 +17,7 @@ import { MenuPicker } from './MenuPicker.jsx';
  * @param {{ check: any, terminal: any }} props
  */
 export function MenuPanel({ check, terminal }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [cart, setCart] = useState([]);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -27,7 +29,7 @@ export function MenuPanel({ check, terminal }) {
       queryClient.invalidateQueries({ queryKey: posKeys.all });
       setCart([]);
       setRequestId(crypto.randomUUID());
-      toastSuccess(`${updated.orders.length}. tur gönderildi`);
+      toastSuccess(t('pos.menu.roundSent', { number: updated.orders.length }));
     },
     onError: (error) => {
       // Tükenen / satıştan kalkan ürün: menü tazelenir, sepet garsonda kalır.
@@ -38,7 +40,7 @@ export function MenuPanel({ check, terminal }) {
 
   const busy = send.isPending;
   return (
-    <Card title="Sipariş" description="Ürüne dokunun, adet ve notu sepette düzeltin; “Gönder” turu mutfağa yollar.">
+    <Card title={t('purchasing.common.order')} description={t('pos.menu.hint')}>
       <MenuPicker
         terminal={terminal}
         outletId={check.outletId}
@@ -48,7 +50,7 @@ export function MenuPanel({ check, terminal }) {
         busy={busy}
         actions={
           <Button type="button" icon="send" onClick={() => send.mutate()} disabled={busy || cart.length === 0}>
-            {busy ? 'Gönderiliyor…' : 'Gönder'}
+            {busy ? t('banquet.payments.sending') : t('pos.menu.send')}
           </Button>
         }
       />

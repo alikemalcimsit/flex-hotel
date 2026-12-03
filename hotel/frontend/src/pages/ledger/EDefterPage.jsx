@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EDEFTER_FILE_KIND_LABELS, EDEFTER_PERIOD_STATUS_LABELS, EDEFTER_PROVIDER_LABELS, edefterBeratUploadSchema } from '@hotelos/hotel-contracts';
+import { edefterBeratUploadSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { EDEFTER_STATUS_TONES, downloadEdefterFile, edefterKeys, fileSizeText } from '../../lib/edefter.js';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format.js';
@@ -17,41 +18,42 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * (`ledger.manage`), sağlayıcıyla gönder, durum sor, GİB onaylı beratı yükle, dosyaları ve arşivi indir (`ledger.view`).
  */
 export function EDefterPage() {
+  const t = useT();
   const [params, setParams] = useSearchParams();
   const query = useQuery({ queryKey: edefterKeys.periods, queryFn: () => api('/edefter/periods') });
-  if (!query.data) return <QueryFallback query={query} errorTitle="e-Defter ayları yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('ledger.edefter.loadFailed')} />;
   const data = query.data;
   const selected = params.get('ay') ?? data.items.find((row) => row.status !== 'BERAT_RECEIVED' && !row.beforeStart)?.period ?? data.items[0]?.period ?? null;
   return (
     <div className="flex flex-col gap-4">
       <Card
-        title="e-Defter"
-        description="Aylık yevmiye ve büyük defter (XBRL-GL), berat taslakları ve defter raporu genel muhasebenin yevmiye fişlerinden üretilir. Ay dönem kilidiyle kapanmalı; ay atlanmaz."
+        title={t('ledger.tabs.edefter')}
+        description={t('ledger.edefter.description')}
         actions={
           <Link to="/genel-muhasebe/e-defter/ayarlar">
             <Button type="button" size="sm" variant="outline" icon="settings">
-              e-Defter ayarları
+              {t('ledger.edefter.settings')}
             </Button>
           </Link>
         }
       >
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-ink-muted">Sağlayıcı</dt>
-            <dd className="font-semibold">{EDEFTER_PROVIDER_LABELS[data.provider]}</dd>
+            <dt className="text-ink-muted">{t('ledger.edefter.provider')}</dt>
+            <dd className="font-semibold">{t(`ledger.edefterProvider.${data.provider}`)}</dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Başlangıç ayı</dt>
-            <dd className="font-semibold">{data.startPeriod ?? 'Seçilmedi'}</dd>
+            <dt className="text-ink-muted">{t('ledger.edefter.startPeriod')}</dt>
+            <dd className="font-semibold">{data.startPeriod ?? t('ledger.edefter.notSelected')}</dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Dönem kilidi</dt>
-            <dd className="font-semibold">{data.lockedThrough ? `${formatDate(data.lockedThrough)} gününe kadar` : 'Kilit yok'}</dd>
+            <dt className="text-ink-muted">{t('ledger.settings.lockTitle')}</dt>
+            <dd className="font-semibold">{data.lockedThrough ? t('ledger.common.lockedUntil', { date: formatDate(data.lockedThrough) }) : t('ledger.common.noLock')}</dd>
           </div>
         </dl>
         {!data.startPeriod && (
-          <Alert tone="info" title="Başlangıç ayı seçilmedi" className="mt-4">
-            e-Defter ayarlarından ilk ayı, defter sahibi bilgilerini ve SM / SMMM bilgisini girin.
+          <Alert tone="info" title={t('ledger.edefter.noStartTitle')} className="mt-4">
+            {t('ledger.edefter.noStartBody')}
           </Alert>
         )}
       </Card>
@@ -59,12 +61,12 @@ export function EDefterPage() {
         <table className="w-full text-sm">
           <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
             <tr>
-              <th className="px-5 py-3.5 font-bold">Ay</th>
-              <th className="px-5 py-3.5 font-bold">Durum</th>
-              <th className="px-5 py-3.5 font-bold">Kilit</th>
-              <th className="px-5 py-3.5 text-right font-bold">Madde</th>
-              <th className="px-5 py-3.5 text-right font-bold">Parça</th>
-              <th className="px-5 py-3.5 font-bold">Berat</th>
+              <th className="px-5 py-3.5 font-bold">{t('ledger.edefter.month')}</th>
+              <th className="px-5 py-3.5 font-bold">{t('ledger.common.status')}</th>
+              <th className="px-5 py-3.5 font-bold">{t('ledger.edefter.lock')}</th>
+              <th className="px-5 py-3.5 text-right font-bold">{t('ledger.edefter.entries')}</th>
+              <th className="px-5 py-3.5 text-right font-bold">{t('ledger.edefter.parts')}</th>
+              <th className="px-5 py-3.5 font-bold">{t('ledger.edefter.berat')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -75,8 +77,8 @@ export function EDefterPage() {
                 onClick={() => setParams({ ay: row.period })}
               >
                 <td className="whitespace-nowrap px-5 py-2.5">{row.label}</td>
-                <td className="px-5 py-2.5">{row.beforeStart ? <span className="text-xs">Başlangıçtan önce</span> : <Badge tone={EDEFTER_STATUS_TONES[row.status]}>{EDEFTER_PERIOD_STATUS_LABELS[row.status]}</Badge>}</td>
-                <td className="px-5 py-2.5">{row.isLocked ? 'Kilitli' : 'Açık'}</td>
+                <td className="px-5 py-2.5">{row.beforeStart ? <span className="text-xs">{t('ledger.edefter.beforeStart')}</span> : <Badge tone={EDEFTER_STATUS_TONES[row.status]}>{t(`ledger.edefterStatus.${row.status}`)}</Badge>}</td>
+                <td className="px-5 py-2.5">{row.isLocked ? t('ledger.edefter.locked') : t('ledger.edefter.open')}</td>
                 <td className="px-5 py-2.5 text-right tabular-nums">{row.entryCount ?? '—'}</td>
                 <td className="px-5 py-2.5 text-right tabular-nums">{row.partCount ?? '—'}</td>
                 <td className="whitespace-nowrap px-5 py-2.5">{row.beratReceivedAt ? formatDateTime(row.beratReceivedAt) : '—'}</td>
@@ -92,6 +94,7 @@ export function EDefterPage() {
 
 /** Seçili ay. @param {{ period: string }} props */
 function PeriodPanel({ period }) {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.LEDGER_MANAGE);
   const queryClient = useQueryClient();
@@ -104,7 +107,7 @@ function PeriodPanel({ period }) {
     onSuccess: (result) => {
       setFailedReport(null);
       refresh();
-      toastSuccess(`Defter oluşturuldu: ${result.record.entryCount} madde, ${result.record.parts.length} parça`);
+      toastSuccess(t('ledger.edefter.generated', { entries: result.record.entryCount, parts: result.record.parts.length }));
     },
     onError: (error) => {
       setFailedReport(error.details?.report ?? null);
@@ -130,19 +133,19 @@ function PeriodPanel({ period }) {
     },
     onError: (error) => toastError(error.message),
   });
-  if (!query.data) return <QueryFallback query={query} errorTitle="Ay yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('ledger.edefter.periodLoadFailed')} />;
   const data = query.data;
   const record = data.record;
   const report = failedReport ?? data.check;
   const busy = generate.isPending || send.isPending || status.isPending;
   return (
     <Card
-      title={`${data.label} e-Defteri`}
-      description={record ? `${EDEFTER_PERIOD_STATUS_LABELS[record.status]} · ${EDEFTER_PROVIDER_LABELS[record.provider]}` : 'Henüz oluşturulmadı'}
+      title={t('ledger.edefter.periodTitle', { label: data.label })}
+      description={record ? `${t(`ledger.edefterStatus.${record.status}`)} · ${t(`ledger.edefterProvider.${record.provider}`)}` : t('ledger.edefter.notGenerated')}
       actions={
         record && (
           <Button type="button" size="sm" variant="outline" icon="download" onClick={() => downloadEdefterFile(`/edefter/periods/${period}/archive`, `e-defter-${record.taxNumber}-${period}.zip`)}>
-            Arşivi indir (zip)
+            {t('ledger.edefter.downloadArchive')}
           </Button>
         )
       }
@@ -150,13 +153,13 @@ function PeriodPanel({ period }) {
       <div className="flex flex-col gap-4">
         {record && <RecordSummary record={record} />}
         {record?.lastError && (
-          <Alert tone="danger" title="Son gönderim başarısız">
+          <Alert tone="danger" title={t('ledger.edefter.lastSendFailed')}>
             {record.lastError}
           </Alert>
         )}
         {data.sourceChanged && (
-          <Alert tone="warning" title="Fişler değişmiş">
-            Defter oluşturulduktan sonra bu ayın yevmiye fişleri değişti. {data.canGenerate ? 'Göndermeden önce yeniden oluşturun.' : 'Defter GİB\'e gönderilmiş; dönem kilidini ve fişleri kontrol edin.'}
+          <Alert tone="warning" title={t('ledger.edefter.sourceChangedTitle')}>
+            {t('ledger.edefter.sourceChangedBody')} {data.canGenerate ? t('ledger.edefter.sourceChangedRegenerate') : t('ledger.edefter.sourceChangedSent')}
           </Alert>
         )}
         {data.canGenerate && <CheckReport report={report} preview={data.preview} />}
@@ -164,20 +167,20 @@ function PeriodPanel({ period }) {
           <div className="flex flex-wrap items-end gap-3">
             {data.canGenerate && (
               <>
-                <Input label="Bölme sınırı (MB, isteğe bağlı)" type="number" min={1} max={199} value={maxPart} onChange={(event) => setMaxPart(event.target.value)} className="w-56" disabled={busy} />
+                <Input label={t('ledger.edefter.maxPart')} type="number" min={1} max={199} value={maxPart} onChange={(event) => setMaxPart(event.target.value)} className="w-56" disabled={busy} />
                 <Button type="button" icon="fileText" disabled={busy || !report.ok} onClick={() => generate.mutate({ expectedUpdatedAt: record?.updatedAt ?? null, maxPartMegabytes: maxPart ? Number(maxPart) : null })}>
-                  {generate.isPending ? 'Oluşturuluyor…' : record ? 'Yeniden oluştur' : 'Oluştur'}
+                  {generate.isPending ? t('ledger.edefter.generating') : record ? t('ledger.edefter.regenerate') : t('ledger.edefter.generate')}
                 </Button>
               </>
             )}
             {data.canSend && !data.sourceChanged && (
               <Button type="button" variant="outline" icon="send" disabled={busy} onClick={() => send.mutate({ expectedUpdatedAt: record.updatedAt })}>
-                {send.isPending ? 'Gönderiliyor…' : `${EDEFTER_PROVIDER_LABELS[data.provider]} ile gönder`}
+                {send.isPending ? t('ledger.edefter.sending') : t('ledger.edefter.sendWith', { provider: t(`ledger.edefterProvider.${data.provider}`) })}
               </Button>
             )}
             {record?.status === 'SENT' && (
               <Button type="button" variant="outline" icon="refresh" disabled={busy} onClick={() => status.mutate()}>
-                {status.isPending ? 'Soruluyor…' : 'Berat durumunu sor'}
+                {status.isPending ? t('ledger.edefter.asking') : t('ledger.edefter.askStatus')}
               </Button>
             )}
           </div>
@@ -191,13 +194,14 @@ function PeriodPanel({ period }) {
 
 /** @param {{ record: any }} props */
 function RecordSummary({ record }) {
+  const t = useT();
   const cells = [
-    ['Yevmiye madde no', `${record.entryCounterFrom} – ${record.entryCounterTo}`],
-    ['Satır no', `${record.lineCounterFrom} – ${record.lineCounterTo}`],
-    ['Belge kontrol no', record.parts.map((part) => part.uniqueIds.Y).join(', ')],
-    ['Borç = alacak', formatMoney(record.totalDebit, 'TRY')],
-    ['Oluşturma günü', formatDate(record.creationDate)],
-    ['Berat', record.beratReceivedAt ? formatDateTime(record.beratReceivedAt) : '—'],
+    [t('ledger.edefter.entryNumbers'), `${record.entryCounterFrom} – ${record.entryCounterTo}`],
+    [t('ledger.edefter.lineNumbers'), `${record.lineCounterFrom} – ${record.lineCounterTo}`],
+    [t('ledger.edefter.documentNumbers'), record.parts.map((part) => part.uniqueIds.Y).join(', ')],
+    [t('ledger.edefter.debitEqualsCredit'), formatMoney(record.totalDebit, 'TRY')],
+    [t('ledger.edefter.creationDate'), formatDate(record.creationDate)],
+    [t('ledger.edefter.berat'), record.beratReceivedAt ? formatDateTime(record.beratReceivedAt) : '—'],
   ];
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
@@ -213,18 +217,18 @@ function RecordSummary({ record }) {
 
 /** Kontrol raporu. @param {{ report: { ok: boolean, errors: any[], warnings: any[] }, preview: any }} props */
 function CheckReport({ report, preview }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-ink-soft">
-        Bu ayda {preview.entryCount} yevmiye maddesi, {preview.lineCount} satır. Numaralar {preview.startsAt.entry}. maddeden, {preview.startsAt.line}. satırdan, belge sıra no{' '}
-        {preview.startsAt.documentSequence}'den başlar.
+        {t('ledger.edefter.preview', { entries: preview.entryCount, lines: preview.lineCount, entry: preview.startsAt.entry, line: preview.startsAt.line, document: preview.startsAt.documentSequence })}
       </p>
       {report.ok ? (
-        <Alert tone="success" title="Kontrol raporu: hata yok">
-          Defter oluşturulabilir.
+        <Alert tone="success" title={t('ledger.edefter.checkOk')}>
+          {t('ledger.edefter.checkOkBody')}
         </Alert>
       ) : (
-        <Alert tone="danger" title={`Kontrol raporu: ${report.errors.length} hata`}>
+        <Alert tone="danger" title={t('ledger.edefter.checkErrors', { count: report.errors.length })}>
           <ul className="list-disc pl-5">
             {report.errors.map((item, index) => (
               <li key={`${item.code}-${index}`}>
@@ -236,7 +240,7 @@ function CheckReport({ report, preview }) {
         </Alert>
       )}
       {report.warnings.length > 0 && (
-        <Alert tone="warning" title={`${report.warnings.length} uyarı`}>
+        <Alert tone="warning" title={t('ledger.edefter.checkWarnings', { count: report.warnings.length })}>
           <ul className="list-disc pl-5">
             {report.warnings.map((item, index) => (
               <li key={`${item.code}-${index}`}>
@@ -253,24 +257,25 @@ function CheckReport({ report, preview }) {
 
 /** Parçalar ve dosyaları. @param {{ period: string, record: any }} props */
 function FilesTable({ period, record }) {
+  const t = useT();
   const rows = [];
   for (const part of record.parts) {
-    for (const file of part.files) rows.push({ part: part.part, file, variant: 'draft', label: 'Taslak (imzasız)' });
-    for (const file of part.signed) rows.push({ part: part.part, file, variant: 'signed', label: record.provider === 'TEST' ? 'İmzalı (TEST — geçersiz)' : 'İmzalı' });
-    for (const file of part.gib) rows.push({ part: part.part, file, variant: 'draft', label: 'GİB onaylı berat' });
+    for (const file of part.files) rows.push({ part: part.part, file, variant: 'draft', label: t('ledger.edefter.fileDraft') });
+    for (const file of part.signed) rows.push({ part: part.part, file, variant: 'signed', label: record.provider === 'TEST' ? t('ledger.edefter.fileSignedTest') : t('ledger.edefter.fileSigned') });
+    for (const file of part.gib) rows.push({ part: part.part, file, variant: 'draft', label: t('ledger.edefter.fileGib') });
   }
-  for (const file of record.report.file) rows.push({ part: '000000', file, variant: 'draft', label: 'Taslak (imzasız)' });
-  for (const file of record.report.signed) rows.push({ part: '000000', file, variant: 'signed', label: 'İmzalı' });
+  for (const file of record.report.file) rows.push({ part: '000000', file, variant: 'draft', label: t('ledger.edefter.fileDraft') });
+  for (const file of record.report.signed) rows.push({ part: '000000', file, variant: 'signed', label: t('ledger.edefter.fileSigned') });
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
           <tr>
-            <th className="px-3 py-2 font-bold">Parça</th>
-            <th className="px-3 py-2 font-bold">Belge</th>
-            <th className="px-3 py-2 font-bold">Dosya</th>
-            <th className="px-3 py-2 font-bold">Tür</th>
-            <th className="px-3 py-2 text-right font-bold">Boyut</th>
+            <th className="px-3 py-2 font-bold">{t('ledger.edefter.part')}</th>
+            <th className="px-3 py-2 font-bold">{t('ledger.edefter.document')}</th>
+            <th className="px-3 py-2 font-bold">{t('ledger.edefter.file')}</th>
+            <th className="px-3 py-2 font-bold">{t('ledger.common.type')}</th>
+            <th className="px-3 py-2 text-right font-bold">{t('ledger.edefter.size')}</th>
             <th className="px-3 py-2" />
           </tr>
         </thead>
@@ -278,13 +283,13 @@ function FilesTable({ period, record }) {
           {rows.map(({ part, file, variant, label }) => (
             <tr key={`${variant}-${file.name}-${label}`}>
               <td className="px-3 py-2 tabular-nums">{part}</td>
-              <td className="px-3 py-2">{EDEFTER_FILE_KIND_LABELS[file.kind] ?? file.kind}</td>
+              <td className="px-3 py-2">{t(`ledger.edefterFileKind.${file.kind}`, file.kind)}</td>
               <td className="px-3 py-2 font-mono text-xs">{file.name}</td>
               <td className="px-3 py-2">{label}</td>
               <td className="px-3 py-2 text-right tabular-nums">{fileSizeText(file.size)}</td>
               <td className="px-3 py-2 text-right">
                 <Button type="button" size="sm" variant="ghost" icon="download" onClick={() => downloadEdefterFile(`/edefter/periods/${period}/files/${file.name}?variant=${variant}`, file.name)}>
-                  İndir
+                  {t('ledger.edefter.download')}
                 </Button>
               </td>
             </tr>
@@ -297,6 +302,7 @@ function FilesTable({ period, record }) {
 
 /** GİB onaylı beratın geri yüklenmesi (GIB-…-YB / KB). @param {{ period: string, record: any }} props */
 function BeratUpload({ period, record }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [error, setError] = useState(null);
   const upload = useMutation({
@@ -304,7 +310,7 @@ function BeratUpload({ period, record }) {
     onSuccess: (result) => {
       setError(null);
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
-      toastSuccess(result.complete ? 'Bütün beratlar alındı; ay kapandı' : `Berat yüklendi. Eksik: ${result.missing.join(', ')}`);
+      toastSuccess(result.complete ? t('ledger.edefter.beratComplete') : t('ledger.edefter.beratUploaded', { missing: result.missing.join(', ') }));
     },
     onError: (failure) => setError(failure.message),
   });
@@ -320,13 +326,13 @@ function BeratUpload({ period, record }) {
   const missing = record.parts.flatMap((part) => ['YB', 'KB'].filter((kind) => !part.gib.some((file) => file.kind === kind)).map((kind) => `GIB-${record.taxNumber}-${period.replace('-', '')}-${kind}-${part.part}.xml`));
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-4">
-      <p className="text-sm font-semibold">GİB onaylı beratı yükle</p>
+      <p className="text-sm font-semibold">{t('ledger.edefter.uploadTitle')}</p>
       <p className="text-xs text-ink-muted">
-        GİB e-Defter uygulamasından indirdiğiniz "GIB-" önekli berat dosyaları. Beklenen: {missing.join(', ')}. Dosyanın bu ayın bu parçasına ait olduğu ve GİB onayı taşıdığı denetlenir; imza doğrulaması yapılmaz.
+        {t('ledger.edefter.uploadHint', { expected: missing.join(', ') })}
       </p>
-      <input type="file" accept=".xml,application/xml,text/xml" onChange={choose} disabled={upload.isPending} className="text-sm" aria-label="GİB onaylı berat dosyası" />
+      <input type="file" accept=".xml,application/xml,text/xml" onChange={choose} disabled={upload.isPending} className="text-sm" aria-label={t('ledger.edefter.uploadFile')} />
       {error && (
-        <Alert tone="danger" title="Yüklenmedi">
+        <Alert tone="danger" title={t('ledger.edefter.uploadFailed')}>
           {error}
         </Alert>
       )}

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useStockLive } from '../../lib/kitchen.js';
 
 /**
@@ -9,18 +10,19 @@ import { useStockLive } from '../../lib/kitchen.js';
  * maliyet raporu, depolar ve satış noktası → depo eşlemesi.
  */
 export function StockLayout() {
+  const t = useT();
   useStockLive();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Stok" description="Depo bazında mevcut, hareketli ortalama maliyetle stok değeri, minimum seviye ve hareketler. Mal kabulde stok girer; kapanan adisyon reçeteden düşer; çıkış, fire, transfer ve sayım buradan." />
+      <PageHeader title={t('stock.page.title')} description={t('stock.page.description')} />
       <TabNav
-        label="Stok sayfaları"
+        label={t('stock.page.tabs')}
         tabs={[
-          { to: '/stok', label: 'Mevcut', icon: 'package', end: true },
-          { to: '/stok/hareketler', label: 'Hareketler', icon: 'list' },
-          { to: '/stok/sayim', label: 'Sayım', icon: 'clipboard' },
-          { to: '/stok/maliyet', label: 'Maliyet raporu', icon: 'chart' },
-          { to: '/stok/depolar', label: 'Depolar', icon: 'building' },
+          { to: '/stok', label: t('stock.page.levels'), icon: 'package', end: true },
+          { to: '/stok/hareketler', label: t('stock.page.movements'), icon: 'list' },
+          { to: '/stok/sayim', label: t('stock.page.counts'), icon: 'clipboard' },
+          { to: '/stok/maliyet', label: t('stock.page.cost'), icon: 'chart' },
+          { to: '/stok/depolar', label: t('stock.page.warehouses'), icon: 'building' },
         ]}
       />
       <Outlet />

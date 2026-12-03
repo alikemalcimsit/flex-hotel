@@ -1,4 +1,5 @@
-import { REPORT_CHAT_REPORT_LABELS, REPORT_PERIOD_LABELS } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { formatDate, formatMoney, formatPercent } from './format.js';
 
 /**
@@ -22,20 +23,14 @@ export const REPORT_CHAT_PATH = '/raporlar/asistan';
 export const SAVED_REPORTS_PATH = '/raporlar/kayitli';
 
 /** Sohbet ekranındaki örnek sorular. */
-export const EXAMPLE_QUESTIONS = Object.freeze([
-  'Geçen ayın haftalık doluluğu',
-  'Bu yıl kaynağa göre oda geliri',
-  'Önümüzdeki 30 günün doluluk tahmini',
-  'Geçen ayın bütçe sapması',
-  "Son 7 günün ADR ve RevPAR'ı",
-]);
+export const exampleQuestions = () => [1, 2, 3, 4, 5].map((index) => tNow(`reportChat.example.${index}`));
 
 /** Grafikte serilerin renkleri (sırayla): vurgu, bağlam, üçüncü. */
 export const SERIES_COLORS = Object.freeze(['var(--color-info)', 'var(--color-ink-muted)', 'var(--color-warning)']);
 
 const NUMERIC_KINDS = new Set(['number', 'percent', 'money']);
-const numberFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
-const compactFormat = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 });
+const numberFormat = { format: (value) => new Intl.NumberFormat(getIntlLocale(), { maximumFractionDigits: 1 }).format(value) };
+const compactFormat = { format: (value) => new Intl.NumberFormat(getIntlLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(value) };
 
 /**
  * Hücre değerini sayıya çevirir (para metin gelir: "12500.50"); boş / sayı olmayan → `null`.
@@ -74,7 +69,7 @@ export function formatCell(value, kind) {
  * @param {number} value @param {string} kind
  */
 export function formatAxis(value, kind) {
-  if (kind === 'percent') return `%${numberFormat.format(value)}`;
+  if (kind === 'percent') return tNow('reports.pct', { value: numberFormat.format(value) });
   return compactFormat.format(value);
 }
 
@@ -120,8 +115,8 @@ export function chartData(dataset, chart) {
  */
 export function specLabel(spec) {
   if (!spec) return '';
-  const period = spec.period === 'CUSTOM' && spec.from && spec.to ? `${formatDate(spec.from)} – ${formatDate(spec.to)}` : REPORT_PERIOD_LABELS[spec.period] ?? spec.period;
-  return `${REPORT_CHAT_REPORT_LABELS[spec.report] ?? spec.report} · ${period}`;
+  const period = spec.period === 'CUSTOM' && spec.from && spec.to ? `${formatDate(spec.from)} – ${formatDate(spec.to)}` : tNow(`reportChat.period.${spec.period}`, spec.period);
+  return `${tNow(`reportChat.report.${spec.report}`, spec.report)} · ${period}`;
 }
 
 /** Tabloyu olmayan (yalnız metin) cevap. @param {{ status: string, dataset: unknown }} question */
@@ -179,7 +174,7 @@ export function fileSlug(title) {
 export async function downloadReportExcel(input) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   await writeXlsxFile(excelRows(input), {
-    sheet: 'Rapor',
+    sheet: tNow('reportChat.excelSheet'),
     columns: input.dataset.columns.map((column) => ({ width: Math.max(12, column.label.length + 4) })),
   }).toFile(`${fileSlug(input.title)}.xlsx`);
 }

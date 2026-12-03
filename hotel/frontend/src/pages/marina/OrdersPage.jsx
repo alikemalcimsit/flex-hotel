@@ -7,6 +7,7 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { ORDER_STATUS_TONES, formatDay, formatMeters, formatMoney, formatReading, marinaKeys, newRequestId, orderStatusLabel, serviceUnitLabel } from '../../lib/marina.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -16,7 +17,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { BoatLink, BoatPicker, MarinaGuard, MoreButton, Tag } from './MarinaShared.jsx';
 
 const PAGE_SIZE = 50;
-const STATUS_OPTIONS = [...MARINA_ORDER_STATUSES.map((value) => ({ value, label: orderStatusLabel(value) })), { value: '', label: 'Tümü' }];
 
 /**
  * Kara hizmetleri (modül 67): çekme, indirme, yıkama, karada bekleme … Sipariş planlanır; "yapıldı" denince tutar
@@ -24,7 +24,9 @@ const STATUS_OPTIONS = [...MARINA_ORDER_STATUSES.map((value) => ({ value, label:
  * yönetiminde (kalem ters kayıtla düşer).
  */
 export function OrdersPage() {
+  const t = useT();
   const can = useCan();
+  const statusOptions = [...MARINA_ORDER_STATUSES.map((value) => ({ value, label: orderStatusLabel(value) })), { value: '', label: t('common.all') }];
   const hotel = useHotelContext();
   const [status, setStatus] = useState('PLANNED');
   const [from, setFrom] = useState('');
@@ -47,12 +49,12 @@ export function OrdersPage() {
   const columns = [
     {
       key: 'plannedFor',
-      header: 'Gün',
+      header: t('marina.orders.day'),
       render: (row) => <span className={`whitespace-nowrap ${row.status === 'PLANNED' && today && row.plannedFor < today ? 'font-semibold text-warning-ink' : ''}`}>{formatDay(row.plannedFor)}</span>,
     },
     {
       key: 'service',
-      header: 'Hizmet',
+      header: t('marina.def.service'),
       render: (row) => (
         <div>
           <span className="font-semibold">{row.serviceName}</span>
@@ -62,7 +64,7 @@ export function OrdersPage() {
     },
     {
       key: 'boat',
-      header: 'Tekne',
+      header: t('marina.boats.colBoat'),
       render: (row) => (
         <div>
           <BoatLink id={row.boatId} name={row.boatName} />
@@ -70,10 +72,10 @@ export function OrdersPage() {
         </div>
       ),
     },
-    { key: 'status', header: 'Durum', render: (row) => <Tag tone={ORDER_STATUS_TONES[row.status]}>{orderStatusLabel(row.status)}</Tag> },
+    { key: 'status', header: t('marina.common.status'), render: (row) => <Tag tone={ORDER_STATUS_TONES[row.status]}>{orderStatusLabel(row.status)}</Tag> },
     {
       key: 'amount',
-      header: 'Tutar',
+      header: t('marina.common.amount'),
       className: 'text-right',
       render: (row) =>
         row.amount ? (
@@ -82,7 +84,7 @@ export function OrdersPage() {
             {row.billedLength && <span className="block text-xs text-ink-muted">{formatMeters(row.billedLength)}</span>}
           </span>
         ) : (
-          <span className="text-xs text-ink-muted"><MoneyText value={row.unitPrice} currency={currency} />{row.unit === 'PER_METER' ? ' / m' : ' / adet'}</span>
+          <span className="text-xs text-ink-muted"><MoneyText value={row.unitPrice} currency={currency} />{row.unit === 'PER_METER' ? ' / m' : ` / ${t('marina.orders.perPiece')}`}</span>
         ),
     },
   ];
@@ -91,13 +93,13 @@ export function OrdersPage() {
     if (row.status === 'PLANNED' && canOperate) {
       return (
         <div className="flex justify-end gap-1">
-          <Button size="sm" variant="outline" icon="check" onClick={() => setActing({ order: row, action: 'COMPLETE' })}>Yapıldı</Button>
-          <Button size="sm" variant="ghost" icon="close" onClick={() => setActing({ order: row, action: 'CANCEL' })} aria-label={`${row.serviceName} siparişini iptal et`} />
+          <Button size="sm" variant="outline" icon="check" onClick={() => setActing({ order: row, action: 'COMPLETE' })}>{t('marina.orders.done')}</Button>
+          <Button size="sm" variant="ghost" icon="close" onClick={() => setActing({ order: row, action: 'CANCEL' })} aria-label={t('marina.orders.cancelAria', { service: row.serviceName })} />
         </div>
       );
     }
     if (row.status === 'DONE' && canManage) {
-      return <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setActing({ order: row, action: 'CANCEL' })}>İptal</Button>;
+      return <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setActing({ order: row, action: 'CANCEL' })}>{t('marina.orders.cancel')}</Button>;
     }
     return null;
   };
@@ -106,15 +108,15 @@ export function OrdersPage() {
     <MarinaGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Kara hizmetleri"
-          description="Karaya alma, denize indirme, yıkama, karada bekleme. Tutar hizmetin birimiyle (adet ya da tekne metresi) hesaplanır ve teknenin sözleşmesinin folyosuna yazılır."
-          actions={canOperate ? <Button icon="plus" onClick={() => setCreating(true)}>Yeni sipariş</Button> : null}
+          title={t('marina.boat.landServices')}
+          description={t('marina.orders.description')}
+          actions={canOperate ? <Button icon="plus" onClick={() => setCreating(true)}>{t('marina.orders.newOrder')}</Button> : null}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-          <ChoiceChips label="Durum" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+          <ChoiceChips label={t('marina.common.status')} options={statusOptions} value={status} onChange={setStatus} />
           <div className="flex flex-wrap items-end gap-3">
-            <Input label="Başlangıç" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44" />
-            <Input label="Bitiş" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-44" />
+            <Input label={t('marina.contractDialog.start')} type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44" />
+            <Input label={t('marina.boat.expires')} type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-44" />
           </div>
         </div>
         <DataTable
@@ -124,8 +126,8 @@ export function OrdersPage() {
           isFetching={list.isFetching}
           error={list.error}
           onRetry={() => list.refetch()}
-          emptyTitle="Bu süzgeçte sipariş yok"
-          emptyHint={canOperate ? 'Yeni sipariş: tekne, hizmet ve gün seçin.' : undefined}
+          emptyTitle={t('marina.orders.emptyFilter')}
+          emptyHint={canOperate ? t('marina.orders.emptyHint') : undefined}
           rowActions={canOperate || canManage ? actionsOf : undefined}
         />
         <MoreButton query={list} />
@@ -138,6 +140,7 @@ export function OrdersPage() {
 
 /** Yeni sipariş. @param {{ onClose: () => void }} props */
 function OrderDialog({ onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const hotel = useHotelContext();
   const [requestId] = useState(newRequestId);
@@ -163,7 +166,7 @@ function OrderDialog({ onClose }) {
     mutationFn: (body) => apiPost('/marina/orders', body),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
-      toastSuccess(`${order.boatName}: ${order.serviceName} ${formatDay(order.plannedFor)} için planlandı`);
+      toastSuccess(t('marina.orders.planned', { boat: order.boatName, service: order.serviceName, date: formatDay(order.plannedFor) }));
       onClose();
     },
     onError: (error) => {
@@ -185,13 +188,13 @@ function OrderDialog({ onClose }) {
     <Modal
       open
       onClose={onClose}
-      title="Kara hizmeti siparişi"
+      title={t('marina.orders.dialogTitle')}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-sm text-ink-muted">{estimate ? <>Tahmini tutar: <MoneyText value={estimate} currency={hotel.data?.currency} /></> : ' '}</span>
+          <span className="text-sm text-ink-muted">{estimate ? <>{t('marina.orders.estimate')} <MoneyText value={estimate} currency={hotel.data?.currency} /></> : ' '}</span>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-            <Button type="submit" form="marina-order-form" icon="check" disabled={create.isPending}>{create.isPending ? 'Kaydediliyor…' : 'Planla'}</Button>
+            <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="submit" form="marina-order-form" icon="check" disabled={create.isPending}>{create.isPending ? t('common.saving') : t('marina.orders.plan')}</Button>
           </div>
         </div>
       }
@@ -201,31 +204,31 @@ function OrderDialog({ onClose }) {
           {boat ? (
             <p className="flex items-center gap-2 text-sm">
               <span className="font-semibold">{boat.name}</span>
-              <span className="text-ink-muted">{formatMeters(boat.length)}{boat.current?.berth ? ` · ${boat.current.berth}` : ' · sözleşmesi yok'}</span>
-              <Button size="sm" variant="ghost" onClick={() => setBoat(null)}>Değiştir</Button>
+              <span className="text-ink-muted">{formatMeters(boat.length)}{boat.current?.berth ? ` · ${boat.current.berth}` : ` · ${t('marina.orders.noContractLower')}`}</span>
+              <Button size="sm" variant="ghost" onClick={() => setBoat(null)}>{t('marina.contractDialog.change')}</Button>
             </p>
           ) : (
             <BoatPicker onPick={(picked) => { setBoat(picked); setErrors({}); }} error={errors.boatId} />
           )}
         </div>
         {services.isPending ? (
-          <Spinner label="Hizmetler yükleniyor…" />
+          <Spinner label={t('marina.orders.servicesLoading')} />
         ) : services.isError ? (
-          <Alert tone="danger" title="Hizmetler alınamadı">{services.error.message}</Alert>
+          <Alert tone="danger" title={t('marina.orders.servicesFailed')}>{services.error.message}</Alert>
         ) : services.data.length === 0 ? (
-          <Alert tone="warning" title="Hizmet listesi boş" className="sm:col-span-2">Önce Tanımlar › Hizmet listesi'nden hizmet ekleyin.</Alert>
+          <Alert tone="warning" title={t('marina.def.noServices')} className="sm:col-span-2">{t('marina.orders.noServicesBody')}</Alert>
         ) : (
           <Select
-            label="Hizmet"
+            label={t('marina.def.service')}
             value={serviceId}
             onChange={(event) => setServiceId(event.target.value)}
-            options={[{ value: '', label: 'Seçin' }, ...services.data.map((row) => ({ value: row.id, label: `${row.name} · ${formatMoney(row.price, hotel.data?.currency)}${row.unit === 'PER_METER' ? ' / m' : ''}` }))]}
+            options={[{ value: '', label: t('marina.common.choose') }, ...services.data.map((row) => ({ value: row.id, label: `${row.name} · ${formatMoney(row.price, hotel.data?.currency)}${row.unit === 'PER_METER' ? ' / m' : ''}` }))]}
             error={errors.serviceId}
           />
         )}
-        <Input label="Gün" type="date" value={plannedFor} min={hotel.data?.today} onChange={(event) => setPlannedFor(event.target.value)} error={errors.plannedFor} required />
-        <Input label="Adet (günlük hizmette gün)" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} error={errors.quantity} placeholder="1" />
-        <Textarea label="Not" value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} rows={2} className="sm:col-span-2" />
+        <Input label={t('marina.orders.day')} type="date" value={plannedFor} min={hotel.data?.today} onChange={(event) => setPlannedFor(event.target.value)} error={errors.plannedFor} required />
+        <Input label={t('marina.orders.quantity')} inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} error={errors.quantity} placeholder="1" />
+        <Textarea label={t('marina.common.note')} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} rows={2} className="sm:col-span-2" />
       </form>
     </Modal>
   );
@@ -233,6 +236,7 @@ function OrderDialog({ onClose }) {
 
 /** "Yapıldı" onayı ya da gerekçeli iptal. */
 function OrderActionDialog({ order, action, currency, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -240,7 +244,16 @@ function OrderActionDialog({ order, action, currency, onClose }) {
     mutationFn: () => apiPost(`/marina/orders/${order.id}/action`, { action, reason: action === 'CANCEL' ? reason : null, expectedUpdatedAt: order.updatedAt }),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
-      toastSuccess(action === 'COMPLETE' ? `${saved.serviceName} yapıldı${saved.charged ? ` · ${formatMoney(saved.amount, currency)} folyoya yazıldı` : ''}` : `${saved.serviceName} iptal edildi${order.status === 'DONE' && order.charged ? '; kalem ters kayıtla düştü' : ''}`);
+      const service = saved.serviceName;
+      const message =
+        action === 'COMPLETE'
+          ? saved.charged
+            ? t('marina.orders.completedCharged', { service, amount: formatMoney(saved.amount, currency) })
+            : t('marina.orders.completed', { service })
+          : order.status === 'DONE' && order.charged
+            ? t('marina.orders.cancelledReversed', { service })
+            : t('marina.orders.cancelled', { service });
+      toastSuccess(message);
       onClose();
     },
     onError: (failure) => setError(failure.fields?.reason ?? failure.message),
@@ -250,17 +263,17 @@ function OrderActionDialog({ order, action, currency, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={action === 'COMPLETE' ? `${order.serviceName} yapıldı mı?` : `${order.serviceName} iptal edilsin mi?`}
+      title={action === 'COMPLETE' ? t('marina.orders.completeTitle', { service: order.serviceName }) : t('marina.orders.cancelTitle', { service: order.serviceName })}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             variant={action === 'COMPLETE' ? 'primary' : 'danger'}
             icon={action === 'COMPLETE' ? 'check' : 'close'}
             disabled={run.isPending || (action === 'CANCEL' && reason.trim().length < 3)}
             onClick={() => run.mutate()}
           >
-            {run.isPending ? 'Kaydediliyor…' : action === 'COMPLETE' ? 'Yapıldı, folyoya yaz' : 'İptal et'}
+            {run.isPending ? t('common.saving') : action === 'COMPLETE' ? t('marina.orders.completeSubmit') : t('marina.orders.cancelSubmit')}
           </Button>
         </div>
       }
@@ -268,13 +281,13 @@ function OrderActionDialog({ order, action, currency, onClose }) {
       <p className="mb-4 text-sm text-ink-muted">
         {order.boatName} · {formatDay(order.plannedFor)}.{' '}
         {action === 'COMPLETE'
-          ? 'Tutar teknenin bugünkü sözleşmesinin faturalanan boyuyla hesaplanır ve folyosuna yazılır; sözleşmesi yoksa yazılamaz.'
+          ? t('marina.orders.completeHint')
           : done
-            ? 'Yapılmış siparişin folyo kalemi ters kayıtla düşer.'
-            : 'Planlanmış sipariş kapanır.'}
+            ? t('marina.orders.cancelDoneHint')
+            : t('marina.orders.cancelPlannedHint')}
       </p>
-      {action === 'CANCEL' && <Input label="Gerekçe" value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} error={error || undefined} required />}
-      {action === 'COMPLETE' && error && <Alert tone="danger" title="Yazılamadı">{error}</Alert>}
+      {action === 'CANCEL' && <Input label={t('marina.meter.reason')} value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} error={error || undefined} required />}
+      {action === 'COMPLETE' && error && <Alert tone="danger" title={t('marina.orders.postFailed')}>{error}</Alert>}
     </Modal>
   );
 }

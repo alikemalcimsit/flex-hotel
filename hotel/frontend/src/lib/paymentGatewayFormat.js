@@ -1,4 +1,5 @@
-import { PAYMENT_GATEWAY_ENVIRONMENT_LABELS, PAYMENT_GATEWAY_PROVIDER_LABELS, PAYMENT_LINK_ORIGIN_LABELS, refundableOnLink } from '@hotelos/hotel-contracts';
+import { PAYMENT_GATEWAY_PROVIDER_LABELS, PAYMENT_LINK_ORIGIN_LABELS, refundableOnLink } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Sanal POS (modül 50) saf yardımcıları: link / iade durum rozet tonu, kart metni, kaynak etiketi, iade edilebilir tutar,
@@ -41,7 +42,7 @@ export function cardText(link) {
 }
 
 /** Linkin kaynağı (personel / portal / widget). @param {string | null | undefined} origin */
-export const originLabel = (origin) => PAYMENT_LINK_ORIGIN_LABELS[origin] ?? origin ?? '—';
+export const originLabel = (origin) => (origin && PAYMENT_LINK_ORIGIN_LABELS[origin] ? tNow(`paymentGateway.origin.${origin}`) : (origin ?? '—'));
 
 /**
  * Onay bekleyen / süren iadelerin toplamı ("12.50").
@@ -68,11 +69,11 @@ export function linkRefundable(link, refunds = []) {
  * @returns {{ kind: 'off' | 'test' | 'sandbox' | 'live', tone: 'warning' | 'danger' | 'info' | 'success', title: string }}
  */
 export function gatewayMode({ isEnabled, provider, environment }) {
-  if (!isEnabled) return { kind: 'off', tone: 'warning', title: 'Sanal POS kapalı' };
-  if (provider === 'TEST') return { kind: 'test', tone: 'danger', title: 'Test ortamı — gerçek para çekilmez' };
-  const name = PAYMENT_GATEWAY_PROVIDER_LABELS[provider] ?? provider;
-  if (environment === 'LIVE') return { kind: 'live', tone: 'success', title: `${name} canlı` };
-  return { kind: 'sandbox', tone: 'info', title: `${name} ${PAYMENT_GATEWAY_ENVIRONMENT_LABELS.SANDBOX ?? 'sandbox'}` };
+  if (!isEnabled) return { kind: 'off', tone: 'warning', title: tNow('paymentGateway.mode.off') };
+  if (provider === 'TEST') return { kind: 'test', tone: 'danger', title: tNow('paymentGateway.mode.test') };
+  const name = PAYMENT_GATEWAY_PROVIDER_LABELS[provider] ? tNow(`paymentGateway.provider.${provider}`) : provider;
+  if (environment === 'LIVE') return { kind: 'live', tone: 'success', title: tNow('paymentGateway.mode.live', { name }) };
+  return { kind: 'sandbox', tone: 'info', title: tNow('paymentGateway.mode.sandbox', { name, environment: tNow('paymentGateway.environment.SANDBOX') }) };
 }
 
 /**
@@ -86,13 +87,13 @@ export function gatewayMode({ isEnabled, provider, environment }) {
 export function linkWarning(link) {
   const { status, paymentId, failureCode, failureMessage } = link;
   if (status === 'PAID' && !paymentId && failureCode === 'NOT_POSTED') {
-    return { tone: 'warning', title: 'Folyoya yazılmayı bekliyor', text: failureMessage || 'Ödeme alındı ama folyoya yazılamadı; sistem birkaç dakikada bir yeniden dener.' };
+    return { tone: 'warning', title: tNow('paymentGateway.warning.notPostedTitle'), text: failureMessage || tNow('paymentGateway.warning.notPostedText') };
   }
   if (status === 'PROCESSING' && failureCode === 'UNVERIFIED') {
-    return { tone: 'danger', title: 'Doğrulanamadı', text: 'Sağlayıcı ödendi dedi ama doğrulanamadı — sağlayıcı panelinden kontrol edin.' };
+    return { tone: 'danger', title: tNow('paymentGateway.warning.unverifiedTitle'), text: tNow('paymentGateway.warning.unverifiedText') };
   }
   if (status === 'OPEN' && failureMessage) {
-    return { tone: 'warning', title: 'Son deneme başarısız', text: `${failureMessage}${failureCode ? ` (${failureCode})` : ''} — link açık, misafir yeniden deneyebilir.` };
+    return { tone: 'warning', title: tNow('paymentGateway.warning.lastFailedTitle'), text: tNow('paymentGateway.warning.lastFailedText', { message: failureMessage, code: failureCode ? ` (${failureCode})` : '' }) };
   }
   return null;
 }

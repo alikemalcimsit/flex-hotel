@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BUDGET_STATUS_LABELS, saveBudgetLinesSchema } from '@hotelos/hotel-contracts';
+import { saveBudgetLinesSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { apiPost, apiPut } from '../../lib/api.js';
 import { budgetKeys, downloadBudgetTemplate, parseCell, readBudgetTemplate, useBudgetLive, useBudgetYear } from '../../lib/budget.js';
 import { formatDate } from '../../lib/format.js';
@@ -15,7 +17,7 @@ import { BudgetGrid, gridValues } from './BudgetGrid.jsx';
 import { BudgetTabs, YearPicker, useBudgetYearParam } from './BudgetTabs.jsx';
 
 /** Bayat sürüm hatası tek cümleyle; diğerleri sunucunun mesajı. */
-const errorText = (error) => (error?.code === 'STALE_WRITE' ? 'Bütçe bu arada başkası tarafından değiştirildi; sayfa yenilendi, değişikliklerinizi tekrar girin.' : error?.message);
+const errorText = (error) => (error?.code === 'STALE_WRITE' ? tNow('budget.page.stale') : error?.message);
 
 /**
  * Bütçe (modül 27): yılın bütçesi ay ay. Taslak düzenlenir (`budget.manage`),
@@ -24,6 +26,7 @@ const errorText = (error) => (error?.code === 'STALE_WRITE' ? 'Bütçe bu arada 
  * kaydedilmemiş değişiklik olarak gelir, kullanıcı gözden geçirip kaydeder.
  */
 export function BudgetPage() {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const { year, setYear, currentYear } = useBudgetYearParam();
@@ -77,7 +80,7 @@ export function BudgetPage() {
   const create = useMutation({
     mutationFn: () => apiPost('/budgets', { year }),
     onSuccess: () => {
-      toastSuccess(`${year} bütçe taslağı açıldı`);
+      toastSuccess(t('budget.page.created', { year }));
       refresh();
     },
     onError: (error) => toastError(error.message),
@@ -86,7 +89,7 @@ export function BudgetPage() {
     mutationFn: (body) => apiPut(`/budgets/versions/${shown.id}/lines`, body),
     onSuccess: () => {
       resetNext.current = true;
-      toastSuccess('Bütçe kaydedildi');
+      toastSuccess(t('budget.page.saved'));
       refresh();
     },
     onError: (error) => {
@@ -97,7 +100,7 @@ export function BudgetPage() {
   const approve = useMutation({
     mutationFn: () => apiPost(`/budgets/versions/${shown.id}/approve`, { expectedUpdatedAt: shown.updatedAt }),
     onSuccess: () => {
-      toastSuccess(`${year} bütçesi onaylandı ve kilitlendi`);
+      toastSuccess(t('budget.page.approved', { year }));
       setDialog(null);
       setView('APPROVED');
       refresh();
@@ -128,7 +131,7 @@ export function BudgetPage() {
         if (line && Number.isInteger(month)) next[`${line.item}|${month}`] = issue.message;
       }
       setErrors(next);
-      toastError(`${Object.keys(next).length || checked.error.issues.length} hücre hatalı; işaretli hücreleri düzeltin.`);
+      toastError(t('budget.page.invalidCells', { count: Object.keys(next).length || checked.error.issues.length }));
       return;
     }
     setErrors({});
@@ -148,9 +151,9 @@ export function BudgetPage() {
         for (const line of result.lines) next.set(line.item, line.months.map((value) => (value === null ? '' : value.replace('.', ','))));
         return next;
       });
-      toastSuccess(`${result.lines.length} kalem dosyadan alındı; kontrol edip kaydedin.`);
+      toastSuccess(t('budget.page.imported', { count: result.lines.length }));
     } catch (error) {
-      setImportErrors([`Dosya okunamadı: ${error.message}`]);
+      setImportErrors([t('budget.page.readFailed', { message: error.message })]);
     }
   }
 
@@ -159,59 +162,59 @@ export function BudgetPage() {
       const lines = new Map([...values.entries()].map(([item, texts]) => [item, texts.map((text) => parseCell(text))]));
       await downloadBudgetTemplate({ year, items, lines });
     } catch (error) {
-      toastError(`Şablon hazırlanamadı: ${error.message}`);
+      toastError(t('budget.page.templateFailed', { message: error.message }));
     }
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Bütçe" description="Yılın bütçesi ay ay: gelirler, doluluk ve ADR hedefleri, giderler. Tutarlar vergiler hariç, otelin para biriminde. Onaylanan bütçe kilitlenir; değişiklik revizeyle." />
+      <PageHeader title={t('budget.page.title')} description={t('budget.page.description')} />
       <BudgetTabs year={year} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <YearPicker year={year} currentYear={currentYear} onChange={setYear} />
         {data && <VersionBadges data={data} view={shown?.status} onView={setView} />}
       </div>
 
-      {query.isPending && <Spinner label="Bütçe yükleniyor…" className="py-12" />}
-      {query.isError && <QueryError query={query} title="Bütçe yüklenemedi" />}
+      {query.isPending && <Spinner label={t('budget.page.loading')} className="py-12" />}
+      {query.isError && <QueryError query={query} title={t('budget.page.loadFailed')} />}
 
       {data && !shown && (
         <EmptyState
           icon="wallet"
-          title={`${year} bütçesi yok`}
-          description="Bütçe açılınca ızgaraya ay ay plan girilir ya da Excel şablonu doldurulup yüklenir."
-          action={can(PERMISSIONS.BUDGET_MANAGE) ? <Button icon="plus" onClick={() => create.mutate()} disabled={create.isPending}>{year} bütçesini aç</Button> : null}
+          title={t('budget.page.noBudget', { year })}
+          description={t('budget.page.noBudgetHint')}
+          action={can(PERMISSIONS.BUDGET_MANAGE) ? <Button icon="plus" onClick={() => create.mutate()} disabled={create.isPending}>{t('budget.page.create', { year })}</Button> : null}
         />
       )}
 
       {shown && (
         <Card
-          title={`${year} · ${BUDGET_STATUS_LABELS[shown.status]} (sürüm ${shown.version})`}
-          description={versionNote(shown)}
+          title={t('budget.page.cardTitle', { year, status: t(`budget.status.${shown.status}`), version: shown.version })}
+          description={versionNote(shown, t)}
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" icon="download" onClick={download}>
-                {editable ? 'Excel şablonu' : 'Excel olarak indir'}
+                {editable ? t('budget.page.template') : t('budget.page.download')}
               </Button>
               {editable && (
                 <>
                   <Button variant="outline" size="sm" icon="upload" onClick={() => fileRef.current?.click()}>
-                    Excel'den yükle
+                    {t('budget.page.upload')}
                   </Button>
-                  <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={importFile} aria-label="Bütçe Excel dosyası" />
+                  <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={importFile} aria-label={t('budget.page.fileLabel')} />
                   <Button variant="ghost" size="sm" icon="sliders" onClick={() => setDialog('items')}>
-                    Gider kalemleri
+                    {t('budget.page.expenseItems')}
                   </Button>
                 </>
               )}
               {shown.status === 'DRAFT' && can(PERMISSIONS.BUDGET_APPROVE) && (
-                <Button size="sm" icon="lock" onClick={() => setDialog('approve')} disabled={dirty} title={dirty ? 'Önce değişiklikleri kaydedin' : undefined}>
-                  Onayla
+                <Button size="sm" icon="lock" onClick={() => setDialog('approve')} disabled={dirty} title={dirty ? t('budget.page.saveFirst') : undefined}>
+                  {t('budget.page.approve')}
                 </Button>
               )}
               {shown.status === 'APPROVED' && !data.draft && can(PERMISSIONS.BUDGET_APPROVE) && (
                 <Button variant="outline" size="sm" icon="pencil" onClick={() => setDialog('revise')}>
-                  Revize aç
+                  {t('budget.page.revise')}
                 </Button>
               )}
             </div>
@@ -221,18 +224,18 @@ export function BudgetPage() {
             {serverChanged && (
               <Alert
                 tone="warning"
-                title="Bütçe bu arada başkası tarafından değiştirildi"
+                title={t('budget.page.changedTitle')}
                 action={
                   <Button size="sm" variant="outline" icon="refresh" onClick={reload}>
-                    Güncelini yükle
+                    {t('budget.page.loadCurrent')}
                   </Button>
                 }
               >
-                Kaydedilmemiş girişleriniz duruyor; ama kaydederseniz sürüm uyuşmazlığı alırsınız. Güncel bütçeyi yükleyip (girişleriniz silinir) değişikliklerinizi yeniden girin.
+                {t('budget.page.changedBody')}
               </Alert>
             )}
             {importErrors.length > 0 && (
-              <Alert tone="warning" title="Dosyadaki bazı satırlar alınmadı">
+              <Alert tone="warning" title={t('budget.page.importErrors')}>
                 <ul className="list-disc pl-5">
                   {importErrors.map((message) => (
                     <li key={message}>{message}</li>
@@ -243,12 +246,12 @@ export function BudgetPage() {
             <BudgetGrid items={items} values={values} editable={editable} errors={errors} onChange={change} currency={data.currency} />
             {editable && (
               <div className="flex flex-wrap items-center justify-end gap-2">
-                {dirty && <span className="text-sm text-warning-ink">Kaydedilmemiş değişiklik var</span>}
+                {dirty && <span className="text-sm text-warning-ink">{t('budget.page.unsaved')}</span>}
                 <Button variant="ghost" onClick={reload} disabled={!dirty || save.isPending}>
-                  Vazgeç
+                  {t('budget.cancel')}
                 </Button>
                 <Button icon="check" onClick={submit} disabled={!dirty || save.isPending}>
-                  {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+                  {save.isPending ? t('common.saving') : t('budget.save')}
                 </Button>
               </div>
             )}
@@ -260,9 +263,9 @@ export function BudgetPage() {
       {dialog === 'revise' && <ReviseDialog year={year} onClose={() => setDialog(null)} onDone={() => setView('DRAFT')} />}
       <ConfirmDialog
         open={dialog === 'approve'}
-        title={`${year} bütçesini onayla`}
-        message={`Onaylanan bütçe kilitlenir; sapma raporu bu sürüme göre çıkar.${data?.approved ? ` Önceki onaylı sürüm (${data.approved.version}) eski sürüm olarak saklanır.` : ''} Sonradan değişiklik için revize açılır.`}
-        confirmLabel="Onayla"
+        title={t('budget.page.approveTitle', { year })}
+        message={data?.approved ? t('budget.page.approveMessagePrevious', { version: data.approved.version }) : t('budget.page.approveMessage')}
+        confirmLabel={t('budget.page.approve')}
         confirmVariant="primary"
         confirmIcon="lock"
         onConfirm={() => approve.mutate()}
@@ -279,12 +282,13 @@ export function BudgetPage() {
 
 /** @param {{ data: any, view: string | undefined, onView: (view: 'DRAFT' | 'APPROVED') => void }} props */
 function VersionBadges({ data, view, onView }) {
+  const t = useT();
   if (!data.draft || !data.approved) return null;
   return (
-    <div className="flex gap-1.5" role="group" aria-label="Gösterilen sürüm">
+    <div className="flex gap-1.5" role="group" aria-label={t('budget.page.shownVersion')}>
       {[
-        ['APPROVED', `Onaylı (sürüm ${data.approved.version})`],
-        ['DRAFT', `Revize taslağı (sürüm ${data.draft.version})`],
+        ['APPROVED', t('budget.page.approvedVersion', { version: data.approved.version })],
+        ['DRAFT', t('budget.page.draftVersion', { version: data.draft.version })],
       ].map(([key, label]) => (
         <button
           key={key}
@@ -301,9 +305,9 @@ function VersionBadges({ data, view, onView }) {
 }
 
 /** @param {any} version */
-function versionNote(version) {
-  if (version.status === 'APPROVED') return `${formatDate(version.approvedAt)} tarihinde ${version.approvedBy} onayladı. Kilitli.`;
-  const reason = version.reason ? ` Revize gerekçesi: ${version.reason}` : '';
-  return `Taslak — sapma raporu onaylanana kadar bu taslağa göre (işaretli) çıkar.${reason}`;
+function versionNote(version, t) {
+  if (version.status === 'APPROVED') return t('budget.page.approvedNote', { date: formatDate(version.approvedAt), by: version.approvedBy });
+  const reason = version.reason ? t('budget.page.reviseReason', { reason: version.reason }) : '';
+  return `${t('budget.page.draftNote')}${reason}`;
 }
 

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ACTIVITY_LEVEL_FILTER_LABELS, ACTIVITY_LEVEL_FILTERS, ACTIVITY_LIVE_BATCH, ACTIVITY_PAGE_SIZE, EVENT_LABELS } from '@hotelos/hotel-contracts';
+import { ACTIVITY_LEVEL_FILTERS, ACTIVITY_LIVE_BATCH, ACTIVITY_PAGE_SIZE, EVENT_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, EmptyState, Icon, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { activityKeys, dayRange, formatClockSeconds, formatDuration, useActivityStream } from '../../lib/activity.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { ChainLink, DayRangeInputs, JsonBlock, LevelBadge, OlderRows, QueryError, useUrlFilters } from './shared.jsx';
 
 const FILTER_PARAMS = Object.freeze({ actorName: 'aktor', eventName: 'olay', level: 'seviye', from: 'baslangic', to: 'bitis' });
-const LEVEL_OPTIONS = [{ value: '', label: 'Tüm seviyeler' }, ...ACTIVITY_LEVEL_FILTERS.map((value) => ({ value, label: ACTIVITY_LEVEL_FILTER_LABELS[value] }))];
 
 /** Canlı gelen satır bu sayıyı aşınca liste baştan yüklenir (tarayıcı şişmesin, arada boşluk kalmasın). */
 const MAX_LIVE_ROWS = 300;
@@ -43,6 +43,8 @@ const EMPTY_BUFFER = Object.freeze({ ids: [], count: 0, overflow: false });
  * - Bitiş günü seçiliyse geçmiş bir aralığa bakılıyordur: canlı akış kapanır.
  */
 export function LiveFeedTab() {
+  const t = useT();
+  const levelOptions = [{ value: '', label: t('activity.feed.allLevels') }, ...ACTIVITY_LEVEL_FILTERS.map((value) => ({ value, label: t(`activity.levelFilter.${value}`) }))];
   const queryClient = useQueryClient();
   const { timeZone } = useHotelToday();
   const filters = useUrlFilters(FILTER_PARAMS);
@@ -178,67 +180,67 @@ export function LiveFeedTab() {
   };
 
   const actorOptions = [
-    { value: '', label: 'Tüm aktörler' },
+    { value: '', label: t('activity.feed.allActors') },
     ...(options.data?.actors ?? []).map((actor) => ({
       value: actor.name,
       label: actor.title && actor.title !== actor.name ? `${actor.title} (${actor.name})` : actor.name,
     })),
   ];
   const eventOptions = [
-    { value: '', label: 'Tüm olaylar' },
+    { value: '', label: t('activity.common.allEvents') },
     ...(options.data?.events ?? []).map((name) => ({ value: name, label: EVENT_LABELS[name] ? `${EVENT_LABELS[name]} (${name})` : name })),
   ];
   const liveStatus = !liveEnabled
-    ? { tone: 'neutral', label: 'Geçmiş aralık (canlı değil)' }
+    ? { tone: 'neutral', label: t('activity.feed.history') }
     : paused
-      ? { tone: 'warning', label: 'Duraklatıldı' }
+      ? { tone: 'warning', label: t('activity.feed.paused') }
       : isLive
-        ? { tone: 'success', label: 'Canlı' }
-        : { tone: 'warning', label: 'Bağlantı yok · 30 sn\'de bir tazeleniyor' };
+        ? { tone: 'success', label: t('activity.feed.live') }
+        : { tone: 'warning', label: t('activity.feed.offline') };
 
   return (
     <div className="flex flex-col gap-5">
       <Card>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_10rem_10rem]">
-          <Select label="Aktör" name="feed-actor" value={actorName} options={actorOptions} onChange={(event) => filters.set('actorName', event.target.value)} />
-          <Select label="Olay" name="feed-event" value={eventName} options={eventOptions} onChange={(event) => filters.set('eventName', event.target.value)} />
-          <Select label="Seviye" name="feed-level" value={level} options={LEVEL_OPTIONS} onChange={(event) => filters.set('level', event.target.value)} />
+          <Select label={t('activity.feed.actor')} name="feed-actor" value={actorName} options={actorOptions} onChange={(event) => filters.set('actorName', event.target.value)} />
+          <Select label={t('activity.common.event')} name="feed-event" value={eventName} options={eventOptions} onChange={(event) => filters.set('eventName', event.target.value)} />
+          <Select label={t('activity.feed.level')} name="feed-level" value={level} options={levelOptions} onChange={(event) => filters.set('level', event.target.value)} />
           <DayRangeInputs idPrefix="feed" from={from} to={to} onChange={(patch) => filters.setMany(patch)} />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <Badge tone={liveStatus.tone}>{liveStatus.label}</Badge>
           {(session.errors > 0 || session.warnings > 0) && (
             <span className="text-xs font-semibold text-ink-muted">
-              Açıldığından beri: {session.errors} hata, {session.warnings} uyarı
+              {t('activity.feed.session', { errors: session.errors, warnings: session.warnings })}
             </span>
           )}
           <span className="flex-1" />
           {filters.active && (
             <Button variant="ghost" size="sm" icon="close" onClick={filters.clear}>
-              Süzgeçleri temizle
+              {t('activity.common.clearFilters')}
             </Button>
           )}
           {liveEnabled &&
             (paused ? (
               <Button size="sm" icon="play" onClick={resume}>
-                Devam et{buffer.count > 0 ? ` (${buffer.count} yeni)` : ''}
+                {buffer.count > 0 ? t('activity.feed.resumeCount', { count: buffer.count }) : t('activity.feed.resume')}
               </Button>
             ) : (
               <Button variant="outline" size="sm" icon="clock" onClick={() => setPaused(true)}>
-                Duraklat
+                {t('activity.feed.pause')}
               </Button>
             ))}
           <Button variant="outline" size="sm" icon="refresh" onClick={reload}>
-            Yenile
+            {t('activity.common.refresh')}
           </Button>
         </div>
-        {streamError && <p className="mt-3 text-xs font-semibold text-sec-strong">Yeni satırlar alınamadı: {streamError}. "Yenile" ile tekrar deneyin.</p>}
+        {streamError && <p className="mt-3 text-xs font-semibold text-sec-strong">{t('activity.feed.streamError', { message: streamError })}</p>}
       </Card>
 
       {history.isPending ? (
-        <Spinner label="Aktivite yükleniyor…" className="py-10" />
+        <Spinner label={t('activity.feed.loading')} className="py-10" />
       ) : history.isError ? (
-        <QueryError query={history} title="Aktivite yüklenemedi" />
+        <QueryError query={history} title={t('activity.feed.loadFailed')} />
       ) : (
         <div className="relative overflow-hidden rounded-card bg-surface shadow-card">
           {unseen > 0 && (
@@ -248,15 +250,15 @@ export function LiveFeedTab() {
               className="absolute left-1/2 top-3 z-10 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-1.5 text-xs font-bold text-white shadow-float"
             >
               <Icon name="arrowRight" className="size-4 -rotate-90" />
-              {unseen} yeni satır
+              {t('activity.feed.unseen', { count: unseen })}
             </button>
           )}
-          <div ref={scrollRef} onScroll={onScroll} role="log" aria-live="off" aria-label="Aktivite akışı" className="max-h-[70vh] overflow-y-auto">
+          <div ref={scrollRef} onScroll={onScroll} role="log" aria-live="off" aria-label={t('activity.feed.log')} className="max-h-[70vh] overflow-y-auto">
             {rows.length === 0 ? (
               <EmptyState
                 icon="zap"
-                title={filters.active ? 'Bu süzgeçle kayıt yok' : 'Henüz aktivite yok'}
-                description={liveEnabled ? 'Aktörler bir iş yaptıkça burada anında görünür.' : 'Seçili aralıkta aktör işlemi yok.'}
+                title={filters.active ? t('activity.feed.emptyFiltered') : t('activity.feed.empty')}
+                description={liveEnabled ? t('activity.feed.emptyLive') : t('activity.feed.emptyRange')}
               />
             ) : (
               <ol className="divide-y divide-line">
@@ -283,6 +285,7 @@ export function LiveFeedTab() {
  * @param {{ row: object, timeZone: string, open: boolean, onToggle: () => void }} props
  */
 function ActivityRow({ row, timeZone, open, onToggle }) {
+  const t = useT();
   const tone = row.level === 'ERROR' ? 'bg-danger-soft/40' : row.level === 'WARN' ? 'bg-warning-soft/40' : '';
   return (
     <li className={tone}>
@@ -313,10 +316,10 @@ function ActivityRow({ row, timeZone, open, onToggle }) {
         <div className="flex flex-col gap-3 border-t border-line bg-surface-muted/40 px-5 py-4">
           <p className="whitespace-pre-wrap break-words text-sm text-ink">{row.message}</p>
           <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-            <span>Olay kimliği: {row.eventId ?? '—'}</span>
+            <span>{t('activity.feed.eventId', { id: row.eventId ?? '—' })}</span>
             <ChainLink correlationId={row.correlationId} />
           </div>
-          <JsonBlock label="Ayrıntı" value={row.meta} />
+          <JsonBlock label={t('activity.common.detail')} value={row.meta} />
         </div>
       )}
     </li>

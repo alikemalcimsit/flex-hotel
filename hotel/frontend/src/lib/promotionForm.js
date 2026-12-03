@@ -1,4 +1,7 @@
-import { BOARD_TYPES, DEFAULT_PROMOTION_SOURCES, PROMOTION_SOURCES, RESERVATION_SOURCE_LABELS } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, DEFAULT_PROMOTION_SOURCES, PROMOTION_SOURCES } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
+import { formatPercent } from './format.js';
 
 /**
  * Promosyon formunun saf dönüşümleri (modül 31): sunucudaki promosyon ↔ form
@@ -107,17 +110,25 @@ const dotted = (value) => {
 
 /** Satış dönemi: "… arasında", "… ve sonrasında", "en geç …" (açık uçlu dönem doğal okunsun). @param {string} from @param {string} to */
 const bookingText = (from, to) =>
-  from && to ? `${dotted(from)} – ${dotted(to)} arasında` : from ? `${dotted(from)} ve sonrasında` : `en geç ${dotted(to)} tarihinde`;
+  from && to
+    ? tNow('promotions.rule.bookingBetween', { from: dotted(from), to: dotted(to) })
+    : from
+      ? tNow('promotions.rule.bookingFrom', { from: dotted(from) })
+      : tNow('promotions.rule.bookingTo', { to: dotted(to) });
 
 /** Konaklama dönemi: "… gecelerine", "… ve sonraki gecelere", "… ve önceki gecelere". @param {string} from @param {string} to */
 const stayText = (from, to) =>
-  from && to ? `${dotted(from)} – ${dotted(to)} gecelerine` : from ? `${dotted(from)} ve sonraki gecelere` : `${dotted(to)} ve önceki gecelere`;
+  from && to
+    ? tNow('promotions.rule.stayBetween', { from: dotted(from), to: dotted(to) })
+    : from
+      ? tNow('promotions.rule.stayFrom', { from: dotted(from) })
+      : tNow('promotions.rule.stayTo', { to: dotted(to) });
 
 /** Para: "500" → "500", "250.5" → "250,50" (formda değil cümlede). @param {string} value */
 const moneyText = (value) => {
   const number = Number(String(value).replace(',', '.'));
   if (!Number.isFinite(number)) return String(value);
-  return number.toLocaleString('tr-TR', { minimumFractionDigits: Number.isInteger(number) ? 0 : 2, maximumFractionDigits: 2 });
+  return number.toLocaleString(getIntlLocale(), { minimumFractionDigits: Number.isInteger(number) ? 0 : 2, maximumFractionDigits: 2 });
 };
 
 /**
@@ -127,11 +138,15 @@ const moneyText = (value) => {
  */
 export function discountPhrase(rule, currency) {
   if (rule.discountType === 'FREE_NIGHTS') {
-    return rule.stayNights && rule.payNights ? `${rule.stayNights} gece kal ${rule.payNights} gece öde` : '"X gece kal, Y gece öde"';
+    return rule.stayNights && rule.payNights
+      ? tNow('promotions.rule.freeNights', { stay: rule.stayNights, pay: rule.payNights })
+      : tNow('promotions.rule.freeNightsBlank');
   }
   const value = text(rule.discountValue);
-  if (!value) return rule.discountType === 'PERCENT' ? 'yüzde indirim' : 'tutar indirimi';
-  return rule.discountType === 'PERCENT' ? `%${String(Number(value.replace(',', '.'))).replace('.', ',')}` : `${moneyText(value)} ${currency} indirim`;
+  if (!value) return rule.discountType === 'PERCENT' ? tNow('promotions.rule.percentBlank') : tNow('promotions.rule.amountBlank');
+  return rule.discountType === 'PERCENT'
+    ? formatPercent(String(Number(value.replace(',', '.'))))
+    : tNow('promotions.rule.amount', { amount: moneyText(value), currency });
 }
 
 /**
@@ -144,26 +159,26 @@ export function discountPhrase(rule, currency) {
  */
 export function describeRule(rule, { currency, roomTypeName, boardLabel }) {
   const conditions = [];
-  conditions.push(rule.requiresCoupon ? 'Kupon kodu girilince uygulanır' : 'Koşulu tutan satışa kendiliğinden uygulanır');
-  if (rule.bookFrom || rule.bookTo) conditions.push(`Rezervasyon ${bookingText(rule.bookFrom, rule.bookTo)} yapılırsa`);
-  if (rule.stayFrom || rule.stayTo) conditions.push(`İndirim ${stayText(rule.stayFrom, rule.stayTo)}`);
+  conditions.push(rule.requiresCoupon ? tNow('promotions.rule.couponOnly') : tNow('promotions.rule.auto'));
+  if (rule.bookFrom || rule.bookTo) conditions.push(tNow('promotions.rule.booking', { period: bookingText(rule.bookFrom, rule.bookTo) }));
+  if (rule.stayFrom || rule.stayTo) conditions.push(tNow('promotions.rule.stay', { period: stayText(rule.stayFrom, rule.stayTo) }));
   const min = text(rule.minNights);
   const max = text(rule.maxNights);
-  if (min && max) conditions.push(min === max ? `Tam ${min} gece konaklamada` : `${min}–${max} gece konaklamada`);
-  else if (min) conditions.push(`En az ${min} gece konaklamada`);
-  else if (max) conditions.push(`En fazla ${max} gece konaklamada`);
+  if (min && max) conditions.push(min === max ? tNow('promotions.rule.exactNights', { nights: min }) : tNow('promotions.rule.nightsRange', { min, max }));
+  else if (min) conditions.push(tNow('promotions.rule.minNights', { nights: min }));
+  else if (max) conditions.push(tNow('promotions.rule.maxNights', { nights: max }));
   const early = text(rule.minLeadDays);
   const late = text(rule.maxLeadDays);
-  if (early && early !== '0') conditions.push(`Girişe en az ${early} gün kala (erken rezervasyon)`);
-  if (late) conditions.push(late === '0' ? 'Yalnızca giriş günü yapılan rezervasyonda (son dakika)' : `Girişe en fazla ${late} gün kala (son dakika)`);
-  if (rule.roomTypeIds.length) conditions.push(`Oda tipi: ${rule.roomTypeIds.map(roomTypeName).join(', ')}`);
-  if (rule.boardTypes.length) conditions.push(`Pansiyon: ${rule.boardTypes.map(boardLabel).join(', ')}`);
+  if (early && early !== '0') conditions.push(tNow('promotions.rule.earlyBooking', { days: early }));
+  if (late) conditions.push(late === '0' ? tNow('promotions.rule.sameDay') : tNow('promotions.rule.lastMinute', { days: late }));
+  if (rule.roomTypeIds.length) conditions.push(tNow('promotions.rule.roomTypes', { list: rule.roomTypeIds.map(roomTypeName).join(', ') }));
+  if (rule.boardTypes.length) conditions.push(tNow('promotions.rule.boards', { list: rule.boardTypes.map(boardLabel).join(', ') }));
   const sources = PROMOTION_SOURCES.filter((source) => rule.sources.includes(source));
-  if (sources.length === 0) conditions.push('Satış kanalı seçilmedi');
-  else if (sources.length === PROMOTION_SOURCES.length) conditions.push('Bütün kanallar (acente hariç)');
+  if (sources.length === 0) conditions.push(tNow('promotions.rule.noChannel'));
+  else if (sources.length === PROMOTION_SOURCES.length) conditions.push(tNow('promotions.rule.allChannels'));
   else if (sources.length === DEFAULT_PROMOTION_SOURCES.length && DEFAULT_PROMOTION_SOURCES.every((source) => sources.includes(source))) {
-    conditions.push('Doğrudan satış kanalları (OTA ve acente hariç)');
-  } else conditions.push(`Kanal: ${sources.map((source) => RESERVATION_SOURCE_LABELS[source] ?? source).join(', ')}`);
+    conditions.push(tNow('promotions.rule.directChannels'));
+  } else conditions.push(tNow('promotions.rule.channels', { list: sources.map((source) => tNow(`reservations.source.${source}`, source)).join(', ') }));
   return { headline: discountPhrase(rule, currency), conditions };
 }
 

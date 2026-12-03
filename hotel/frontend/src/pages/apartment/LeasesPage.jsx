@@ -7,6 +7,7 @@ import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { LEASE_STATE_TONES, apartmentKeys, formatDay, leaseStateLabel } from '../../lib/apartment.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -18,13 +19,15 @@ const PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 300;
 /** Süzgeç sırası: oturanlar önce. */
 const STATE_ORDER = Object.freeze(['ACTIVE', 'UPCOMING', 'ENDED', 'CANCELLED']);
-const STATE_OPTIONS = [...STATE_ORDER.filter((state) => LEASE_STATES.includes(state)).map((value) => ({ value, label: leaseStateLabel(value) })), { value: 'ALL', label: 'Tümü' }];
+/** @param {(key: string) => string} t */
+const stateOptions = (t) => [...STATE_ORDER.filter((state) => LEASE_STATES.includes(state)).map((value) => ({ value, label: leaseStateLabel(value) })), { value: 'ALL', label: t('apartment.leases.all') }];
 
 /**
  * Kira sözleşmeleri (modül 64): oturuyor / başlamadı / bitti / iptal süzgeci, arama (kiracının adı, daire numarası),
  * tarih, aylık kira ve aidat, kiracının cari bakiyesi. Sözleşme = daireye açılan rezervasyon.
  */
 export function LeasesPage() {
+  const t = useT();
   const can = useCan();
   const navigate = useNavigate();
   const hotel = useHotelContext();
@@ -52,36 +55,36 @@ export function LeasesPage() {
   const columns = [
     {
       key: 'unit',
-      header: 'Daire',
+      header: t('apartment.leases.colUnit'),
       className: 'whitespace-nowrap',
-      render: (row) => <LeaseLink id={row.id}>{row.unit ?? 'Daire yok'}</LeaseLink>,
+      render: (row) => <LeaseLink id={row.id}>{row.unit ?? t('apartment.leases.noUnit')}</LeaseLink>,
     },
     {
       key: 'tenant',
-      header: 'Kiracı',
+      header: t('apartment.leases.colTenant'),
       render: (row) => (
         <div className="min-w-0 max-w-[16rem]">
           <span className="block truncate font-semibold">{row.tenant}</span>
-          <span className="block truncate text-xs text-ink-muted">{row.phone ?? row.email ?? 'İletişim yok'}</span>
+          <span className="block truncate text-xs text-ink-muted">{row.phone ?? row.email ?? t('apartment.leases.noContact')}</span>
         </div>
       ),
     },
-    { key: 'dates', header: 'Tarih', render: (row) => <span className="whitespace-nowrap">{formatDay(row.startDate)} – {formatDay(row.endDate)}</span> },
-    { key: 'state', header: 'Durum', render: (row) => <Tag tone={LEASE_STATE_TONES[row.state]}>{leaseStateLabel(row.state)}</Tag> },
+    { key: 'dates', header: t('apartment.leases.colDates'), render: (row) => <span className="whitespace-nowrap">{formatDay(row.startDate)} – {formatDay(row.endDate)}</span> },
+    { key: 'state', header: t('apartment.leases.colState'), render: (row) => <Tag tone={LEASE_STATE_TONES[row.state]}>{leaseStateLabel(row.state)}</Tag> },
     {
       key: 'rent',
-      header: 'Kira / aidat',
+      header: t('apartment.leases.colRent'),
       className: 'text-right',
       render: (row) => (
         <span className="whitespace-nowrap">
           <MoneyText value={row.monthlyRent} currency={currency} />
-          <span className="block text-xs text-ink-muted">aidat <MoneyText value={row.monthlyDues} /></span>
+          <span className="block text-xs text-ink-muted">{t('apartment.leases.dues')} <MoneyText value={row.monthlyDues} /></span>
         </span>
       ),
     },
     {
       key: 'balance',
-      header: 'Cari bakiye',
+      header: t('apartment.leases.colBalance'),
       className: 'text-right',
       render: (row) => (
         <span className={Number(row.ledgerAccount.balance) > 0 ? 'font-semibold text-danger-ink' : ''}>
@@ -96,13 +99,13 @@ export function LeasesPage() {
     <ApartmentGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Kira sözleşmeleri"
-          description="Sözleşme = daireye açılan rezervasyon (en çok 12 ay; uzatma ardışık yeni sözleşme). Giriş / çıkış, ödeme ve folyo ön büroda; her ay dönem kapanır, bakiye kiracının carisine aktarılır ve faturalanır."
-          actions={can(PERMISSIONS.APARTMENT_LEASE) ? <Button icon="plus" onClick={() => setCreating(true)}>Yeni sözleşme</Button> : null}
+          title={t('apartment.leases.title')}
+          description={t('apartment.leases.description')}
+          actions={can(PERMISSIONS.APARTMENT_LEASE) ? <Button icon="plus" onClick={() => setCreating(true)}>{t('apartment.leases.new')}</Button> : null}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-          <ChoiceChips label="Göster" options={STATE_OPTIONS} value={state} onChange={(value) => { setState(value); setPage(1); }} />
-          <Input label="Ara" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Kiracının adı ya da daire no" className="lg:w-72" />
+          <ChoiceChips label={t('apartment.leases.show')} options={stateOptions(t)} value={state} onChange={(value) => { setState(value); setPage(1); }} />
+          <Input label={t('apartment.leases.search')} type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('apartment.leases.searchPlaceholder')} className="lg:w-72" />
         </div>
         <DataTable
           columns={columns}
@@ -113,8 +116,8 @@ export function LeasesPage() {
           isFetching={list.isFetching}
           error={list.error}
           onRetry={() => list.refetch()}
-          emptyTitle={search ? 'Aramaya uyan sözleşme yok' : 'Bu süzgeçte sözleşme yok'}
-          emptyHint={can(PERMISSIONS.APARTMENT_LEASE) ? 'Yeni sözleşme formu dairenin varsayılan kirasıyla dolar ve dönemleri önceden gösterir.' : undefined}
+          emptyTitle={search ? t('apartment.leases.emptySearch') : t('apartment.leases.empty')}
+          emptyHint={can(PERMISSIONS.APARTMENT_LEASE) ? t('apartment.leases.emptyHint') : undefined}
         />
       </div>
       {creating && <LeaseDialog onClose={() => setCreating(false)} onCreated={(lease) => navigate(`/apart/sozlesmeler/${lease.id}`)} />}

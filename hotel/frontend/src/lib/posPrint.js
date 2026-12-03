@@ -1,4 +1,7 @@
-import { POS_STATION_LABELS, ROOM_SERVICE_SOURCE_LABELS, equalShares, utcToZonedWallTime } from '@hotelos/hotel-contracts';
+import { equalShares, utcToZonedWallTime } from '@hotelos/hotel-contracts';
+import { getCurrentLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
+import { dateTimeFormat, numberFormat } from './intlCached.js';
 
 /**
  * POS fişleri (modül 39): hesap (bilgi) fişi ve mutfak fişi. Fiş ayrı bir pencerede 80 mm
@@ -13,10 +16,14 @@ const ESCAPES = Object.freeze({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&q
 /** @param {unknown} value */
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ESCAPES[char]);
 
-const MONEY = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const MONEY = numberFormat('slipMoney', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** @param {string | number} value */
-const amount = (value) => MONEY.format(Number(value));
-const STAMP = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+const amount = (value) => MONEY().format(Number(value));
+const STAMP_FORMAT = dateTimeFormat('slipStamp', { dateStyle: 'short', timeStyle: 'short' });
+/** @param {Date} date */
+const stamp = (date) => STAMP_FORMAT().format(date);
+/** Fiş metni (etkin dilde); değişkenler çağıran tarafta kaçışlanır. @param {string} key @param {Record<string, unknown>} [vars] */
+const text = (key, vars) => tNow(`pos.print.${key}`, vars);
 
 const STYLE = `
   * { box-sizing: border-box; }
@@ -36,13 +43,13 @@ const STYLE = `
 
 /** @param {string} title @param {string} body */
 const documentOf = (title, body) =>
-  `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
+  `<!doctype html><html lang="${getCurrentLocale()}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>${body}</body></html>`;
 
 /** @param {any} check */
 const headerOf = (check) =>
   `<h1>${escapeHtml(check.outlet.name)}</h1>` +
-  `<p>${check.table ? `Masa <strong>${escapeHtml(check.table.name)}</strong> · ` : ''}${escapeHtml(check.number)}</p>` +
-  `<p class="muted">${escapeHtml(STAMP.format(new Date()))} · ${escapeHtml(check.waiterEmail)} · ${check.covers} kişi</p>`;
+  `<p>${check.table ? `${text('table')} <strong>${escapeHtml(check.table.name)}</strong> · ` : ''}${escapeHtml(check.number)}</p>` +
+  `<p class="muted">${escapeHtml(stamp(new Date()))} · ${escapeHtml(check.waiterEmail)} · ${escapeHtml(text('covers', { count: check.covers }))}</p>`;
 
 /**
  * Hesap fişi: faturalanan kalemler (ikram / iptal düşülmüş), indirim, vergi dökümü, toplam,
@@ -53,28 +60,28 @@ export function billSlipHtml(check) {
   const rows = check.lines
     .map((line) => {
       const billable = line.quantity - line.voidedQuantity - line.compedQuantity;
-      const extra = [line.compedQuantity ? `${line.compedQuantity} ikram` : '', line.voidedQuantity ? `${line.voidedQuantity} iptal` : ''].filter(Boolean).join(', ');
+      const extra = [line.compedQuantity ? text('comped', { count: line.compedQuantity }) : '', line.voidedQuantity ? text('voided', { count: line.voidedQuantity }) : ''].filter(Boolean).join(', ');
       if (billable <= 0 && !extra) return '';
       return `<tr><td>${billable} × ${escapeHtml(line.name)}${extra ? `<div class="muted">(${escapeHtml(extra)})</div>` : ''}</td><td class="r">${amount(line.total)}</td></tr>`;
     })
     .join('');
   const totals = check.totals;
-  const taxes = totals.taxes.map((tax) => `<tr><td class="muted">${escapeHtml(tax.name)} %${escapeHtml(tax.rate)}${tax.included ? ' (dahil)' : ''}</td><td class="r muted">${amount(tax.amount)}</td></tr>`).join('');
+  const taxes = totals.taxes.map((tax) => `<tr><td class="muted">${escapeHtml(text(tax.included ? 'taxIncluded' : 'tax', { name: tax.name, rate: tax.rate }))}</td><td class="r muted">${amount(tax.amount)}</td></tr>`).join('');
   const settled = Number(check.paidTotal) + Number(check.roomChargeTotal);
   const shares = check.covers > 1 && Number(check.balance) > 0 ? equalShares(check.balance, check.covers) : [];
   const body =
     headerOf(check) +
-    '<h2>Hesap</h2>' +
+    `<h2>${text('bill')}</h2>` +
     `<table>${rows}</table><div class="rule"></div><table>` +
-    `<tr><td>Ara toplam</td><td class="r">${amount(totals.subtotal)}</td></tr>` +
-    (Number(totals.discountTotal) ? `<tr><td>İndirim</td><td class="r">−${amount(totals.discountTotal)}</td></tr>` : '') +
+    `<tr><td>${text('subtotal')}</td><td class="r">${amount(totals.subtotal)}</td></tr>` +
+    (Number(totals.discountTotal) ? `<tr><td>${text('discount')}</td><td class="r">−${amount(totals.discountTotal)}</td></tr>` : '') +
     taxes +
-    `<tr><td class="big">TOPLAM</td><td class="r big">${amount(totals.grandTotal)} ${escapeHtml(check.currency)}</td></tr>` +
-    (settled ? `<tr><td>Alınan / odaya</td><td class="r">−${amount(settled)}</td></tr><tr><td class="big">KALAN</td><td class="r big">${amount(check.balance)}</td></tr>` : '') +
+    `<tr><td class="big">${text('total')}</td><td class="r big">${amount(totals.grandTotal)} ${escapeHtml(check.currency)}</td></tr>` +
+    (settled ? `<tr><td>${text('settled')}</td><td class="r">−${amount(settled)}</td></tr><tr><td class="big">${text('balance')}</td><td class="r big">${amount(check.balance)}</td></tr>` : '') +
     '</table>' +
-    (shares.length ? `<p class="muted">Kişi başı (${check.covers}): ${shares.map(amount).join(' / ')}</p>` : '') +
-    '<div class="rule"></div><p class="center muted">Bilgi fişidir, mali değeri yoktur.</p>';
-  return documentOf(`Hesap ${check.number}`, body);
+    (shares.length ? `<p class="muted">${text('perPerson', { count: check.covers, shares: shares.map(amount).join(' / ') })}</p>` : '') +
+    `<div class="rule"></div><p class="center muted">${text('notFiscal')}</p>`;
+  return documentOf(text('billTitle', { number: check.number }), body);
 }
 
 /**
@@ -89,11 +96,11 @@ export function kitchenSlipHtml(check, orderId) {
   const stations = [...new Set(lines.map((line) => line.station))];
   const body =
     headerOf(check) +
-    `<p class="big">Tur ${seq}${order ? ` · ${escapeHtml(STAMP.format(new Date(order.sentAt)))}` : ''}</p>` +
+    `<p class="big">${text('round', { seq })}${order ? ` · ${escapeHtml(stamp(new Date(order.sentAt)))}` : ''}</p>` +
     stations
       .map(
         (station) =>
-          `<h2>${escapeHtml(POS_STATION_LABELS[station] ?? station)}</h2><table>` +
+          `<h2>${escapeHtml(tNow(`pos.station.${station}`, station))}</h2><table>` +
           lines
             .filter((line) => line.station === station)
             .map((line) => `<tr><td class="big">${line.quantity} × ${escapeHtml(line.name)}${line.note ? `<div class="note">${escapeHtml(line.note)}</div>` : ''}</td></tr>`)
@@ -101,8 +108,8 @@ export function kitchenSlipHtml(check, orderId) {
           '</table>',
       )
       .join('') +
-    (lines.length ? '' : '<p>Bu turda mutfağa giden kalem yok.</p>');
-  return documentOf(`Mutfak ${check.number} tur ${seq}`, body);
+    (lines.length ? '' : `<p>${text('noKitchenLines')}</p>`);
+  return documentOf(text('kitchenTitle', { number: check.number, seq }), body);
 }
 
 /**
@@ -115,26 +122,26 @@ export function shiftSlipHtml(report, methodLabels) {
   const { shift, sales, currency } = report;
   const line = (label, value) => `<tr><td>${escapeHtml(label)}</td><td class="r">${value}</td></tr>`;
   const body =
-    `<h1>Vardiya raporu</h1><p>${escapeHtml(shift.waiterEmail)}${shift.outletName ? ` · ${escapeHtml(shift.outletName)}` : ''}</p>` +
-    `<p class="muted">${escapeHtml(STAMP.format(new Date(shift.openedAt)))} – ${shift.closedAt ? escapeHtml(STAMP.format(new Date(shift.closedAt))) : 'açık'}</p>` +
-    '<h2>Kasa</h2><table>' +
-    line('Avans', amount(shift.cash.openingFloat)) +
-    line('Nakit (net)', amount(shift.cash.cashNet)) +
-    line('Beklenen nakit', amount(shift.cash.expectedCash)) +
-    (shift.countedCash !== null ? line('Sayılan', amount(shift.countedCash)) + `<tr><td class="big">FARK</td><td class="r big">${amount(shift.variance)}</td></tr>` : '') +
-    '</table><h2>Tahsilat</h2><table>' +
+    `<h1>${text('shiftReport')}</h1><p>${escapeHtml(shift.waiterEmail)}${shift.outletName ? ` · ${escapeHtml(shift.outletName)}` : ''}</p>` +
+    `<p class="muted">${escapeHtml(stamp(new Date(shift.openedAt)))} – ${shift.closedAt ? escapeHtml(stamp(new Date(shift.closedAt))) : text('open')}</p>` +
+    `<h2>${text('cash')}</h2><table>` +
+    line(text('float'), amount(shift.cash.openingFloat)) +
+    line(text('cashNet'), amount(shift.cash.cashNet)) +
+    line(text('expectedCash'), amount(shift.cash.expectedCash)) +
+    (shift.countedCash !== null ? line(text('counted'), amount(shift.countedCash)) + `<tr><td class="big">${text('variance')}</td><td class="r big">${amount(shift.variance)}</td></tr>` : '') +
+    `</table><h2>${text('collections')}</h2><table>` +
     shift.payments.map((row) => line(methodLabels[row.method] ?? row.method, amount(row.net))).join('') +
-    line('Odaya yazılan', amount(report.roomCharges.amount)) +
-    '</table><h2>Satış</h2><table>' +
-    line('Adisyon / kişi', `${sales.checks} / ${sales.covers}`) +
-    line('İndirim', amount(sales.discountTotal)) +
-    line('İkram', amount(sales.compTotal)) +
-    line('İptal', amount(sales.voidTotal)) +
-    line(`Zayi (${sales.wasteCount})`, amount(sales.wasteTotal)) +
-    `<tr><td class="big">TOPLAM</td><td class="r big">${amount(sales.grandTotal)} ${escapeHtml(currency)}</td></tr>` +
+    line(text('roomCharged'), amount(report.roomCharges.amount)) +
+    `</table><h2>${text('sales')}</h2><table>` +
+    line(text('checksCovers'), `${sales.checks} / ${sales.covers}`) +
+    line(text('discount'), amount(sales.discountTotal)) +
+    line(text('comp'), amount(sales.compTotal)) +
+    line(text('void'), amount(sales.voidTotal)) +
+    line(text('waste', { count: sales.wasteCount }), amount(sales.wasteTotal)) +
+    `<tr><td class="big">${text('total')}</td><td class="r big">${amount(sales.grandTotal)} ${escapeHtml(currency)}</td></tr>` +
     '</table>' +
-    (report.topItems.length ? '<h2>En çok satan</h2><table>' + report.topItems.map((item) => line(`${item.quantity} × ${item.name}`, amount(item.amount))).join('') + '</table>' : '');
-  return documentOf(`Vardiya ${shift.waiterEmail}`, body);
+    (report.topItems.length ? `<h2>${text('topItems')}</h2><table>` + report.topItems.map((item) => line(`${item.quantity} × ${item.name}`, amount(item.amount))).join('') + '</table>' : '');
+  return documentOf(text('shiftTitle', { waiter: shift.waiterEmail }), body);
 }
 
 /** Otelin saati "26.10 07:30". @param {string | null} value @param {string} timeZone */
@@ -156,19 +163,19 @@ export function roomServiceSlipHtml(order, timeZone) {
     .map((item) => `<tr><td>${item.quantity} × ${escapeHtml(item.name)}${item.note ? `<div class="note">${escapeHtml(item.note)}</div>` : ''}</td><td class="r">${amount(Number(item.unitPrice) * item.quantity)}</td></tr>`)
     .join('');
   const body =
-    `<h1>Oda ${escapeHtml(room)}</h1>` +
+    `<h1>${text('room')} ${escapeHtml(room)}</h1>` +
     `<p class="center big">${escapeHtml(order.guestName)}</p>` +
-    `<p>${escapeHtml(order.number)} · ${escapeHtml(order.outletName ?? '')} · ${order.covers} kişi</p>` +
-    `<p class="muted">${escapeHtml(ROOM_SERVICE_SOURCE_LABELS[order.source] ?? '')} · sipariş ${hotelClock(order.createdAt, timeZone)}</p>` +
-    `<p class="big">${order.deliverAt ? `Teslim ${hotelClock(order.deliverAt, timeZone)}` : `Hedef ${hotelClock(order.dueAt, timeZone)}`}</p>` +
-    (order.movedTo ? `<p>Not: misafir ${escapeHtml(order.roomNumber)} numaralı odadan taşındı.</p>` : '') +
+    `<p>${escapeHtml(order.number)} · ${escapeHtml(order.outletName ?? '')} · ${escapeHtml(text('covers', { count: order.covers }))}</p>` +
+    `<p class="muted">${escapeHtml(order.source ? tNow(`pos.rsSource.${order.source}`, '') : '')} · ${escapeHtml(text('orderedAt', { time: hotelClock(order.createdAt, timeZone) }))}</p>` +
+    `<p class="big">${escapeHtml(order.deliverAt ? text('deliverAt', { time: hotelClock(order.deliverAt, timeZone) }) : text('dueAt', { time: hotelClock(order.dueAt, timeZone) }))}</p>` +
+    (order.movedTo ? `<p>${escapeHtml(text('movedFrom', { room: order.roomNumber }))}</p>` : '') +
     '<div class="rule"></div>' +
     `<table>${items}</table>` +
     (order.note ? `<div class="rule"></div><p class="note">${escapeHtml(order.note)}</p>` : '') +
     '<div class="rule"></div>' +
-    `<table><tr><td>Hesap</td><td class="r big">${amount(order.check?.grandTotal ?? order.itemsTotal)}</td></tr></table>` +
-    `<p class="muted">${order.trayExpected ? 'Tepsi bırakılacak — toplanınca işaretleyin.' : 'Tepsisiz teslim.'}</p>`;
-  return documentOf(`Oda servisi ${order.number}`, body);
+    `<table><tr><td>${text('bill')}</td><td class="r big">${amount(order.check?.grandTotal ?? order.itemsTotal)}</td></tr></table>` +
+    `<p class="muted">${text(order.trayExpected ? 'trayExpected' : 'noTray')}</p>`;
+  return documentOf(text('roomServiceTitle', { number: order.number }), body);
 }
 
 /**
@@ -181,11 +188,11 @@ export function prepListHtml(prep) {
   const slots = prep.slots
     .map(
       (slot) =>
-        `<h2>${escapeHtml(slot.time)} · ${slot.orders.length} oda</h2><table>${totals(slot.items)}</table>` +
+        `<h2>${escapeHtml(slot.time)} · ${escapeHtml(text('rooms', { count: slot.orders.length }))}</h2><table>${totals(slot.items)}</table>` +
         slot.orders
           .map(
             (order) =>
-              `<p><strong>Oda ${escapeHtml(order.movedTo ?? order.roomNumber)}</strong> · ${escapeHtml(utcToZonedWallTime(order.deliverAt, prep.timezone).slice(11, 16))} · ${order.covers} kişi</p>` +
+              `<p><strong>${text('room')} ${escapeHtml(order.movedTo ?? order.roomNumber)}</strong> · ${escapeHtml(utcToZonedWallTime(order.deliverAt, prep.timezone).slice(11, 16))} · ${escapeHtml(text('covers', { count: order.covers }))}</p>` +
               order.items.map((item) => `<p class="note">${item.quantity} × ${escapeHtml(item.name)}${item.note ? ` — ${escapeHtml(item.note)}` : ''}</p>`).join('') +
               (order.note ? `<p class="note muted">${escapeHtml(order.note)}</p>` : ''),
           )
@@ -193,11 +200,11 @@ export function prepListHtml(prep) {
     )
     .join('');
   const body =
-    `<h1>Hazırlık listesi</h1><p class="center">${escapeHtml(prep.date)} · ${prep.total} sipariş</p>` +
-    `<h2>Günün toplamı</h2><table>${totals(prep.items)}</table>` +
+    `<h1>${text('prepList')}</h1><p class="center">${escapeHtml(prep.date)} · ${escapeHtml(text('orders', { count: prep.total }))}</p>` +
+    `<h2>${text('dayTotal')}</h2><table>${totals(prep.items)}</table>` +
     slots +
-    (prep.truncated ? '<p class="big">Liste kesildi: bu günün siparişleri sınırı aştı.</p>' : '');
-  return documentOf(`Hazırlık ${prep.date}`, body);
+    (prep.truncated ? `<p class="big">${text('truncated')}</p>` : '');
+  return documentOf(text('prepTitle', { date: prep.date }), body);
 }
 
 /**

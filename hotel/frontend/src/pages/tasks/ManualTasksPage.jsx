@@ -4,13 +4,12 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import {
   MANUAL_TASK_KNOWN_MODULES,
   MANUAL_TASK_PAGE_SIZE,
-  MANUAL_TASK_STATUS_LABELS,
-  MANUAL_TASK_VIEW_LABELS,
   MANUAL_TASK_VIEWS,
 } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, EmptyState, Icon, Select, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { taskKeys, taskLinkTargets, useManualTaskScope, useManualTaskSummary } from '../../lib/actors.js';
 import { MANUAL_TASKS_CHANNEL } from '../../lib/socket.js';
@@ -30,8 +29,6 @@ const CLOCK_TICK_MS = 60_000;
 /** Bu kadar süredir kimsenin üstlenmediği görev kırmızı yazılır. */
 const STALE_TASK_MINUTES = 60;
 
-const VIEW_OPTIONS = MANUAL_TASK_VIEWS.map((value) => ({ value, label: MANUAL_TASK_VIEW_LABELS[value] }));
-
 /**
  * Manuel görevler (modül 12): aktörün yapamadığı işler — kapalıydı, hata
  * verdi ya da sırası doluydu. Herkes kendi modülününkini görür (oda atama
@@ -40,6 +37,7 @@ const VIEW_OPTIONS = MANUAL_TASK_VIEWS.map((value) => ({ value, label: MANUAL_TA
  * Zildeki uyarı `?gorev=` ile doğrudan görevi açar.
  */
 export function ManualTasksPage() {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const now = useNow(CLOCK_TICK_MS);
   const scope = useManualTaskScope();
@@ -100,7 +98,8 @@ export function ManualTasksPage() {
       ...(module ? [module] : []),
     ]),
   ].sort((a, b) => a.localeCompare(b, 'tr'));
-  const moduleOptions = [{ value: '', label: 'Tüm modüller' }, ...moduleNames.map((name) => ({ value: name, label: name }))];
+  const viewOptions = MANUAL_TASK_VIEWS.map((value) => ({ value, label: t(`tasks.view.${value}`) }));
+  const moduleOptions = [{ value: '', label: t('tasks.page.allModules') }, ...moduleNames.map((name) => ({ value: name, label: name }))];
 
   const openDetail = (id, mode = 'view') => {
     setDetailMode(mode);
@@ -112,17 +111,17 @@ export function ManualTasksPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Görevler"
-        description="Otomasyonun yapamadığı işler: aktör kapalıydı, hata verdi ya da sırası doluydu. Üstlenin, işi yapın, tamamlayın — ya da gerek kalmadıysa gerekçesiyle kapatın."
+        title={t('tasks.page.title')}
+        description={t('tasks.page.description')}
       />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="Açık görev" value={summary?.open} hint="Tamamlanmayı bekleyen" icon="wrench" tone={summary?.open > 0 ? 'warning' : 'neutral'} />
-        <SummaryTile label="Kimse üstlenmedi" value={waiting} hint="Üstlenilmeyi bekleyen" icon="user" tone={waiting > 0 ? 'danger' : 'neutral'} />
+        <SummaryTile label={t('tasks.page.openTasks')} value={summary?.open} hint={t('tasks.page.openTasksHint')} icon="wrench" tone={summary?.open > 0 ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('tasks.page.unclaimed')} value={waiting} hint={t('tasks.page.unclaimedHint')} icon="user" tone={waiting > 0 ? 'danger' : 'neutral'} />
         <SummaryTile
-          label="En eski görev"
-          value={summary ? (oldest ?? 'Yok') : undefined}
-          hint={oldest ? 'En uzun bekleyenin süresi' : 'Açık görev yok'}
+          label={t('tasks.page.oldest')}
+          value={summary ? (oldest ?? t('tasks.page.none')) : undefined}
+          hint={oldest ? t('tasks.page.oldestHint') : t('tasks.page.noOpenTasks')}
           icon="clock"
           tone={summary?.open > 0 ? 'warning' : 'neutral'}
         />
@@ -130,40 +129,40 @@ export function ManualTasksPage() {
 
       <Card>
         <div className="flex flex-wrap items-end gap-3">
-          <Select label="Görünüm" name="gorunum" value={view} options={VIEW_OPTIONS} onChange={(event) => update({ [TASK_PARAMS.view]: event.target.value === 'OPEN' ? '' : event.target.value })} className="w-full sm:w-40" />
-          <Select label="Modül" name="modul" value={module} options={moduleOptions} onChange={(event) => update({ [TASK_PARAMS.module]: event.target.value })} className="w-full sm:w-56" />
+          <Select label={t('tasks.page.view')} name="gorunum" value={view} options={viewOptions} onChange={(event) => update({ [TASK_PARAMS.view]: event.target.value === 'OPEN' ? '' : event.target.value })} className="w-full sm:w-40" />
+          <Select label={t('tasks.page.module')} name="modul" value={module} options={moduleOptions} onChange={(event) => update({ [TASK_PARAMS.module]: event.target.value })} className="w-full sm:w-56" />
           {actor && (
             <span className="inline-flex items-center gap-2 self-center rounded-full bg-black/[0.05] px-3 py-1 text-xs font-semibold text-ink-soft">
-              Aktör: <span className="font-mono">{actor}</span>
-              <button type="button" onClick={() => update({ [TASK_PARAMS.actor]: '' })} className="text-ink-muted hover:text-ink" aria-label="Aktör süzgecini kaldır">
+              {t('tasks.page.actorPrefix')} <span className="font-mono">{actor}</span>
+              <button type="button" onClick={() => update({ [TASK_PARAMS.actor]: '' })} className="text-ink-muted hover:text-ink" aria-label={t('tasks.page.removeActorFilter')}>
                 <Icon name="close" className="size-3.5" />
               </button>
             </span>
           )}
           {(module || actor) && (
             <Button variant="ghost" icon="close" onClick={() => update({ [TASK_PARAMS.module]: '', [TASK_PARAMS.actor]: '' })}>
-              Süzgeçleri temizle
+              {t('tasks.page.clearFilters')}
             </Button>
           )}
           <span className="ml-auto flex items-center gap-2 self-center" aria-live="polite">
-            {listQuery.isFetching && !listQuery.isPending && <Spinner label="Yenileniyor…" />}
-            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+            {listQuery.isFetching && !listQuery.isPending && <Spinner label={t('tasks.page.refreshing')} />}
+            <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('tasks.page.live') : t('tasks.page.notLive')}</Badge>
           </span>
         </div>
       </Card>
 
-      {listQuery.isPending && <Spinner label="Görevler yükleniyor…" className="py-12" />}
-      {listQuery.isError && <QueryError query={listQuery} title="Görevler yüklenemedi" />}
+      {listQuery.isPending && <Spinner label={t('tasks.page.loading')} className="py-12" />}
+      {listQuery.isError && <QueryError query={listQuery} title={t('tasks.page.loadFailed')} />}
       {listQuery.isSuccess && items.length === 0 && (
         <EmptyState
           icon="checkCircle"
-          title={view === 'OPEN' ? 'Açık görev yok' : 'Kapanmış görev yok'}
+          title={view === 'OPEN' ? t('tasks.page.noOpenTasks') : t('tasks.page.noClosedTasks')}
           description={
             view === 'OPEN'
               ? module || actor
-                ? 'Bu süzgeçte bekleyen iş yok.'
-                : 'Aktörler her işi kendisi yapıyor; personele düşen iş yok.'
-              : 'Tamamlanan ya da gerek kalmadığı için kapatılan görevler burada görünür.'
+                ? t('tasks.page.emptyFiltered')
+                : t('tasks.page.emptyOpen')
+              : t('tasks.page.emptyClosed')
           }
         />
       )}
@@ -180,18 +179,18 @@ export function ManualTasksPage() {
                 <li key={task.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:gap-4">
                   <button type="button" onClick={() => openDetail(task.id)} className="min-w-0 flex-1 text-left">
                     <span className="flex flex-wrap items-center gap-2">
-                      <Badge tone={STATUS_TONES[task.status]}>{MANUAL_TASK_STATUS_LABELS[task.status]}</Badge>
+                      <Badge tone={STATUS_TONES[task.status]}>{t(`tasks.status.${task.status}`)}</Badge>
                       <Badge tone="neutral">{task.module}</Badge>
                       {task.assignedTo && open && (
-                        <Badge tone={task.mine ? 'info' : 'warning'}>{task.mine ? 'Siz üstlendiniz' : `${task.assignedTo.name ?? 'Biri'} üstlendi`}</Badge>
+                        <Badge tone={task.mine ? 'info' : 'warning'}>{task.mine ? t('tasks.page.claimedByYou') : t('tasks.page.claimedBy', { name: task.assignedTo.name ?? t('tasks.page.someone') })}</Badge>
                       )}
                     </span>
                     <span className="mt-1 block font-semibold text-ink hover:underline">{task.title}</span>
                     {task.description && <span className="mt-0.5 block truncate text-xs text-ink-soft">{task.description}</span>}
                     <span className={`mt-0.5 block text-xs ${stale ? 'font-semibold text-sec-strong' : 'text-ink-muted'}`}>
                       {open
-                        ? `${formatElapsed(task.createdAt, now)} önce düştü · ${formatDateTime(task.createdAt, timeZone)}`
-                        : `${task.status === 'DONE' ? 'Tamamlayan' : 'Kapatan'}: ${task.resolvedByLabel ?? task.resolvedBy ?? '—'} · ${formatDateTime(task.closedAt, timeZone)}`}
+                        ? t('tasks.page.droppedAgo', { elapsed: formatElapsed(task.createdAt, now), date: formatDateTime(task.createdAt, timeZone) })
+                        : `${task.status === 'DONE' ? t('tasks.page.completedBy') : t('tasks.page.closedBy')}: ${task.resolvedByLabel ?? task.resolvedBy ?? '—'} · ${formatDateTime(task.closedAt, timeZone)}`}
                       {task.event ? ` · ${task.event.label}` : ''}
                     </span>
                   </button>
@@ -203,12 +202,12 @@ export function ManualTasksPage() {
                     ))}
                     {open && task.canHandle && task.status === 'PENDING' && (
                       <Button size="sm" variant="outline" icon="user" disabled={busy} onClick={() => action.mutate({ taskId: task.id, action: 'claim' })}>
-                        Üstlen
+                        {t('tasks.page.claim')}
                       </Button>
                     )}
                     {open && task.canHandle && (
                       <Button size="sm" icon="check" disabled={busy} onClick={() => openDetail(task.id, 'complete')}>
-                        Tamamla
+                        {t('tasks.page.complete')}
                       </Button>
                     )}
                   </div>
@@ -216,7 +215,7 @@ export function ManualTasksPage() {
               );
             })}
           </ul>
-          <MoreRows query={listQuery} label={view === 'OPEN' ? 'Daha yeni görevler' : 'Daha eski görevler'} />
+          <MoreRows query={listQuery} label={view === 'OPEN' ? t('tasks.page.newer') : t('tasks.page.older')} />
         </Card>
       )}
 
@@ -243,8 +242,9 @@ export function ManualTasksPage() {
  * @param {{ query: import('@tanstack/react-query').UseInfiniteQueryResult<any>, label: string }} props
  */
 function MoreRows({ query, label }) {
-  if (query.isFetchingNextPage) return <Spinner label="Yükleniyor…" className="py-4" />;
-  if (!query.hasNextPage) return <p className="pt-4 text-center text-xs font-semibold text-ink-muted">Listenin sonu</p>;
+  const t = useT();
+  if (query.isFetchingNextPage) return <Spinner label={t('tasks.page.loadingMore')} className="py-4" />;
+  if (!query.hasNextPage) return <p className="pt-4 text-center text-xs font-semibold text-ink-muted">{t('tasks.page.endOfList')}</p>;
   return (
     <div className="flex justify-center pt-3">
       <Button variant="outline" size="sm" icon="arrowDown" onClick={() => query.fetchNextPage()}>

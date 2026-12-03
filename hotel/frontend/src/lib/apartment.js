@@ -1,4 +1,6 @@
 import { APARTMENT_LAYOUTS, APARTMENT_METER_KIND_LABELS, APARTMENT_METER_UNITS, LEASE_PERIOD_STATUS_LABELS, LEASE_STATE_LABELS } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { APARTMENT_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -27,23 +29,21 @@ export function useApartmentLive() {
 export const LEASE_STATE_TONES = Object.freeze({ UPCOMING: 'info', ACTIVE: 'success', ENDED: 'neutral', CANCELLED: 'neutral' });
 /** Dönem durumu: `OPEN` sunucuda satırı olmayan (henüz işlenmemiş) dönem. */
 export const PERIOD_STATUS_TONES = Object.freeze({ OPEN: 'neutral', DONE: 'success', FAILED: 'danger' });
-const PERIOD_OPEN_LABEL = 'Sürüyor / bekliyor';
+export const leaseStateLabel = (state) => (state in LEASE_STATE_LABELS ? tNow(`apartment.leaseState.${state}`) : state);
+export const periodStatusLabel = (status) => (status === 'OPEN' || status in LEASE_PERIOD_STATUS_LABELS ? tNow(`apartment.periodStatus.${status}`) : status);
+export const meterKindLabel = (kind) => (kind in APARTMENT_METER_KIND_LABELS ? tNow(`apartment.meterKind.${kind}`) : kind);
+export const meterUnit = (kind) => (kind in APARTMENT_METER_UNITS ? tNow(`apartment.meterUnit.${kind}`) : '');
+/** Daire tipi seçenekleri (etkin dilde; çizimde çağrılır). */
+export const layoutOptions = () => [{ value: '', label: tNow('apartment.layout.none') }, ...APARTMENT_LAYOUTS.map((value) => ({ value, label: value }))];
 
-export const leaseStateLabel = (state) => LEASE_STATE_LABELS[state] ?? state;
-export const periodStatusLabel = (status) => (status === 'OPEN' ? PERIOD_OPEN_LABEL : (LEASE_PERIOD_STATUS_LABELS[status] ?? status));
-export const meterKindLabel = (kind) => APARTMENT_METER_KIND_LABELS[kind] ?? kind;
-export const meterUnit = (kind) => APARTMENT_METER_UNITS[kind] ?? '';
-export const LAYOUT_OPTIONS = Object.freeze([{ value: '', label: 'Seçilmedi' }, ...APARTMENT_LAYOUTS.map((value) => ({ value, label: value }))]);
-
-/** "2026-12" → "Aralık 2026". */
-const periodFormatter = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-export const formatPeriod = (period) => (period ? periodFormatter.format(new Date(`${period}-01T00:00:00Z`)) : '—');
+/** "2026-12" → "Aralık 2026" (etkin dilde). */
+export const formatPeriod = (period) => (period ? new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`)) : '—');
 
 /** Sayaç değeri / tüketim ("1.234,5"). */
-export const formatReading = (value) => (value === null || value === undefined ? '—' : Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 }));
+export const formatReading = (value) => (value === null || value === undefined ? '—' : Number(value).toLocaleString(getIntlLocale(), { maximumFractionDigits: 2 }));
 
 /** Sayaç birim fiyatı 4 ondalığa kadar (3,2000 → "3,20"; 0,4550 → "0,455"). */
-export const formatUnitPrice = (value) => Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+export const formatUnitPrice = (value) => Number(value).toLocaleString(getIntlLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /** "1234.50" → "1234,50" (formda ondalık virgül; boşsa ""). */
 export const comma = (value) => (value === null || value === undefined ? '' : String(value).replace('.', ','));

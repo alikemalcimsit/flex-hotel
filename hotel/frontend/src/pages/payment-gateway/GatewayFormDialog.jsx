@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { gatewayKeys } from '../../lib/paymentGateway.js';
 import { validateWith } from '../../lib/validate.js';
 
@@ -14,6 +15,7 @@ import { validateWith } from '../../lib/validate.js';
  * }} props
  */
 export function GatewayFormDialog({ title, formId, busy = false, onClose, submitLabel, submitIcon = 'check', serverError, submitDisabled = false, children }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -22,18 +24,18 @@ export function GatewayFormDialog({ title, formId, busy = false, onClose, submit
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            {submitLabel ? 'Vazgeç' : 'Kapat'}
+            {submitLabel ? t('common.cancel') : t('common.close')}
           </Button>
           {submitLabel && (
             <Button type="submit" form={formId} icon={submitIcon} disabled={busy || submitDisabled}>
-              {busy ? 'Kaydediliyor…' : submitLabel}
+              {busy ? t('common.saving') : submitLabel}
             </Button>
           )}
         </>
       }
     >
       {serverError && (
-        <Alert tone="danger" title="Yapılmadı" className="mb-4">
+        <Alert tone="danger" title={t('paymentGateway.dialog.failed')} className="mb-4">
           {serverError.message}
         </Alert>
       )}

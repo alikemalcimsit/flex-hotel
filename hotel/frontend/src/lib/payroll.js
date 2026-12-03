@@ -1,8 +1,8 @@
-import { INSURANCE_TYPE_LABELS, MISSING_DAY_REASONS } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { apiBlob } from './api.js';
 import { PAYROLL_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
-export { parsePeriod, periodOptions } from './payrollPeriod.js';
+export { parsePeriod, periodLabel, periodOptions } from './payrollPeriod.js';
 import { toastError } from '../store/toast.js';
 
 /**
@@ -78,11 +78,14 @@ export async function downloadBankFile(data) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const rows = data.rows.map((row) => [text(row.iban), text(row.name), number(row.amount), text(row.description), text(row.code)]);
   const total = data.rows.reduce((sum, row) => sum + Number(row.amount), 0);
-  await writeXlsxFile([header(['IBAN', 'Ad soyad', 'Tutar', 'Açıklama', 'Sicil']), ...rows, [{ value: 'Toplam', fontWeight: 'bold' }, text(`${data.rows.length} kişi`), number(total), null, null]], {
+  await writeXlsxFile([header(['IBAN', tNow('payroll.bankFile.name'), tNow('payroll.bankFile.amount'), tNow('payroll.bankFile.description'), tNow('payroll.bankFile.code')]), ...rows, [{ value: tNow('payroll.bankFile.total'), fontWeight: 'bold' }, text(tNow('payroll.bankFile.people', { count: data.rows.length })), number(total), null, null]], {
     fileName: `${data.run.number}-banka.xlsx`,
     columns: [{ width: 32 }, { width: 28 }, { width: 14 }, { width: 22 }, { width: 10 }],
   });
 }
+
+/** Müşavir aktarımının sütunları (sırası satırla aynı); başlıklar `payroll.accountantFile.<sütun>`. */
+const ACCOUNTANT_COLUMNS = Object.freeze(['code', 'nationalId', 'firstName', 'lastName', 'insurance', 'sgkDays', 'missingDays', 'missingReason', 'incentive', 'gross', 'pek', 'employeeSgk', 'employeeUnemployment', 'gvBase', 'gvComputed', 'minWageGvExemption', 'gvPayable', 'dvComputed', 'minWageDvExemption', 'dvPayable', 'net', 'employerSgk', 'employerUnemployment', 'treasuryDiscount', 'incentiveDiscount', 'employerCost']);
 
 /**
  * Müşavir aktarımı (Excel): muhtasar ve prim hizmet beyannamesi / aylık prim bildirgesi alanları.
@@ -90,16 +93,16 @@ export async function downloadBankFile(data) {
  */
 export async function downloadAccountantFile(data) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  const labels = ['Sicil', 'T.C. kimlik no', 'Ad', 'Soyad', 'Sigorta', 'Prim günü', 'Eksik gün', 'Eksik gün nedeni', 'Teşvik', 'Brüt', 'SGK matrahı (PEK)', 'SGK işçi', 'İşsizlik işçi', 'GV matrahı', 'Hesaplanan GV', 'AÜ GV istisnası', 'Ödenecek GV', 'Hesaplanan DV', 'AÜ DV istisnası', 'Ödenecek DV', 'Net', 'SGK işveren', 'İşsizlik işveren', 'Hazine indirimi', 'Teşvik indirimi', 'İşveren maliyeti'];
+  const labels = ACCOUNTANT_COLUMNS.map((column) => tNow(`payroll.accountantFile.${column}`));
   const rows = data.rows.map((row) => [
     text(row.code),
     text(row.nationalId),
     text(row.firstName),
     text(row.lastName),
-    text(INSURANCE_TYPE_LABELS[row.insuranceType]),
+    text(row.insuranceType ? tNow(`payroll.insuranceType.${row.insuranceType}`) : ''),
     integer(row.sgkDays),
     integer(row.missingDays),
-    text(row.missingReason ? `${row.missingReason} ${MISSING_DAY_REASONS[row.missingReason] ?? ''}` : ''),
+    text(row.missingReason ? `${row.missingReason} ${tNow(`payroll.missingReason.${row.missingReason}`, '')}` : ''),
     text(row.incentiveCode),
     number(row.gross),
     number(row.pek),

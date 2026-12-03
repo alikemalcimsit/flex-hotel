@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 
 /** Yazmayı bitirmeden sunucuya gidilmesin. */
 const SEARCH_DEBOUNCE_MS = 250;
@@ -24,6 +25,7 @@ const SEARCH_DEBOUNCE_MS = 250;
  * }} props `isDisabled` seçilemeyen öğenin sebebini döner (zaten listede gibi)
  */
 export function SearchPicker({ label, placeholder, queryOf, itemsOf = (data) => data ?? [], renderItem, onPick, isDisabled = () => null, emptyText, disabled = false, error }) {
+  const t = useT();
   const inputId = useId();
   const listId = useId();
   const rootRef = useRef(null);
@@ -106,10 +108,10 @@ export function SearchPicker({ label, placeholder, queryOf, itemsOf = (data) => 
         <ul id={listId} role="listbox" aria-label={label} className="absolute top-full z-30 mt-1 max-h-80 w-full overflow-auto rounded-control border border-line bg-surface py-1 shadow-card">
           {results.isPending && (
             <li className="px-4 py-2.5">
-              <Spinner label="Aranıyor…" className="justify-start" />
+              <Spinner label={t('components.searchPicker.searching')} className="justify-start" />
             </li>
           )}
-          {results.isError && <li className="px-4 py-2.5 text-sm text-sec-strong">Sonuçlar alınamadı: {results.error.message}</li>}
+          {results.isError && <li className="px-4 py-2.5 text-sm text-sec-strong">{t('components.searchPicker.loadFailed', { message: results.error.message })}</li>}
           {!results.isPending && !results.isError && items.length === 0 && <li className="px-4 py-2.5 text-sm text-ink-muted">{emptyText}</li>}
           {items.map((item, index) => {
             const reason = isDisabled(item);

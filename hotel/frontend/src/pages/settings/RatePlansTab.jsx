@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BOARD_TYPES, BOARD_TYPE_LABELS, ratePlanInputSchema } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, ratePlanInputSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useCrudResource } from '../../lib/useCrudResource.js';
 
-const BOARD_OPTIONS = BOARD_TYPES.map((value) => ({ value, label: BOARD_TYPE_LABELS[value] }));
 
 const EMPTY = {
   roomTypeId: '',
@@ -33,27 +33,28 @@ const EMPTY = {
  * çarpan değil, planın fiyatı (kişi başı ek dahil) uygulanır.
  */
 export function RatePlansTab() {
+  const t = useT();
   const resource = useCrudResource({ basePath: '/pricing/rate-plans', queryKey: ['pricing', 'rate-plans'], labels: { singular: 'Fiyat planı' } });
   const roomTypes = useQuery({ queryKey: ['settings', 'room-types', 'all'], queryFn: () => api('/settings/room-types?pageSize=200') });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const columns = [
-    { key: 'roomTypeName', header: 'Oda tipi', className: 'font-semibold' },
-    { key: 'name', header: 'Ad' },
-    { key: 'boardType', header: 'Pansiyon', render: (row) => <Badge tone="neutral" dot={false}>{BOARD_TYPE_LABELS[row.boardType] ?? row.boardType}</Badge> },
-    { key: 'period', header: 'Dönem', render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
-    { key: 'price', header: 'Gecelik', className: 'tabular-nums', render: (row) => formatMoney(row.price) },
+    { key: 'roomTypeName', header: t('settings.ratePlans.roomType'), className: 'font-semibold' },
+    { key: 'name', header: t('settings.common.name') },
+    { key: 'boardType', header: t('settings.common.board'), render: (row) => <Badge tone="neutral" dot={false}>{t(`settings.board.${row.boardType}`, row.boardType)}</Badge> },
+    { key: 'period', header: t('settings.ratePlans.period'), render: (row) => `${formatDate(row.startDate)} – ${formatDate(row.endDate)}` },
+    { key: 'price', header: t('settings.common.nightly'), className: 'tabular-nums', render: (row) => formatMoney(row.price) },
     {
       key: 'extras',
-      header: 'Kişi başı ek',
+      header: t('settings.ratePlans.extras'),
       className: 'tabular-nums',
       render: (row) =>
         Number(row.extraAdultRate) || Number(row.childRate)
-          ? `+${formatMoney(row.extraAdultRate)} yetişkin · +${formatMoney(row.childRate)} çocuk`
+          ? t('settings.ratePlans.extrasValue', { adult: formatMoney(row.extraAdultRate), child: formatMoney(row.childRate) })
           : '—',
     },
-    { key: 'isActive', header: 'Durum', render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'} dot={false}>{row.isActive ? 'Aktif' : 'Pasif'}</Badge> },
+    { key: 'isActive', header: t('settings.common.status'), render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'} dot={false}>{row.isActive ? t('settings.common.active') : t('settings.common.inactive')}</Badge> },
   ];
 
   return (
@@ -61,15 +62,15 @@ export function RatePlansTab() {
       <Toolbar
         actions={
           <Button icon="plus" onClick={() => setEditing(EMPTY)} disabled={!roomTypes.data?.items?.length}>
-            Yeni plan
+            {t('settings.ratePlans.new')}
           </Button>
         }
       >
         <Input
           name="search"
-          label="Ara"
+          label={t('settings.common.search')}
           type="search"
-          placeholder="Plan adına göre ara…"
+          placeholder={t('settings.ratePlans.searchPlaceholder')}
           value={resource.search}
           onChange={(event) => resource.setSearch(event.target.value)}
           className="w-full sm:w-80"
@@ -77,8 +78,8 @@ export function RatePlansTab() {
       </Toolbar>
 
       {roomTypes.data && !roomTypes.data.items.length && (
-        <Alert tone="info" title="Önce oda tipi tanımlayın">
-          Fiyat planı bir oda tipine bağlanır. Oda tipleri sekmesinden en az bir oda tipi ekleyin.
+        <Alert tone="info" title={t('settings.ratePlans.noRoomTypesTitle')}>
+          {t('settings.ratePlans.noRoomTypesBody')}
         </Alert>
       )}
 
@@ -91,15 +92,15 @@ export function RatePlansTab() {
         error={resource.error}
         onRetry={resource.refetch}
         onPageChange={resource.setPage}
-        emptyTitle={resource.search ? 'Aramanızla eşleşen plan yok' : 'Henüz fiyat planı tanımlanmamış'}
-        emptyHint={resource.search ? undefined : 'Plan tanımlanmayan günlerde oda tipinin taban fiyatı × sezon çarpanı geçerli olur.'}
+        emptyTitle={resource.search ? t('settings.ratePlans.emptySearch') : t('settings.ratePlans.empty')}
+        emptyHint={resource.search ? undefined : t('settings.ratePlans.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              Düzenle
+              {t('settings.common.edit')}
             </Button>
             <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-              Sil
+              {t('settings.common.delete')}
             </Button>
           </div>
         )}
@@ -122,8 +123,8 @@ export function RatePlansTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Fiyat planını sil"
-        message={`"${deleting?.name}" planı silinecek. Bu tarihlerde oda tipinin taban fiyatı × sezon çarpanı geçerli olur.`}
+        title={t('settings.ratePlans.deleteTitle')}
+        message={t('settings.ratePlans.deleteMessage', { name: deleting?.name ?? '' })}
         isPending={resource.deleteMutation.isPending}
         error={resource.deleteMutation.error}
         onClose={() => {
@@ -137,6 +138,8 @@ export function RatePlansTab() {
 }
 
 function RatePlanFormModal({ initial, roomTypes, onSubmit, onClose, isPending }) {
+  const t = useT();
+  const boardOptions = BOARD_TYPES.map((value) => ({ value, label: t(`settings.board.${value}`) }));
   const [form, setForm] = useState({
     roomTypeId: initial.roomTypeId ?? '',
     name: initial.name ?? '',
@@ -169,42 +172,41 @@ function RatePlanFormModal({ initial, roomTypes, onSubmit, onClose, isPending })
     onSubmit(result.data);
   }
 
-  const roomTypeOptions = [{ value: '', label: 'Oda tipi seçin', disabled: true }, ...roomTypes.map((type) => ({ value: type.id, label: `${type.code} — ${type.name}` }))];
+  const roomTypeOptions = [{ value: '', label: t('settings.ratePlans.pickRoomType'), disabled: true }, ...roomTypes.map((type) => ({ value: type.id, label: `${type.code} — ${type.name}` }))];
 
   return (
     <Modal
       open
-      title={initial.id ? 'Fiyat planını düzenle' : 'Yeni fiyat planı'}
+      title={initial.id ? t('settings.ratePlans.editTitle') : t('settings.ratePlans.newTitle')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="rate-plan-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="rate-plan-form" onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
-        <Select label="Oda tipi" name="roomTypeId" value={form.roomTypeId} onChange={setField('roomTypeId')} options={roomTypeOptions} error={errors.roomTypeId} />
-        <Select label="Pansiyon" name="boardType" value={form.boardType} onChange={setField('boardType')} options={BOARD_OPTIONS} error={errors.boardType} />
-        <Input label="Plan adı" name="name" value={form.name} onChange={setField('name')} error={errors.name} placeholder="Ör. Yaz BB" className="sm:col-span-2" />
-        <Input label="Başlangıç" name="startDate" type="date" value={form.startDate} onChange={setField('startDate')} error={errors.startDate} />
-        <Input label="Bitiş" name="endDate" type="date" value={form.endDate} onChange={setField('endDate')} error={errors.endDate} />
-        <Input label="Gecelik fiyat" name="price" inputMode="decimal" value={form.price} onChange={setField('price')} error={errors.price} placeholder="3000" />
-        <Input label="Fiyata dahil kişi" name="baseOccupancy" type="number" min={1} max={20} value={form.baseOccupancy} onChange={setField('baseOccupancy')} error={errors.baseOccupancy} />
-        <Input label="Kişi başı ek (yetişkin)" name="extraAdultRate" inputMode="decimal" value={form.extraAdultRate} onChange={setField('extraAdultRate')} error={errors.extraAdultRate} placeholder="0" />
-        <Input label="Çocuk başı ek" name="childRate" inputMode="decimal" value={form.childRate} onChange={setField('childRate')} error={errors.childRate} placeholder="0" />
-        <Input label="En az konaklama (gece, opsiyonel)" name="minStay" type="number" min={1} max={365} value={form.minStay} onChange={setField('minStay')} error={errors.minStay} placeholder="—" />
+        <Select label={t('settings.ratePlans.roomType')} name="roomTypeId" value={form.roomTypeId} onChange={setField('roomTypeId')} options={roomTypeOptions} error={errors.roomTypeId} />
+        <Select label={t('settings.common.board')} name="boardType" value={form.boardType} onChange={setField('boardType')} options={boardOptions} error={errors.boardType} />
+        <Input label={t('settings.ratePlans.name')} name="name" value={form.name} onChange={setField('name')} error={errors.name} placeholder={t('settings.ratePlans.namePlaceholder')} className="sm:col-span-2" />
+        <Input label={t('settings.common.from')} name="startDate" type="date" value={form.startDate} onChange={setField('startDate')} error={errors.startDate} />
+        <Input label={t('settings.common.to')} name="endDate" type="date" value={form.endDate} onChange={setField('endDate')} error={errors.endDate} />
+        <Input label={t('settings.ratePlans.price')} name="price" inputMode="decimal" value={form.price} onChange={setField('price')} error={errors.price} placeholder="3000" />
+        <Input label={t('settings.ratePlans.baseOccupancy')} name="baseOccupancy" type="number" min={1} max={20} value={form.baseOccupancy} onChange={setField('baseOccupancy')} error={errors.baseOccupancy} />
+        <Input label={t('settings.ratePlans.extraAdult')} name="extraAdultRate" inputMode="decimal" value={form.extraAdultRate} onChange={setField('extraAdultRate')} error={errors.extraAdultRate} placeholder="0" />
+        <Input label={t('settings.ratePlans.childRate')} name="childRate" inputMode="decimal" value={form.childRate} onChange={setField('childRate')} error={errors.childRate} placeholder="0" />
+        <Input label={t('settings.ratePlans.minStay')} name="minStay" type="number" min={1} max={365} value={form.minStay} onChange={setField('minStay')} error={errors.minStay} placeholder="—" />
         <div className="flex items-center sm:col-span-2">
-          <Checkbox label="Aktif (satışta kullanılsın)" name="isActive" checked={form.isActive} onChange={setField('isActive')} />
+          <Checkbox label={t('settings.ratePlans.activeLabel')} name="isActive" checked={form.isActive} onChange={setField('isActive')} />
         </div>
       </form>
       <Alert tone="warning" className="mt-5">
-        Aynı oda tipi + pansiyon için planların tarihleri çakışamaz — bir geceye tek plan düşmeli. Fiyat, "fiyata dahil kişi"
-        sayısı içindir; fazla yetişkin ve çocuk, kişi başı ek tutarlarla eklenir. Başlangıç ve bitiş günleri plana dahildir.
+        {t('settings.ratePlans.warning')}
       </Alert>
     </Modal>
   );

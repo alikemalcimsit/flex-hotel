@@ -4,6 +4,7 @@ import { updateYieldSettingsSchema } from '@hotelos/hotel-contracts';
 import { Alert, Card, Checkbox, Input } from '@hotelos/ui';
 import { FormActions } from '../../components/FormActions.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -15,6 +16,7 @@ const QUERY_KEY = ['pricing', 'yield-settings'];
  * fiyat DEĞİŞMEZ — öneri üretilir, onay kuyruğuna düşer; karar personelindir.
  */
 export function YieldSettingsTab() {
+  const t = useT();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     enabled: false,
@@ -48,7 +50,7 @@ export function YieldSettingsTab() {
     mutationFn: (values) => apiPut('/pricing/yield-settings', values),
     onSuccess: (updated) => {
       queryClient.setQueryData(QUERY_KEY, updated);
-      toastSuccess('Yield kuralları kaydedildi; bir sonraki değerlendirmede uygulanır');
+      toastSuccess(t('settings.yield.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -72,25 +74,25 @@ export function YieldSettingsTab() {
     saveMutation.mutate(result.data);
   }
 
-  if (!settings) return <QueryFallback query={query} errorTitle="Yield kuralları yüklenemedi" />;
+  if (!settings) return <QueryFallback query={query} errorTitle={t('settings.yield.loadFailed')} />;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
       <Card
-        title="Dinamik fiyat kuralları"
-        description="Günlük değerlendirme bu eşiklere göre fiyat önerisi üretir. Hiçbir fiyat kendiliğinden değişmez: her öneri onay kuyruğuna düşer, Fiyat önerileri ekranından karar verilir."
+        title={t('settings.yield.title')}
+        description={t('settings.yield.description')}
       >
         <fieldset disabled={saveMutation.isPending} className="flex flex-col gap-6">
           <Checkbox
             id="yield-enabled"
-            label="Kural tabanlı yield açık"
-            hint="Kapalıyken öneri üretilmez. Fiyat ajanı (AI) ayrıdır; aktör panelinden yönetilir."
+            label={t('settings.yield.enabled')}
+            hint={t('settings.yield.enabledHint')}
             checked={form.enabled}
             onChange={setField('enabled')}
           />
 
           <Input
-            label="Değerlendirme ufku (gün)"
+            label={t('settings.yield.horizon')}
             name="horizonDays"
             type="number"
             value={form.horizonDays}
@@ -100,13 +102,13 @@ export function YieldSettingsTab() {
           />
 
           <div className="rounded-control border border-line p-4">
-            <p className="mb-1 text-sm font-bold text-ink">Yüksek doluluk → artış</p>
+            <p className="mb-1 text-sm font-bold text-ink">{t('settings.yield.highTitle')}</p>
             <p className="mb-4 text-xs text-ink-muted">
-              Örnek: doluluk ≥ %{form.highOccupancyPct || '…'} olan geceler için +%{form.highAdjustmentPct || '…'} önerilir.
+              {t('settings.yield.highExample', { occupancy: form.highOccupancyPct || '…', adjustment: form.highAdjustmentPct || '…' })}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
-                label="Yüksek doluluk eşiği (%)"
+                label={t('settings.yield.highOccupancy')}
                 name="highOccupancyPct"
                 type="number"
                 value={form.highOccupancyPct}
@@ -114,7 +116,7 @@ export function YieldSettingsTab() {
                 onChange={setField('highOccupancyPct')}
               />
               <Input
-                label="Artış (%)"
+                label={t('settings.yield.highAdjustment')}
                 name="highAdjustmentPct"
                 type="number"
                 value={form.highAdjustmentPct}
@@ -125,14 +127,13 @@ export function YieldSettingsTab() {
           </div>
 
           <div className="rounded-control border border-line p-4">
-            <p className="mb-1 text-sm font-bold text-ink">Düşük doluluk + son dakika → indirim</p>
+            <p className="mb-1 text-sm font-bold text-ink">{t('settings.yield.lowTitle')}</p>
             <p className="mb-4 text-xs text-ink-muted">
-              Örnek: girişe ≤ {form.lowDaysOut || '…'} gün kala doluluk ≤ %{form.lowOccupancyPct || '…'} ise −%
-              {form.lowAdjustmentPct || '…'} önerilir.
+              {t('settings.yield.lowExample', { days: form.lowDaysOut || '…', occupancy: form.lowOccupancyPct || '…', adjustment: form.lowAdjustmentPct || '…' })}
             </p>
             <div className="grid gap-4 sm:grid-cols-3">
               <Input
-                label="Düşük doluluk eşiği (%)"
+                label={t('settings.yield.lowOccupancy')}
                 name="lowOccupancyPct"
                 type="number"
                 value={form.lowOccupancyPct}
@@ -140,7 +141,7 @@ export function YieldSettingsTab() {
                 onChange={setField('lowOccupancyPct')}
               />
               <Input
-                label="Son gün sayısı"
+                label={t('settings.yield.lowDaysOut')}
                 name="lowDaysOut"
                 type="number"
                 value={form.lowDaysOut}
@@ -148,7 +149,7 @@ export function YieldSettingsTab() {
                 onChange={setField('lowDaysOut')}
               />
               <Input
-                label="İndirim (%)"
+                label={t('settings.yield.lowAdjustment')}
                 name="lowAdjustmentPct"
                 type="number"
                 value={form.lowAdjustmentPct}
@@ -159,8 +160,7 @@ export function YieldSettingsTab() {
           </div>
 
           <Alert tone="info">
-            Onaylanan öneri gecelere çarpan olarak işlenir: fiyat planı ya da sezon fiyatının üstüne uygulanır ve kanallara
-            (OTA) otomatik gider. Acente kontrat fiyatı, paket ve elle girilen fiyat etkilenmez.
+            {t('settings.yield.info')}
           </Alert>
         </fieldset>
       </Card>

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, EmptyState, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDuration } from '../../lib/activity.js';
 import { api } from '../../lib/api.js';
 import { actorKeys, formatCount } from '../../lib/actors.js';
@@ -22,11 +23,8 @@ const STATS_REFRESH_MS = 60_000;
 const CLOCK_TICK_MS = 60_000;
 const TASKS_MIN_REFRESH_MS = 10_000;
 
-/** Arka plan sırası taşınca ne olur. */
-const OVERFLOW_LABELS = Object.freeze({
-  fallback: 'iş personele manuel görev olarak düşer',
-  skip: 'iş atlanır; aktörün zamanlanmış işi sonra tekrar dener',
-});
+/** Arka plan sırası taşınca ne olur (`actors.detail.overflow.*`). */
+const OVERFLOW_KINDS = Object.freeze(['fallback', 'skip']);
 
 /**
  * Aktör detayı (modül 12): açıklama, bu oteldeki durum, "kapatırsam ne
@@ -35,6 +33,7 @@ const OVERFLOW_LABELS = Object.freeze({
  * model ve kullanım kartı.
  */
 export function ActorDetailPage() {
+  const t = useT();
   const { name } = useParams();
   const navigate = useNavigate();
   const can = useCan();
@@ -55,16 +54,16 @@ export function ActorDetailPage() {
 
   const back = (
     <Button variant="outline" size="sm" icon="arrowLeft" onClick={() => goBack(navigate, '/aktorler')}>
-      Geri
+      {t('actors.common.back')}
     </Button>
   );
 
-  if (query.isPending) return <Spinner label="Aktör yükleniyor…" className="py-16" />;
+  if (query.isPending) return <Spinner label={t('actors.detail.loading')} className="py-16" />;
   if (query.isError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="Aktör" actions={back} />
-        <QueryError query={query} title={query.error?.code === 'NOT_FOUND' ? 'Böyle bir aktör yok' : 'Aktör yüklenemedi'} />
+        <PageHeader title={t('actors.detail.title')} actions={back} />
+        <QueryError query={query} title={query.error?.code === 'NOT_FOUND' ? t('actors.detail.notFound') : t('actors.detail.loadFailed')} />
       </div>
     );
   }
@@ -88,10 +87,10 @@ export function ActorDetailPage() {
                 onChange={onToggle}
                 busy={toggle.isPending}
                 showLabel
-                label={actor.enabled ? 'Açık' : 'Kapalı'}
+                label={actor.enabled ? t('actors.common.on') : t('actors.common.off')}
               />
             ) : (
-              <Badge tone={actor.enabled ? 'success' : 'danger'}>{actor.enabled ? 'Açık' : 'Kapalı'}</Badge>
+              <Badge tone={actor.enabled ? 'success' : 'danger'}>{actor.enabled ? t('actors.common.on') : t('actors.common.off')}</Badge>
             )}
             {back}
           </div>
@@ -106,17 +105,17 @@ export function ActorDetailPage() {
       </div>
 
       {!actor.registered && (
-        <Alert tone="info" title="Sunucuda kurulu değil">
-          {actor.unavailableReason} Ayarı yine değiştirilebilir; kurulduğu gün geçerli olur.
+        <Alert tone="info" title={t('actors.detail.notInstalledTitle')}>
+          {actor.unavailableReason} {t('actors.detail.notInstalledBody')}
         </Alert>
       )}
       {!actor.enabled && (
-        <Alert tone="warning" title="Bu aktör kapalı">
-          İşleri “{actor.fallbackModule}” manuel görevi olarak personele düşüyor.
+        <Alert tone="warning" title={t('actors.detail.offTitle')}>
+          {t('actors.detail.offBody', { module: actor.fallbackModule })}
           {actor.changedBy && (
             <>
               {' '}
-              {actor.changedByLabel ?? actor.changedBy} kapattı ({formatDateTime(actor.changedAt, timeZone)})
+              {t('actors.detail.offBy', { user: actor.changedByLabel ?? actor.changedBy, time: formatDateTime(actor.changedAt, timeZone) })}
               {actor.note ? `: “${actor.note}”` : '.'}
             </>
           )}
@@ -124,40 +123,43 @@ export function ActorDetailPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label={`Son 24 saatte iş`} value={formatCount(actor.stats.runs)} hint={actor.stats.lastAt ? `Son iş ${formatElapsed(actor.stats.lastAt, now)} önce` : 'Henüz iş yok'} />
         <Tile
-          label="Uyarı · hata"
+          label={t('actors.detail.runs24h')}
+          value={formatCount(actor.stats.runs)}
+          hint={actor.stats.lastAt ? t('actors.common.lastRun', { elapsed: formatElapsed(actor.stats.lastAt, now) }) : t('actors.common.noRuns')}
+        />
+        <Tile
+          label={t('actors.detail.warnErrors')}
           value={`${formatCount(actor.stats.warnings)} · ${formatCount(actor.stats.errors)}`}
-          hint="Son 24 saat"
+          hint={t('actors.detail.last24h')}
           tone={actor.stats.errors > 0 ? 'danger' : actor.stats.warnings > 0 ? 'warning' : null}
         />
         <Tile
-          label="Açık manuel görev"
+          label={t('actors.detail.openTasks')}
           value={formatCount(actor.openTasks)}
-          hint={actor.oldestOpenTaskAt ? `En eskisi ${formatElapsed(actor.oldestOpenTaskAt, now)} önce` : 'Personele düşmüş iş yok'}
+          hint={actor.oldestOpenTaskAt ? t('actors.detail.oldestTask', { elapsed: formatElapsed(actor.oldestOpenTaskAt, now) }) : t('actors.detail.noTasks')}
           tone={actor.openTasks > 0 ? 'warning' : null}
           to={actor.openTasks > 0 ? `/gorevler?aktor=${encodeURIComponent(actor.name)}` : null}
         />
         <Tile
-          label="Sıra (bu sunucu)"
+          label={t('actors.detail.queue')}
           value={actor.backlog ? `${formatCount(actor.backlog.running)} · ${formatCount(actor.backlog.queued)}` : '—'}
-          hint={actor.backlog ? 'Çalışan · sırada bekleyen' : 'Olayı yayıncıyla aynı anda işler'}
+          hint={actor.backlog ? t('actors.detail.queueHint') : t('actors.detail.inline')}
           tone={actor.backlog?.queued > 0 ? 'warning' : null}
         />
       </div>
 
       {actor.llm && <AgentUsageCard actorName={actor.name} llm={actor.llm} />}
 
-      <Card title="Kapatırsam ne olur?">
+      <Card title={t('actors.detail.ifOffTitle')}>
         <ul className="list-inside list-disc space-y-1.5 text-sm text-ink-soft">
           <li>
-            Dinlediği olaylardaki işler <strong className="text-ink">“{actor.fallbackModule}”</strong> manuel görevi olarak o işe yetkili
-            personelin önüne düşer; hiçbir iş kaybolmaz.
+            {t('actors.detail.ifOffBefore')} <strong className="text-ink">“{actor.fallbackModule}”</strong> {t('actors.detail.ifOffAfter')}
           </li>
-          {actor.type === 'agent' && <li>AI misafire cevap vermez: yeni konuşmalar personelde açılır, süren AI konuşmaları personele geçer.</li>}
+          {actor.type === 'agent' && <li>{t('actors.detail.ifOffAgent')}</li>}
           {actor.downstream.length > 0 ? (
             <li>
-              Yayınladığı olayları bekleyen aktörler bu olayları ondan almaz:{' '}
+              {t('actors.detail.downstream')}{' '}
               {actor.downstream.map((other, index) => (
                 <span key={other.name}>
                   {index > 0 && ', '}
@@ -169,25 +171,25 @@ export function ActorDetailPage() {
               .
             </li>
           ) : (
-            <li>Yayınladığı olayları dinleyen başka aktör yok; zincir kesilmez.</li>
+            <li>{t('actors.detail.noDownstream')}</li>
           )}
-          <li>Personelin onayladığı işler aktör kapalı olsa da yapılır (onay bir kez verilmiştir).</li>
+          <li>{t('actors.detail.approvedRuns')}</li>
         </ul>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Dinlediği olaylar" description="Bu olaylar gelince aktör çalışır. Yanında olayı yayınlayan diğer aktörler (servisler de yayınlayabilir).">
-          <EventList links={actor.subscribes} related={(link) => link.publishedBy} relatedLabel="Yayınlayan" empty="Hiçbir olayı dinlemiyor." />
+        <Card title={t('actors.detail.subscribes')} description={t('actors.detail.subscribesDescription')}>
+          <EventList links={actor.subscribes} related={(link) => link.publishedBy} relatedLabel={t('actors.detail.publisher')} empty={t('actors.detail.noSubscribes')} />
         </Card>
-        <Card title="Yayınladığı olaylar" description="Aktör işini bitirince bu olayları yayınlar. Yanında o olayı dinleyen aktörler.">
-          <EventList links={actor.publishes} related={(link) => link.consumedBy} relatedLabel="Dinleyen" empty="Olay yayınlamıyor." />
+        <Card title={t('actors.detail.publishes')} description={t('actors.detail.publishesDescription')}>
+          <EventList links={actor.publishes} related={(link) => link.consumedBy} relatedLabel={t('actors.detail.consumer')} empty={t('actors.detail.noPublishes')} />
         </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Onay gerektiren işler" description="Aktör bu işleri kendi başına yapmaz; personelin onayına (Yönetim › Onaylar) götürür.">
+        <Card title={t('actors.detail.approvals')} description={t('actors.detail.approvalsDescription')}>
           {actor.requiresApproval.length === 0 ? (
-            <p className="text-sm text-ink-muted">Bu aktör onaya iş götürmez.</p>
+            <p className="text-sm text-ink-muted">{t('actors.detail.noApprovals')}</p>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {actor.requiresApproval.map((action) => (
@@ -198,38 +200,41 @@ export function ActorDetailPage() {
             </ul>
           )}
         </Card>
-        <Card title="Yeniden deneme politikası">
+        <Card title={t('actors.detail.retryTitle')}>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <Fact label="Deneme sayısı">{actor.retry.attempts} kez</Fact>
-            <Fact label="Bekleme">
-              {formatDuration(actor.retry.backoffMs)} × deneme (artarak)
-            </Fact>
-            <Fact label="Olmazsa">“{actor.fallbackModule}” manuel görevi</Fact>
+            <Fact label={t('actors.detail.attempts')}>{t('actors.detail.attemptsValue', { count: actor.retry.attempts })}</Fact>
+            <Fact label={t('actors.detail.backoff')}>{t('actors.detail.backoffValue', { duration: formatDuration(actor.retry.backoffMs) })}</Fact>
+            <Fact label={t('actors.detail.otherwise')}>{t('actors.detail.otherwiseValue', { module: actor.fallbackModule })}</Fact>
             {actor.backgroundLimits ? (
-              <Fact label="Arka plan">
-                Aynı anda en fazla {actor.backgroundLimits.maxConcurrent} iş, {formatCount(actor.backgroundLimits.maxQueued)} iş sırada; sıra dolarsa{' '}
-                {OVERFLOW_LABELS[actor.backgroundLimits.onOverflow] ?? actor.backgroundLimits.onOverflow}.
+              <Fact label={t('actors.detail.background')}>
+                {t('actors.detail.backgroundValue', {
+                  concurrent: actor.backgroundLimits.maxConcurrent,
+                  queued: formatCount(actor.backgroundLimits.maxQueued),
+                  overflow: OVERFLOW_KINDS.includes(actor.backgroundLimits.onOverflow)
+                    ? t(`actors.detail.overflow.${actor.backgroundLimits.onOverflow}`)
+                    : actor.backgroundLimits.onOverflow,
+                })}
               </Fact>
             ) : (
-              <Fact label="Çalışma">Olayı yayınlayanla aynı anda (kısa, veritabanı içi iş)</Fact>
+              <Fact label={t('actors.detail.execution')}>{t('actors.detail.executionValue')}</Fact>
             )}
           </dl>
-          <p className="mt-3 text-xs text-ink-muted">İş kuralı hataları (ör. uygun oda yok) denenmeden doğrudan personele düşer.</p>
+          <p className="mt-3 text-xs text-ink-muted">{t('actors.detail.businessErrors')}</p>
         </Card>
       </div>
 
       <Card
-        title="Son işler"
+        title={t('actors.detail.recent')}
         actions={
           canActivity && (
             <Button variant="outline" size="sm" icon="zap" onClick={() => navigate(`/aktivite/akis?aktor=${encodeURIComponent(actor.name)}`)}>
-              Aktivite akışında gör
+              {t('actors.detail.viewFeed')}
             </Button>
           )
         }
       >
         {actor.recent.length === 0 ? (
-          <EmptyState icon="clock" title="Henüz iş yok" description="Aktör bir olay işledikçe burada görünür." />
+          <EmptyState icon="clock" title={t('actors.common.noRuns')} description={t('actors.detail.recentEmpty')} />
         ) : (
           <ol className="divide-y divide-line">
             {actor.recent.map((row) => (

@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import {
-  displayPhone,
-  NOTIFICATION_CHANNEL_LABELS,
-  NOTIFICATION_CHANNELS,
-  NOTIFICATION_SOURCE_LABELS,
-  NOTIFICATION_SOURCES,
-  NOTIFICATION_STATUS_LABELS,
-  NOTIFICATION_STATUSES,
-} from '@hotelos/hotel-contracts';
+import { displayPhone, NOTIFICATION_CHANNELS, NOTIFICATION_SOURCES, NOTIFICATION_STATUSES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Icon, Input, Select, Spinner } from '@hotelos/ui';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { notificationKeys } from '../../lib/notifications.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -38,19 +31,13 @@ const ALL = '';
 /** Adres çubuğundaki filtreler (uyarı bağlantıları da bunları kullanır: `?durum=FAILED`). */
 const FILTER_PARAMS = Object.freeze({ status: 'durum', channel: 'kanal', source: 'kaynak', search: 'q' });
 
-const option = (labels) => (value) => ({ value, label: labels[value] });
-
-const STATUS_OPTIONS = [
-  { value: ALL, label: 'Tüm durumlar' },
-  ...NOTIFICATION_STATUSES.map(option(NOTIFICATION_STATUS_LABELS)),
-];
-const CHANNEL_OPTIONS = [
-  { value: ALL, label: 'Tüm kanallar' },
-  ...NOTIFICATION_CHANNELS.map(option(NOTIFICATION_CHANNEL_LABELS)),
-];
-const SOURCE_OPTIONS = [
-  { value: ALL, label: 'Tüm bildirimler' },
-  ...NOTIFICATION_SOURCES.map(option(NOTIFICATION_SOURCE_LABELS)),
+/**
+ * Süzgeç seçenekleri: "tümü" + sözleşmedeki kodlar (etkin dilde).
+ * @param {(key: string) => string} t @param {string} allKey @param {string} prefix @param {readonly string[]} values
+ */
+const filterOptions = (t, allKey, prefix, values) => [
+  { value: ALL, label: t(allKey) },
+  ...values.map((value) => ({ value, label: t(`${prefix}${value}`) })),
 ];
 
 /** @param {URLSearchParams} params */
@@ -79,6 +66,7 @@ function readFilters(params) {
  * - Başka süreçte gönderim sonucu değişince liste kendiliğinden tazelenir.
  */
 export function HistoryTab() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.NOTIFICATIONS_MANAGE);
   const { timeZone } = useHotelToday();
@@ -156,73 +144,73 @@ export function HistoryTab() {
   return (
     <div className="flex flex-col gap-5">
       {canManage && summary && !summary.secretKeyConfigured && (
-        <Alert tone="danger" title="Sunucuda şifreleme anahtarı tanımlı değil">
-          SMTP ve SMS parolaları kaydedilemiyor; kanallar bu yüzden çalışmaz. Sunucu yöneticisi ortam dosyasına
+        <Alert tone="danger" title={t('notifications.secretKey.title')}>
+          {t('notifications.secretKey.historyBefore')}
           <code className="mx-1 rounded bg-black/[0.06] px-1">SETTINGS_SECRET_KEY</code>
-          eklemeli (bkz. <code className="rounded bg-black/[0.06] px-1">.env.example</code>).
+          {t('notifications.secretKey.historyAfter')} <code className="rounded bg-black/[0.06] px-1">.env.example</code>).
         </Alert>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Gönderildi" value={sentCount} hint="Son 24 saat" icon="checkCircle" />
+        <SummaryTile label={t('notifications.history.sent')} value={sentCount} hint={t('notifications.history.last24h')} icon="checkCircle" />
         <SummaryTile
-          label="Gönderilemedi"
+          label={t('notifications.history.failed')}
           value={summary ? last24h.FAILED ?? 0 : undefined}
-          hint="Son 24 saat"
+          hint={t('notifications.history.last24h')}
           icon="alertCircle"
           tone={last24h.FAILED > 0 ? 'danger' : 'neutral'}
           selected={filters.status === 'FAILED'}
           onClick={() => updateParams({ [FILTER_PARAMS.status]: filters.status === 'FAILED' ? null : 'FAILED' })}
         />
         <SummaryTile
-          label="Sırada"
+          label={t('notifications.history.pending')}
           value={summary?.pending}
-          hint="Gönderilmeyi bekleyen"
+          hint={t('notifications.history.pendingHint')}
           icon="clock"
           tone={summary?.pending > 0 ? 'warning' : 'neutral'}
           selected={filters.status === 'PENDING'}
           onClick={() => updateParams({ [FILTER_PARAMS.status]: filters.status === 'PENDING' ? null : 'PENDING' })}
         />
         <SummaryTile
-          label="Gönderilmedi"
+          label={t('notifications.history.cancelled')}
           value={summary ? last24h.CANCELLED ?? 0 : undefined}
-          hint="Son 24 saat"
+          hint={t('notifications.history.last24h')}
           icon="bellOff"
         />
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-card bg-surface p-5 shadow-card">
         <Input
-          label="Ara"
+          label={t('notifications.history.search')}
           name="q"
           type="search"
-          placeholder="Misafir, e-posta, telefon, onay kodu…"
+          placeholder={t('notifications.history.searchPlaceholder')}
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
           className="w-full sm:w-72"
         />
         <Select
-          label="Durum"
+          label={t('notifications.history.status')}
           name="durum"
           value={filters.status}
           onChange={(event) => updateParams({ [FILTER_PARAMS.status]: event.target.value })}
-          options={STATUS_OPTIONS}
+          options={filterOptions(t, 'notifications.history.allStatuses', 'notifications.status.', NOTIFICATION_STATUSES)}
           className="w-full sm:w-44"
         />
         <Select
-          label="Kanal"
+          label={t('notifications.history.channel')}
           name="kanal"
           value={filters.channel}
           onChange={(event) => updateParams({ [FILTER_PARAMS.channel]: event.target.value })}
-          options={CHANNEL_OPTIONS}
+          options={filterOptions(t, 'notifications.history.allChannels', 'notifications.channel.', NOTIFICATION_CHANNELS)}
           className="w-full sm:w-40"
         />
         <Select
-          label="Bildirim"
+          label={t('notifications.history.source')}
           name="kaynak"
           value={filters.source}
           onChange={(event) => updateParams({ [FILTER_PARAMS.source]: event.target.value })}
-          options={SOURCE_OPTIONS}
+          options={filterOptions(t, 'notifications.history.allSources', 'notifications.source.', NOTIFICATION_SOURCES)}
           className="w-full sm:w-48"
         />
         {filtersActive && (
@@ -234,28 +222,28 @@ export function HistoryTab() {
               updateParams(Object.fromEntries(Object.values(FILTER_PARAMS).map((key) => [key, null])));
             }}
           >
-            Filtreleri temizle
+            {t('notifications.history.clearFilters')}
           </Button>
         )}
         <span className="ml-auto flex items-center gap-2 self-center" aria-live="polite">
-          {historyQuery.isFetching && !historyQuery.isPending && <Spinner label="Yenileniyor…" />}
-          <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+          {historyQuery.isFetching && !historyQuery.isPending && <Spinner label={t('notifications.history.refreshing')} />}
+          <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
         </span>
       </div>
 
       {historyQuery.isPending && (
         <Card>
-          <Spinner label="Bildirimler yükleniyor…" className="py-10" />
+          <Spinner label={t('notifications.history.loading')} className="py-10" />
         </Card>
       )}
 
       {historyQuery.isError && (
         <Alert
           tone="danger"
-          title="Bildirimler yüklenemedi"
+          title={t('notifications.history.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => historyQuery.refetch()}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           }
         >
@@ -267,18 +255,18 @@ export function HistoryTab() {
         <Card>
           <EmptyState
             icon="bell"
-            title={filtersActive ? 'Filtrelere uyan bildirim yok' : 'Henüz bildirim gönderilmedi'}
+            title={filtersActive ? t('notifications.history.emptyFiltered') : t('notifications.history.emptyTitle')}
             description={
               filtersActive
-                ? 'Filtreleri temizleyip tekrar bakın.'
-                : 'Rezervasyon onaylanınca, oda atanınca, giriş ve çıkışta misafire giden bildirimler burada görünür. Önce "Kanallar" sekmesinden e-posta ya da SMS kanalını açın.'
+                ? t('notifications.history.emptyFilteredHint')
+                : t('notifications.history.emptyHint')
             }
           />
         </Card>
       )}
 
       {items.length > 0 && (
-        <section aria-label="Bildirim listesi" aria-busy={historyQuery.isFetching} className="flex flex-col gap-2">
+        <section aria-label={t('notifications.history.list')} aria-busy={historyQuery.isFetching} className="flex flex-col gap-2">
           {items.map((item) => (
             <HistoryRow key={item.id} item={item} now={now} timeZone={timeZone} onOpen={openDetail} />
           ))}
@@ -293,7 +281,7 @@ export function HistoryTab() {
             disabled={historyQuery.isFetchingNextPage}
             onClick={() => historyQuery.fetchNextPage()}
           >
-            {historyQuery.isFetchingNextPage ? 'Yükleniyor…' : 'Daha eski bildirimler'}
+            {historyQuery.isFetchingNextPage ? t('common.loading') : t('notifications.history.older')}
           </Button>
         </div>
       )}
@@ -316,6 +304,7 @@ export function HistoryTab() {
  * @param {{ item: object, now: number, timeZone: string, onOpen: (id: string) => void }} props
  */
 function HistoryRow({ item, now, timeZone, onOpen }) {
+  const t = useT();
   const address = item.channel === 'EMAIL' ? item.recipient : displayPhone(item.recipient);
   const who = item.recipientName ? `${item.recipientName} · ${address}` : address;
   const shownAt = item.sentAt ?? item.failedAt ?? item.cancelledAt ?? item.createdAt;
@@ -334,15 +323,15 @@ function HistoryRow({ item, now, timeZone, onOpen }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-bold text-ink">{NOTIFICATION_SOURCE_LABELS[item.source]}</span>
-          <span className="text-xs font-semibold text-ink-muted">{NOTIFICATION_CHANNEL_LABELS[item.channel]}</span>
+          <span className="text-sm font-bold text-ink">{t(`notifications.source.${item.source}`)}</span>
+          <span className="text-xs font-semibold text-ink-muted">{t(`notifications.channel.${item.channel}`)}</span>
           {item.confirmationCode && (
             <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[0.7rem] font-bold text-ink-soft">
               {item.confirmationCode}
             </span>
           )}
           {item.resendOfId && (
-            <span className="text-[0.7rem] font-semibold text-ink-muted">· tekrar gönderim</span>
+            <span className="text-[0.7rem] font-semibold text-ink-muted">{t('notifications.history.resendMark')}</span>
           )}
         </span>
         <span className="mt-0.5 block truncate text-sm text-ink-soft">{who}</span>
@@ -355,12 +344,16 @@ function HistoryRow({ item, now, timeZone, onOpen }) {
         )}
         {item.status === 'PENDING' && item.attempts > 0 && item.nextAttemptAt && (
           <span className="mt-1 block text-xs font-semibold text-warning-ink">
-            {item.attempts}. deneme olmadı ({item.error ?? 'geçici hata'}); yeniden deneme {formatClock(item.nextAttemptAt, timeZone)}
+            {t('notifications.history.retryPending', {
+              attempts: item.attempts,
+              error: item.error ?? t('notifications.history.temporaryError'),
+              time: formatClock(item.nextAttemptAt, timeZone),
+            })}
           </span>
         )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5">
-        <Badge tone={STATUS_TONES[item.status]}>{NOTIFICATION_STATUS_LABELS[item.status]}</Badge>
+        <Badge tone={STATUS_TONES[item.status]}>{t(`notifications.status.${item.status}`)}</Badge>
         <time dateTime={shownAt} className="text-xs font-semibold text-ink-muted tabular-nums">
           {formatListTime(shownAt, now, timeZone)}
         </time>

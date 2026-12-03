@@ -1,12 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CONVERSATION_CHANNEL_LABELS,
-  CONVERSATION_MODE_LABELS,
-  RESERVATION_STATUS_LABELS,
-} from '@hotelos/hotel-contracts';
+import { RESERVATION_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { requestKeys } from '../../lib/frontOffice.js';
 import { formatDate } from '../../lib/format.js';
@@ -46,6 +43,7 @@ export function ConversationDetails({
   actions,
   onCreateRequest,
 }) {
+  const t = useT();
   const navigate = useNavigate();
   const requestActions = useRequestActions();
   const [linking, setLinking] = useState(false);
@@ -87,14 +85,14 @@ export function ConversationDetails({
     actions.update.mutate({
       conversation,
       changes: { reservationId: null },
-      message: 'Konaklama bağlantısı kaldırıldı',
+      message: t('messages.details.unlinked'),
     });
 
   return (
     <div className="flex flex-col gap-6 p-5">
       <section aria-labelledby="details-guest">
         <h3 id="details-guest" className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">
-          Misafir
+          {t('messages.details.guest')}
         </h3>
         {conversation.guest ? (
           <div className="flex flex-col gap-1 text-sm">
@@ -111,22 +109,22 @@ export function ConversationDetails({
                 <span className="truncate">{contact.email}</span>
               </span>
             )}
-            {contact?.nationality && <span className="text-xs text-ink-muted">Uyruk: {contact.nationality}</span>}
+            {contact?.nationality && <span className="text-xs text-ink-muted">{t('messages.details.nationality', { value: contact.nationality })}</span>}
           </div>
         ) : (
           <p className="text-sm text-ink-muted">
-            Misafir kartıyla eşleşmedi. Konaklamaya bağlayınca misafir tanınır.
+            {t('messages.details.noGuest')}
           </p>
         )}
         <p className="mt-2 text-xs text-ink-muted">
-          {CONVERSATION_CHANNEL_LABELS[conversation.channel]} · {conversation.address}
+          {t(`messages.channel.${conversation.channel}`)} · {conversation.address}
         </p>
       </section>
 
       <section aria-labelledby="details-stay">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 id="details-stay" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">
-            Konaklama
+            {t('messages.details.stay')}
           </h3>
           {canReply && (
             <button
@@ -134,7 +132,7 @@ export function ConversationDetails({
               onClick={() => setLinking(true)}
               className="rounded-item px-1.5 py-0.5 text-xs font-semibold text-info-ink hover:bg-info-soft"
             >
-              {stay ? 'Değiştir' : 'Bağla'}
+              {stay ? t('messages.details.change') : t('messages.details.link')}
             </button>
           )}
         </div>
@@ -142,10 +140,10 @@ export function ConversationDetails({
           <div className="rounded-panel border border-line bg-surface-muted px-4 py-3 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-ink">
-                {stay.roomNumber ? `Oda ${stay.roomNumber}` : 'Oda atanmadı'}
+                {stay.roomNumber ? t('messages.room', { room: stay.roomNumber }) : t('messages.details.noRoom')}
               </span>
               <span className="text-xs font-semibold text-ink-soft">
-                {RESERVATION_STATUS_LABELS[stay.status] ?? stay.status}
+                {RESERVATION_STATUS_LABELS[stay.status] ? t(`reservations.status.${stay.status}`) : stay.status}
               </span>
             </div>
             <p className="mt-1 text-xs text-ink-muted">
@@ -158,12 +156,12 @@ export function ConversationDetails({
                 disabled={actions.update.isPending}
                 className="mt-2 text-xs font-semibold text-ink-muted underline-offset-2 hover:text-sec-strong hover:underline disabled:opacity-50"
               >
-                Bağlantıyı kaldır
+                {t('messages.details.unlink')}
               </button>
             )}
           </div>
         ) : (
-          <p className="text-sm text-ink-muted">Bu konuşma bir konaklamaya bağlı değil.</p>
+          <p className="text-sm text-ink-muted">{t('messages.details.noStay')}</p>
         )}
       </section>
 
@@ -171,23 +169,23 @@ export function ConversationDetails({
         <section aria-labelledby="details-requests">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 id="details-requests" className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">
-              İstekler
+              {t('messages.details.requests')}
               {conversation.openRequestCount > 0 && (
                 <span className="ml-1.5 rounded-full bg-warning-soft px-1.5 py-0.5 text-warning-ink">
-                  {conversation.openRequestCount} açık
+                  {t('messages.details.openCount', { count: conversation.openRequestCount })}
                 </span>
               )}
             </h3>
             {canManageRequests && (
               <Button size="sm" variant="outline" icon="plus" onClick={onCreateRequest}>
-                İstek
+                {t('messages.details.request')}
               </Button>
             )}
           </div>
-          {requestsQuery.isPending && <Spinner label="İstekler yükleniyor…" className="justify-start py-2" />}
+          {requestsQuery.isPending && <Spinner label={t('messages.details.requestsLoading')} className="justify-start py-2" />}
           {requestsQuery.isError && <Alert tone="danger">{requestsQuery.error.message}</Alert>}
           {requestsQuery.isSuccess && requests.length === 0 && (
-            <p className="text-sm text-ink-muted">Bu konuşmadan açılmış istek yok.</p>
+            <p className="text-sm text-ink-muted">{t('messages.details.noRequests')}</p>
           )}
           <div className="flex flex-col gap-2">
             {requests.map((request) => (
@@ -210,7 +208,7 @@ export function ConversationDetails({
               onClick={() => navigate(`/istekler?view=ALL&konusma=${conversation.id}`)}
               className="mt-2 text-xs font-semibold text-info-ink hover:underline"
             >
-              {moreRequests} istek daha — İstekler sayfasında
+              {t('messages.details.moreRequests', { count: moreRequests })}
             </button>
           )}
         </section>
@@ -218,21 +216,21 @@ export function ConversationDetails({
 
       <section aria-labelledby="details-meta" className="border-t border-line pt-4 text-xs text-ink-muted">
         <h3 id="details-meta" className="sr-only">
-          Konuşma bilgisi
+          {t('messages.details.meta')}
         </h3>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-          <dt>Yanıtlayan</dt>
+          <dt>{t('messages.details.responder')}</dt>
           <dd className="text-ink-soft">
-            {CONVERSATION_MODE_LABELS[conversation.mode]}
-            {!conversation.autoResponderAvailable && ' · AI asistanı bu konuşmada kullanılamıyor'}
+            {t(`messages.mode.${conversation.mode}`)}
+            {!conversation.autoResponderAvailable && ` · ${t('messages.details.aiUnavailable')}`}
           </dd>
-          <dt>Kanal</dt>
-          <dd className="text-ink-soft">{conversation.channelConnected ? 'Bağlı' : 'Bağlantı bekleniyor'}</dd>
-          <dt>Başladı</dt>
+          <dt>{t('messages.list.channel')}</dt>
+          <dd className="text-ink-soft">{conversation.channelConnected ? t('messages.details.connected') : t('messages.details.awaitingConnection')}</dd>
+          <dt>{t('messages.details.started')}</dt>
           <dd className="text-ink-soft">{formatDateTime(conversation.createdAt, timeZone)}</dd>
           {conversation.closedAt && (
             <>
-              <dt>Kapandı</dt>
+              <dt>{t('messages.details.closed')}</dt>
               <dd className="text-ink-soft">
                 {formatDateTime(conversation.closedAt, timeZone)}
                 {conversation.closedBy ? ` · ${conversation.closedBy}` : ''}
@@ -256,7 +254,7 @@ export function ConversationDetails({
               {
                 conversation,
                 changes: { reservationId: target.reservationId },
-                message: `Konuşma Oda ${roomNumber} konaklamasına (${target.confirmationCode}) bağlandı`,
+                message: t('messages.details.linked', { room: roomNumber, code: target.confirmationCode }),
               },
               { onSuccess: () => setLinking(false) },
             )

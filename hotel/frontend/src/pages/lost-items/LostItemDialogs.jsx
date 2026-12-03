@@ -14,6 +14,9 @@ import {
 import { Alert, Badge, Button, Checkbox, EmptyState, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { disposalLabel, lostItemKeys, shippingPayerLabel } from '../../lib/lost-items.js';
@@ -24,7 +27,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 const OWNER_SEARCH_MIN = 2;
 
 /** Bayat kayıt hatası tek cümleyle; diğerleri sunucunun mesajı. */
-const errorText = (error) => (error?.code === 'STALE_WRITE' ? 'Eşya bu arada değişti; pencereyi kapatıp yeniden deneyin.' : error?.message);
+const errorText = (error) => (error?.code === 'STALE_WRITE' ? tNow('lostItems.staleWrite') : error?.message);
 
 /**
  * Ayrılış ile bulunma arası, insan diliyle.
@@ -32,11 +35,11 @@ const errorText = (error) => (error?.code === 'STALE_WRITE' ? 'Eşya bu arada de
  * @param {string} foundAt
  */
 function departedText(leftAt, foundAt) {
-  if (!leftAt) return 'Odadan ayrıldı';
+  if (!leftAt) return tNow('lostItems.match.departed');
   const hours = Math.round((new Date(foundAt).getTime() - new Date(leftAt).getTime()) / 3_600_000);
-  if (hours < 1) return 'Bulunmadan hemen önce ayrıldı';
-  if (hours < 48) return `Bulunmadan ${hours} saat önce ayrıldı`;
-  return `Bulunmadan ${Math.round(hours / 24)} gün önce ayrıldı`;
+  if (hours < 1) return tNow('lostItems.match.departedJustBefore');
+  if (hours < 48) return tNow('lostItems.match.departedHours', { hours });
+  return tNow('lostItems.match.departedDays', { days: Math.round(hours / 24) });
 }
 
 /* ─────────────── Eşleştirme ─────────────── */
@@ -47,6 +50,7 @@ function departedText(leftAt, foundAt) {
  * @param {{ item: any, onClose: () => void, onDone: () => void }} props
  */
 export function MatchDialog({ item, onClose, onDone }) {
+  const t = useT();
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
 
@@ -69,7 +73,7 @@ export function MatchDialog({ item, onClose, onDone }) {
   const match = useMutation({
     mutationFn: ({ guestId, reservationId }) => apiPost(`/lost-items/${item.id}/match`, { expectedUpdatedAt: item.updatedAt, guestId, reservationId: reservationId ?? null }),
     onSuccess: (updated) => {
-      toastSuccess(`${updated.reference} ${updated.guest.name} ile eşleşti; misafire haber verip notunu yazın`);
+      toastSuccess(t('lostItems.match.done', { reference: updated.reference, name: updated.guest.name }));
       onDone();
       onClose();
     },
@@ -77,21 +81,21 @@ export function MatchDialog({ item, onClose, onDone }) {
   });
 
   return (
-    <Modal open size="lg" title={`${item.reference} · sahibini bul`} onClose={onClose}>
+    <Modal open size="lg" title={t('lostItems.match.title', { reference: item.reference })} onClose={onClose}>
       <div className="flex flex-col gap-5">
-        {match.error && <Alert tone="danger" title="Eşleştirilemedi">{errorText(match.error)}</Alert>}
+        {match.error && <Alert tone="danger" title={t('lostItems.match.failed')}>{errorText(match.error)}</Alert>}
 
         {item.roomId && (
           <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-bold">Oda {item.roomNumber}: o sırada kalan ve yeni ayrılanlar</h3>
+            <h3 className="text-sm font-bold">{t('lostItems.match.roomHeading', { room: item.roomNumber })}</h3>
             {candidates.isPending ? (
               <Spinner className="py-4" />
             ) : candidates.isError ? (
-              <Alert tone="danger" title="Adaylar yüklenemedi" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => candidates.refetch()}>Tekrar dene</Button>}>
+              <Alert tone="danger" title={t('lostItems.match.candidatesFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => candidates.refetch()}>{t('common.retry')}</Button>}>
                 {candidates.error.message}
               </Alert>
             ) : candidates.data.candidates.length === 0 ? (
-              <EmptyState icon="users" title="Aday yok" description={`Odada son ${candidates.data.lookbackDays} günde konaklama bulunamadı; misafiri adıyla arayın.`} />
+              <EmptyState icon="users" title={t('lostItems.match.noCandidates')} description={t('lostItems.match.noCandidatesHint', { days: candidates.data.lookbackDays })} />
             ) : (
               <ul className="flex flex-col divide-y divide-line rounded-item border border-line">
                 {candidates.data.candidates.map((candidate) => (
@@ -100,12 +104,12 @@ export function MatchDialog({ item, onClose, onDone }) {
                       <span className="font-mono text-xs text-ink-muted">{candidate.confirmationCode}</span>
                       <span>{formatDate(candidate.checkIn)} – {formatDate(candidate.checkOut)}</span>
                       {candidate.relation === 'IN_ROOM' ? (
-                        <Badge tone="success">Eşya bulunduğunda odadaydı</Badge>
+                        <Badge tone="success">{t('lostItems.match.inRoom')}</Badge>
                       ) : (
                         <Badge tone="info">{departedText(candidate.leftAt, candidates.data.foundAt)}</Badge>
                       )}
                       {candidate.currentRoomNumber && candidate.currentRoomNumber !== item.roomNumber && candidate.status === 'CHECKED_IN' && (
-                        <Badge tone="neutral">Şimdi oda {candidate.currentRoomNumber}</Badge>
+                        <Badge tone="neutral">{t('lostItems.match.nowRoom', { room: candidate.currentRoomNumber })}</Badge>
                       )}
                     </span>
                     <ul className="flex flex-col gap-1.5">
@@ -113,11 +117,11 @@ export function MatchDialog({ item, onClose, onDone }) {
                         <li key={guest.id} className="flex flex-wrap items-center justify-between gap-2">
                           <span>
                             <span className="font-semibold">{guest.name}</span>
-                            {!guest.isPrimary && <span className="ml-1 text-xs text-ink-muted">(refakatçi)</span>}
-                            <span className="ml-2 text-xs text-ink-muted">{[guest.phone, guest.email].filter(Boolean).join(' · ') || 'iletişim bilgisi yok'}</span>
+                            {!guest.isPrimary && <span className="ml-1 text-xs text-ink-muted">{t('lostItems.match.companion')}</span>}
+                            <span className="ml-2 text-xs text-ink-muted">{[guest.phone, guest.email].filter(Boolean).join(' · ') || t('lostItems.match.noContact')}</span>
                           </span>
                           <Button size="sm" icon="check" disabled={match.isPending} onClick={() => match.mutate({ guestId: guest.id, reservationId: candidate.reservationId })}>
-                            Sahibi bu
+                            {t('lostItems.match.isOwner')}
                           </Button>
                         </li>
                       ))}
@@ -130,15 +134,15 @@ export function MatchDialog({ item, onClose, onDone }) {
         )}
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold">{item.roomId ? 'Başka bir misafir' : 'Misafiri ara'}</h3>
-          <Input label="Ad, telefon ya da e-posta" placeholder="En az 2 karakter" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
+          <h3 className="text-sm font-bold">{item.roomId ? t('lostItems.match.anotherGuest') : t('lostItems.match.searchGuest')}</h3>
+          <Input label={t('lostItems.match.searchLabel')} placeholder={t('lostItems.match.searchPlaceholder', { min: OWNER_SEARCH_MIN })} value={searchText} onChange={(event) => setSearchText(event.target.value)} />
           {search.length >= OWNER_SEARCH_MIN &&
             (owners.isPending ? (
               <Spinner className="py-3" />
             ) : owners.isError ? (
-              <Alert tone="danger" title="Arama yapılamadı">{owners.error.message}</Alert>
+              <Alert tone="danger" title={t('lostItems.match.searchFailed')}>{owners.error.message}</Alert>
             ) : owners.data.length === 0 ? (
-              <p className="text-sm text-ink-muted">Aramaya uyan misafir yok.</p>
+              <p className="text-sm text-ink-muted">{t('lostItems.match.noResults')}</p>
             ) : (
               <ul className="flex flex-col divide-y divide-line rounded-item border border-line">
                 {owners.data.map((guest) => (
@@ -147,11 +151,11 @@ export function MatchDialog({ item, onClose, onDone }) {
                       <span className="font-semibold">{guest.name}</span>
                       <span className="ml-2 text-xs text-ink-muted">
                         {[guest.phone, guest.email].filter(Boolean).join(' · ')}
-                        {guest.lastStay ? ` · son konaklama ${formatDate(guest.lastStay.checkIn)}` : ''}
+                        {guest.lastStay ? ` · ${t('lostItems.match.lastStay', { date: formatDate(guest.lastStay.checkIn) })}` : ''}
                       </span>
                     </span>
                     <Button size="sm" variant="outline" icon="check" disabled={match.isPending} onClick={() => match.mutate({ guestId: guest.id })}>
-                      Sahibi bu
+                      {t('lostItems.match.isOwner')}
                     </Button>
                   </li>
                 ))}
@@ -170,12 +174,13 @@ export function MatchDialog({ item, onClose, onDone }) {
  * @param {{ item: any, onClose: () => void, onDone: () => void }} props
  */
 export function UnmatchDialog({ item, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const mutation = useMutation({
     mutationFn: (body) => apiPost(`/lost-items/${item.id}/unmatch`, body),
     onSuccess: () => {
-      toastSuccess('Eşleşme kaldırıldı');
+      toastSuccess(t('lostItems.unmatch.done'));
       onDone();
       onClose();
     },
@@ -192,19 +197,19 @@ export function UnmatchDialog({ item, onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title={`${item.reference} · eşleşmeyi kaldır`}
+      title={t('lostItems.unmatch.title', { reference: item.reference })}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="unmatch-form" variant="danger" disabled={mutation.isPending}>Eşleşmeyi kaldır</Button>
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="unmatch-form" variant="danger" disabled={mutation.isPending}>{t('lostItems.unmatch.submit')}</Button>
         </>
       }
     >
       <form id="unmatch-form" className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        {mutation.error && <Alert tone="danger" title="Kaldırılamadı">{errorText(mutation.error)}</Alert>}
-        <p className="text-sm text-ink-soft">{item.guest?.name} ile eşleşme kalkar; eşya yeniden "depoda" olur. Gerekçe iletişim notlarına da yazılır.</p>
-        <Textarea label="Gerekçe" rows={2} placeholder="Ör. misafir kendisinin olmadığını söyledi" value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
+        {mutation.error && <Alert tone="danger" title={t('lostItems.unmatch.failed')}>{errorText(mutation.error)}</Alert>}
+        <p className="text-sm text-ink-soft">{t('lostItems.unmatch.hint', { name: item.guest?.name ?? '' })}</p>
+        <Textarea label={t('lostItems.reason')} rows={2} placeholder={t('lostItems.unmatch.placeholder')} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
       </form>
     </Modal>
   );
@@ -212,17 +217,19 @@ export function UnmatchDialog({ item, onClose, onDone }) {
 
 /* ─────────────── Teslim ─────────────── */
 
-const METHOD_OPTIONS = Object.freeze([
-  { value: 'IN_PERSON', label: 'Elden teslim' },
-  { value: 'SHIPPED', label: 'Kargo' },
-]);
-const PAYER_OPTIONS = LOST_ITEM_SHIPPING_PAYERS.map((value) => ({ value, label: shippingPayerLabel(value) }));
+/** @param {(key: string) => string} t */
+const methodOptions = (t) => [
+  { value: 'IN_PERSON', label: t('lostItems.return.inPerson') },
+  { value: 'SHIPPED', label: t('lostItems.detail.carrier') },
+];
 
 /**
  * Teslim: elden (değerli eşyada kimlik görülmeli) ya da kargo.
  * @param {{ item: any, onClose: () => void, onDone: () => void }} props
  */
 export function ReturnDialog({ item, onClose, onDone }) {
+  const t = useT();
+  const payerOptions = LOST_ITEM_SHIPPING_PAYERS.map((value) => ({ value, label: shippingPayerLabel(value) }));
   const [values, setValues] = useState({
     method: 'IN_PERSON',
     receiverName: item.guest?.name ?? '',
@@ -240,7 +247,7 @@ export function ReturnDialog({ item, onClose, onDone }) {
   const mutation = useMutation({
     mutationFn: (body) => apiPost(`/lost-items/${item.id}/return`, body),
     onSuccess: (updated) => {
-      toastSuccess(values.method === 'SHIPPED' ? `${updated.reference} kargoya verildi` : `${updated.reference} teslim edildi`);
+      toastSuccess(values.method === 'SHIPPED' ? t('lostItems.return.shippedToast', { reference: updated.reference }) : t('lostItems.return.returnedToast', { reference: updated.reference }));
       onDone();
       onClose();
     },
@@ -276,41 +283,41 @@ export function ReturnDialog({ item, onClose, onDone }) {
     <Modal
       open
       size="md"
-      title={`${item.reference} · teslim`}
+      title={t('lostItems.return.title', { reference: item.reference })}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
           <Button type="submit" form="return-form" icon={shipped ? 'truck' : 'checkCheck'} disabled={mutation.isPending}>
-            {shipped ? 'Kargoya verildi' : 'Teslim edildi'}
+            {shipped ? t('lostItems.return.shippedSubmit') : t('lostItems.return.returnedSubmit')}
           </Button>
         </>
       }
     >
       <form id="return-form" className="flex flex-col gap-4" onSubmit={submit} noValidate>
-        {mutation.error && !mutation.error.fields && <Alert tone="danger" title="Kaydedilemedi">{errorText(mutation.error)}</Alert>}
-        {!item.guest && <Alert tone="info" title="Eşya bir misafirle eşleşmemiş">Teslim alan kişinin adı kayda geçer.</Alert>}
-        <ChoiceChips label="Teslim şekli" required options={METHOD_OPTIONS} value={values.method} onChange={set('method')} />
+        {mutation.error && !mutation.error.fields && <Alert tone="danger" title={t('lostItems.saveFailed')}>{errorText(mutation.error)}</Alert>}
+        {!item.guest && <Alert tone="info" title={t('lostItems.return.unmatchedTitle')}>{t('lostItems.return.unmatchedHint')}</Alert>}
+        <ChoiceChips label={t('lostItems.return.method')} required options={methodOptions(t)} value={values.method} onChange={set('method')} />
         {shipped ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Kargo firması" value={values.carrier} onChange={(event) => set('carrier')(event.target.value)} error={errors.carrier} />
-              <Input label="Takip no" value={values.trackingNumber} onChange={(event) => set('trackingNumber')(event.target.value)} error={errors.trackingNumber} />
+              <Input label={t('lostItems.return.carrier')} value={values.carrier} onChange={(event) => set('carrier')(event.target.value)} error={errors.carrier} />
+              <Input label={t('lostItems.return.tracking')} value={values.trackingNumber} onChange={(event) => set('trackingNumber')(event.target.value)} error={errors.trackingNumber} />
             </div>
-            <Input label="Alıcı" placeholder="Boşsa eşleşen misafir" value={values.receiverName} onChange={(event) => set('receiverName')(event.target.value)} error={errors.receiverName} />
-            <Textarea label="Gönderim adresi" rows={3} value={values.shippingAddress} onChange={(event) => set('shippingAddress')(event.target.value)} error={errors.shippingAddress} />
+            <Input label={t('lostItems.return.recipient')} placeholder={t('lostItems.return.recipientPlaceholder')} value={values.receiverName} onChange={(event) => set('receiverName')(event.target.value)} error={errors.receiverName} />
+            <Textarea label={t('lostItems.return.address')} rows={3} value={values.shippingAddress} onChange={(event) => set('shippingAddress')(event.target.value)} error={errors.shippingAddress} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="Kargo ücreti" value={values.shippingPayer} onChange={(event) => set('shippingPayer')(event.target.value)} options={PAYER_OPTIONS} error={errors.shippingPayer} />
-              <Input label="Tutar (isteğe bağlı)" inputMode="decimal" placeholder="Ör. 120,50" value={values.shippingCost} onChange={(event) => set('shippingCost')(event.target.value)} error={errors.shippingCost} />
+              <Select label={t('lostItems.return.shippingFee')} value={values.shippingPayer} onChange={(event) => set('shippingPayer')(event.target.value)} options={payerOptions} error={errors.shippingPayer} />
+              <Input label={t('lostItems.return.amount')} inputMode="decimal" placeholder={t('lostItems.return.amountPlaceholder')} value={values.shippingCost} onChange={(event) => set('shippingCost')(event.target.value)} error={errors.shippingCost} />
             </div>
           </>
         ) : (
           <>
-            <Input label="Teslim alan" value={values.receiverName} onChange={(event) => set('receiverName')(event.target.value)} error={errors.receiverName} />
+            <Input label={t('lostItems.return.receiver')} value={values.receiverName} onChange={(event) => set('receiverName')(event.target.value)} error={errors.receiverName} />
             <div>
               <Checkbox
-                label="Teslim alanın kimliğini gördüm"
-                hint={item.valuable ? 'Değerli eşya: kimlik görülmeden verilmez.' : 'Önerilir: eşyayı tarif eden kişi gerçekten sahibi mi?'}
+                label={t('lostItems.return.idChecked')}
+                hint={item.valuable ? t('lostItems.return.idRequired') : t('lostItems.return.idRecommended')}
                 checked={values.receiverIdChecked}
                 onChange={(event) => set('receiverIdChecked')(event.target.checked)}
               />
@@ -318,7 +325,7 @@ export function ReturnDialog({ item, onClose, onDone }) {
             </div>
           </>
         )}
-        <Textarea label="Not (isteğe bağlı)" rows={2} value={values.note} onChange={(event) => set('note')(event.target.value)} error={errors.note} />
+        <Textarea label={t('lostItems.noteOptional')} rows={2} value={values.note} onChange={(event) => set('note')(event.target.value)} error={errors.note} />
       </form>
     </Modal>
   );
@@ -326,20 +333,21 @@ export function ReturnDialog({ item, onClose, onDone }) {
 
 /* ─────────────── Kapatma ─────────────── */
 
-const DISPOSAL_OPTIONS = LOST_ITEM_DISPOSALS.map((value) => ({ value, label: disposalLabel(value) }));
 
 /**
  * Sahibi çıkmayan eşyayı kapat (bağış, imha, polis) ya da hatalı kaydı kapat.
  * @param {{ item: any, onClose: () => void, onDone: () => void }} props
  */
 export function DisposeDialog({ item, onClose, onDone }) {
+  const t = useT();
+  const disposalOptions = LOST_ITEM_DISPOSALS.map((value) => ({ value, label: disposalLabel(value) }));
   const [method, setMethod] = useState('');
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const mutation = useMutation({
     mutationFn: (body) => apiPost(`/lost-items/${item.id}/dispose`, body),
     onSuccess: (updated) => {
-      toastSuccess(`${updated.reference} kapatıldı: ${disposalLabel(updated.disposal.method).toLocaleLowerCase('tr')}`);
+      toastSuccess(t('lostItems.dispose.done', { reference: updated.reference, method: disposalLabel(updated.disposal.method).toLocaleLowerCase(getIntlLocale()) }));
       onDone();
       onClose();
     },
@@ -357,25 +365,25 @@ export function DisposeDialog({ item, onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title={`${item.reference} · kapat`}
+      title={t('lostItems.dispose.title', { reference: item.reference })}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="dispose-form" variant="danger" disabled={mutation.isPending}>Kapat</Button>
+          <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="dispose-form" variant="danger" disabled={mutation.isPending}>{t('lostItems.detail.dispose')}</Button>
         </>
       }
     >
       <form id="dispose-form" className="flex flex-col gap-3" onSubmit={submit} noValidate>
-        {mutation.error && <Alert tone="danger" title="Kapatılamadı">{errorText(mutation.error)}</Alert>}
-        <Select label="Ne yapıldı" value={method} onChange={(event) => setMethod(event.target.value)} options={[{ value: '', label: 'Seçin', disabled: true }, ...DISPOSAL_OPTIONS]} error={errors.method} />
+        {mutation.error && <Alert tone="danger" title={t('lostItems.dispose.failed')}>{errorText(mutation.error)}</Alert>}
+        <Select label={t('lostItems.dispose.method')} value={method} onChange={(event) => setMethod(event.target.value)} options={[{ value: '', label: t('lostItems.choose'), disabled: true }, ...disposalOptions]} error={errors.method} />
         {early && (
-          <Alert tone="warning" title="Saklama süresi dolmadı">
-            Son gün {formatDate(item.retainUntil)}. Sahibi hâlâ arayabilir; erken kapatmanın gerekçesini yazın.
+          <Alert tone="warning" title={t('lostItems.dispose.earlyTitle')}>
+            {t('lostItems.dispose.earlyHint', { date: formatDate(item.retainUntil) })}
           </Alert>
         )}
-        <Textarea label="Gerekçe" rows={2} placeholder="Ör. süre doldu, Kızılay'a bağışlandı (tutanak no 12)" value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
-        <p className="text-xs text-ink-muted">Kapatılan kayıt değiştirilemez; fotoğrafları bir ay sonra silinir.</p>
+        <Textarea label={t('lostItems.reason')} rows={2} placeholder={t('lostItems.dispose.placeholder')} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} />
+        <p className="text-xs text-ink-muted">{t('lostItems.dispose.footnote')}</p>
       </form>
     </Modal>
   );
@@ -387,13 +395,14 @@ export function DisposeDialog({ item, onClose, onDone }) {
  * @param {{ onClose: () => void, onDone: () => void }} props
  */
 export function RetentionDialog({ onClose, onDone }) {
+  const t = useT();
   const current = useQuery({ queryKey: lostItemKeys.settings(), queryFn: () => api('/lost-items/settings') });
   return (
-    <Modal open size="sm" title="Saklama süreleri" onClose={onClose}>
+    <Modal open size="sm" title={t('lostItems.retention.title')} onClose={onClose}>
       {current.isPending ? (
         <Spinner className="py-6" />
       ) : current.isError ? (
-        <Alert tone="danger" title="Ayarlar yüklenemedi">{current.error.message}</Alert>
+        <Alert tone="danger" title={t('lostItems.retention.loadFailed')}>{current.error.message}</Alert>
       ) : (
         <RetentionForm initial={current.data} onClose={onClose} onDone={onDone} />
       )}
@@ -403,12 +412,13 @@ export function RetentionDialog({ onClose, onDone }) {
 
 /** @param {{ initial: { retentionDays: number, valuableRetentionDays: number, updatedAt: string }, onClose: () => void, onDone: () => void }} props */
 function RetentionForm({ initial, onClose, onDone }) {
+  const t = useT();
   const [values, setValues] = useState({ retentionDays: String(initial.retentionDays), valuableRetentionDays: String(initial.valuableRetentionDays) });
   const [errors, setErrors] = useState({});
   const mutation = useMutation({
     mutationFn: (body) => apiPut('/lost-items/settings', body),
     onSuccess: () => {
-      toastSuccess('Saklama süreleri kaydedildi; bütün açık eşyalara uygulandı');
+      toastSuccess(t('lostItems.retention.saved'));
       onDone();
       onClose();
     },
@@ -423,20 +433,20 @@ function RetentionForm({ initial, onClose, onDone }) {
   return (
     <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
       {mutation.error && (
-        <Alert tone="danger" title="Kaydedilemedi">
-          {mutation.error.code === 'STALE_WRITE' ? 'Süreler bu arada başkası tarafından değiştirildi; pencereyi kapatıp yeniden açın.' : mutation.error.message}
+        <Alert tone="danger" title={t('lostItems.saveFailed')}>
+          {mutation.error.code === 'STALE_WRITE' ? t('lostItems.retention.stale') : mutation.error.message}
         </Alert>
       )}
       <p className="text-sm text-ink-soft">
-        Sahibi çıkmayan eşya bu süre dolunca "süresi dolan" listesine düşer; yönetici gerekçeyle kapatır. Süreler {LOST_ITEM_MIN_RETENTION_DAYS}–{LOST_ITEM_MAX_RETENTION_DAYS} gün.
+        {t('lostItems.retention.hint', { min: LOST_ITEM_MIN_RETENTION_DAYS, max: LOST_ITEM_MAX_RETENTION_DAYS })}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Normal eşya (gün)" inputMode="numeric" value={values.retentionDays} onChange={(event) => setValues({ ...values, retentionDays: event.target.value })} error={errors.retentionDays} />
-        <Input label="Değerli eşya (gün)" inputMode="numeric" value={values.valuableRetentionDays} onChange={(event) => setValues({ ...values, valuableRetentionDays: event.target.value })} error={errors.valuableRetentionDays} />
+        <Input label={t('lostItems.retention.normalDays')} inputMode="numeric" value={values.retentionDays} onChange={(event) => setValues({ ...values, retentionDays: event.target.value })} error={errors.retentionDays} />
+        <Input label={t('lostItems.retention.valuableDays')} inputMode="numeric" value={values.valuableRetentionDays} onChange={(event) => setValues({ ...values, valuableRetentionDays: event.target.value })} error={errors.valuableRetentionDays} />
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>Vazgeç</Button>
-        <Button type="submit" icon="check" disabled={mutation.isPending}>Kaydet</Button>
+        <Button type="button" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+        <Button type="submit" icon="check" disabled={mutation.isPending}>{t('common.save')}</Button>
       </div>
     </form>
   );

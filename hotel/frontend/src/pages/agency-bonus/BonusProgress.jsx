@@ -1,5 +1,5 @@
-import { AGENCY_BONUS_PACE_LABELS } from '@hotelos/hotel-contracts';
 import { Badge } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { PACE_TONES, formatQuantity, formatScore } from '../../lib/agencyBonus.js';
 import { formatPercent } from '../../lib/format.js';
 
@@ -21,6 +21,7 @@ const MAX_SCALE_PCT = 200;
  * @param {{ scorePct: string | number, projectedPct?: string | number | null, tiers?: Array<{ threshold: string }>, target: string | number, compact?: boolean, label: string }} props
  */
 export function TargetBar({ scorePct, projectedPct = null, tiers = [], target, compact = false, label }) {
+  const t = useT();
   const goal = Number(target) || 0;
   const tierPcts = goal > 0 ? tiers.map((tier) => (Number(tier.threshold) / goal) * 100) : [];
   const scale = Math.min(MAX_SCALE_PCT, Math.max(MIN_SCALE_PCT, Number(scorePct) || 0, Number(projectedPct) || 0, ...tierPcts));
@@ -32,7 +33,7 @@ export function TargetBar({ scorePct, projectedPct = null, tiers = [], target, c
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(Number(scorePct) || 0)}
-      aria-valuetext={`Hedefin ${formatScore(scorePct)}`}
+      aria-valuetext={t('agencyBonus.progress.valueText', { score: formatScore(scorePct) })}
       className={`relative w-full overflow-hidden rounded-full bg-canvas ring-1 ring-line ${compact ? 'h-2' : 'h-3.5'}`}
     >
       {projectedPct !== null && <span className="absolute inset-y-0 left-0 bg-info-line" style={{ width: at(Number(projectedPct)) }} />}
@@ -40,15 +41,16 @@ export function TargetBar({ scorePct, projectedPct = null, tiers = [], target, c
       {tierPcts.map((pct, index) => (
         <span key={index} aria-hidden="true" className="absolute inset-y-0 w-px bg-ink-muted/60" style={{ left: at(pct) }} />
       ))}
-      <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: at(100) }} title="Hedef" />
+      <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: at(100) }} title={t('agencyBonus.progress.target')} />
     </div>
   );
 }
 
 /** @param {{ pace: 'AHEAD' | 'NEAR' | 'BEHIND' | null | undefined }} props */
 export function PaceBadge({ pace }) {
+  const t = useT();
   if (!pace) return null;
-  return <Badge tone={PACE_TONES[pace]}>{AGENCY_BONUS_PACE_LABELS[pace]}</Badge>;
+  return <Badge tone={PACE_TONES[pace]}>{t(`agencyBonus.pace.${pace}`)}</Badge>;
 }
 
 /**
@@ -58,8 +60,9 @@ export function PaceBadge({ pace }) {
  * @param {{ metric: 'NIGHTS' | 'REVENUE', tiers: Array<{ threshold: string, ratePct: string }>, reached: number, projected?: number | null, currency: string }} props
  */
 export function TierLadder({ metric, tiers, reached, projected = null, currency }) {
+  const t = useT();
   return (
-    <ol className="flex flex-col divide-y divide-line rounded-item border border-line" aria-label="Prim kademeleri">
+    <ol className="flex flex-col divide-y divide-line rounded-item border border-line" aria-label={t('agencyBonus.progress.tiers')}>
       {tiers.map((tier, index) => {
         const number = index + 1;
         const done = number <= reached;
@@ -71,7 +74,15 @@ export function TierLadder({ metric, tiers, reached, projected = null, currency 
               <span className="font-semibold text-ink">{formatQuantity(metric, tier.threshold, currency)}</span>
               <span className="text-ink-muted">→ {formatPercent(tier.ratePct)}</span>
             </span>
-            {done ? <Badge tone="success">Ulaşıldı</Badge> : likely ? <Badge tone="info">Eldekiyle ulaşılır</Badge> : <Badge tone="neutral" dot={false}>Henüz değil</Badge>}
+            {done ? (
+              <Badge tone="success">{t('agencyBonus.progress.reached')}</Badge>
+            ) : likely ? (
+              <Badge tone="info">{t('agencyBonus.progress.likely')}</Badge>
+            ) : (
+              <Badge tone="neutral" dot={false}>
+                {t('agencyBonus.progress.notYet')}
+              </Badge>
+            )}
           </li>
         );
       })}

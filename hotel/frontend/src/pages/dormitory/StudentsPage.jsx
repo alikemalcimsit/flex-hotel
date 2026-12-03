@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { DORM_STUDENT_FILTERS, DORM_STUDENT_FILTER_LABELS } from '@hotelos/hotel-contracts';
+import { DORM_STUDENT_FILTERS } from '@hotelos/hotel-contracts';
 import { Button, Input } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { ENROLLMENT_STATE_TONES, PRESENCE_TONES, dormKeys, enrollmentStateLabel, formatDay, presenceLabel } from '../../lib/dormitory.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -14,14 +15,15 @@ import { StudentFormDialog } from './StudentFormDialog.jsx';
 
 const PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 300;
-const FILTER_OPTIONS = DORM_STUDENT_FILTERS.map((value) => ({ value, label: DORM_STUDENT_FILTER_LABELS[value] }));
 
 /**
  * Öğrenciler (modül 65): kaydı süren / yurtta / kaydı olmayan süzgeci, arama (ad, öğrenci no, okul, kart), şu anki
  * yatağı ve kapıdaki son durumu. Yeni öğrenci kartı ön büro açar.
  */
 export function StudentsPage() {
+  const t = useT();
   const can = useCan();
+  const filterOptions = DORM_STUDENT_FILTERS.map((value) => ({ value, label: t(`dormitory.studentFilter.${value}`) }));
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -45,17 +47,17 @@ export function StudentsPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Öğrenci',
+      header: t('dormitory.students.colStudent'),
       render: (row) => (
         <div className="min-w-0">
           <StudentLink id={row.id} name={row.name} />
-          <span className="block truncate text-xs text-ink-muted">{row.phone ?? 'Telefon yok'}</span>
+          <span className="block truncate text-xs text-ink-muted">{row.phone ?? t('dormitory.students.noPhone')}</span>
         </div>
       ),
     },
     {
       key: 'school',
-      header: 'Okul',
+      header: t('dormitory.students.colSchool'),
       render: (row) => (
         <div className="min-w-0 max-w-[18rem]">
           <span className="block truncate">{row.school}</span>
@@ -65,25 +67,25 @@ export function StudentsPage() {
     },
     {
       key: 'current',
-      header: 'Kayıt',
+      header: t('dormitory.students.colEnrollment'),
       render: (row) =>
         row.current ? (
           <div>
-            <span className="font-semibold">{row.current.bed ?? 'Yatak yok'}</span>
-            <span className="block text-xs text-ink-muted">{row.current.termName} · ayrılış {formatDay(row.current.checkOut)}</span>
+            <span className="font-semibold">{row.current.bed ?? t('dormitory.common.noBed')}</span>
+            <span className="block text-xs text-ink-muted">{t('dormitory.students.termCheckOut', { term: row.current.termName, date: formatDay(row.current.checkOut) })}</span>
           </div>
         ) : (
-          <span className="text-xs text-ink-muted">Aktif kaydı yok</span>
+          <span className="text-xs text-ink-muted">{t('dormitory.students.noActiveEnrollment')}</span>
         ),
     },
     {
       key: 'state',
-      header: 'Durum',
+      header: t('dormitory.common.status'),
       render: (row) => (
         <div className="flex flex-wrap gap-1.5">
           {row.current && <Tag tone={ENROLLMENT_STATE_TONES[row.current.state]}>{enrollmentStateLabel(row.current.state)}</Tag>}
           {row.current?.state === 'IN_HOUSE' && <Tag tone={PRESENCE_TONES[row.presence]}>{presenceLabel(row.presence)}</Tag>}
-          {!row.hasCard && <Tag tone="neutral">Kart yok</Tag>}
+          {!row.hasCard && <Tag tone="neutral">{t('dormitory.students.noCard')}</Tag>}
         </div>
       ),
     },
@@ -93,13 +95,13 @@ export function StudentsPage() {
     <DormGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Öğrenciler"
-          description="Öğrenci kartı: misafir kartı (ad, iletişim, kimlik) + okul, giriş kartı ve veliler. Dönemlik kaydı ve taksitleri öğrencinin sayfasından."
-          actions={can(PERMISSIONS.DORM_ENROLL) ? <Button icon="plus" onClick={() => setCreating(true)}>Yeni öğrenci</Button> : null}
+          title={t('dormitory.students.title')}
+          description={t('dormitory.students.description')}
+          actions={can(PERMISSIONS.DORM_ENROLL) ? <Button icon="plus" onClick={() => setCreating(true)}>{t('dormitory.students.new')}</Button> : null}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-          <ChoiceChips label="Göster" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
-          <Input label="Ara" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Ad, öğrenci no, okul ya da kart" className="lg:w-80" />
+          <ChoiceChips label={t('dormitory.common.show')} options={filterOptions} value={filter} onChange={setFilter} />
+          <Input label={t('dormitory.common.search')} type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('dormitory.students.searchPlaceholder')} className="lg:w-80" />
         </div>
         <DataTable
           columns={columns}
@@ -108,13 +110,13 @@ export function StudentsPage() {
           isFetching={list.isFetching}
           error={list.error}
           onRetry={() => list.refetch()}
-          emptyTitle={search ? 'Aramaya uyan öğrenci yok' : 'Bu süzgeçte öğrenci yok'}
-          emptyHint={can(PERMISSIONS.DORM_ENROLL) ? 'Yeni öğrenci kartı açıp dönemlik kayıt yapabilirsiniz.' : undefined}
+          emptyTitle={search ? t('dormitory.students.emptySearch') : t('dormitory.students.emptyFilter')}
+          emptyHint={can(PERMISSIONS.DORM_ENROLL) ? t('dormitory.students.emptyHint') : undefined}
         />
         {list.hasNextPage && (
           <div className="flex justify-center">
             <Button variant="outline" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-              {list.isFetchingNextPage ? 'Yükleniyor…' : 'Daha fazla göster'}
+              {list.isFetchingNextPage ? t('common.loading') : t('dormitory.common.showMore')}
             </Button>
           </div>
         )}

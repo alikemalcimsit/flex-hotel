@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AGENCY_BONUS_METRICS,
-  AGENCY_BONUS_METRIC_LABELS,
   AGENCY_BONUS_MODES,
-  AGENCY_BONUS_MODE_HINTS,
-  AGENCY_BONUS_MODE_LABELS,
   MAX_BONUS_NOTES_LENGTH,
   MAX_BONUS_RATE_PCT,
   MAX_BONUS_RULE_NAME_LENGTH,
@@ -18,6 +15,7 @@ import { Alert, Button, Card, Input, Spinner, Textarea } from '@hotelos/ui';
 import { AgencyPicker } from '../../components/AgencyPicker.jsx';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { MultiChips } from '../../components/MultiChips.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { agencyBonusKeys, formatQuantity, formatScore } from '../../lib/agencyBonus.js';
 import { addTier, describeTiers, formOf, payloadOf, previewPayloadOf, removeTier, tierErrorsByRow } from '../../lib/agencyBonusForm.js';
 import { apiPatch, apiPost } from '../../lib/api.js';
@@ -28,13 +26,10 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
 import { PaceBadge } from './BonusProgress.jsx';
 
-const STALE_TEXT = 'Kural bu arada başkası tarafından değiştirildi; ekran yenilendi, değişikliğinizi kontrol edip tekrar deneyin.';
 /** Önizleme isteği yazmayı bekler (her tuşta sunucuya gitmesin). */
 const PREVIEW_DEBOUNCE_MS = 500;
 const PREVIEW_STALE_MS = 30_000;
 
-const METRIC_OPTIONS = AGENCY_BONUS_METRICS.map((value) => ({ value, label: AGENCY_BONUS_METRIC_LABELS[value] }));
-const MODE_OPTIONS = AGENCY_BONUS_MODES.map((value) => ({ value, label: AGENCY_BONUS_MODE_LABELS[value] }));
 
 /** @param {{ title: string, hint?: string, children: React.ReactNode }} props */
 function Section({ title, hint, children }) {
@@ -62,6 +57,9 @@ function Section({ title, hint, children }) {
  * @param {{ rule?: any, defaultAgency?: { id: string, code: string, name: string } | null, onSaved: (rule: any) => void, onCancel?: () => void }} props
  */
 export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel }) {
+  const t = useT();
+  const metricOptions = AGENCY_BONUS_METRICS.map((value) => ({ value, label: t(`agencyBonus.metric.${value}`) }));
+  const modeOptions = AGENCY_BONUS_MODES.map((value) => ({ value, label: t(`agencyBonus.mode.${value}`) }));
   const queryClient = useQueryClient();
   const hotel = useHotelContext();
   const currency = hotel.data?.currency ?? '';
@@ -115,13 +113,13 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
     onSuccess: (saved) => {
       setBase(saved);
       setForm(formOf(saved));
-      toastSuccess(rule ? 'Prim kuralı güncellendi' : 'Prim kuralı taslak olarak açıldı; kontrol edip yürürlüğe alın');
+      toastSuccess(rule ? t('agencyBonus.form.updated') : t('agencyBonus.form.created'));
       queryClient.invalidateQueries({ queryKey: agencyBonusKeys.all });
       onSaved(saved);
     },
     onError: (error) => {
       if (error.fields && Object.keys(error.fields).length) setErrors(error.fields);
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('agencyBonus.form.stale') : error.message);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: agencyBonusKeys.all });
     },
   });
@@ -132,7 +130,7 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
     const checked = validateWith(rule ? updateAgencyBonusRuleSchema : createAgencyBonusRuleSchema, payload);
     if (!checked.ok) {
       setErrors(checked.errors);
-      toastError('Formda düzeltilmesi gereken alanlar var');
+      toastError(t('agencyBonus.form.invalid'));
       return;
     }
     setErrors({});
@@ -141,11 +139,11 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
 
   const busy = save.isPending;
   const nights = form.metric === 'NIGHTS';
-  const unit = nights ? 'gece' : `${currency}, vergisiz`;
+  const unit = nights ? t('agencyBonus.form.unitNights') : t('agencyBonus.form.unitRevenue', { currency });
   const tierErrors = tierErrorsByRow(errors);
   const tierText = describeTiers(form, currency);
   const roomTypeOptions = roomTypes.map((type) => ({ value: type.id, label: type.name }));
-  for (const id of form.roomTypeIds) if (!roomTypeOptions.some((option) => option.value === id)) roomTypeOptions.push({ value: id, label: 'Silinmiş oda tipi' });
+  for (const id of form.roomTypeIds) if (!roomTypeOptions.some((option) => option.value === id)) roomTypeOptions.push({ value: id, label: t('agencyBonus.form.deletedRoomType') });
   const live = preview.data;
 
   return (
@@ -154,17 +152,17 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
         {serverChanged && dirty && (
           <Alert
             tone="warning"
-            title="Kural bu arada değişti"
+            title={t('agencyBonus.form.changedTitle')}
             action={
               <Button type="button" size="sm" variant="outline" icon="refresh" onClick={() => { setBase(rule); setForm(formOf(rule)); setErrors({}); }}>
-                Güncel hâli yükle
+                {t('agencyBonus.form.loadCurrent')}
               </Button>
             }
           >
-            Başka biri kuralı kaydetti. Kaydederseniz sunucu reddeder; güncel hâli yükleyip değişikliğinizi yeniden yapın.
+            {t('agencyBonus.form.changedBody')}
           </Alert>
         )}
-        <Section title="Kural">
+        <Section title={t('agencyBonus.form.sectionRule')}>
           <AgencyPicker
             value={form.agency}
             onChange={(agency) => setValue('agency', agency)}
@@ -172,49 +170,49 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
             disabled={busy || Boolean(rule)}
             required
           />
-          {rule && <p className="-mt-2 text-xs text-ink-muted">Acente değişmez; başka acente için yeni kural açın.</p>}
-          <Input label="Kural adı" name="bonus-rule-name" value={form.name} onChange={set('name')} error={errors.name} maxLength={MAX_BONUS_RULE_NAME_LENGTH} placeholder="Ör. Yaz 2027 gece primi" disabled={busy} required />
+          {rule && <p className="-mt-2 text-xs text-ink-muted">{t('agencyBonus.form.agencyFixed')}</p>}
+          <Input label={t('agencyBonus.form.name')} name="bonus-rule-name" value={form.name} onChange={set('name')} error={errors.name} maxLength={MAX_BONUS_RULE_NAME_LENGTH} placeholder={t('agencyBonus.form.namePlaceholder')} disabled={busy} required />
           <div className="flex flex-wrap gap-3">
-            <Input label="Dönem başı (ilk gece)" name="bonus-rule-start" type="date" value={form.startDate} max={form.endDate || undefined} onChange={set('startDate')} error={errors.startDate} disabled={busy} className="w-full sm:w-48" required />
-            <Input label="Dönem sonu (son gece)" name="bonus-rule-end" type="date" value={form.endDate} min={form.startDate || undefined} onChange={set('endDate')} error={errors.endDate} disabled={busy} className="w-full sm:w-48" required />
+            <Input label={t('agencyBonus.form.start')} name="bonus-rule-start" type="date" value={form.startDate} max={form.endDate || undefined} onChange={set('startDate')} error={errors.startDate} disabled={busy} className="w-full sm:w-48" required />
+            <Input label={t('agencyBonus.form.end')} name="bonus-rule-end" type="date" value={form.endDate} min={form.startDate || undefined} onChange={set('endDate')} error={errors.endDate} disabled={busy} className="w-full sm:w-48" required />
           </div>
-          <Textarea label="Not (sözleşme maddesi, iç kullanım)" name="bonus-rule-notes" rows={2} maxLength={MAX_BONUS_NOTES_LENGTH} value={form.notes} onChange={set('notes')} error={errors.notes} disabled={busy} />
+          <Textarea label={t('agencyBonus.form.notes')} name="bonus-rule-notes" rows={2} maxLength={MAX_BONUS_NOTES_LENGTH} value={form.notes} onChange={set('notes')} error={errors.notes} disabled={busy} />
         </Section>
 
-        <Section title="Hedef" hint="Üretim: dönemin içine düşen, misafirin gerçekten kaldığı geceler (iptal ve gelmeyen sayılmaz). Ciro: bu gecelerin folyoya işlenen vergisiz oda geliri.">
+        <Section title={t('agencyBonus.form.sectionTarget')} hint={t('agencyBonus.form.targetHint')}>
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Ölçüt</span>
-            <ChoiceChips label="Ölçüt" options={METRIC_OPTIONS} value={form.metric} onChange={(value) => setValue('metric', value)} disabled={busy} required />
+            <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('agencyBonus.form.metric')}</span>
+            <ChoiceChips label={t('agencyBonus.form.metric')} options={metricOptions} value={form.metric} onChange={(value) => setValue('metric', value)} disabled={busy} required />
           </div>
           <Input
-            label={`Hedef (${unit})`}
+            label={t('agencyBonus.form.target', { unit })}
             name="bonus-rule-target"
             inputMode={nights ? 'numeric' : 'decimal'}
             value={form.target}
             onChange={set('target')}
             error={errors.target}
-            placeholder={nights ? 'Ör. 2000' : 'Ör. 3500000'}
+            placeholder={nights ? t('agencyBonus.form.targetNightsPlaceholder') : t('agencyBonus.form.targetRevenuePlaceholder')}
             disabled={busy}
             className="w-full sm:w-64"
             required
           />
-          <p className="-mt-2 text-xs text-ink-muted">Acente puanı = gerçekleşen / hedef. Kademeler hedeften bağımsızdır (hedefin altında da başlayabilir).</p>
+          <p className="-mt-2 text-xs text-ink-muted">{t('agencyBonus.form.scoreHint')}</p>
         </Section>
 
-        <Section title="Kademeler" hint={`Eşikler büyüyerek gider, oranlar düşmez. En fazla ${MAX_BONUS_TIERS} kademe; oran en fazla %${MAX_BONUS_RATE_PCT}.`}>
+        <Section title={t('agencyBonus.form.sectionTiers')} hint={t('agencyBonus.form.tiersHint', { max: MAX_BONUS_TIERS, rate: MAX_BONUS_RATE_PCT })}>
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Uygulama</span>
-            <ChoiceChips label="Uygulama" options={MODE_OPTIONS} value={form.mode} onChange={(value) => setValue('mode', value)} disabled={busy} required />
-            <p className="text-xs text-ink-muted">{AGENCY_BONUS_MODE_HINTS[form.mode]}</p>
+            <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('agencyBonus.form.mode')}</span>
+            <ChoiceChips label={t('agencyBonus.form.mode')} options={modeOptions} value={form.mode} onChange={(value) => setValue('mode', value)} disabled={busy} required />
+            <p className="text-xs text-ink-muted">{t(`agencyBonus.modeHint.${form.mode}`, '')}</p>
           </div>
-          <ol className="flex flex-col gap-2" aria-label="Kademe satırları">
+          <ol className="flex flex-col gap-2" aria-label={t('agencyBonus.form.tierRows')}>
             {form.tiers.map((tier, index) => {
               const rowErrors = tierErrors.get(index) ?? {};
               return (
                 <li key={index} className="flex flex-wrap items-start gap-2">
                   <span className="mt-8 grid size-7 shrink-0 place-items-center rounded-full bg-canvas text-xs font-bold text-ink-soft ring-1 ring-line">{index + 1}</span>
                   <Input
-                    label={`Eşik (${unit})`}
+                    label={t('agencyBonus.form.threshold', { unit })}
                     name={`bonus-tier-${index}-threshold`}
                     inputMode={nights ? 'numeric' : 'decimal'}
                     value={tier.threshold}
@@ -223,17 +221,17 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
                     disabled={busy}
                     className="w-full sm:w-52"
                   />
-                  <Input label="Prim oranı (%)" name={`bonus-tier-${index}-rate`} inputMode="decimal" value={tier.ratePct} onChange={setTier(index, 'ratePct')} error={rowErrors.ratePct} disabled={busy} className="w-full sm:w-36" />
+                  <Input label={t('agencyBonus.form.rate')} name={`bonus-tier-${index}-rate`} inputMode="decimal" value={tier.ratePct} onChange={setTier(index, 'ratePct')} error={rowErrors.ratePct} disabled={busy} className="w-full sm:w-36" />
                   <Button
                     type="button"
                     variant="ghost"
                     icon="trash"
                     className="mt-6"
-                    aria-label={`${index + 1}. kademeyi sil`}
+                    aria-label={t('agencyBonus.form.deleteTier', { n: index + 1 })}
                     onClick={() => setValue('tiers', removeTier(form.tiers, index))}
                     disabled={busy || form.tiers.length <= 1}
                   >
-                    Sil
+                    {t('agencyBonus.form.delete')}
                   </Button>
                 </li>
               );
@@ -241,20 +239,20 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
           </ol>
           {errors.tiers && <p className="text-xs font-semibold text-sec-strong">{errors.tiers}</p>}
           <Button type="button" variant="outline" icon="plus" className="w-fit" onClick={() => setValue('tiers', addTier(form.tiers))} disabled={busy || form.tiers.length >= MAX_BONUS_TIERS}>
-            Kademe ekle
+            {t('agencyBonus.form.addTier')}
           </Button>
         </Section>
 
-        <Section title="Kapsam ve tavan">
-          <MultiChips label="Sayılan oda tipleri" allLabel="Bütün tipler" options={roomTypeOptions} values={form.roomTypeIds} onChange={(values) => setValue('roomTypeIds', values)} disabled={busy} error={errors.roomTypeIds} />
+        <Section title={t('agencyBonus.form.sectionScope')}>
+          <MultiChips label={t('agencyBonus.form.roomTypes')} allLabel={t('agencyBonus.form.allTypes')} options={roomTypeOptions} values={form.roomTypeIds} onChange={(values) => setValue('roomTypeIds', values)} disabled={busy} error={errors.roomTypeIds} />
           <Input
-            label={`Prim tavanı (${currency}, boş = tavansız)`}
+            label={t('agencyBonus.form.cap', { currency })}
             name="bonus-rule-cap"
             inputMode="decimal"
             value={form.maxBonus}
             onChange={set('maxBonus')}
             error={errors.maxBonus}
-            placeholder="Ör. 250000"
+            placeholder={t('agencyBonus.form.capPlaceholder')}
             disabled={busy}
             className="w-full sm:w-64"
           />
@@ -263,8 +261,8 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
 
       <aside className="flex flex-col gap-4 xl:sticky xl:top-28 xl:self-start">
         <Card>
-          <section aria-label="Kural özeti" className="flex flex-col gap-2 p-1">
-            <h2 className="text-base font-bold text-ink">Kademeler</h2>
+          <section aria-label={t('agencyBonus.form.summary')} className="flex flex-col gap-2 p-1">
+            <h2 className="text-base font-bold text-ink">{t('agencyBonus.form.tiersTitle')}</h2>
             <p className="text-sm font-semibold text-success-ink">{tierText.headline}</p>
             {tierText.lines.length ? (
               <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-soft">
@@ -273,57 +271,57 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ink-muted">Eşik ve oran girince kademeler burada okunur.</p>
+              <p className="text-sm text-ink-muted">{t('agencyBonus.form.tiersEmpty')}</p>
             )}
           </section>
         </Card>
         <Card>
-          <section aria-label="Önizleme" aria-live="polite" className="flex flex-col gap-3 p-1">
+          <section aria-label={t('agencyBonus.form.preview')} aria-live="polite" className="flex flex-col gap-3 p-1">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-ink">Bu koşullarla</h2>
+              <h2 className="text-base font-bold text-ink">{t('agencyBonus.form.withTerms')}</h2>
               {preview.isFetching && <Spinner className="size-4" />}
             </div>
             {!previewInput ? (
-              <p className="text-sm text-ink-muted">Acente, dönem, hedef ve en az bir kademe girince bu acentenin üretimi ve primi burada hesaplanır (kaydetmeden).</p>
+              <p className="text-sm text-ink-muted">{t('agencyBonus.form.previewHint')}</p>
             ) : preview.isError ? (
-              <Alert tone="danger" title="Önizleme hesaplanamadı">{preview.error.message}</Alert>
+              <Alert tone="danger" title={t('agencyBonus.form.previewFailed')}>{preview.error.message}</Alert>
             ) : !live ? (
               <Spinner className="py-6" />
             ) : (
               <dl className="flex flex-col gap-2 text-sm">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-ink-muted">Gerçekleşen</dt>
+                  <dt className="text-ink-muted">{t('agencyBonus.form.realized')}</dt>
                   <dd className="text-right font-semibold tabular-nums text-ink">
                     {formatQuantity('NIGHTS', live.realized.nights, currency)} · {formatMoney(live.realized.revenue, currency)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-ink-muted">Hedefe ulaşma</dt>
+                  <dt className="text-ink-muted">{t('agencyBonus.form.score')}</dt>
                   <dd className="font-bold tabular-nums text-ink">{formatScore(live.realized.scorePct)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-ink-muted">Şu ana kadarki prim</dt>
+                  <dt className="text-ink-muted">{t('agencyBonus.form.earned')}</dt>
                   <dd className="font-bold tabular-nums text-success-ink">{formatMoney(live.earned.amount, currency)}</dd>
                 </div>
                 {live.phase !== 'ENDED' && (
                   <>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-ink-muted">Eldeki (gelecek)</dt>
+                      <dt className="text-ink-muted">{t('agencyBonus.form.onBooks')}</dt>
                       <dd className="text-right tabular-nums text-ink">
                         {formatQuantity('NIGHTS', live.onBooks.nights, currency)} · {formatMoney(live.onBooks.revenue, currency)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-ink-muted">Eldekiyle tahmini prim</dt>
+                      <dt className="text-ink-muted">{t('agencyBonus.form.forecast')}</dt>
                       <dd className="font-semibold tabular-nums text-ink">
-                        {formatMoney(live.forecast.amount, currency)} {live.projectedTier ? `(${live.projectedTier}. kademe)` : ''}
+                        {formatMoney(live.forecast.amount, currency)} {live.projectedTier ? t('agencyBonus.form.forecastTier', { n: live.projectedTier }) : ''}
                       </dd>
                     </div>
                   </>
                 )}
                 {live.phase === 'RUNNING' && live.pace.pace && (
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-ink-muted">Zamana göre</dt>
+                    <dt className="text-ink-muted">{t('agencyBonus.form.pace')}</dt>
                     <dd>
                       <PaceBadge pace={live.pace.pace} />
                     </dd>
@@ -336,16 +334,16 @@ export function BonusRuleForm({ rule, defaultAgency = null, onSaved, onCancel })
         <div className="flex gap-2">
           {onCancel && (
             <Button type="button" variant="outline" onClick={onCancel} disabled={busy} className="flex-1">
-              Vazgeç
+              {t('common.cancel')}
             </Button>
           )}
           <Button type="submit" icon="check" disabled={busy} className="flex-1">
-            {busy ? 'Kaydediliyor…' : rule ? 'Değişiklikleri kaydet' : 'Taslak olarak kaydet'}
+            {busy ? t('common.saving') : rule ? t('agencyBonus.form.saveChanges') : t('agencyBonus.form.saveDraft')}
           </Button>
         </div>
         {rule?.status === 'ACTIVE' && (
-          <Alert tone="info" title="Kural yürürlükte">
-            Değişiklik ilerlemeyi yeni koşullarla yeniden hesaplar. Hesaplanmış ama onaya gitmemiş hak ediş yeniden hesaplanmadan onaya gönderilemez.
+          <Alert tone="info" title={t('agencyBonus.form.activeTitle')}>
+            {t('agencyBonus.form.activeBody')}
           </Alert>
         )}
       </aside>

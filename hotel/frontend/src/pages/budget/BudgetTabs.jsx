@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { BUDGET_MAX_YEARS_AHEAD } from '@hotelos/hotel-contracts';
 import { Button, Select } from '@hotelos/ui';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useHotelToday } from '../../lib/useHotel.js';
 
 /** Yıl seçicide bugünden geriye gösterilen yıl sayısı. */
@@ -33,14 +34,15 @@ export function useBudgetYearParam() {
 
 /** @param {{ year: number }} props */
 export function BudgetTabs({ year }) {
+  const t = useT();
   const query = `?yil=${year}`;
   return (
     <TabNav
-      label="Bütçe sayfaları"
+      label={t('budget.tabs.label')}
       tabs={[
-        { to: `/butce/plan${query}`, label: 'Bütçe', icon: 'wallet' },
-        { to: `/butce/gerceklesen${query}`, label: 'Gerçekleşen giderler', icon: 'fileText' },
-        { to: `/butce/sapma${query}`, label: 'Sapma raporu', icon: 'chart' },
+        { to: `/butce/plan${query}`, label: t('budget.tabs.plan'), icon: 'wallet' },
+        { to: `/butce/gerceklesen${query}`, label: t('budget.tabs.actuals'), icon: 'fileText' },
+        { to: `/butce/sapma${query}`, label: t('budget.tabs.variance'), icon: 'chart' },
       ]}
     />
   );
@@ -48,13 +50,14 @@ export function BudgetTabs({ year }) {
 
 /** @param {{ year: number, currentYear: number, onChange: (year: number) => void }} props */
 export function YearPicker({ year, currentYear, onChange }) {
+  const t = useT();
   const options = [];
   for (let value = currentYear - YEARS_BACK; value <= currentYear + BUDGET_MAX_YEARS_AHEAD; value += 1) options.push({ value: String(value), label: String(value) });
   return (
     <div className="flex items-end gap-1.5">
-      <Button variant="outline" size="sm" icon="chevronLeft" aria-label="Önceki yıl" disabled={year <= currentYear - YEARS_BACK} onClick={() => onChange(year - 1)} />
-      <Select label="Yıl" compact value={String(year)} onChange={(event) => onChange(Number(event.target.value))} options={options} className="w-28" />
-      <Button variant="outline" size="sm" icon="chevronRight" aria-label="Sonraki yıl" disabled={year >= currentYear + BUDGET_MAX_YEARS_AHEAD} onClick={() => onChange(year + 1)} />
+      <Button variant="outline" size="sm" icon="chevronLeft" aria-label={t('budget.year.previous')} disabled={year <= currentYear - YEARS_BACK} onClick={() => onChange(year - 1)} />
+      <Select label={t('budget.year.label')} compact value={String(year)} onChange={(event) => onChange(Number(event.target.value))} options={options} className="w-28" />
+      <Button variant="outline" size="sm" icon="chevronRight" aria-label={t('budget.year.next')} disabled={year >= currentYear + BUDGET_MAX_YEARS_AHEAD} onClick={() => onChange(year + 1)} />
     </div>
   );
 }

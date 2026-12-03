@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FOOD_PLATFORM_STATUS_LABELS, MAX_ONLINE_ORDER_ZONES, onlineOrderSettingsSchema } from '@hotelos/hotel-contracts';
+import { MAX_ONLINE_ORDER_ZONES, onlineOrderSettingsSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { Switch } from '../../components/Switch.jsx';
-import { SLOT_OPTIONS, WEEKDAY_SHORT, expandHours, groupHours, hoursSummary } from '../../lib/onlineOrder.js';
+import { useT } from '../../i18n/index.jsx';
+import { expandHours, groupHours, hoursSummary, slotOptions, weekdayShort } from '../../lib/onlineOrder.js';
 import { useOnlineOrderSettings, useSaveOnlineOrderSettings } from '../../lib/onlineOrderQueries.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { qrSvg } from '../../lib/qr.js';
@@ -34,18 +35,20 @@ const toForm = (settings) => ({
  * bağlantısı + QR; yemek platformları (doküman bekleniyor). Düzenleme `pos.setup`; diğerleri okur.
  */
 export function OnlineOrderSettingsPage() {
+  const t = useT();
   const query = useOnlineOrderSettings();
   const canSetup = useCan()(PERMISSIONS.POS_SETUP);
   return (
     <div className="flex flex-col gap-4">
       <DeliveryTabs />
-      {query.isPending ? <Spinner className="py-6" /> : query.isError ? <Alert tone="danger" title="Ayar yüklenemedi">{query.error.message}</Alert> : <SettingsForm data={query.data} canSetup={canSetup} />}
+      {query.isPending ? <Spinner className="py-6" /> : query.isError ? <Alert tone="danger" title={t('pos.onlineSettings.loadFailed')}>{query.error.message}</Alert> : <SettingsForm data={query.data} canSetup={canSetup} />}
     </div>
   );
 }
 
 /** @param {{ data: any, canSetup: boolean }} props */
 function SettingsForm({ data, canSetup }) {
+  const t = useT();
   const [values, setValues] = useState(() => toForm(data.settings));
   const [errors, setErrors] = useState({});
   const save = useSaveOnlineOrderSettings();
@@ -70,106 +73,106 @@ function SettingsForm({ data, canSetup }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <Card title="Online sipariş sayfası" description="Müşteri otelin sitesinden / QR'dan menüyü görür, sepet doldurur, adres ve ödeme seçer. Kapıda ödemeli sipariş sizin onayınızla, online ödemeli sipariş ödenince mutfağa düşer.">
+      <Card title={t('pos.onlineSettings.title')} description={t('pos.onlineSettings.description')}>
         <form onSubmit={submit} noValidate className="flex max-w-3xl flex-col gap-4">
-          <Switch label="Online sipariş açık" showLabel checked={values.isEnabled} onChange={(isEnabled) => set({ isEnabled })} disabled={locked} />
+          <Switch label={t('pos.onlineSettings.enabled')} showLabel checked={values.isEnabled} onChange={(isEnabled) => set({ isEnabled })} disabled={locked} />
           {errors.isEnabled && <p className="text-xs text-danger-ink">{errors.isEnabled}</p>}
           <Select
-            label="Paket servis noktası (menü bu noktada satılan gruplardır)"
+            label={t('pos.onlineSettings.outlet')}
             value={values.outletId}
             onChange={(event) => set({ outletId: event.target.value })}
-            options={[{ value: '', label: 'Seçin' }, ...outlets.map((outlet) => ({ value: outlet.id, label: outlet.name }))]}
+            options={[{ value: '', label: t('pos.onlineSettings.pick') }, ...outlets.map((outlet) => ({ value: outlet.id, label: outlet.name }))]}
             error={errors.outletId}
             disabled={locked}
           />
-          {outlets.length === 0 && <Alert tone="warning" title="Paket servis noktası yok">Menü ve tanımlardan türü “Paket servis” olan bir satış noktası ekleyin.</Alert>}
+          {outlets.length === 0 && <Alert tone="warning" title={t('pos.deliveryForm.noOutlet')}>{t('pos.deliveryBoard.noOutletHint')}</Alert>}
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-bold text-ink">Ödeme seçenekleri</legend>
-            <Checkbox label="Kapıda nakit (personel telefonla onaylar)" checked={values.allowDoorCash} onChange={(event) => set({ allowDoorCash: event.target.checked })} disabled={locked} />
-            <Checkbox label="Kapıda kart (personel telefonla onaylar)" checked={values.allowDoorCard} onChange={(event) => set({ allowDoorCard: event.target.checked })} disabled={locked} />
-            <Checkbox label="Online ödeme — Sanal POS (ödenince kendiliğinden mutfağa düşer)" checked={values.allowOnlinePay} onChange={(event) => set({ allowOnlinePay: event.target.checked })} disabled={locked} />
+            <legend className="mb-1 text-sm font-bold text-ink">{t('pos.onlineSettings.paymentOptions')}</legend>
+            <Checkbox label={t('pos.onlineSettings.doorCash')} checked={values.allowDoorCash} onChange={(event) => set({ allowDoorCash: event.target.checked })} disabled={locked} />
+            <Checkbox label={t('pos.onlineSettings.doorCard')} checked={values.allowDoorCard} onChange={(event) => set({ allowDoorCard: event.target.checked })} disabled={locked} />
+            <Checkbox label={t('pos.onlineSettings.onlinePay')} checked={values.allowOnlinePay} onChange={(event) => set({ allowOnlinePay: event.target.checked })} disabled={locked} />
             {errors.allowDoorCash && <p className="text-xs text-danger-ink">{errors.allowDoorCash}</p>}
-            {!data.onlinePayment.ready && <p className="text-xs text-warning-ink">Online ödeme şu an açılamaz: {data.onlinePayment.reason}.</p>}
-            {data.onlinePayment.ready && data.onlinePayment.provider === 'TEST' && <p className="text-xs text-warning-ink">Sanal POS test ortamında: gerçek para alınmaz.</p>}
+            {!data.onlinePayment.ready && <p className="text-xs text-warning-ink">{t('pos.onlineSettings.onlinePayUnavailable', { reason: data.onlinePayment.reason })}</p>}
+            {data.onlinePayment.ready && data.onlinePayment.provider === 'TEST' && <p className="text-xs text-warning-ink">{t('pos.onlineSettings.testMode')}</p>}
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-bold text-ink">Sipariş saatleri — {hoursSummary(expandHours(values.hourRows))}</legend>
+            <legend className="mb-1 text-sm font-bold text-ink">{t('pos.onlineSettings.hours', { summary: hoursSummary(expandHours(values.hourRows)) })}</legend>
             {values.hourRows.map((row, index) => (
               <div key={index} className="flex flex-wrap items-end gap-2 rounded-item border border-line p-2">
-                <div className="flex flex-wrap gap-1" role="group" aria-label="Günler">
+                <div className="flex flex-wrap gap-1" role="group" aria-label={t('pos.onlineSettings.days')}>
                   {DAYS.map((day) => (
                     <Button key={day} type="button" size="sm" variant={row.days.includes(day) ? 'primary' : 'outline'} disabled={locked} onClick={() => setRow(index, { days: row.days.includes(day) ? row.days.filter((value) => value !== day) : [...row.days, day].sort() })}>
-                      {WEEKDAY_SHORT[day]}
+                      {weekdayShort(day)}
                     </Button>
                   ))}
                 </div>
-                <Input label="Başlangıç" type="time" value={row.from} onChange={(event) => setRow(index, { from: event.target.value })} disabled={locked} />
-                <Input label="Bitiş" type="time" value={row.to} onChange={(event) => setRow(index, { to: event.target.value })} disabled={locked} />
+                <Input label={t('banquet.calendar.start')} type="time" value={row.from} onChange={(event) => setRow(index, { from: event.target.value })} disabled={locked} />
+                <Input label={t('banquet.events.end')} type="time" value={row.to} onChange={(event) => setRow(index, { to: event.target.value })} disabled={locked} />
                 <Button type="button" size="sm" variant="outline" icon="close" disabled={locked} onClick={() => set({ hourRows: values.hourRows.filter((_, at) => at !== index) })}>
-                  Kaldır
+                  {t('banquet.items.remove')}
                 </Button>
               </div>
             ))}
             {errors.hours && <p className="text-xs text-danger-ink">{errors.hours}</p>}
             <div>
               <Button type="button" size="sm" variant="outline" icon="plus" disabled={locked} onClick={() => set({ hourRows: [...values.hourRows, { days: [1, 2, 3, 4, 5], from: '11:00', to: '22:00' }] })}>
-                Saat aralığı ekle
+                {t('pos.onlineSettings.addHours')}
               </Button>
             </div>
-            <p className="text-xs text-ink-muted">Boşsa açık garson vardiyası varken her zaman açık. Gece yarısını geçen saatleri iki aralık yazın (22:00–23:59 ve ertesi gün 00:00–01:00).</p>
+            <p className="text-xs text-ink-muted">{t('pos.onlineSettings.hoursHint')}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-bold text-ink">Teslim bölgeleri</legend>
+            <legend className="mb-1 text-sm font-bold text-ink">{t('pos.onlineSettings.zones')}</legend>
             {values.zones.map((zone, index) => (
               <div key={index} className="grid grid-cols-2 items-end gap-2 rounded-item border border-line p-2 sm:grid-cols-6">
-                <Input label="Kod" value={zone.code} onChange={(event) => setZone(index, { code: event.target.value.toUpperCase() })} error={errors[`zones.${index}.code`]} disabled={locked} />
-                <Input label="Bölge / mahalle" value={zone.name} onChange={(event) => setZone(index, { name: event.target.value })} error={errors[`zones.${index}.name`]} disabled={locked} />
-                <Input label="Paket ücreti" inputMode="decimal" value={zone.fee} onChange={(event) => setZone(index, { fee: event.target.value })} error={errors[`zones.${index}.fee`]} disabled={locked} />
-                <Input label="En az tutar" inputMode="decimal" value={zone.minOrder} onChange={(event) => setZone(index, { minOrder: event.target.value })} error={errors[`zones.${index}.minOrder`]} disabled={locked} />
-                <Input label="Süre (dk)" type="number" inputMode="numeric" value={zone.minutes} onChange={(event) => setZone(index, { minutes: event.target.value })} error={errors[`zones.${index}.minutes`]} disabled={locked} />
+                <Input label={t('stock.warehouses.code')} value={zone.code} onChange={(event) => setZone(index, { code: event.target.value.toUpperCase() })} error={errors[`zones.${index}.code`]} disabled={locked} />
+                <Input label={t('pos.onlineSettings.zoneName')} value={zone.name} onChange={(event) => setZone(index, { name: event.target.value })} error={errors[`zones.${index}.name`]} disabled={locked} />
+                <Input label={t('pos.onlineSettings.zoneFee')} inputMode="decimal" value={zone.fee} onChange={(event) => setZone(index, { fee: event.target.value })} error={errors[`zones.${index}.fee`]} disabled={locked} />
+                <Input label={t('pos.onlineSettings.zoneMin')} inputMode="decimal" value={zone.minOrder} onChange={(event) => setZone(index, { minOrder: event.target.value })} error={errors[`zones.${index}.minOrder`]} disabled={locked} />
+                <Input label={t('pos.onlineSettings.zoneMinutes')} type="number" inputMode="numeric" value={zone.minutes} onChange={(event) => setZone(index, { minutes: event.target.value })} error={errors[`zones.${index}.minutes`]} disabled={locked} />
                 <Button type="button" size="sm" variant="outline" icon="close" disabled={locked} onClick={() => set({ zones: values.zones.filter((_, at) => at !== index) })}>
-                  Kaldır
+                  {t('banquet.items.remove')}
                 </Button>
               </div>
             ))}
             <div>
               <Button type="button" size="sm" variant="outline" icon="plus" disabled={locked || values.zones.length >= MAX_ONLINE_ORDER_ZONES} onClick={() => set({ zones: [...values.zones, blankZone()] })}>
-                Bölge ekle
+                {t('pos.onlineSettings.addZone')}
               </Button>
             </div>
-            <p className="text-xs text-ink-muted">Bölge yoksa tek bölge: paket politikasındaki ücret, en az tutar ve teslim süresi. En az tutar paket ücreti hariç ürün toplamıdır.</p>
+            <p className="text-xs text-ink-muted">{t('pos.onlineSettings.zonesHint')}</p>
           </fieldset>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select label="Zaman dilimi" value={values.slotMinutes} onChange={(event) => set({ slotMinutes: event.target.value })} options={SLOT_OPTIONS} disabled={locked} />
-            <Input label="Dilim başına en fazla sipariş (0 = sınırsız)" type="number" inputMode="numeric" value={values.maxOrdersPerSlot} onChange={(event) => set({ maxOrdersPerSlot: event.target.value })} error={errors.maxOrdersPerSlot} disabled={locked} />
-            <Input label="Online ödeme süresi (dk)" type="number" inputMode="numeric" value={values.paymentMinutes} onChange={(event) => set({ paymentMinutes: event.target.value })} error={errors.paymentMinutes} disabled={locked} />
-            <Input label="Kapıda ödemeli onay süresi (dk)" type="number" inputMode="numeric" value={values.confirmMinutes} onChange={(event) => set({ confirmMinutes: event.target.value })} error={errors.confirmMinutes} disabled={locked} />
-            <Input label="Telefon başına açık sipariş" type="number" inputMode="numeric" value={values.maxActivePerPhone} onChange={(event) => set({ maxActivePerPhone: event.target.value })} error={errors.maxActivePerPhone} disabled={locked} />
+            <Select label={t('pos.onlineSettings.slot')} value={values.slotMinutes} onChange={(event) => set({ slotMinutes: event.target.value })} options={slotOptions()} disabled={locked} />
+            <Input label={t('pos.onlineSettings.maxPerSlot')} type="number" inputMode="numeric" value={values.maxOrdersPerSlot} onChange={(event) => set({ maxOrdersPerSlot: event.target.value })} error={errors.maxOrdersPerSlot} disabled={locked} />
+            <Input label={t('pos.onlineSettings.paymentMinutes')} type="number" inputMode="numeric" value={values.paymentMinutes} onChange={(event) => set({ paymentMinutes: event.target.value })} error={errors.paymentMinutes} disabled={locked} />
+            <Input label={t('pos.onlineSettings.confirmMinutes')} type="number" inputMode="numeric" value={values.confirmMinutes} onChange={(event) => set({ confirmMinutes: event.target.value })} error={errors.confirmMinutes} disabled={locked} />
+            <Input label={t('pos.onlineSettings.perPhone')} type="number" inputMode="numeric" value={values.maxActivePerPhone} onChange={(event) => set({ maxActivePerPhone: event.target.value })} error={errors.maxActivePerPhone} disabled={locked} />
           </div>
-          <Textarea label="Müşteriye not (sayfanın üstünde)" rows={2} value={values.notice} onChange={(event) => set({ notice: event.target.value })} error={errors.notice} disabled={locked} />
+          <Textarea label={t('pos.onlineSettings.notice')} rows={2} value={values.notice} onChange={(event) => set({ notice: event.target.value })} error={errors.notice} disabled={locked} />
           {canSetup ? (
             <div>
               <Button type="submit" icon="check" disabled={busy}>
-                {busy ? 'Kaydediliyor…' : 'Kaydet'}
+                {busy ? t('common.saving') : t('common.save')}
               </Button>
             </div>
           ) : (
-            <p className="text-xs text-ink-muted">Ayarı yalnız tanım yetkilisi (pos.setup) değiştirir.</p>
+            <p className="text-xs text-ink-muted">{t('pos.onlineSettings.readOnly')}</p>
           )}
         </form>
       </Card>
       <div className="flex flex-col gap-4">
         <PageLinkCard page={data.page} enabled={data.settings.isEnabled} />
-        <Card title="Yemek platformları" description="Yemeksepeti, Getir Yemek, Trendyol Yemek, Migros Yemek: resmî entegrasyon dokümanı ve üye iş yeri anahtarı gelince her biri kendi bağlantısıyla eklenecek. Şimdilik platform siparişini “Yeni paket sipariş”ten “Web / platform” kaynağıyla girin.">
+        <Card title={t('pos.onlineSettings.platforms')} description={t('pos.onlineSettings.platformsHint')}>
           <ul className="flex flex-col gap-2">
             {data.platforms.map((platform) => (
               <li key={platform.code} className="flex items-center justify-between gap-2 text-sm">
                 <span className="font-semibold text-ink">{platform.name}</span>
-                <Badge tone="neutral">{FOOD_PLATFORM_STATUS_LABELS[platform.status]}</Badge>
+                <Badge tone="neutral">{t(`pos.foodPlatformStatus.${platform.status}`)}</Badge>
               </li>
             ))}
           </ul>
@@ -181,26 +184,27 @@ function SettingsForm({ data, canSetup }) {
 
 /** Sayfanın bağlantısı ve QR'ı (portal adresi yoksa uyarı). @param {{ page: { path: string, url: string | null }, enabled: boolean }} props */
 function PageLinkCard({ page, enabled }) {
+  const t = useT();
   const url = page.url ?? `${window.location.origin}${page.path}`;
-  const qr = useMemo(() => qrSvg(url, { title: 'Online sipariş bağlantısı' }), [url]);
+  const qr = useMemo(() => qrSvg(url, { title: t('pos.onlineSettings.link') }), [url, t]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      toastSuccess('Bağlantı kopyalandı');
+      toastSuccess(t('pos.menuMedia.copied'));
     } catch {
-      toastError('Kopyalanamadı; bağlantıyı seçip elle kopyalayın.');
+      toastError(t('pos.menuMedia.copyFailed'));
     }
   };
   return (
-    <Card title="Sayfanın bağlantısı" description="Otelin web sitesine, sosyal medyaya ya da broşüre koyun.">
+    <Card title={t('pos.onlineSettings.pageLink')} description={t('pos.onlineSettings.pageLinkHint')}>
       <div className="flex flex-col gap-3">
-        {!enabled && <Alert tone="warning" title="Online sipariş kapalı">Bağlantı müşteriye “bulunamadı” gösterir.</Alert>}
-        {!page.url && <Alert tone="warning" title="Misafir portalı adresi yok">Misafir portalı ayarlarından dış adresi girin; aşağıdaki bağlantı bu ekranın adresiyle kuruldu.</Alert>}
+        {!enabled && <Alert tone="warning" title={t('pos.onlineSettings.disabled')}>{t('pos.onlineSettings.disabledHint')}</Alert>}
+        {!page.url && <Alert tone="warning" title={t('pos.onlineSettings.noPortal')}>{t('pos.onlineSettings.noPortalHint')}</Alert>}
         <div className="mx-auto size-44" dangerouslySetInnerHTML={{ __html: qr }} />
         <code className="break-all rounded-item bg-surface-muted px-2 py-1 text-xs">{url}</code>
         <div>
           <Button type="button" size="sm" variant="outline" icon="clipboard" onClick={copy}>
-            Bağlantıyı kopyala
+            {t('pos.onlineSettings.copyLink')}
           </Button>
         </div>
       </div>

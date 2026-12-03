@@ -1,10 +1,11 @@
-import { APP_LOCALE_LABELS, ROLE_LABELS } from '@hotelos/hotel-contracts';
+import { APP_LOCALE_LABELS, ROLE_LABELS, STAFF_ALERT_KIND_LABELS } from '@hotelos/hotel-contracts';
 import { fromLabels } from '../keys.js';
 
 /** Kabuk: yan menü, üst çubuk, kullanıcı menüsü, tercihler. Anahtarlar `layout.` ile başlar. */
 export default Object.freeze({
   ...fromLabels('layout.role.', ROLE_LABELS),
   ...fromLabels('layout.locale.', APP_LOCALE_LABELS),
+  ...fromLabels('layout.alertKind.', STAFF_ALERT_KIND_LABELS),
   'layout.skipToContent': 'İçeriğe geç',
   'layout.sidebar.label': 'Yan menü',
   'layout.sidebar.mainNav': 'Ana menü',
@@ -37,4 +38,30 @@ export default Object.freeze({
   'layout.hotelSwitcher.more': 'Daha fazla otel var; aramayla daraltın.',
   'layout.hotelSwitcher.switched': '{name} oteline geçildi',
   'layout.hotelSwitcher.accessRemoved': '{previous} erişiminiz kaldırıldı; ana otelinize ({home}) döndünüz.',
+  'layout.alertBell.title': 'Uyarılar',
+  'layout.alertBell.buttonUnseen': 'Uyarılar, {count} yeni',
+  'layout.alertBell.buttonUnseenMany': 'Uyarılar, 99’dan fazla yeni',
+  'layout.alertBell.unseenLive': '{count} yeni uyarı',
+  'layout.alertBell.unseenLiveMany': '99+ yeni uyarı',
+  'layout.alertBell.preferencesTitle': 'Hangi uyarılar gelsin?',
+  'layout.alertBell.markAllRead': 'Tümünü okundu say',
+  'layout.alertBell.backToAlerts': 'Uyarılara dön',
+  'layout.alertBell.preferences': 'Uyarı tercihleri',
+  'layout.alertBell.noStaffTitle': 'Personel kaydınız bulunamadı',
+  'layout.alertBell.noStaffBody': 'Uyarılar kişiye ve yetkiye göre gelir. Giriş yaptığınız e-posta otelin personel listesinde yok.',
+  'layout.alertBell.kindsLegend': 'Uyarı türleri',
+  'layout.alertBell.kindsHelp': 'Kapattığınız türler zilde görünmez ve rozeti artırmaz. Ekranların kendi sayaçları (gelen kutusu, istekler) etkilenmez.',
+  'layout.alertBell.loading': 'Uyarılar yükleniyor…',
+  'layout.alertBell.loadFailed': 'Uyarılar yüklenemedi',
+  'layout.alertBell.retry': 'Tekrar dene',
+  'layout.alertBell.emptyTitle': 'Uyarı yok',
+  'layout.alertBell.emptyBody': 'Misafir yazınca, acil ya da geciken istek olunca burada görünür.',
+  'layout.alertBell.mutedCount': ' {count} tür susturulmuş.',
+  'layout.alertBell.times': '· {count} kez',
+  'layout.alertBell.assignedToYou': '· size atanmış',
+  'layout.alertBell.unread': 'Okunmadı',
+  'layout.alertBell.loadingMore': 'Yükleniyor…',
+  'layout.alertBell.older': 'Daha eski uyarılar',
+  'layout.alertBell.severity.WARNING': 'Uyarı',
+  'layout.alertBell.severity.CRITICAL': 'Acil',
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createAssetSchema, depreciationRatePct, updateAssetSchema } from '@hotelos/hotel-contracts';
 import { Alert, Input, Select, Spinner, Textarea } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { locationValue, parseLocationValue } from '../../lib/assets.js';
 import { useAssetAction, useAssetOptions } from '../../lib/assetQueries.js';
 import { formatPercent } from '../../lib/format.js';
@@ -46,6 +47,7 @@ const intOrNull = (value) => (value === '' ? null : Number(value));
  * @param {{ asset?: any, onClose: () => void, onDone?: (asset: any) => void }} props `asset` yoksa yeni kart
  */
 export function AssetFormDialog({ asset, onClose, onDone }) {
+  const t = useT();
   const editing = Boolean(asset);
   const locked = Boolean(asset?.financialsLocked);
   const options = useAssetOptions();
@@ -96,8 +98,8 @@ export function AssetFormDialog({ asset, onClose, onDone }) {
     setErrors({});
     action.mutate(
       editing
-        ? { assetId: asset.id, path: '', body: checked.data, message: (saved) => `${saved.code} güncellendi` }
-        : { path: 'create', body: checked.data, message: (saved) => `${saved.code} kaydedildi` },
+        ? { assetId: asset.id, path: '', body: checked.data, message: (saved) => t('assets.form.updated', { code: saved.code }) }
+        : { path: 'create', body: checked.data, message: (saved) => t('assets.form.created', { code: saved.code }) },
       { onError: (failure) => setErrors({ ...failure.fields, location: failure.fields?.areaId ?? failure.fields?.roomId }) },
     );
   }
@@ -105,66 +107,66 @@ export function AssetFormDialog({ asset, onClose, onDone }) {
   const busy = action.isPending;
   if (options.isPending) {
     return (
-      <AssetDialog id="asset-form" title={editing ? `Düzelt · ${asset.code}` : 'Yeni demirbaş'} busy onClose={onClose} submitLabel="Kaydet" onSubmit={(event) => event.preventDefault()}>
+      <AssetDialog id="asset-form" title={editing ? t('assets.editTitle', { name: asset.code }) : t('assets.list.new')} busy onClose={onClose} submitLabel={t('common.save')} onSubmit={(event) => event.preventDefault()}>
         <Spinner className="py-6" />
       </AssetDialog>
     );
   }
   return (
-    <AssetDialog id="asset-form" size="lg" title={editing ? `Düzelt · ${asset.code}` : 'Yeni demirbaş'} busy={busy} onClose={onClose} submitLabel="Kaydet" onSubmit={submit}>
-      {options.isError && <Alert tone="danger" title="Seçenekler okunamadı">{options.error.message}</Alert>}
+    <AssetDialog id="asset-form" size="lg" title={editing ? t('assets.editTitle', { name: asset.code }) : t('assets.list.new')} busy={busy} onClose={onClose} submitLabel={t('common.save')} onSubmit={submit}>
+      {options.isError && <Alert tone="danger" title={t('assets.form.optionsFailed')}>{options.error.message}</Alert>}
       {!editing && categories.length === 0 && options.isSuccess && (
-        <Alert tone="warning" title="Kategori yok">Önce Tanımlar sekmesinden en az bir kategori (faydalı ömrüyle) ve alan ekleyin.</Alert>
+        <Alert tone="warning" title={t('assets.form.noCategory')}>{t('assets.form.noCategoryHint')}</Alert>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input label="Demirbaş adı" name="asset-name" value={values.name} onChange={set('name')} error={errors.name} disabled={busy} className="sm:col-span-2" />
-        <Select label="Kategori" name="asset-category" value={values.categoryId} onChange={pickCategory} options={[{ value: '', label: 'Kategori seçin' }, ...categories.map((item) => ({ value: item.id, label: `${item.name} · ${item.usefulLifeYears} yıl` }))]} error={errors.categoryId} disabled={busy} />
+        <Input label={t('assets.form.name')} name="asset-name" value={values.name} onChange={set('name')} error={errors.name} disabled={busy} className="sm:col-span-2" />
+        <Select label={t('assets.col.category')} name="asset-category" value={values.categoryId} onChange={pickCategory} options={[{ value: '', label: t('assets.form.categoryPlaceholder') }, ...categories.map((item) => ({ value: item.id, label: t('assets.form.categoryOption', { name: item.name, years: item.usefulLifeYears }) }))]} error={errors.categoryId} disabled={busy} />
         {!editing ? (
           <LocationSelect value={values.location} onChange={(location) => setValues((current) => ({ ...current, location }))} options={options.data} error={errors.location} disabled={busy} />
         ) : (
-          <Input label="Konum" name="asset-location-readonly" value={asset.location?.label ?? ''} disabled readOnly />
+          <Input label={t('assets.col.location')} name="asset-location-readonly" value={asset.location?.label ?? ''} disabled readOnly />
         )}
-        <Input label="Marka" name="asset-brand" value={values.brand} onChange={set('brand')} error={errors.brand} disabled={busy} />
-        <Input label="Model" name="asset-model" value={values.model} onChange={set('model')} error={errors.model} disabled={busy} />
-        <Input label="Seri no" name="asset-serial" value={values.serialNumber} onChange={set('serialNumber')} error={errors.serialNumber} disabled={busy} />
+        <Input label={t('assets.field.brand')} name="asset-brand" value={values.brand} onChange={set('brand')} error={errors.brand} disabled={busy} />
+        <Input label={t('assets.field.model')} name="asset-model" value={values.model} onChange={set('model')} error={errors.model} disabled={busy} />
+        <Input label={t('assets.field.serial')} name="asset-serial" value={values.serialNumber} onChange={set('serialNumber')} error={errors.serialNumber} disabled={busy} />
         {!editing && (
-          <EmployeeSelect label="Zimmet (isteğe bağlı)" value={values.employeeId} onChange={(employeeId) => setValues((current) => ({ ...current, employeeId }))} employees={options.data?.employees} placeholder="Zimmet yok" error={errors.employeeId} disabled={busy} />
+          <EmployeeSelect label={t('assets.form.assigneeOptional')} value={values.employeeId} onChange={(employeeId) => setValues((current) => ({ ...current, employeeId }))} employees={options.data?.employees} placeholder={t('assets.form.noAssignee')} error={errors.employeeId} disabled={busy} />
         )}
       </div>
 
       <fieldset className="grid gap-3 rounded-card border border-line p-4 sm:grid-cols-3" disabled={busy || locked}>
-        <legend className="px-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Alış ve amortisman</legend>
+        <legend className="px-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('assets.form.financialLegend')}</legend>
         {locked && (
           <p className="text-xs text-warning-ink sm:col-span-3">
-            Bu kartın {asset.lastPostedYear} yılına kadar amortismanı kaydedildi; alış tarihi, tutar ve ömür değişmez. Düzeltmek için önce son yılın amortisman kaydını geri alın.
+            {t('assets.form.lockedHint', { year: asset.lastPostedYear })}
           </p>
         )}
-        <Input label="Alış tarihi" name="asset-purchase-date" type="date" value={values.purchaseDate} onChange={set('purchaseDate')} error={errors.purchaseDate} />
-        <Input label="Tutar (KDV hariç)" name="asset-cost" inputMode="decimal" value={values.cost} onChange={set('cost')} error={errors.cost} placeholder="ör. 18500" />
+        <Input label={t('assets.field.purchaseDate')} name="asset-purchase-date" type="date" value={values.purchaseDate} onChange={set('purchaseDate')} error={errors.purchaseDate} />
+        <Input label={t('assets.field.costExVat')} name="asset-cost" inputMode="decimal" value={values.cost} onChange={set('cost')} error={errors.cost} placeholder={t('assets.form.costPlaceholder')} />
         <Input
-          label={`Faydalı ömür (yıl)${life >= 1 ? ` · oran ${formatPercent(depreciationRatePct(life))}` : ''}`}
+          label={life >= 1 ? t('assets.form.lifeWithRate', { rate: formatPercent(depreciationRatePct(life)) }) : t('assets.field.usefulLife')}
           name="asset-life"
           inputMode="numeric"
           value={values.usefulLifeYears}
           onChange={set('usefulLifeYears')}
           error={errors.usefulLifeYears}
-          placeholder="kategoriden"
+          placeholder={t('assets.form.lifePlaceholder')}
         />
         {showOpening && (
           <>
-            <Input label="Önceki yıllarda ayrılan amortisman" name="asset-opening" inputMode="decimal" value={values.openingAccumulated} onChange={set('openingAccumulated')} error={errors.openingAccumulated} placeholder="yoksa boş" className="sm:col-span-2" />
-            <Input label="Hangi yıla kadar (dahil)" name="asset-opening-year" inputMode="numeric" value={values.openingThroughYear} onChange={set('openingThroughYear')} error={errors.openingThroughYear} placeholder={String(Number(today.slice(0, 4)) - 1)} />
-            <p className="text-xs text-ink-muted sm:col-span-3">Sistemden önce (eski programda / defterde) ayrılmış toplam amortisman. Kalan net değer, ömrün kalan yıllarına eşit dağıtılır.</p>
+            <Input label={t('assets.form.openingAccumulated')} name="asset-opening" inputMode="decimal" value={values.openingAccumulated} onChange={set('openingAccumulated')} error={errors.openingAccumulated} placeholder={t('assets.form.openingPlaceholder')} className="sm:col-span-2" />
+            <Input label={t('assets.form.openingThroughYear')} name="asset-opening-year" inputMode="numeric" value={values.openingThroughYear} onChange={set('openingThroughYear')} error={errors.openingThroughYear} placeholder={String(Number(today.slice(0, 4)) - 1)} />
+            <p className="text-xs text-ink-muted sm:col-span-3">{t('assets.form.openingHint')}</p>
           </>
         )}
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Input label="Tedarikçi" name="asset-supplier" value={values.supplierName} onChange={set('supplierName')} error={errors.supplierName} disabled={busy} />
-        <Input label="Fatura no" name="asset-invoice" value={values.invoiceNumber} onChange={set('invoiceNumber')} error={errors.invoiceNumber} disabled={busy} />
-        <Input label="Garanti bitiş" name="asset-warranty" type="date" value={values.warrantyUntil} onChange={set('warrantyUntil')} error={errors.warrantyUntil} disabled={busy} />
+        <Input label={t('assets.col.supplier')} name="asset-supplier" value={values.supplierName} onChange={set('supplierName')} error={errors.supplierName} disabled={busy} />
+        <Input label={t('assets.field.invoiceNumber')} name="asset-invoice" value={values.invoiceNumber} onChange={set('invoiceNumber')} error={errors.invoiceNumber} disabled={busy} />
+        <Input label={t('assets.col.warrantyUntil')} name="asset-warranty" type="date" value={values.warrantyUntil} onChange={set('warrantyUntil')} error={errors.warrantyUntil} disabled={busy} />
       </div>
-      <Textarea label="Not" name="asset-note" rows={2} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
+      <Textarea label={t('assets.field.note')} name="asset-note" rows={2} value={values.note} onChange={set('note')} error={errors.note} disabled={busy} />
     </AssetDialog>
   );
 }

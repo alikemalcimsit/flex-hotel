@@ -1,4 +1,5 @@
 import { Alert, Button, EmptyState, Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 
 /**
  * Liste ekranlarının ortak tablosu — Spark Admin'in tablo kartı: kartın
@@ -31,10 +32,11 @@ export function DataTable({
   error = null,
   onRetry,
   onPageChange,
-  emptyTitle = 'Kayıt yok',
+  emptyTitle,
   emptyHint,
   rowActions,
 }) {
+  const t = useT();
   const columnCount = columns.length + (rowActions ? 1 : 0);
   const isRefreshing = isFetching && !isLoading;
   const hasFooter = meta && meta.total > 0;
@@ -56,7 +58,7 @@ export function DataTable({
               ))}
               {rowActions && (
                 <th scope="col" className="px-5 py-3.5 text-right font-bold">
-                  İşlem
+                  {t('components.dataTable.actions')}
                 </th>
               )}
             </tr>
@@ -75,12 +77,12 @@ export function DataTable({
                 <td colSpan={columnCount} className="px-5 py-8">
                   <Alert
                     tone="danger"
-                    title="Liste yüklenemedi"
+                    title={t('components.dataTable.loadFailed')}
                     className="mx-auto max-w-xl"
                     action={
                       onRetry && (
                         <Button variant="outline" size="sm" icon="refresh" onClick={onRetry}>
-                          Tekrar dene
+                          {t('common.retry')}
                         </Button>
                       )
                     }
@@ -94,7 +96,7 @@ export function DataTable({
             {!isLoading && !error && rows.length === 0 && (
               <tr>
                 <td colSpan={columnCount}>
-                  <EmptyState title={emptyTitle} description={emptyHint} />
+                  <EmptyState title={emptyTitle ?? t('components.dataTable.empty')} description={emptyHint} />
                 </td>
               </tr>
             )}
@@ -118,8 +120,8 @@ export function DataTable({
       {hasFooter && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5">
           <p className="text-xs font-semibold text-ink-muted">
-            Toplam <span className="text-ink">{meta.total}</span> kayıt
-            {isRefreshing && <span className="ml-2 text-ink-muted">· yenileniyor…</span>}
+            {t('components.dataTable.totalPrefix')} <span className="text-ink">{meta.total}</span> {t('components.dataTable.totalSuffix')}
+            {isRefreshing && <span className="ml-2 text-ink-muted">· {t('components.dataTable.refreshing')}</span>}
           </p>
           {meta.totalPages > 1 && (
             <Pagination meta={meta} onPageChange={onPageChange} disabled={isLoading || Boolean(error)} />
@@ -137,11 +139,12 @@ const PAGE_BUTTON =
  * @param {{ meta: { page: number, totalPages: number }, onPageChange?: (page: number) => void, disabled?: boolean }} props
  */
 function Pagination({ meta, onPageChange, disabled }) {
+  const t = useT();
   return (
-    <nav aria-label="Sayfalama" className="flex items-center gap-2">
+    <nav aria-label={t('components.dataTable.pagination')} className="flex items-center gap-2">
       <button
         type="button"
-        aria-label="Önceki sayfa"
+        aria-label={t('components.dataTable.previousPage')}
         className={PAGE_BUTTON}
         disabled={disabled || meta.page <= 1}
         onClick={() => onPageChange?.(meta.page - 1)}
@@ -153,7 +156,7 @@ function Pagination({ meta, onPageChange, disabled }) {
       </span>
       <button
         type="button"
-        aria-label="Sonraki sayfa"
+        aria-label={t('components.dataTable.nextPage')}
         className={PAGE_BUTTON}
         disabled={disabled || meta.page >= meta.totalPages}
         onClick={() => onPageChange?.(meta.page + 1)}

@@ -1,3 +1,5 @@
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { SPA_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -38,33 +40,46 @@ export function shiftDay(day, count) {
   return new Date(Date.parse(`${day}T00:00:00.000Z`) + count * 86_400_000).toISOString().slice(0, 10);
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const SHORT_DAY_FORMAT = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const DAY_OPTIONS = Object.freeze({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const SHORT_DAY_OPTIONS = Object.freeze({ weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** @type {Map<string, Intl.DateTimeFormat>} */
+const dayFormats = new Map();
+
+/** Etkin arayüz dilinde (modül 60) gün biçimlendiricisi; dil başına bir kez kurulur. @param {'long' | 'short'} kind */
+function dayFormat(kind) {
+  const key = `${kind}|${getIntlLocale()}`;
+  if (!dayFormats.has(key)) dayFormats.set(key, new Intl.DateTimeFormat(getIntlLocale(), kind === 'long' ? DAY_OPTIONS : SHORT_DAY_OPTIONS));
+  return dayFormats.get(key);
+}
 
 /** "20 Kasım 2026 Cuma" @param {string} day */
-export const dayLabel = (day) => DAY_FORMAT.format(new Date(`${day}T00:00:00.000Z`));
+export const dayLabel = (day) => dayFormat('long').format(new Date(`${day}T00:00:00.000Z`));
 /** "20 Kas Cum" @param {string} day */
-export const shortDayLabel = (day) => SHORT_DAY_FORMAT.format(new Date(`${day}T00:00:00.000Z`));
+export const shortDayLabel = (day) => dayFormat('short').format(new Date(`${day}T00:00:00.000Z`));
 /** "20.11.2026" @param {string} day */
 export const dottedDay = (day) => day.split('-').reverse().join('.');
 
 /** 870 → "14:30" @param {number} minute */
 export const minuteLabel = (minute) => `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`;
 
+/** Dönem seçeneği; `label` okunduğu anda etkin dilde (`spa.range.<value>`). */
+const range = (value, from, to) =>
+  Object.freeze({
+    value,
+    from,
+    to,
+    get label() {
+      return tNow(`spa.range.${value}`);
+    },
+  });
+
 /** Hazır dönemler (liste ve rapor). `from` / `to` bugüne göre gün farkı. */
-export const SPA_RANGES = Object.freeze([
-  { value: 'today', label: 'Bugün', from: 0, to: 0 },
-  { value: 'week', label: 'Önümüzdeki 7 gün', from: 0, to: 6 },
-  { value: 'month', label: 'Önümüzdeki 30 gün', from: 0, to: 29 },
-  { value: 'past7', label: 'Son 7 gün', from: -6, to: 0 },
-  { value: 'past30', label: 'Son 30 gün', from: -29, to: 0 },
-  { value: 'past365', label: 'Son 1 yıl', from: -364, to: 0 },
-]);
+export const SPA_RANGES = Object.freeze([range('today', 0, 0), range('week', 0, 6), range('month', 0, 29), range('past7', -6, 0), range('past30', -29, 0), range('past365', -364, 0)]);
 
 /** @param {string} value */
 export function rangeOf(value) {
-  const range = SPA_RANGES.find((item) => item.value === value) ?? SPA_RANGES[0];
-  return { from: dayFromToday(range.from), to: dayFromToday(range.to) };
+  const found = SPA_RANGES.find((item) => item.value === value) ?? SPA_RANGES[0];
+  return { from: dayFromToday(found.from), to: dayFromToday(found.to) };
 }
 
 /** Takvim bloğunun rengi (durum / tür). */

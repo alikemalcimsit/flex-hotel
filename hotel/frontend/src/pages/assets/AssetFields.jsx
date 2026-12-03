@@ -1,5 +1,6 @@
 import { Button, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { locationOptions } from '../../lib/assets.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 
@@ -27,6 +28,7 @@ export function useAssetAccess() {
  * @param {{ id: string, title: string, busy: boolean, onClose: () => void, submitLabel: string, icon?: string, variant?: 'primary' | 'danger', size?: 'sm' | 'md' | 'lg' | 'xl', onSubmit: (event: React.FormEvent) => void, children: React.ReactNode }} props
  */
 export function AssetDialog({ id, title, busy, onClose, submitLabel, icon = 'check', variant = 'primary', size = 'sm', onSubmit, children }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -36,10 +38,10 @@ export function AssetDialog({ id, title, busy, onClose, submitLabel, icon = 'che
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={id} icon={icon} variant={variant} disabled={busy}>
-            {busy ? 'İşleniyor…' : submitLabel}
+            {busy ? t('assets.dialog.busy') : submitLabel}
           </Button>
         </>
       }
@@ -55,14 +57,15 @@ export function AssetDialog({ id, title, busy, onClose, submitLabel, icon = 'che
  * Konum seçici: alanlar ve odalar tek listede ("room:<id>" / "area:<id>").
  * @param {{ label?: string, value: string, onChange: (value: string) => void, options: any, error?: string, disabled?: boolean, placeholder?: string, name?: string }} props
  */
-export function LocationSelect({ label = 'Konum', value, onChange, options, error, disabled = false, placeholder = 'Oda ya da alan seçin', name = 'asset-location' }) {
+export function LocationSelect({ label, value, onChange, options, error, disabled = false, placeholder, name = 'asset-location' }) {
+  const t = useT();
   return (
     <Select
-      label={label}
+      label={label ?? t('assets.col.location')}
       name={name}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      options={[{ value: '', label: placeholder }, ...locationOptions(options)]}
+      options={[{ value: '', label: placeholder ?? t('assets.field.locationPlaceholder') }, ...locationOptions(options)]}
       error={error}
       disabled={disabled}
     />
@@ -73,9 +76,10 @@ export function LocationSelect({ label = 'Konum', value, onChange, options, erro
  * Personel seçici (bordro personel kartı; yalnız çalışanlar).
  * @param {{ label?: string, value: string, onChange: (value: string) => void, employees?: Array<{ id: string, code: string, name: string, departmentName?: string }>, error?: string, disabled?: boolean, placeholder?: string, name?: string }} props
  */
-export function EmployeeSelect({ label = 'Personel', value, onChange, employees = [], error, disabled = false, placeholder = 'Personel seçin', name = 'asset-employee' }) {
+export function EmployeeSelect({ label, value, onChange, employees = [], error, disabled = false, placeholder, name = 'asset-employee' }) {
+  const t = useT();
   const options = employees.map((employee) => ({ value: employee.id, label: `${employee.name} · ${employee.code}${employee.departmentName ? ` · ${employee.departmentName}` : ''}` }));
-  return <Select label={label} name={name} value={value} onChange={(event) => onChange(event.target.value)} options={[{ value: '', label: placeholder }, ...options]} error={error} disabled={disabled} />;
+  return <Select label={label ?? t('assets.field.employee')} name={name} value={value} onChange={(event) => onChange(event.target.value)} options={[{ value: '', label: placeholder ?? t('assets.field.employeePlaceholder') }, ...options]} error={error} disabled={disabled} />;
 }
 
 /**

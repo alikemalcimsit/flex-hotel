@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Alert, Button, EmptyState, Icon, Input, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { SPA_BLOCK_CLASSES, appointmentPath, dayLabel, minuteLabel, sessionPath, shiftDay, spaKeys } from '../../lib/spa.js';
@@ -13,10 +14,6 @@ import { AppointmentFormDialog } from './AppointmentFormDialog.jsx';
 const OFFLINE_REFRESH_MS = 60_000;
 /** Dakika başına piksel (60 dk = 84 px: bir saatlik blokta üç satır okunur). */
 const PX = 1.4;
-const VIEWS = Object.freeze([
-  { value: 'THERAPIST', label: 'Terapist' },
-  { value: 'ROOM', label: 'Oda' },
-]);
 /** Kaynağı olmayan kayıtların (terapistsiz hamam, odasız PT) sütunu. */
 const UNASSIGNED = 'unassigned';
 
@@ -44,6 +41,7 @@ function layoutLanes(items) {
  * Boş bir yere tıklamak o terapist ve saatle yeni randevu penceresini açar.
  */
 export function SpaCalendarPage() {
+  const t = useT();
   const { isLive = true } = useOutletContext() ?? {};
   const can = useCan();
   const canBook = can(PERMISSIONS.SPA_BOOK);
@@ -59,6 +57,10 @@ export function SpaCalendarPage() {
       return next;
     });
   const [form, setForm] = useState(null);
+  const views = [
+    { value: 'THERAPIST', label: t('spa.common.therapist') },
+    { value: 'ROOM', label: t('spa.calendar.room') },
+  ];
 
   const calendar = useQuery({
     queryKey: spaKeys.calendar(day),
@@ -89,11 +91,11 @@ export function SpaCalendarPage() {
       blocks: data.blocks.filter((block) => (byTherapist ? block.therapistId === resource.id : block.roomId === resource.id)),
     }));
     const loose = data.items.filter((item) => (byTherapist ? item.therapistIds.length === 0 : !item.roomId));
-    if (loose.length) columns.push({ id: UNASSIGNED, name: byTherapist ? 'Terapistsiz' : 'Odasız', hint: null, inactive: false, working: null, entries: layoutLanes(loose), blocks: [] });
+    if (loose.length) columns.push({ id: UNASSIGNED, name: byTherapist ? t('spa.calendar.noTherapist') : t('spa.calendar.noRoom'), hint: null, inactive: false, working: null, entries: layoutLanes(loose), blocks: [] });
     const hours = [];
     for (let minute = from; minute < to; minute += 60) hours.push(minute);
     return { from, to, columns, hours, height: (to - from) * PX };
-  }, [data, view]);
+  }, [data, view, t]);
 
   function openForm(column, event) {
     if (!canBook || !grid || day < today) return;
@@ -106,46 +108,46 @@ export function SpaCalendarPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Gün" type="date" value={day} onChange={(event) => set('gun', event.target.value && event.target.value !== today ? event.target.value : '')} className="w-44" />
+        <Input label={t('spa.common.day')} type="date" value={day} onChange={(event) => set('gun', event.target.value && event.target.value !== today ? event.target.value : '')} className="w-44" />
         <div className="flex gap-2 pb-0.5">
-          <Button type="button" variant="outline" icon="chevronLeft" onClick={() => set('gun', shiftDay(day, -1) === today ? '' : shiftDay(day, -1))} aria-label="Önceki gün" />
+          <Button type="button" variant="outline" icon="chevronLeft" onClick={() => set('gun', shiftDay(day, -1) === today ? '' : shiftDay(day, -1))} aria-label={t('spa.calendar.previousDay')} />
           <Button type="button" variant="outline" onClick={() => set('gun', '')} disabled={day === today}>
-            Bugün
+            {t('common.today')}
           </Button>
-          <Button type="button" variant="outline" icon="chevronRight" onClick={() => set('gun', shiftDay(day, 1) === today ? '' : shiftDay(day, 1))} aria-label="Sonraki gün" />
+          <Button type="button" variant="outline" icon="chevronRight" onClick={() => set('gun', shiftDay(day, 1) === today ? '' : shiftDay(day, 1))} aria-label={t('spa.calendar.nextDay')} />
         </div>
         <div className="flex flex-col gap-1.5 pb-0.5">
-          <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Sütunlar</span>
-          <ChoiceChips label="Takvim sütunları" options={VIEWS} value={view} onChange={(value) => set('gorunum', value === 'ROOM' ? 'oda' : '')} required />
+          <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('spa.calendar.columns')}</span>
+          <ChoiceChips label={t('spa.calendar.columnsLabel')} options={views} value={view} onChange={(value) => set('gorunum', value === 'ROOM' ? 'oda' : '')} required />
         </div>
         <p className="pb-2 text-sm font-semibold text-ink">{dayLabel(day)}</p>
         {canBook && (
           <Button type="button" icon="plus" className="ml-auto" onClick={() => setForm({ day: day < today ? today : day })} disabled={!setup.data}>
-            Yeni randevu
+            {t('spa.common.newAppointment')}
           </Button>
         )}
       </div>
 
-      <ul className="flex flex-wrap gap-2 text-xs" aria-label="Renkler">
-        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.BOOKED}`}>Randevu</li>
-        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.COMPLETED}`}>Tamamlandı</li>
-        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.SESSION}`}>Grup dersi</li>
-        <li className="rounded-item border border-line bg-[repeating-linear-gradient(135deg,rgba(0,0,0,0.06)_0_6px,transparent_6px_12px)] px-2 py-1 text-ink-soft">Çalışmıyor / blok</li>
+      <ul className="flex flex-wrap gap-2 text-xs" aria-label={t('spa.calendar.legend')}>
+        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.BOOKED}`}>{t('spa.calendar.legendBooked')}</li>
+        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.COMPLETED}`}>{t('spa.calendar.legendCompleted')}</li>
+        <li className={`rounded-item border px-2 py-1 ${SPA_BLOCK_CLASSES.SESSION}`}>{t('spa.calendar.legendSession')}</li>
+        <li className="rounded-item border border-line bg-[repeating-linear-gradient(135deg,rgba(0,0,0,0.06)_0_6px,transparent_6px_12px)] px-2 py-1 text-ink-soft">{t('spa.calendar.legendOff')}</li>
       </ul>
 
-      {calendar.isPending && <Spinner className="py-10" label="Takvim yükleniyor…" />}
+      {calendar.isPending && <Spinner className="py-10" label={t('spa.calendar.loading')} />}
       {calendar.isError && (
-        <Alert tone="danger" title="Takvim yüklenemedi" action={<Button type="button" size="sm" variant="outline" icon="refresh" onClick={() => calendar.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('spa.calendar.loadFailed')} action={<Button type="button" size="sm" variant="outline" icon="refresh" onClick={() => calendar.refetch()}>{t('common.retry')}</Button>}>
           {calendar.error.message}
         </Alert>
       )}
-      {data?.truncated && <Alert tone="warning">Bu günde gösterilemeyecek kadar çok kayıt var; randevular listesinden süzerek bakın.</Alert>}
+      {data?.truncated && <Alert tone="warning">{t('spa.calendar.truncated')}</Alert>}
       {grid && grid.columns.length === 0 && (
         <EmptyState
           icon="users"
-          title={view === 'THERAPIST' ? 'Terapist tanımlı değil' : 'Oda tanımlı değil'}
-          description="Takvim için önce Tanımlar sekmesinden terapistleri (çalışma saatleriyle), odaları ve hizmetleri girin."
-          action={<Link to="/spa/tanimlar" className="text-sm font-semibold text-info-ink hover:underline">Tanımlara git</Link>}
+          title={view === 'THERAPIST' ? t('spa.calendar.noTherapists') : t('spa.calendar.noRooms')}
+          description={t('spa.calendar.emptyDescription')}
+          action={<Link to="/spa/tanimlar" className="text-sm font-semibold text-info-ink hover:underline">{t('spa.calendar.goToSetup')}</Link>}
         />
       )}
       {grid && grid.columns.length > 0 && (
@@ -167,7 +169,7 @@ export function SpaCalendarPage() {
                 <div key={column.id} className="w-44 shrink-0 border-r border-line last:border-r-0">
                   <div className={`flex h-12 flex-col justify-center border-b border-line bg-surface-muted px-3 ${column.inactive ? 'opacity-60' : ''}`}>
                     <span className="truncate text-sm font-semibold text-ink">{column.name}</span>
-                    {(column.hint || column.inactive) && <span className="truncate text-[0.7rem] text-ink-muted">{column.inactive ? 'Kullanımda değil' : column.hint}</span>}
+                    {(column.hint || column.inactive) && <span className="truncate text-[0.7rem] text-ink-muted">{column.inactive ? t('spa.common.inactive') : column.hint}</span>}
                   </div>
                   {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- klavye yolu: "Yeni randevu" düğmesi */}
                   <div className={`relative ${canBook && day >= today ? 'cursor-copy' : ''}`} style={{ height: grid.height }} onClick={(event) => event.target === event.currentTarget && openForm(column, event)}>
@@ -198,7 +200,7 @@ export function SpaCalendarPage() {
           </div>
         </div>
       )}
-      {data && data.items.length === 0 && grid?.columns.length > 0 && <p className="text-sm text-ink-muted">Bu gün için randevu ya da ders yok.{canBook && day >= today ? ' Takvimde boş bir yere tıklayarak randevu açabilirsiniz.' : ''}</p>}
+      {data && data.items.length === 0 && grid?.columns.length > 0 && <p className="text-sm text-ink-muted">{canBook && day >= today ? t('spa.calendar.emptyDayBookable') : t('spa.calendar.emptyDay')}</p>}
 
       {setup.data && <AppointmentFormDialog open={Boolean(form)} onClose={() => setForm(null)} setup={setup.data} initial={form ?? {}} />}
     </div>
@@ -227,6 +229,7 @@ function OffHours({ working, from, to }) {
 
 /** @param {{ item: any, from: number, lane: number, lanes: number, byTherapist: boolean }} props */
 function CalendarBlock({ item, from, lane, lanes, byTherapist }) {
+  const t = useT();
   const session = item.type === 'SESSION';
   const tone = session ? SPA_BLOCK_CLASSES.SESSION : item.status === 'COMPLETED' ? SPA_BLOCK_CLASSES.COMPLETED : SPA_BLOCK_CLASSES.BOOKED;
   const duration = item.endMinute - item.startMinute;
@@ -244,9 +247,9 @@ function CalendarBlock({ item, from, lane, lanes, byTherapist }) {
       >
         <span className="flex items-center gap-1 font-bold tabular-nums">
           {item.time}
-          {item.source === 'PORTAL' && <Icon name="globe" className="size-3" aria-label="Portaldan" />}
-          {item.hasBalance && <Icon name="wallet" className="size-3" aria-label="Açık bakiye" />}
-          {item.note && <Icon name="message" className="size-3" aria-label="Notu var" />}
+          {item.source === 'PORTAL' && <Icon name="globe" className="size-3" aria-label={t('spa.common.fromPortal')} />}
+          {item.hasBalance && <Icon name="wallet" className="size-3" aria-label={t('spa.common.openBalance')} />}
+          {item.note && <Icon name="message" className="size-3" aria-label={t('spa.calendar.hasNote')} />}
         </span>
         <span className="block truncate font-semibold">
           {item.title}
@@ -255,7 +258,7 @@ function CalendarBlock({ item, from, lane, lanes, byTherapist }) {
         {duration >= 45 && <span className="block truncate opacity-80">{item.subtitle}</span>}
         {duration >= 60 && other && <span className="block truncate opacity-70">{other}</span>}
       </Link>
-      {buffer > 0 && <span className="pointer-events-none block rounded-b-item bg-black/[0.05]" style={{ height: buffer * PX }} title="Temizlik arası" />}
+      {buffer > 0 && <span className="pointer-events-none block rounded-b-item bg-black/[0.05]" style={{ height: buffer * PX }} title={t('spa.calendar.buffer')} />}
     </div>
   );
 }

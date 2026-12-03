@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { MAX_MESSAGE_LENGTH } from '@hotelos/hotel-contracts';
 import { Button, Icon } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 
 /** Yazma alanının büyüyebileceği en fazla yükseklik; sonrası kayar. */
 const MAX_COMPOSER_HEIGHT_PX = 176;
@@ -17,8 +18,8 @@ const COUNTER_THRESHOLD = 0.8;
 const drafts = new Map();
 
 const MODES = Object.freeze([
-  { value: false, label: 'Misafire yaz', icon: 'send' },
-  { value: true, label: 'İç not', icon: 'lock' },
+  { value: false, labelKey: 'messages.composer.toGuest', icon: 'send' },
+  { value: true, labelKey: 'messages.composer.internalNote', icon: 'lock' },
 ]);
 
 /**
@@ -38,6 +39,7 @@ const MODES = Object.freeze([
  * }} props
  */
 export function MessageComposer({ conversation, onSend }) {
+  const t = useT();
   const textareaId = useId();
   const hintId = useId();
   const textareaRef = useRef(null);
@@ -80,10 +82,10 @@ export function MessageComposer({ conversation, onSend }) {
   };
 
   const hint = internal
-    ? 'İç not yalnızca ekibe görünür; misafire gönderilmez.'
+    ? t('messages.composer.noteHint')
     : [
-        conversation.status === 'CLOSED' && 'Göndermek konuşmayı yeniden açar.',
-        conversation.mode === 'AI' && 'Yazarsanız konuşma size geçer; AI asistanı bu konuşmaya karışmaz.',
+        conversation.status === 'CLOSED' && t('messages.composer.reopenHint'),
+        conversation.mode === 'AI' && t('messages.composer.aiHint'),
       ]
         .filter(Boolean)
         .join(' ');
@@ -101,10 +103,10 @@ export function MessageComposer({ conversation, onSend }) {
       }`}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div role="group" aria-label="Mesaj türü" className="inline-flex gap-1 rounded-item bg-black/[0.04] p-0.5">
+        <div role="group" aria-label={t('messages.composer.type')} className="inline-flex gap-1 rounded-item bg-black/[0.04] p-0.5">
           {MODES.map((mode) => (
             <button
-              key={mode.label}
+              key={mode.labelKey}
               type="button"
               aria-pressed={internal === mode.value}
               onClick={() => {
@@ -120,16 +122,16 @@ export function MessageComposer({ conversation, onSend }) {
               }`}
             >
               <Icon name={mode.icon} className="size-3.5" />
-              {mode.label}
+              {t(mode.labelKey)}
             </button>
           ))}
         </div>
-        <span className="hidden text-[0.7rem] text-ink-muted sm:inline">Enter gönderir · Shift+Enter yeni satır</span>
+        <span className="hidden text-[0.7rem] text-ink-muted sm:inline">{t('messages.composer.keys')}</span>
       </div>
 
       <div className="flex items-end gap-2">
         <label htmlFor={textareaId} className="sr-only">
-          {internal ? 'İç not' : `${conversation.contactName} kişisine mesaj`}
+          {internal ? t('messages.composer.internalNote') : t('messages.composer.messageTo', { name: conversation.contactName })}
         </label>
         <textarea
           ref={textareaRef}
@@ -140,7 +142,7 @@ export function MessageComposer({ conversation, onSend }) {
           onChange={(event) => update(event.target.value)}
           onKeyDown={onKeyDown}
           aria-describedby={hint ? hintId : undefined}
-          placeholder={internal ? 'Ekip için not…' : 'Cevabınızı yazın…'}
+          placeholder={internal ? t('messages.composer.notePlaceholder') : t('messages.composer.replyPlaceholder')}
           className={`min-h-[44px] flex-1 resize-none rounded-control border px-4 py-2.5 text-sm font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-ink-muted/70 focus:ring-[3px] ${
             internal
               ? 'border-warning-line bg-surface focus:border-warning focus:ring-warning/20'
@@ -152,9 +154,9 @@ export function MessageComposer({ conversation, onSend }) {
           icon={internal ? 'lock' : 'send'}
           disabled={!canSend}
           className="h-11 shrink-0"
-          aria-label={internal ? 'Notu kaydet' : 'Gönder'}
+          aria-label={internal ? t('messages.composer.saveNote') : t('messages.composer.send')}
         >
-          <span className="hidden sm:inline">{internal ? 'Not ekle' : 'Gönder'}</span>
+          <span className="hidden sm:inline">{internal ? t('messages.composer.addNote') : t('messages.composer.send')}</span>
         </Button>
       </div>
 

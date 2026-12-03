@@ -2,6 +2,7 @@ import { isCompanyBuyer } from '@hotelos/hotel-contracts';
 import { apiBlob } from './api.js';
 import { INVOICES_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError } from '../store/toast.js';
 
 /**
@@ -30,23 +31,8 @@ export function useInvoicesLive() {
 export const INVOICE_STATUS_TONES = Object.freeze({ DRAFT: 'neutral', ISSUED: 'success', CANCEL_PENDING: 'warning', CANCELLED: 'danger' });
 export const EDOC_STATE_TONES = Object.freeze({ QUEUED: 'info', SENDING: 'info', SENT: 'info', DELIVERED: 'success', REJECTED: 'danger', FAILED: 'danger', CANCELLED: 'neutral' });
 
-/** Zaman çizelgesi satır adları. */
-export const INVOICE_LOG_LABELS = Object.freeze({
-  CREATED: 'Taslak açıldı',
-  UPDATED: 'Taslak düzenlendi',
-  REFRESHED: 'Taslak kaynaktan yenilendi',
-  ISSUED: 'Kesildi',
-  QUEUED: 'Gönderim sırasına girdi',
-  SENT: 'Entegratöre iletildi',
-  RETRY: 'Geçici hata · yeniden denenecek',
-  DELIVERED: "GİB'de tamamlandı",
-  REJECTED: 'Reddedildi',
-  FAILED: 'Gönderilemedi',
-  RESEND: 'Yeniden sıraya alındı',
-  CANCEL_REQUESTED: 'İptal istendi',
-  CANCEL_DECLINED: 'İptal yapılmadı',
-  CANCELLED: 'İptal edildi',
-});
+/** Zaman çizelgesi satır adı (`invoices.log.<tür>`; bilinmeyen tür kendisi). @param {string} kind */
+export const invoiceLogLabel = (kind) => tNow(`invoices.log.${kind}`, kind);
 
 /** PDF'i yeni sekmede aç (sekme tıklamayla açılır: açılır pencere engeline takılmasın). @param {string} invoiceId @param {string} fileName */
 export async function openInvoicePdf(invoiceId, fileName) {

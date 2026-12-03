@@ -1,17 +1,17 @@
-import { MAX_PROMOTION_REPORT_DAYS, PROMOTION_REPORT_BASES, PROMOTION_REPORT_BASIS_LABELS } from '@hotelos/hotel-contracts';
+import { MAX_PROMOTION_REPORT_DAYS, PROMOTION_REPORT_BASES } from '@hotelos/hotel-contracts';
 import { Alert, Input, Select } from '@hotelos/ui';
-
-const BASIS_OPTIONS = PROMOTION_REPORT_BASES.map((value) => ({ value, label: PROMOTION_REPORT_BASIS_LABELS[value] }));
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 
 /**
  * Rapor dönemi geçerli mi (bitiş ≥ başlangıç, en fazla `MAX_PROMOTION_REPORT_DAYS` gün)?
  * @param {{ from: string, to: string }} period
  */
 export function periodIssue(period) {
-  if (!period.from || !period.to) return 'Başlangıç ve bitiş günlerini seçin.';
-  if (period.to < period.from) return 'Bitiş, başlangıçtan önce olamaz.';
+  if (!period.from || !period.to) return tNow('promotions.period.missing');
+  if (period.to < period.from) return tNow('promotions.period.reversed');
   const days = Math.round((Date.parse(period.to) - Date.parse(period.from)) / 86_400_000) + 1;
-  if (days > MAX_PROMOTION_REPORT_DAYS) return `Dönem en fazla ${MAX_PROMOTION_REPORT_DAYS} gün olabilir.`;
+  if (days > MAX_PROMOTION_REPORT_DAYS) return tNow('promotions.period.tooLong', { days: MAX_PROMOTION_REPORT_DAYS });
   return null;
 }
 
@@ -21,20 +21,21 @@ export function periodIssue(period) {
  * @param {{ period: { from: string, to: string, basis: string }, onChange: (period: { from: string, to: string, basis: string }) => void, idPrefix: string }} props
  */
 export function ReportPeriod({ period, onChange, idPrefix }) {
+  const t = useT();
   const issue = periodIssue(period);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-end gap-3">
-        <Input label="Başlangıç" name={`${idPrefix}-from`} type="date" value={period.from} max={period.to || undefined} onChange={(event) => onChange({ ...period, from: event.target.value })} className="w-full sm:w-44" />
-        <Input label="Bitiş" name={`${idPrefix}-to`} type="date" value={period.to} min={period.from || undefined} onChange={(event) => onChange({ ...period, to: event.target.value })} className="w-full sm:w-44" />
-        <Select label="Esas" name={`${idPrefix}-basis`} value={period.basis} onChange={(event) => onChange({ ...period, basis: event.target.value })} options={BASIS_OPTIONS} className="w-full sm:w-56" />
+        <Input label={t('promotions.period.from')} name={`${idPrefix}-from`} type="date" value={period.from} max={period.to || undefined} onChange={(event) => onChange({ ...period, from: event.target.value })} className="w-full sm:w-44" />
+        <Input label={t('promotions.period.to')} name={`${idPrefix}-to`} type="date" value={period.to} min={period.from || undefined} onChange={(event) => onChange({ ...period, to: event.target.value })} className="w-full sm:w-44" />
+        <Select label={t('promotions.period.basis')} name={`${idPrefix}-basis`} value={period.basis} onChange={(event) => onChange({ ...period, basis: event.target.value })} options={PROMOTION_REPORT_BASES.map((value) => ({ value, label: t(`promotions.basis.${value}`) }))} className="w-full sm:w-56" />
       </div>
-      {issue && <Alert tone="warning" title="Dönem geçersiz">{issue}</Alert>}
+      {issue && <Alert tone="warning" title={t('promotions.period.invalid')}>{issue}</Alert>}
       <p className="text-xs text-ink-muted">
         {period.basis === 'STAY'
-          ? 'Girişi bu dönemde olan rezervasyonlar.'
-          : 'Bu dönemde açılan (satılan) rezervasyonlar; gün otelin saatine göre.'}{' '}
-        Kullanım, tutar ve indirim geçerli rezervasyonlardan; iptal ve gelmeyenler ayrı sayılır.
+          ? t('promotions.period.stayHint')
+          : t('promotions.period.bookedHint')}{' '}
+        {t('promotions.period.footnote')}
       </p>
     </div>
   );

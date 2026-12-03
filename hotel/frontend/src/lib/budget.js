@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { BUDGET_MONTH_LABELS, BUDGET_MONTHS } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { api, withQuery } from './api.js';
 import { cellText, parseCell } from './moneyInput.js';
 import { BUDGET_CHANNEL } from './socket.js';
@@ -113,17 +114,17 @@ export async function downloadBudgetTemplate({ year, items, lines }) {
  */
 export async function readBudgetTemplate(file, { items }) {
   if (file.size > BUDGET_EXCEL_MAX_BYTES) {
-    return { lines: [], errors: [`Dosya çok büyük (en fazla ${BUDGET_EXCEL_MAX_BYTES / 1024 / 1024} MB); ekrandan indirilen şablonu kullanın.`] };
+    return { lines: [], errors: [tNow('budget.file.tooBig', { mb: BUDGET_EXCEL_MAX_BYTES / 1024 / 1024 })] };
   }
   const { readSheet } = await import('read-excel-file/browser');
   const rows = await readSheet(file);
   const errors = [];
-  if (!rows.length) return { lines: [], errors: ['Dosya boş.'] };
+  if (!rows.length) return { lines: [], errors: [tNow('budget.file.empty')] };
   const header = rows[0].map((cell) => String(cell ?? '').trim().toLocaleLowerCase('tr'));
   const codeColumn = header.indexOf('kod');
   const monthColumns = BUDGET_MONTH_LABELS.map((label) => header.indexOf(label.toLocaleLowerCase('tr')));
   if (codeColumn < 0 || monthColumns.some((column) => column < 0)) {
-    return { lines: [], errors: ['Başlık satırı tanınmadı: ekrandan indirilen şablonu kullanın (Kod, Kalem, Ocak … Aralık).'] };
+    return { lines: [], errors: [tNow('budget.file.badHeader')] };
   }
   const known = new Map(items.map((item) => [item.item, item]));
   const lines = [];
@@ -131,7 +132,7 @@ export async function readBudgetTemplate(file, { items }) {
     const code = String(row[codeColumn] ?? '').trim();
     if (!code) return;
     if (!known.has(code)) {
-      errors.push(`${index + 2}. satır: "${code}" kodlu kalem bu otelde yok (silinmiş olabilir).`);
+      errors.push(tNow('budget.file.unknownItem', { row: index + 2, code }));
       return;
     }
     const months = monthColumns.map((column) => {

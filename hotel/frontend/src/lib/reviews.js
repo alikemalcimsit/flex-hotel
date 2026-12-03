@@ -1,6 +1,7 @@
 import { REVIEWS_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 import { parseCsv, splitReviewSheet } from './reviewsFormat.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 
 export * from './reviewsFormat.js';
@@ -39,22 +40,22 @@ export const REVIEW_FILE_MAX_BYTES = 8 * 1024 * 1024;
  * @param {File} file @returns {Promise<{ headers: string[], rows: unknown[][], errors: string[] }>}
  */
 export async function readReviewFile(file) {
-  if (file.size > REVIEW_FILE_MAX_BYTES) return { headers: [], rows: [], errors: [`Dosya çok büyük (en fazla ${REVIEW_FILE_MAX_BYTES / 1024 / 1024} MB).`] };
+  if (file.size > REVIEW_FILE_MAX_BYTES) return { headers: [], rows: [], errors: [tNow('reviews.file.tooBig', { mb: REVIEW_FILE_MAX_BYTES / 1024 / 1024 })] };
   if (/\.(csv|txt)$/i.test(file.name)) return splitReviewSheet(parseCsv(await file.text()));
   const { readSheet } = await import('read-excel-file/browser');
   return splitReviewSheet(await readSheet(file));
 }
 
 /** Metni panoya kopyalar; olmazsa uyarır. @param {string | null | undefined} text @param {string} [okMessage] */
-export async function copyText(text, okMessage = 'Kopyalandı') {
+export async function copyText(text, okMessage = tNow('reviews.copy.done')) {
   if (!text) {
-    toastError('Kopyalanacak metin yok');
+    toastError(tNow('reviews.copy.empty'));
     return;
   }
   try {
     await navigator.clipboard.writeText(text);
     toastSuccess(okMessage);
   } catch {
-    toastError('Kopyalanamadı; metni seçip elle kopyalayın');
+    toastError(tNow('reviews.copy.failed'));
   }
 }

@@ -3,35 +3,15 @@ import { MAX_REQUEST_NOTE_LENGTH } from '@hotelos/hotel-contracts';
 import { Alert, Button, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 
-const CANCEL_REASONS = Object.freeze(
-  ['Misafir vazgeçti', 'Mükerrer kayıt', 'Yanlış oda', 'Misafir ayrıldı'].map((value) => ({ value, label: value })),
-);
-
-const DONE_NOTES = Object.freeze(
-  ['Odaya bırakıldı', 'Misafire teslim edildi', 'Teknik ekip giderdi', 'Misafir arandı'].map((value) => ({
-    value,
-    label: value,
-  })),
-);
+/** Hızlı seçenek anahtarları; seçilen metin (etkin dilde) not olarak kaydedilir. */
+const CANCEL_REASONS = Object.freeze(['guestChangedMind', 'duplicate', 'wrongRoom', 'guestLeft'].map((id) => `requests.status.cancelReason.${id}`));
+const DONE_NOTES = Object.freeze(['leftInRoom', 'handedToGuest', 'fixedByTech', 'guestCalled'].map((id) => `requests.status.doneNote.${id}`));
 
 const COPY = Object.freeze({
-  DONE: {
-    title: 'İsteği tamamla',
-    label: 'Çözüm notu (isteğe bağlı)',
-    placeholder: 'ör. 2 havlu odaya bırakıldı',
-    confirm: 'Tamamla',
-    icon: 'check',
-    chips: DONE_NOTES,
-  },
-  CANCELLED: {
-    title: 'İsteği iptal et',
-    label: 'İptal sebebi',
-    placeholder: 'ör. Misafir vazgeçti',
-    confirm: 'İptal et',
-    icon: 'close',
-    chips: CANCEL_REASONS,
-  },
+  DONE: { confirm: 'requests.common.complete', icon: 'check', chips: DONE_NOTES },
+  CANCELLED: { confirm: 'requests.common.cancelRequest', icon: 'close', chips: CANCEL_REASONS },
 });
 
 /**
@@ -50,14 +30,16 @@ const COPY = Object.freeze({
  * }} props
  */
 export function RequestStatusDialog({ request, status, isPending, onConfirm, onClose }) {
+  const t = useT();
   const copy = COPY[status];
+  const chips = copy.chips.map((key) => ({ value: t(key), label: t(key) }));
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
   const submit = (event) => {
     event.preventDefault();
     if (status === 'CANCELLED' && !note.trim()) {
-      setError('İptal sebebini yazın');
+      setError(t('requests.status.reasonRequired'));
       return;
     }
     onConfirm(note);
@@ -67,12 +49,12 @@ export function RequestStatusDialog({ request, status, isPending, onConfirm, onC
     <Modal
       open
       size="sm"
-      title={copy.title}
+      title={t(`requests.status.${status}.title`)}
       onClose={isPending ? () => {} : onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('requests.common.cancel')}
           </Button>
           <Button
             type="submit"
@@ -81,7 +63,7 @@ export function RequestStatusDialog({ request, status, isPending, onConfirm, onC
             icon={copy.icon}
             disabled={isPending}
           >
-            {isPending ? 'İşleniyor…' : copy.confirm}
+            {isPending ? t('requests.status.processing') : t(copy.confirm)}
           </Button>
         </>
       }
@@ -89,15 +71,15 @@ export function RequestStatusDialog({ request, status, isPending, onConfirm, onC
       <form id="request-status-form" onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
           <span className="font-bold text-ink">{request.title}</span>
-          {request.room ? ` · Oda ${request.room.number}` : ''}
+          {request.room ? ` · ${t('requests.common.roomNumber', { number: request.room.number })}` : ''}
         </p>
         <Textarea
-          label={copy.label}
+          label={t(`requests.status.${status}.label`)}
           name="statusNote"
           rows={3}
           value={note}
           maxLength={MAX_REQUEST_NOTE_LENGTH}
-          placeholder={copy.placeholder}
+          placeholder={t(`requests.status.${status}.placeholder`)}
           error={error}
           onChange={(event) => {
             setNote(event.target.value);
@@ -105,8 +87,8 @@ export function RequestStatusDialog({ request, status, isPending, onConfirm, onC
           }}
         />
         <ChoiceChips
-          label="Hızlı seçenekler"
-          options={copy.chips}
+          label={t('requests.status.quickOptions')}
+          options={chips}
           value={note}
           onChange={(value) => {
             setNote(value);
@@ -115,7 +97,7 @@ export function RequestStatusDialog({ request, status, isPending, onConfirm, onC
           disabled={isPending}
         />
         {status === 'CANCELLED' && (
-          <Alert tone="info">İptal edilen istek listeden düşer; gerekirse yeniden açılabilir.</Alert>
+          <Alert tone="info">{t('requests.status.cancelInfo')}</Alert>
         )}
       </form>
     </Modal>

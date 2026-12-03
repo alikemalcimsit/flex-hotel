@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DORM_MEAL_MAX_ITEMS, DORM_MEAL_TYPES, DORM_MEAL_TYPE_LABELS, dormMealUpsertSchema, dormShiftDay, mondayOf } from '@hotelos/hotel-contracts';
+import { DORM_MEAL_MAX_ITEMS, DORM_MEAL_TYPES, dormMealUpsertSchema, dormShiftDay, mondayOf } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Input, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { dormKeys } from '../../lib/dormitory.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -12,15 +14,18 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { DormGuard } from './DormShared.jsx';
 
-const weekdayFormatter = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const rangeFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const dayLabel = (isoDay) => weekdayFormatter.format(new Date(`${isoDay}T00:00:00Z`));
+/** Gün / aralık başlıkları etkin arayüz dilinde (dil değişince ağaç yeniden kurulur). */
+const WEEKDAY_FORMAT = { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' };
+const RANGE_FORMAT = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
+const formatUtcDay = (isoDay, options) => new Intl.DateTimeFormat(getIntlLocale(), options).format(new Date(`${isoDay}T00:00:00Z`));
+const dayLabel = (isoDay) => formatUtcDay(isoDay, WEEKDAY_FORMAT);
 
 /**
  * Haftalık yemek listesi (modül 65): pazartesiden pazara kahvaltı / öğle / akşam. Mutfak (ya da yurt müdürü) hücreye
  * tıklayıp kalemleri yazar; "Geçen haftayı kopyala" boş öğünleri doldurur. "Yazdır" panoya asılacak listeyi basar.
  */
 export function MealsPage() {
+  const t = useT();
   const can = useCan();
   const hotel = useHotelContext();
   const queryClient = useQueryClient();
@@ -39,28 +44,28 @@ export function MealsPage() {
     <DormGuard>
       <div className="flex flex-col gap-6 print:gap-3">
         <PageHeader
-          title="Yemek listesi"
-          description={`${rangeFormatter.format(new Date(`${week}T00:00:00Z`))} – ${rangeFormatter.format(new Date(`${end}T00:00:00Z`))}`}
+          title={t('dormitory.meals.title')}
+          description={`${formatUtcDay(week, RANGE_FORMAT)} – ${formatUtcDay(end, RANGE_FORMAT)}`}
           actions={
             <div className="flex flex-wrap gap-2 print:hidden">
-              <Button variant="outline" icon="chevronLeft" onClick={() => setWeekStart(dormShiftDay(week, -7))} aria-label="Önceki hafta" />
-              <Button variant="outline" onClick={() => setWeekStart(null)} disabled={week === thisWeek}>Bu hafta</Button>
-              <Button variant="outline" icon="chevronRight" onClick={() => setWeekStart(dormShiftDay(week, 7))} aria-label="Sonraki hafta" />
-              {canEdit && <Button variant="outline" icon="layers" onClick={() => setCopyOpen(true)}>Geçen haftayı kopyala</Button>}
-              <Button variant="outline" icon="fileText" onClick={() => window.print()}>Yazdır</Button>
+              <Button variant="outline" icon="chevronLeft" onClick={() => setWeekStart(dormShiftDay(week, -7))} aria-label={t('dormitory.meals.prevWeek')} />
+              <Button variant="outline" onClick={() => setWeekStart(null)} disabled={week === thisWeek}>{t('dormitory.meals.thisWeek')}</Button>
+              <Button variant="outline" icon="chevronRight" onClick={() => setWeekStart(dormShiftDay(week, 7))} aria-label={t('dormitory.meals.nextWeek')} />
+              {canEdit && <Button variant="outline" icon="layers" onClick={() => setCopyOpen(true)}>{t('dormitory.meals.copyWeek')}</Button>}
+              <Button variant="outline" icon="fileText" onClick={() => window.print()}>{t('dormitory.meals.print')}</Button>
             </div>
           }
         />
         {meals.isPending ? (
-          <Spinner label="Yemek listesi yükleniyor…" className="py-12" />
+          <Spinner label={t('dormitory.meals.loading')} className="py-12" />
         ) : meals.isError ? (
-          <Alert tone="danger" title="Yemek listesi alınamadı" action={<Button size="sm" variant="outline" onClick={() => meals.refetch()}>Tekrar dene</Button>}>{meals.error.message}</Alert>
+          <Alert tone="danger" title={t('dormitory.meals.loadFailed')} action={<Button size="sm" variant="outline" onClick={() => meals.refetch()}>{t('common.retry')}</Button>}>{meals.error.message}</Alert>
         ) : (
           <div className={`overflow-x-auto rounded-card bg-surface shadow-card print:shadow-none ${meals.isFetching ? 'opacity-70' : ''}`}>
             <table className="w-full min-w-[56rem] table-fixed text-sm">
               <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th scope="col" className="w-28 px-4 py-3">Öğün</th>
+                  <th scope="col" className="w-28 px-4 py-3">{t('dormitory.meals.meal')}</th>
                   {days.map((day) => (
                     <th key={day.date} scope="col" className={`px-3 py-3 ${day.date === hotel.data?.today ? 'text-ink' : ''}`}>{dayLabel(day.date)}</th>
                   ))}
@@ -69,7 +74,7 @@ export function MealsPage() {
               <tbody className="divide-y divide-line">
                 {DORM_MEAL_TYPES.map((meal) => (
                   <tr key={meal} className="align-top">
-                    <th scope="row" className="px-4 py-3 text-left font-bold text-ink">{DORM_MEAL_TYPE_LABELS[meal]}</th>
+                    <th scope="row" className="px-4 py-3 text-left font-bold text-ink">{t(`dormitory.mealType.${meal}`)}</th>
                     {days.map((day) => {
                       const cell = day.meals[meal];
                       const content = cell ? (
@@ -78,12 +83,12 @@ export function MealsPage() {
                           {(cell.calories || cell.note) && <span className="mt-1 text-xs text-ink-muted">{[cell.calories ? `${cell.calories} kcal` : null, cell.note].filter(Boolean).join(' · ')}</span>}
                         </span>
                       ) : (
-                        <span className="text-xs text-ink-muted print:hidden">{canEdit ? '+ Ekle' : '—'}</span>
+                        <span className="text-xs text-ink-muted print:hidden">{canEdit ? t('dormitory.meals.addCell') : '—'}</span>
                       );
                       return (
                         <td key={day.date} className="px-3 py-3">
                           {canEdit ? (
-                            <button type="button" onClick={() => setEditing({ date: day.date, meal, cell })} className="w-full rounded-control p-1 text-left transition hover:bg-line/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" aria-label={`${dayLabel(day.date)} ${DORM_MEAL_TYPE_LABELS[meal]} düzenle`}>
+                            <button type="button" onClick={() => setEditing({ date: day.date, meal, cell })} className="w-full rounded-control p-1 text-left transition hover:bg-line/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink" aria-label={t('dormitory.meals.editCell', { day: dayLabel(day.date), meal: t(`dormitory.mealType.${meal}`) })}>
                               {content}
                             </button>
                           ) : (
@@ -107,6 +112,7 @@ export function MealsPage() {
 
 /** @param {{ target: { date: string, meal: string, cell: any }, onClose: () => void, onSaved: (week: any) => void }} props */
 function MealDialog({ target, onClose, onSaved }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [items, setItems] = useState((target.cell?.items ?? []).join('\n'));
   const [calories, setCalories] = useState(target.cell?.calories ? String(target.cell.calories) : '');
@@ -117,7 +123,7 @@ function MealDialog({ target, onClose, onSaved }) {
     onSuccess: (week) => {
       onSaved(week);
       queryClient.invalidateQueries({ queryKey: dormKeys.all });
-      toastSuccess('Öğün kaydedildi');
+      toastSuccess(t('dormitory.meals.saved'));
       onClose();
     },
     onError: (error) => {
@@ -147,22 +153,22 @@ function MealDialog({ target, onClose, onSaved }) {
     <Modal
       open
       onClose={onClose}
-      title={`${dayLabel(target.date)} · ${DORM_MEAL_TYPE_LABELS[target.meal]}`}
+      title={`${dayLabel(target.date)} · ${t(`dormitory.mealType.${target.meal}`)}`}
       footer={
         <div className="flex flex-wrap justify-between gap-2">
-          {target.cell ? <Button variant="dangerSoft" icon="trash" disabled={save.isPending} onClick={() => submit(null, true)}>Öğünü sil</Button> : <span />}
+          {target.cell ? <Button variant="dangerSoft" icon="trash" disabled={save.isPending} onClick={() => submit(null, true)}>{t('dormitory.meals.deleteMeal')}</Button> : <span />}
           <div className="flex gap-2">
-            <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-            <Button type="submit" form="dorm-meal-form" icon="check" disabled={save.isPending}>{save.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+            <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+            <Button type="submit" form="dorm-meal-form" icon="check" disabled={save.isPending}>{save.isPending ? t('common.saving') : t('common.save')}</Button>
           </div>
         </div>
       }
     >
       <form id="dorm-meal-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Textarea label={`Menü (her satıra bir kalem, en fazla ${DORM_MEAL_MAX_ITEMS})`} value={items} onChange={(event) => setItems(event.target.value)} rows={6} error={errors.items ?? Object.entries(errors).find(([key]) => key.startsWith('items.'))?.[1]} placeholder={'Mercimek çorbası\nTavuk sote\nPirinç pilavı\nAyran'} />
+        <Textarea label={t('dormitory.meals.items', { max: DORM_MEAL_MAX_ITEMS })} value={items} onChange={(event) => setItems(event.target.value)} rows={6} error={errors.items ?? Object.entries(errors).find(([key]) => key.startsWith('items.'))?.[1]} placeholder={t('dormitory.meals.itemsPlaceholder')} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Kalori (kcal)" type="number" min={0} max={5000} value={calories} onChange={(event) => setCalories(event.target.value)} error={errors.calories} />
-          <Input label="Not" value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} placeholder="Vejetaryen seçenek var" />
+          <Input label={t('dormitory.meals.calories')} type="number" min={0} max={5000} value={calories} onChange={(event) => setCalories(event.target.value)} error={errors.calories} />
+          <Input label={t('dormitory.common.note')} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} placeholder={t('dormitory.meals.notePlaceholder')} />
         </div>
       </form>
     </Modal>
@@ -171,6 +177,7 @@ function MealDialog({ target, onClose, onSaved }) {
 
 /** @param {{ toWeekStart: string, onClose: () => void }} props */
 function CopyWeekDialog({ toWeekStart, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [overwrite, setOverwrite] = useState(false);
   const fromWeekStart = dormShiftDay(toWeekStart, -7);
@@ -179,7 +186,11 @@ function CopyWeekDialog({ toWeekStart, onClose }) {
     onSuccess: (result) => {
       queryClient.setQueryData(dormKeys.meals(toWeekStart), result.week);
       queryClient.invalidateQueries({ queryKey: dormKeys.all });
-      toastSuccess(result.copied ? `${result.copied} öğün kopyalandı${result.skipped ? `, ${result.skipped} dolu öğün korundu` : ''}` : 'Geçen hafta boş; kopyalanacak öğün yok');
+      toastSuccess(
+        result.copied
+          ? `${t('dormitory.meals.copied', { count: result.copied })}${result.skipped ? t('dormitory.meals.copiedSkipped', { count: result.skipped }) : ''}`
+          : t('dormitory.meals.copyEmpty'),
+      );
       onClose();
     },
     onError: (error) => toastError(error.message),
@@ -188,17 +199,17 @@ function CopyWeekDialog({ toWeekStart, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title="Geçen haftayı kopyala"
+      title={t('dormitory.meals.copyWeek')}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button icon="layers" disabled={copy.isPending} onClick={() => copy.mutate()}>{copy.isPending ? 'Kopyalanıyor…' : 'Kopyala'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button icon="layers" disabled={copy.isPending} onClick={() => copy.mutate()}>{copy.isPending ? t('dormitory.meals.copying') : t('dormitory.meals.copy')}</Button>
         </div>
       }
     >
       <div className="flex flex-col gap-4 text-sm">
-        <p>Geçen haftanın her öğünü bu haftanın aynı gününe kopyalanır.</p>
-        <Checkbox label="Bu haftada dolu öğünlerin üzerine yaz" hint="İşaretlenmezse yalnız boş öğünler dolar." checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} />
+        <p>{t('dormitory.meals.copyBody')}</p>
+        <Checkbox label={t('dormitory.meals.overwrite')} hint={t('dormitory.meals.overwriteHint')} checked={overwrite} onChange={(event) => setOverwrite(event.target.checked)} />
       </div>
     </Modal>
   );

@@ -4,6 +4,7 @@ import { LOST_ITEM_MAX_PHOTOS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiDelete, apiPost } from '../../lib/api.js';
 import { photoPath, preparePhoto, useProtectedImage } from '../../lib/lost-items.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -38,7 +39,8 @@ export function LostItemThumb({ itemId, photoId, alt, className = 'size-14' }) {
  *
  * @param {{ remaining: number, disabled?: boolean, onPrepared: (photo: { contentType: string, image: string, thumbnail: string }) => Promise<void> | void, label?: string }} props
  */
-export function PhotoPicker({ remaining, disabled = false, onPrepared, label = 'Fotoğraf ekle' }) {
+export function PhotoPicker({ remaining, disabled = false, onPrepared, label }) {
+  const t = useT();
   const inputRef = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,7 +54,7 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared, label = '
         try {
           await onPrepared(await preparePhoto(file));
         } catch (error) {
-          toastError(error.message || 'Fotoğraf eklenemedi');
+          toastError(error.message || t('lostItems.photo.addFailed'));
         }
       }
     } finally {
@@ -70,7 +72,7 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared, label = '
         disabled={disabled || busy || remaining <= 0}
         onClick={() => inputRef.current?.click()}
       >
-        {busy ? 'Fotoğraf hazırlanıyor…' : remaining <= 0 ? `En fazla ${LOST_ITEM_MAX_PHOTOS} fotoğraf` : label}
+        {busy ? t('lostItems.photo.preparing') : remaining <= 0 ? t('lostItems.photo.max', { max: LOST_ITEM_MAX_PHOTOS }) : (label ?? t('lostItems.photo.add'))}
       </Button>
     </>
   );
@@ -81,6 +83,7 @@ export function PhotoPicker({ remaining, disabled = false, onPrepared, label = '
  * @param {{ item: any, canEdit: boolean, onChanged: () => void }} props
  */
 export function LostItemGallery({ item, canEdit, onChanged }) {
+  const t = useT();
   const [viewing, setViewing] = useState(null);
   const [removing, setRemoving] = useState(null);
   const remaining = LOST_ITEM_MAX_PHOTOS - item.photos.length;
@@ -88,7 +91,7 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
   const remove = useMutation({
     mutationFn: (photoId) => apiDelete(`/lost-items/${item.id}/photos/${photoId}`),
     onSuccess: () => {
-      toastSuccess('Fotoğraf silindi');
+      toastSuccess(t('lostItems.photo.deleted'));
       setRemoving(null);
       onChanged();
     },
@@ -96,7 +99,7 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
 
   async function upload(photo) {
     await apiPost(`/lost-items/${item.id}/photos`, photo);
-    toastSuccess('Fotoğraf eklendi');
+    toastSuccess(t('lostItems.photo.added'));
     onChanged();
   }
 
@@ -105,19 +108,19 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
       {item.photos.length === 0 ? (
         <div className="grid place-items-center gap-2 rounded-item border border-dashed border-line-strong px-4 py-8 text-center text-sm text-ink-muted">
           <Icon name="camera" className="size-6" />
-          {item.photosPurgedAt ? 'Fotoğraflar saklama süresi dolduğu için silindi.' : 'Fotoğraf yok.'}
+          {item.photosPurgedAt ? t('lostItems.photo.purged') : t('lostItems.photo.none')}
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {item.photos.map((photo, index) => (
             <li key={photo.id} className="relative">
-              <button type="button" className="block w-full" onClick={() => setViewing(photo)} aria-label={`Fotoğraf ${index + 1}: büyüt`}>
-                <LostItemThumb itemId={item.id} photoId={photo.id} alt={`${item.description} — fotoğraf ${index + 1}`} className="aspect-square w-full" />
+              <button type="button" className="block w-full" onClick={() => setViewing(photo)} aria-label={t('lostItems.photo.enlarge', { n: index + 1 })}>
+                <LostItemThumb itemId={item.id} photoId={photo.id} alt={t('lostItems.photo.alt', { description: item.description, n: index + 1 })} className="aspect-square w-full" />
               </button>
               {canEdit && (
                 <button
                   type="button"
-                  aria-label={`Fotoğraf ${index + 1}: sil`}
+                  aria-label={t('lostItems.photo.deleteN', { n: index + 1 })}
                   onClick={() => setRemoving(photo)}
                   className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
                 >
@@ -138,9 +141,9 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
       {removing && (
         <ConfirmDialog
           open
-          title="Fotoğraf silinsin mi?"
-          message="Yanlış çekilen fotoğrafı siler; geri alınamaz."
-          confirmLabel="Sil"
+          title={t('lostItems.photo.deleteTitle')}
+          message={t('lostItems.photo.deleteMessage')}
+          confirmLabel={t('lostItems.photo.delete')}
           confirmIcon="trash"
           onConfirm={() => remove.mutate(removing.id)}
           onClose={() => setRemoving(null)}
@@ -154,13 +157,14 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
 
 /** @param {{ item: any, photo: any, onClose: () => void }} props */
 function PhotoViewer({ item, photo, onClose }) {
+  const t = useT();
   const image = useProtectedImage(photoPath(item.id, photo.id, 'full'));
   return (
-    <Modal open size="lg" title={`${item.reference} · fotoğraf`} onClose={onClose}>
+    <Modal open size="lg" title={t('lostItems.photo.viewerTitle', { reference: item.reference })} onClose={onClose}>
       {image.url ? (
         <img src={image.url} alt={item.description} className="mx-auto max-h-[70vh] w-auto rounded-item" />
       ) : image.isError ? (
-        <Alert tone="danger" title="Fotoğraf açılamadı">Dosya bulunamadı ya da bağlantı kesildi.</Alert>
+        <Alert tone="danger" title={t('lostItems.photo.openFailed')}>{t('lostItems.photo.openFailedHint')}</Alert>
       ) : (
         <Spinner className="py-10" />
       )}

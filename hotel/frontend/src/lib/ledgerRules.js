@@ -1,4 +1,5 @@
 import { DEFAULT_JOURNAL_RULES, JOURNAL_RULE_KEY_KINDS, JOURNAL_RULE_SOURCES } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Otomatik fiş kuralları ekranının (modül 48) saf yardımcıları: sunucudan gelen kural listesi ile anahtar
@@ -8,12 +9,8 @@ import { DEFAULT_JOURNAL_RULES, JOURNAL_RULE_KEY_KINDS, JOURNAL_RULE_SOURCES } f
  * kuralı olarak yazılı hesap (varsayılan değil); hesap kaldırılınca `accountId: null` gönderilir ve kural silinir.
  */
 
-/** Departman / oran kuralında boş anahtarın okunuşu. */
-export const EMPTY_KEY_LABELS = Object.freeze({
-  DEPARTMENT: 'Diğer / belirtilmemiş',
-  RATE: 'Bütün oranlar',
-  NONE: '',
-});
+/** Departman / oran kuralında boş anahtarın okunuşu (etkin dilde). */
+const emptyKeyLabel = (kind) => tNow(`ledger.ruleKey.empty.${kind}`);
 
 /**
  * @param {string} source
@@ -24,12 +21,12 @@ export const EMPTY_KEY_LABELS = Object.freeze({
 export function ruleKeyLabel(source, key, lists, fallback) {
   const kind = JOURNAL_RULE_KEY_KINDS[source];
   if (!kind) return key;
-  if (kind.kind === 'LIST') return kind.labels?.[key] ?? key;
+  if (kind.kind === 'LIST') return tNow(`ledger.ruleKey.${source}.${key}`, kind.labels?.[key] ?? key);
   if (kind.kind === 'TREASURY') return lists.treasuryAccounts?.find((row) => row.id === key)?.name ?? fallback ?? key;
-  if (kind.kind === 'DEPARTMENT') return key === '' ? EMPTY_KEY_LABELS.DEPARTMENT : (lists.departments?.find((row) => row.id === key)?.name ?? fallback ?? key);
-  if (kind.kind === 'RATE') return key === '' ? EMPTY_KEY_LABELS.RATE : `%${key}`;
+  if (kind.kind === 'DEPARTMENT') return key === '' ? emptyKeyLabel('DEPARTMENT') : (lists.departments?.find((row) => row.id === key)?.name ?? fallback ?? key);
+  if (kind.kind === 'RATE') return key === '' ? emptyKeyLabel('RATE') : `%${key}`;
   if (kind.kind === 'LEDGER_ACCOUNT') return fallback ?? key;
-  return EMPTY_KEY_LABELS.NONE;
+  return '';
 }
 
 /**

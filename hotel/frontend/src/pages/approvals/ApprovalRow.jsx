@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { APPROVAL_STATUS_LABELS, approvalSelfDecisionError, approvalTiming } from '@hotelos/hotel-contracts';
+import { approvalSelfDecisionError, approvalTiming } from '@hotelos/hotel-contracts';
 import { Badge, Button, Icon } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { useAuthStore } from '../../store/auth.js';
 import { formatElapsed, formatListTime, formatMinutes } from '../../lib/timeFormat.js';
@@ -23,10 +24,11 @@ import { STATUS_TONES, TYPE_ICONS } from './approvalTheme.js';
  * }} props
  */
 export const ApprovalRow = memo(function ApprovalRow({ item, now, timeZone, canDecide, onOpen }) {
+  const t = useT();
   const me = useAuthStore((state) => state.user?.email);
   const selfBlocked = approvalSelfDecisionError(item, me);
   const timing = approvalTiming(item, now);
-  const requester = item.actorName ? `${item.actorName} (aktör)` : item.requestedBy;
+  const requester = item.actorName ? t('approvals.common.actorRequester', { name: item.actorName }) : item.requestedBy;
   const amount = item.amount !== null ? formatMoney(item.amount, item.currency ?? '') : null;
   const pending = item.status === 'PENDING';
 
@@ -53,7 +55,7 @@ export const ApprovalRow = memo(function ApprovalRow({ item, now, timeZone, canD
             {amount && <span className="text-sm font-semibold text-ink">{amount}</span>}
           </span>
           <span className="truncate text-xs text-ink-muted">
-            {item.typeLabel} · İsteyen: {requester} · {formatListTime(item.createdAt, now, timeZone)}
+            {t('approvals.row.requestedBy', { type: t(`approvals.type.${item.type}`, item.typeLabel), requester, time: formatListTime(item.createdAt, now, timeZone) })}
           </span>
         </span>
       </button>
@@ -63,28 +65,28 @@ export const ApprovalRow = memo(function ApprovalRow({ item, now, timeZone, canD
           <>
             <Badge tone={timing.expired ? 'neutral' : timing.expiringSoon ? 'danger' : 'warning'}>
               {timing.expired
-                ? 'Süresi doldu'
+                ? t('approvals.common.expired')
                 : timing.minutesLeft === null
-                  ? 'Süresiz'
-                  : `Kalan ${formatMinutes(timing.minutesLeft)}`}
+                  ? t('approvals.common.noExpiry')
+                  : t('approvals.common.remaining', { time: formatMinutes(timing.minutesLeft) })}
             </Badge>
-            <span className="text-xs text-ink-muted" title="Bekleme süresi">
+            <span className="text-xs text-ink-muted" title={t('approvals.row.waiting')}>
               {formatElapsed(item.createdAt, now)}
             </span>
             {canDecide && !timing.expired && (
               <>
                 <Button size="sm" variant="outline" icon="close" onClick={() => onOpen(item.id, 'deny')}>
-                  Reddet
+                  {t('approvals.common.deny')}
                 </Button>
                 <Button size="sm" icon="check" disabled={Boolean(selfBlocked)} title={selfBlocked ?? undefined} onClick={() => onOpen(item.id, 'grant')}>
-                  Onayla
+                  {t('approvals.common.grant')}
                 </Button>
               </>
             )}
           </>
         ) : (
           <>
-            <Badge tone={STATUS_TONES[item.status]}>{APPROVAL_STATUS_LABELS[item.status]}</Badge>
+            <Badge tone={STATUS_TONES[item.status]}>{t(`approvals.status.${item.status}`, item.status)}</Badge>
             <span className="text-xs text-ink-muted">
               {item.decidedBy ? `${item.decidedBy} · ` : ''}
               {formatListTime(item.decidedAt ?? item.updatedAt, now, timeZone)}

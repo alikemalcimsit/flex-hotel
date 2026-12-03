@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { FORECAST_ALERT_LABELS, FORECAST_BASIS_LABELS } from '@hotelos/hotel-contracts';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { longDay } from '../../lib/dashboard.js';
 import { ALERT_STYLE, signedNights } from '../../lib/forecast.js';
 import { formatMoney } from '../../lib/format.js';
@@ -30,7 +32,7 @@ const OTB_COLOR = 'var(--color-info)';
 const FORECAST_COLOR = 'var(--color-ink)';
 const THRESHOLD_COLOR = 'var(--color-warning)';
 
-const monthDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const monthDayText = (isoDay) => new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(dateOf(isoDay));
 const dateOf = (isoDay) => new Date(`${isoDay}T00:00:00.000Z`);
 
 /**
@@ -42,6 +44,7 @@ const dateOf = (isoDay) => new Date(`${isoDay}T00:00:00.000Z`);
  * @param {{ forecast: any }} props
  */
 export function ForecastChart({ forecast }) {
+  const t = useT();
   const [ref, width] = useElementWidth();
   const [active, setActive] = useState(/** @type {number | null} */ (null));
   const rows = forecast.rows;
@@ -63,10 +66,10 @@ export function ForecastChart({ forecast }) {
   const labelEvery = Math.max(1, Math.ceil(X_LABEL_PX / Math.max(band, 1)));
   // Yazılan ilk gün ve ayı bir öncekinden farklı olan gün ay adıyla ("1 Kas"); diğerleri yalnız gün.
   const axisLabel = (row, index) => {
-    if (index === 0) return 'Bugün';
+    if (index === 0) return t('common.today');
     const previous = rows[index - labelEvery];
     const newMonth = index === labelEvery || row.date.slice(0, 7) !== previous.date.slice(0, 7);
-    return newMonth ? monthDay.format(dateOf(row.date)) : String(Number(row.date.slice(8)));
+    return newMonth ? monthDayText(row.date) : String(Number(row.date.slice(8)));
   };
 
   return (
@@ -78,14 +81,14 @@ export function ForecastChart({ forecast }) {
             width={width}
             height={HEIGHT}
             role="img"
-            aria-label={`Önümüzdeki ${rows.length} günün doluluğu: eldeki rezervasyon ve tahmin, ${rows[0].date} – ${rows.at(-1).date}`}
+            aria-label={t('dashboard.forecastChart.ariaLabel', { days: rows.length, from: rows[0].date, to: rows.at(-1).date })}
             className="block"
           >
             {yTicks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke={tick === 100 && yTop > 100 ? 'var(--color-line-strong)' : 'var(--color-line)'} strokeWidth={1} />
                 <text x={PAD.left - 8} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-ink-muted text-[11px] tabular-nums">
-                  %{tick}
+                  {t('dashboard.percent', { value: tick })}
                 </text>
               </g>
             ))}
@@ -179,7 +182,12 @@ export function ForecastChart({ forecast }) {
                 fill="transparent"
                 tabIndex={0}
                 role="button"
-                aria-label={`${longDay(row.date)}: eldeki yüzde ${row.onBooks.occupancyPct ?? 0}, tahmin yüzde ${row.forecast.occupancyPct ?? 0}${row.alert ? `, ${FORECAST_ALERT_LABELS[row.alert]}` : ''}`}
+                aria-label={t(row.alert ? 'dashboard.forecastChart.dayLabelAlert' : 'dashboard.forecastChart.dayLabel', {
+                  day: longDay(row.date),
+                  onBooks: row.onBooks.occupancyPct ?? 0,
+                  forecast: row.forecast.occupancyPct ?? 0,
+                  alert: row.alert ? t(`dashboard.forecastAlert.${row.alert}`, FORECAST_ALERT_LABELS[row.alert]) : '',
+                })}
                 onMouseEnter={() => setActive(index)}
                 onFocus={() => setActive(index)}
                 onBlur={() => setActive(null)}
@@ -196,28 +204,29 @@ export function ForecastChart({ forecast }) {
 
 /** @param {{ lowPct: number, highPct: number }} props */
 function Legend({ lowPct, highPct }) {
+  const t = useT();
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label="Lejant">
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft" aria-label={t('dashboard.forecastChart.legend')}>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="inline-block h-3 w-2.5 rounded-sm bg-info" />
-        Eldeki rezervasyon (gerçek)
+        {t('dashboard.forecastChart.onBooksLegend')}
       </li>
       <li className="flex items-center gap-1.5">
         <svg width="22" height="8" aria-hidden="true">
           <line x1="0" x2="22" y1="4" y2="4" stroke={FORECAST_COLOR} strokeWidth="2" strokeDasharray={FORECAST_DASH} />
         </svg>
-        Tahmin
+        {t('dashboard.forecastChart.forecast')}
       </li>
       <li className="flex items-center gap-1.5">
         <svg width="22" height="8" aria-hidden="true">
           <line x1="0" x2="22" y1="4" y2="4" stroke={THRESHOLD_COLOR} strokeWidth="1.5" strokeDasharray={THRESHOLD_DASH} />
         </svg>
-        Kritik eşik %{lowPct} / %{highPct}
+        {t('dashboard.forecastChart.thresholdLegend', { low: lowPct, high: highPct })}
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="font-bold text-warning-ink">▼▲</span>
         <span aria-hidden="true" className="font-bold text-danger-ink">!</span>
-        Kritik gün
+        {t('dashboard.forecastChart.criticalDay')}
       </li>
     </ul>
   );
@@ -225,6 +234,7 @@ function Legend({ lowPct, highPct }) {
 
 /** @param {{ row: any, currency: string, left: number, width: number }} props */
 function Tooltip({ row, currency, left, width }) {
+  const t = useT();
   const place = Math.min(Math.max(8, left - TOOLTIP_WIDTH / 2), width - TOOLTIP_WIDTH - 8);
   return (
     <div
@@ -233,34 +243,34 @@ function Tooltip({ row, currency, left, width }) {
       style={{ left: place, width: TOOLTIP_WIDTH }}
     >
       <p className="font-semibold text-ink-muted">
-        {longDay(row.date)} · {row.lead === 0 ? 'bugün' : `${row.lead} gün sonra`}
+        {longDay(row.date)} · {row.lead === 0 ? t('dashboard.forecastChart.todayLower') : t('dashboard.forecastChart.daysLater', { count: row.lead })}
       </p>
       <p className="mt-1 flex items-baseline gap-2">
         <span aria-hidden="true" className="inline-block h-2.5 w-2 rounded-sm bg-info" />
-        <span className="text-ink-soft">Eldeki</span>
+        <span className="text-ink-soft">{t('dashboard.forecastChart.onBooks')}</span>
         <span className="font-bold text-ink">{formatPct(row.onBooks.occupancyPct)}</span>
         <span className="text-ink-muted">
-          {row.onBooks.sold} / {row.sellable} oda
+          {t('dashboard.forecastChart.roomsOf', { sold: row.onBooks.sold, sellable: row.sellable })}
         </span>
       </p>
       <p className="mt-0.5 flex items-baseline gap-2">
         <span aria-hidden="true" className="inline-block w-2 border-t-2 border-dashed border-ink" />
-        <span className="text-ink-soft">Tahmin</span>
+        <span className="text-ink-soft">{t('dashboard.forecastChart.forecast')}</span>
         <span className="font-bold text-ink">{formatPct(row.forecast.occupancyPct)}</span>
         <span className="text-ink-muted">
-          ≈ {Math.round(row.forecast.nights)} oda ({signedNights(row.forecast.pickup)})
+          {t('dashboard.forecastChart.forecastRooms', { rooms: Math.round(row.forecast.nights), pickup: signedNights(row.forecast.pickup) })}
         </span>
       </p>
       <p className="mt-1 text-ink-soft">
-        Gelir: eldeki {formatMoney(row.onBooks.revenue, currency)} · tahmin {formatMoney(row.forecast.revenue, currency)}
+        {t('dashboard.forecastChart.revenue', { onBooks: formatMoney(row.onBooks.revenue, currency), forecast: formatMoney(row.forecast.revenue, currency) })}
       </p>
       <p className="mt-0.5 text-ink-muted">
-        Geçen yıl aynı gün {formatPct(row.lastYear.occupancyPct)} · {FORECAST_BASIS_LABELS[row.basis]}
-        {row.samples > 0 ? ` (${row.samples} gün)` : ''}
+        {t('dashboard.forecastChart.lastYear', { value: formatPct(row.lastYear.occupancyPct), basis: t(`dashboard.forecastBasis.${row.basis}`, FORECAST_BASIS_LABELS[row.basis]) })}
+        {row.samples > 0 ? ` ${t('dashboard.forecastChart.samples', { count: row.samples })}` : ''}
       </p>
       {row.alert && (
         <p className={`mt-1 font-semibold ${row.alert === 'OVERBOOKED' ? 'text-danger-ink' : 'text-warning-ink'}`}>
-          {ALERT_STYLE[row.alert].glyph} {FORECAST_ALERT_LABELS[row.alert]}
+          {ALERT_STYLE[row.alert].glyph} {t(`dashboard.forecastAlert.${row.alert}`, FORECAST_ALERT_LABELS[row.alert])}
         </p>
       )}
     </div>
@@ -269,21 +279,22 @@ function Tooltip({ row, currency, left, width }) {
 
 /** Grafiğin erişilebilir ikizi: aynı değerler tabloda. @param {{ forecast: any }} props */
 export function ForecastTable({ forecast }) {
+  const t = useT();
   const money = (value) => formatMoney(value, forecast.currency);
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[52rem] text-sm">
         <thead className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
           <tr>
-            <th scope="col" className="px-2 py-2 font-bold">Gün</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Eldeki</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Tahmin</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Beklenen</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Geçen yıl</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Eldeki gelir</th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">Tahmini gelir</th>
-            <th scope="col" className="px-2 py-2 font-bold">Kaynak</th>
-            <th scope="col" className="px-2 py-2 font-bold">Uyarı</th>
+            <th scope="col" className="px-2 py-2 font-bold">{t('dashboard.forecastTable.day')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastChart.onBooks')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastChart.forecast')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastTable.expected')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastTable.lastYear')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastTable.onBooksRevenue')}</th>
+            <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.forecastTable.forecastRevenue')}</th>
+            <th scope="col" className="px-2 py-2 font-bold">{t('dashboard.forecastTable.basis')}</th>
+            <th scope="col" className="px-2 py-2 font-bold">{t('dashboard.forecastTable.alert')}</th>
           </tr>
         </thead>
         <tbody>
@@ -300,9 +311,9 @@ export function ForecastTable({ forecast }) {
               <td className="px-2 py-2 text-right tabular-nums">{formatPct(row.lastYear.occupancyPct)}</td>
               <td className="px-2 py-2 text-right tabular-nums">{money(row.onBooks.revenue)}</td>
               <td className="px-2 py-2 text-right tabular-nums">{money(row.forecast.revenue)}</td>
-              <td className="px-2 py-2 text-ink-soft">{FORECAST_BASIS_LABELS[row.basis]}</td>
+              <td className="px-2 py-2 text-ink-soft">{t(`dashboard.forecastBasis.${row.basis}`, FORECAST_BASIS_LABELS[row.basis])}</td>
               <td className={`px-2 py-2 ${row.alert === 'OVERBOOKED' ? 'text-danger-ink' : 'text-warning-ink'}`}>
-                {row.alert ? `${ALERT_STYLE[row.alert].glyph} ${FORECAST_ALERT_LABELS[row.alert]}` : ''}
+                {row.alert ? `${ALERT_STYLE[row.alert].glyph} ${t(`dashboard.forecastAlert.${row.alert}`, FORECAST_ALERT_LABELS[row.alert])}` : ''}
               </td>
             </tr>
           ))}

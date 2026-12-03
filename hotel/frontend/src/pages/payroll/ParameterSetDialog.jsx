@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { payrollParameterSetSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost, apiPut } from '../../lib/api.js';
 import { payrollKeys } from '../../lib/payroll.js';
 import { validateWith } from '../../lib/validate.js';
@@ -19,6 +20,7 @@ const fromPercent = (value) => (value === '' ? '' : String(Number((Number(String
  * @param {{ set?: any, template?: any, onClose: () => void }} props
  */
 export function ParameterSetDialog({ set = null, template = null, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const base = set ?? template;
   const values0 = base?.values;
@@ -55,7 +57,7 @@ export function ParameterSetDialog({ set = null, template = null, onClose }) {
     mutationFn: (body) => (set ? apiPut(`/payroll/parameters/${set.id}`, body) : apiPost('/payroll/parameters', body)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Parametre seti kaydedildi; teyit edilene kadar onaya gidecek bordro hesaplanamaz');
+      toastSuccess(t('payroll.parameters.saved'));
       onClose();
     },
     onError: setServerError,
@@ -93,10 +95,10 @@ export function ParameterSetDialog({ set = null, template = null, onClose }) {
   const error = (path) => errors[path] ?? errors[`values.${path}`];
   const bracketRow = (row, index) => (
     <div key={index} className="grid grid-cols-[1fr_6rem_auto] items-end gap-2">
-      <Input label={index === form.brackets.length - 1 ? 'Üstü' : `${index + 1}. dilim üst sınırı`} disabled={index === form.brackets.length - 1} value={index === form.brackets.length - 1 ? '' : row.upTo} inputMode="decimal" onChange={(event) => setForm((current) => ({ ...current, brackets: current.brackets.map((item, at) => (at === index ? { ...item, upTo: event.target.value } : item)) }))} error={error(`taxBrackets.${index}.upTo`)} />
-      <Input label="Oran %" value={row.rate} inputMode="decimal" onChange={(event) => setForm((current) => ({ ...current, brackets: current.brackets.map((item, at) => (at === index ? { ...item, rate: event.target.value } : item)) }))} error={error(`taxBrackets.${index}.rate`)} />
+      <Input label={index === form.brackets.length - 1 ? t('payroll.parameters.bracketAbove') : t('payroll.parameters.bracketUpTo', { index: index + 1 })} disabled={index === form.brackets.length - 1} value={index === form.brackets.length - 1 ? '' : row.upTo} inputMode="decimal" onChange={(event) => setForm((current) => ({ ...current, brackets: current.brackets.map((item, at) => (at === index ? { ...item, upTo: event.target.value } : item)) }))} error={error(`taxBrackets.${index}.upTo`)} />
+      <Input label={t('payroll.parameters.ratePercent')} value={row.rate} inputMode="decimal" onChange={(event) => setForm((current) => ({ ...current, brackets: current.brackets.map((item, at) => (at === index ? { ...item, rate: event.target.value } : item)) }))} error={error(`taxBrackets.${index}.rate`)} />
       <Button type="button" size="sm" variant="ghost" icon="trash" disabled={form.brackets.length <= 2} onClick={() => setForm((current) => ({ ...current, brackets: current.brackets.filter((_, at) => at !== index) }))}>
-        Sil
+        {t('payroll.common.delete')}
       </Button>
     </div>
   );
@@ -104,15 +106,15 @@ export function ParameterSetDialog({ set = null, template = null, onClose }) {
     <Modal
       open
       size="xl"
-      title={set ? `Düzelt: ${set.label}` : 'Yeni parametre seti'}
+      title={set ? t('payroll.parameters.editTitle', { label: set.label }) : t('payroll.parameters.newTitle')}
       onClose={save.isPending ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="parameter-form" icon="check" disabled={save.isPending}>
-            Kaydet
+            {t('common.save')}
           </Button>
         </>
       }
@@ -120,50 +122,50 @@ export function ParameterSetDialog({ set = null, template = null, onClose }) {
       <form id="parameter-form" noValidate onSubmit={submit} className="flex flex-col gap-5">
         {serverError && <Alert tone="danger">{serverError.message}</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Yürürlük günü" type="date" value={form.validFrom} onChange={(event) => setForm((current) => ({ ...current, validFrom: event.target.value }))} error={error('validFrom')} />
-          <Input label="Ad" value={form.label} onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))} error={error('label')} />
+          <Input label={t('payroll.parameters.validFrom')} type="date" value={form.validFrom} onChange={(event) => setForm((current) => ({ ...current, validFrom: event.target.value }))} error={error('validFrom')} />
+          <Input label={t('payroll.parameters.label')} value={form.label} onChange={(event) => setForm((current) => ({ ...current, label: event.target.value }))} error={error('label')} />
         </div>
         <fieldset className="grid gap-3 sm:grid-cols-3">
-          <legend className="mb-2 text-sm font-bold text-ink">Asgari ücret ve SGK sınırları</legend>
-          <Input label="Brüt asgari ücret (aylık)" {...field('minWageGross')} error={error('minWageGross')} />
-          <Input label="SGK günlük taban" {...field('sgkFloorDaily')} error={error('sgkFloorDaily')} />
-          <Input label="SGK günlük tavan" {...field('sgkCeilingDaily')} error={error('sgkCeilingDaily')} />
+          <legend className="mb-2 text-sm font-bold text-ink">{t('payroll.parameters.minWageSection')}</legend>
+          <Input label={t('payroll.parameters.minWageGross')} {...field('minWageGross')} error={error('minWageGross')} />
+          <Input label={t('payroll.parameters.sgkFloor')} {...field('sgkFloorDaily')} error={error('sgkFloorDaily')} />
+          <Input label={t('payroll.parameters.sgkCeiling')} {...field('sgkCeilingDaily')} error={error('sgkCeilingDaily')} />
         </fieldset>
         <fieldset className="grid gap-3 sm:grid-cols-4">
-          <legend className="mb-2 text-sm font-bold text-ink">Prim oranları (%)</legend>
-          <Input label="İşçi SGK" {...field('normalEmployeeSgk')} error={error('rates.NORMAL.employeeSgk')} />
-          <Input label="İşçi işsizlik" {...field('normalEmployeeUnemployment')} error={error('rates.NORMAL.employeeUnemployment')} />
-          <Input label="İşveren SGK" {...field('normalEmployerSgk')} error={error('rates.NORMAL.employerSgk')} />
-          <Input label="İşveren işsizlik" {...field('normalEmployerUnemployment')} error={error('rates.NORMAL.employerUnemployment')} />
-          <Input label="Emekli: işçi SGDP" {...field('retiredEmployeeSgk')} error={error('rates.RETIRED.employeeSgk')} />
-          <Input label="Emekli: işveren SGDP" {...field('retiredEmployerSgk')} error={error('rates.RETIRED.employerSgk')} />
-          <Input label="Hazine indirimi (puan)" {...field('treasuryGeneral')} error={error('treasuryPoints.GENERAL')} />
-          <Input label="Hazine indirimi imalat (puan)" {...field('treasuryManufacturing')} error={error('treasuryPoints.MANUFACTURING')} />
+          <legend className="mb-2 text-sm font-bold text-ink">{t('payroll.parameters.ratesSection')}</legend>
+          <Input label={t('payroll.parameters.employeeSgk')} {...field('normalEmployeeSgk')} error={error('rates.NORMAL.employeeSgk')} />
+          <Input label={t('payroll.parameters.employeeUnemployment')} {...field('normalEmployeeUnemployment')} error={error('rates.NORMAL.employeeUnemployment')} />
+          <Input label={t('payroll.parameters.employerSgk')} {...field('normalEmployerSgk')} error={error('rates.NORMAL.employerSgk')} />
+          <Input label={t('payroll.parameters.employerUnemployment')} {...field('normalEmployerUnemployment')} error={error('rates.NORMAL.employerUnemployment')} />
+          <Input label={t('payroll.parameters.retiredEmployee')} {...field('retiredEmployeeSgk')} error={error('rates.RETIRED.employeeSgk')} />
+          <Input label={t('payroll.parameters.retiredEmployer')} {...field('retiredEmployerSgk')} error={error('rates.RETIRED.employerSgk')} />
+          <Input label={t('payroll.parameters.treasuryGeneral')} {...field('treasuryGeneral')} error={error('treasuryPoints.GENERAL')} />
+          <Input label={t('payroll.parameters.treasuryManufacturing')} {...field('treasuryManufacturing')} error={error('treasuryPoints.MANUFACTURING')} />
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-bold text-ink">Gelir vergisi tarifesi (ücret, yıllık birikmiş matrah)</legend>
+          <legend className="mb-2 text-sm font-bold text-ink">{t('payroll.parameters.taxSection')}</legend>
           {form.brackets.map(bracketRow)}
           <div>
             <Button type="button" size="sm" variant="outline" icon="plus" disabled={form.brackets.length >= 8} onClick={() => setForm((current) => ({ ...current, brackets: [...current.brackets.slice(0, -1), { upTo: '', rate: '' }, current.brackets.at(-1)] }))}>
-              Dilim ekle
+              {t('payroll.parameters.addBracket')}
             </Button>
           </div>
         </fieldset>
         <fieldset className="grid gap-3 sm:grid-cols-4">
-          <legend className="mb-2 text-sm font-bold text-ink">İstisna, indirim ve tavanlar</legend>
-          <Input label="Damga vergisi (binde)" {...field('stampDutyPermille')} error={error('stampDutyRate')} />
-          <Input label="Yemek GV günlük" {...field('mealGvDaily')} error={error('mealGvDaily')} />
-          <Input label="Yemek SGK günlük" {...field('mealSgkDaily')} error={error('mealSgkDaily')} />
-          <Input label="Yol GV günlük" {...field('transportGvDaily')} error={error('transportGvDaily')} />
-          <Input label="Engellilik 1. derece (aylık)" {...field('disability1')} error={error('disability.1')} />
-          <Input label="Engellilik 2. derece" {...field('disability2')} error={error('disability.2')} />
-          <Input label="Engellilik 3. derece" {...field('disability3')} error={error('disability.3')} />
-          <Input label="Kıdem tazminatı tavanı" {...field('severanceCeiling')} error={error('severanceCeiling')} />
-          <Input label="BES oranı %" {...field('besPercent')} error={error('besRate')} />
+          <legend className="mb-2 text-sm font-bold text-ink">{t('payroll.parameters.exemptionsSection')}</legend>
+          <Input label={t('payroll.parameters.stampDuty')} {...field('stampDutyPermille')} error={error('stampDutyRate')} />
+          <Input label={t('payroll.parameters.mealGv')} {...field('mealGvDaily')} error={error('mealGvDaily')} />
+          <Input label={t('payroll.parameters.mealSgk')} {...field('mealSgkDaily')} error={error('mealSgkDaily')} />
+          <Input label={t('payroll.parameters.transportGv')} {...field('transportGvDaily')} error={error('transportGvDaily')} />
+          <Input label={t('payroll.parameters.disability1')} {...field('disability1')} error={error('disability.1')} />
+          <Input label={t('payroll.parameters.disability2')} {...field('disability2')} error={error('disability.2')} />
+          <Input label={t('payroll.parameters.disability3')} {...field('disability3')} error={error('disability.3')} />
+          <Input label={t('payroll.parameters.severanceCeiling')} {...field('severanceCeiling')} error={error('severanceCeiling')} />
+          <Input label={t('payroll.parameters.besPercent')} {...field('besPercent')} error={error('besRate')} />
         </fieldset>
         {form.sources.length > 0 && (
           <div className="text-xs text-ink-muted">
-            <p className="font-semibold">Kaynaklar</p>
+            <p className="font-semibold">{t('payroll.parameters.sources')}</p>
             <ul className="list-disc pl-4">
               {form.sources.map((source, index) => (
                 <li key={index}>{source.url ? <a href={source.url} target="_blank" rel="noreferrer" className="underline">{source.label}</a> : source.label}</li>

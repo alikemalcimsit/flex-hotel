@@ -1,14 +1,19 @@
 import {
-  DESIGNER_AGGREGATE_LABELS,
   DESIGNER_COLUMNS,
   DESIGNER_NUMERIC_TYPES,
-  DESIGNER_SOURCE_LABELS,
   MAX_DESIGNER_AGGREGATES,
   MAX_DESIGNER_FILTERS,
   MAX_DESIGNER_SORTS,
   aggregateKey,
   designerColumn,
 } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
+
+/** Sütunun etkin dildeki adı (katalog Türkçe etiketi yedek). @param {string} source @param {string} key */
+export const columnLabel = (source, key) => tNow(`reportDesigner.col.${source}.${key}`, designerColumn(source, key)?.label ?? key);
+
+/** Seçenek sütununun değer adı. @param {string} source @param {string} key @param {string} value */
+export const optionLabel = (source, key, value) => tNow(`reportDesigner.opt.${source}.${key}.${value}`, value);
 
 /**
  * Rapor tasarımcısı (modül 26) ekranının saf yardımcıları: tasarımın durumu (reducer), filtrenin türe göre varsayılanı,
@@ -74,8 +79,8 @@ export function withOperator(filter, op) {
 
 /** Toplamın adı: "Adet", "Toplam · Tutar". @param {string} source @param {DesignAggregate} aggregate */
 export function aggregateLabel(source, aggregate) {
-  if (aggregate.fn === 'COUNT') return DESIGNER_AGGREGATE_LABELS.COUNT;
-  return `${DESIGNER_AGGREGATE_LABELS[aggregate.fn]} · ${designerColumn(source, aggregate.column)?.label ?? aggregate.column}`;
+  if (aggregate.fn === 'COUNT') return tNow('reportDesigner.aggregate.COUNT');
+  return `${tNow(`reportDesigner.aggregate.${aggregate.fn}`)} · ${aggregate.column ? columnLabel(source, aggregate.column) : aggregate.column}`;
 }
 
 /** Toplanabilen sütunlar. @param {string} source */
@@ -87,7 +92,7 @@ export const numericColumns = (source) => (DESIGNER_COLUMNS[source] ?? []).filte
  * @returns {Array<{ value: string, label: string }>}
  */
 export function sortOptions(design) {
-  const columns = design.columns.map((key) => ({ value: key, label: designerColumn(design.source, key)?.label ?? key }));
+  const columns = design.columns.map((key) => ({ value: key, label: columnLabel(design.source, key) }));
   const aggregates = design.grouped ? design.aggregates.filter((item) => item.fn === 'COUNT' || item.column).map((item) => ({ value: aggregateKey(item), label: aggregateLabel(design.source, item) })) : [];
   return [...columns, ...aggregates];
 }
@@ -179,9 +184,9 @@ export function designReducer(design, action) {
 
 /** Kısa özet: "Rezervasyonlar · 5 sütun · 2 filtre · gruplu". @param {Design} design */
 export function designSummary(design) {
-  const parts = [DESIGNER_SOURCE_LABELS[design.source] ?? design.source, `${design.columns.length} sütun`];
-  if (design.filters?.length) parts.push(`${design.filters.length} filtre`);
-  if (design.grouped) parts.push(`gruplu (${design.aggregates.length} toplam)`);
+  const parts = [tNow(`reportDesigner.source.${design.source}`, design.source), tNow('reportDesigner.summary.columns', { count: design.columns.length })];
+  if (design.filters?.length) parts.push(tNow('reportDesigner.summary.filters', { count: design.filters.length }));
+  if (design.grouped) parts.push(tNow('reportDesigner.summary.grouped', { count: design.aggregates.length }));
   return parts.join(' · ');
 }
 

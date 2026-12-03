@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { requestKeys } from '../../lib/frontOffice.js';
 
@@ -26,6 +27,7 @@ import { requestKeys } from '../../lib/frontOffice.js';
  * }} props
  */
 export function LinkStayDialog({ conversation, isPending, error, onLink, onClose }) {
+  const t = useT();
   const [room, setRoom] = useState(null);
 
   const context = useQuery({
@@ -35,35 +37,39 @@ export function LinkStayDialog({ conversation, isPending, error, onLink, onClose
   });
   const stay = context.data?.stay ?? null;
   const otherGuest = Boolean(stay && conversation.guest && conversation.guest.id !== stay.guestId);
+  // Ad kalın yazılır: cümle tek anahtar, {name} yerinden bölünür.
+  const [whichRoomBefore, whichRoomAfter = ''] = t('messages.link.whichRoom').split('{name}');
 
   return (
     <Modal
       open
       size="sm"
-      title="Konaklamaya bağla"
+      title={t('messages.link.title')}
       onClose={isPending ? () => {} : onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button icon="link" disabled={!stay || otherGuest || isPending} onClick={() => onLink(stay, room.number)}>
-            {isPending ? 'Bağlanıyor…' : 'Bağla'}
+            {isPending ? t('messages.link.linking') : t('messages.details.link')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-ink-soft">
-          <span className="font-bold text-ink">{conversation.contactName}</span> hangi odada kalıyor?
+          {whichRoomBefore}
+          <span className="font-bold text-ink">{conversation.contactName}</span>
+          {whichRoomAfter}
         </p>
-        <RoomPicker label="Oda" value={room} onChange={setRoom} />
+        <RoomPicker label={t('messages.link.room')} value={room} onChange={setRoom} />
 
-        {room && context.isPending && <Spinner label="Odadaki konaklama aranıyor…" className="justify-start" />}
+        {room && context.isPending && <Spinner label={t('messages.link.searching')} className="justify-start" />}
         {context.isError && <Alert tone="danger">{context.error.message}</Alert>}
 
         {room && context.data && !stay && (
-          <Alert tone="warning">Oda {room.number} şu an boş; bağlanacak konaklama yok.</Alert>
+          <Alert tone="warning">{t('messages.link.empty', { room: room.number })}</Alert>
         )}
 
         {stay && (
@@ -74,7 +80,7 @@ export function LinkStayDialog({ conversation, isPending, error, onLink, onClose
             <span className="min-w-0 text-sm">
               <span className="block font-bold text-ink">{stay.guestName}</span>
               <span className="text-xs text-ink-muted">
-                {stay.confirmationCode} · Oda {room.number}
+                {stay.confirmationCode} · {t('messages.room', { room: room.number })}
               </span>
             </span>
           </div>
@@ -82,7 +88,7 @@ export function LinkStayDialog({ conversation, isPending, error, onLink, onClose
 
         {otherGuest && (
           <Alert tone="warning">
-            Bu konuşma {conversation.guest.name} ile eşleşmiş. Başka misafirin konaklaması bağlanamaz.
+            {t('messages.link.otherGuest', { name: conversation.guest.name })}
           </Alert>
         )}
 

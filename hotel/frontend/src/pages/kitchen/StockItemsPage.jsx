@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ALLERGENS,
-  ALLERGEN_LABELS,
-  KITCHEN_UNIT_LABELS,
   STOCK_ITEM_GROUPS,
-  STOCK_ITEM_GROUP_LABELS,
   STOCK_UNITS,
   createStockItemSchema,
   updateStockItemSchema,
@@ -15,10 +12,11 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MultiChips } from '../../components/MultiChips.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { recipeKeys } from '../../lib/kitchen.js';
-import { allergenText } from '../../lib/kitchenFormat.js';
+import { allergenText, unitText } from '../../lib/kitchenFormat.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useDebounced } from '../../lib/pos.js';
 import { useHotelContext } from '../../lib/useHotel.js';
@@ -26,11 +24,13 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
-const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GROUPS.map((group) => ({ value: group, label: STOCK_ITEM_GROUP_LABELS[group] }))];
-const ACTIVE_OPTIONS = [
-  { value: 'true', label: 'Kullanımda' },
-  { value: 'false', label: 'Pasif' },
-  { value: '', label: 'Hepsi' },
+/** @param {(key: string) => string} t */
+const groupOptions = (t) => [{ value: '', label: t('kitchen.stockItems.allGroups') }, ...STOCK_ITEM_GROUPS.map((group) => ({ value: group, label: t(`kitchen.stockGroup.${group}`) }))];
+/** @param {(key: string) => string} t */
+const activeOptions = (t) => [
+  { value: 'true', label: t('kitchen.common.active') },
+  { value: 'false', label: t('kitchen.common.passive') },
+  { value: '', label: t('kitchen.common.any') },
 ];
 
 /**
@@ -39,6 +39,7 @@ const ACTIVE_OPTIONS = [
  * `recipes.manage`. Depo, hareket ve hareketli ortalama maliyet stok modülünde gelir.
  */
 export function StockItemsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.RECIPES_MANAGE);
   const { data: hotel } = useHotelContext();
@@ -56,7 +57,7 @@ export function StockItemsPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
@@ -64,23 +65,23 @@ export function StockItemsPage() {
         </span>
       ),
     },
-    { key: 'group', header: 'Grup', render: (row) => STOCK_ITEM_GROUP_LABELS[row.group] },
+    { key: 'group', header: t('kitchen.stockItems.colGroup'), render: (row) => t(`kitchen.stockGroup.${row.group}`) },
     {
       key: 'cost',
-      header: 'Birim maliyet',
+      header: t('kitchen.stockItems.colUnitCost'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
           <span className="block">
-            {formatMoney(row.unitCost, hotel?.currency)} / {KITCHEN_UNIT_LABELS[row.unit]}
+            {formatMoney(row.unitCost, hotel?.currency)} / {unitText(row.unit)}
           </span>
-          {Number(row.unitCost) === 0 ? <span className="block text-xs font-semibold text-warning-ink">maliyet girilmemiş</span> : <span className="block text-xs text-ink-muted">{formatDate(row.costUpdatedAt)}</span>}
+          {Number(row.unitCost) === 0 ? <span className="block text-xs font-semibold text-warning-ink">{t('kitchen.stockItems.noCost')}</span> : <span className="block text-xs text-ink-muted">{formatDate(row.costUpdatedAt)}</span>}
         </span>
       ),
     },
-    { key: 'allergens', header: 'Alerjen', render: (row) => <span className="text-xs text-ink-soft">{allergenText(row.allergens)}</span> },
-    { key: 'used', header: 'Reçetede', className: 'text-right tabular-nums', render: (row) => row.usedInRecipes },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Kullanımda' : 'Pasif'}</Badge> },
+    { key: 'allergens', header: t('kitchen.stockItems.colAllergens'), render: (row) => <span className="text-xs text-ink-soft">{allergenText(row.allergens)}</span> },
+    { key: 'used', header: t('kitchen.stockItems.colUsed'), className: 'text-right tabular-nums', render: (row) => row.usedInRecipes },
+    { key: 'status', header: t('kitchen.common.status'), render: (row) => <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? t('kitchen.common.active') : t('kitchen.common.passive')}</Badge> },
   ];
 
   return (
@@ -89,14 +90,14 @@ export function StockItemsPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setEditing('new')}>
-              Malzeme ekle
+              {t('kitchen.stockItems.add')}
             </Button>
           )
         }
       >
-        <Input label="Ara" name="stock-search" placeholder="Ad ya da kod" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
-        <Select label="Grup" name="stock-group" options={GROUP_OPTIONS} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-56" />
-        <Select label="Durum" name="stock-active" options={ACTIVE_OPTIONS} value={active} onChange={(event) => setActive(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kitchen.common.search')} name="stock-search" placeholder={t('kitchen.stockItems.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
+        <Select label={t('kitchen.stockItems.group')} name="stock-group" options={groupOptions(t)} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-56" />
+        <Select label={t('kitchen.common.status')} name="stock-active" options={activeOptions(t)} value={active} onChange={(event) => setActive(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -107,13 +108,13 @@ export function StockItemsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || group ? 'Eşleşen malzeme yok' : 'Malzeme kartı yok'}
-        emptyHint={canManage && !search && !group ? 'Et, sebze, kuru gıda… her malzemenin stok birimini ve birim maliyetini girin; reçete maliyeti bunlardan hesaplanır.' : undefined}
+        emptyTitle={search || group ? t('kitchen.stockItems.emptyFiltered') : t('kitchen.stockItems.empty')}
+        emptyHint={canManage && !search && !group ? t('kitchen.stockItems.emptyHint') : undefined}
         rowActions={
           canManage
             ? (row) => (
                 <Button type="button" size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(row)}>
-                  Düzenle
+                  {t('kitchen.common.edit')}
                 </Button>
               )
             : undefined
@@ -126,6 +127,7 @@ export function StockItemsPage() {
 
 /** @param {{ item: any | null, currency?: string, onClose: () => void }} props */
 function StockItemDialog({ item, currency, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [values, setValues] = useState(() =>
     item
@@ -138,13 +140,13 @@ function StockItemDialog({ item, currency, onClose }) {
     mutationFn: (body) => (item ? api(`/recipes/stock-items/${item.id}`, { method: 'PUT', body: JSON.stringify(body) }) : apiPost('/recipes/stock-items', body)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: recipeKeys.all });
-      toastSuccess(item ? 'Malzeme güncellendi' : 'Malzeme eklendi');
+      toastSuccess(item ? t('kitchen.stockItems.updated') : t('kitchen.stockItems.added'));
       onClose();
     },
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: recipeKeys.all });
-      toastError(error.code === 'STALE_WRITE' ? 'Malzeme bu arada değişti; liste yenilendi, tekrar açın.' : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('kitchen.stockItems.stale') : error.message);
     },
   });
 
@@ -158,37 +160,37 @@ function StockItemDialog({ item, currency, onClose }) {
   }
 
   const busy = save.isPending;
-  const usedHint = item?.usedInRecipes ? `${item.usedInRecipes} reçete satırında kullanılıyor: birim aynı ailede (kg ↔ g, L ↔ ml) değişebilir.` : 'Satın alınan / sayılan birim.';
+  const usedHint = item?.usedInRecipes ? t('kitchen.stockItems.usedHint', { count: item.usedInRecipes }) : t('kitchen.stockItems.unitHint');
   // Elde stok varken maliyet hareketli ortalamadır (modül 45): sunucu da elle değişikliği reddeder.
   const stocked = Boolean(item && Number(item.onHand) > 0);
   return (
     <Modal
       open
       size="md"
-      title={item ? item.name : 'Yeni malzeme'}
+      title={item ? item.name : t('kitchen.stockItems.newTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="stock-item-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="stock-item-form" onSubmit={submit} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input label="Ad" name="stock-name" value={values.name} onChange={set('name')} error={errors.name} required disabled={busy} className="sm:col-span-2" />
-        <Input label="Kod (isteğe bağlı)" name="stock-code" value={values.code} onChange={set('code')} error={errors.code} disabled={busy} />
-        <Select label="Grup" name="stock-group-field" options={STOCK_ITEM_GROUPS.map((value) => ({ value, label: STOCK_ITEM_GROUP_LABELS[value] }))} value={values.group} onChange={set('group')} error={errors.group} disabled={busy} />
+        <Input label={t('kitchen.stockItems.name')} name="stock-name" value={values.name} onChange={set('name')} error={errors.name} required disabled={busy} className="sm:col-span-2" />
+        <Input label={t('kitchen.stockItems.code')} name="stock-code" value={values.code} onChange={set('code')} error={errors.code} disabled={busy} />
+        <Select label={t('kitchen.stockItems.group')} name="stock-group-field" options={STOCK_ITEM_GROUPS.map((value) => ({ value, label: t(`kitchen.stockGroup.${value}`) }))} value={values.group} onChange={set('group')} error={errors.group} disabled={busy} />
         <div className="flex flex-col gap-1">
-          <Select label="Stok birimi" name="stock-unit" options={STOCK_UNITS.map((value) => ({ value, label: KITCHEN_UNIT_LABELS[value] }))} value={values.unit} onChange={set('unit')} error={errors.unit} disabled={busy} />
+          <Select label={t('kitchen.stockItems.unit')} name="stock-unit" options={STOCK_UNITS.map((value) => ({ value, label: unitText(value) }))} value={values.unit} onChange={set('unit')} error={errors.unit} disabled={busy} />
           <p className="text-xs text-ink-muted">{usedHint}</p>
         </div>
         <div className="flex flex-col gap-1">
           <Input
-            label={`Birim maliyet (${currency ?? ''} / ${KITCHEN_UNIT_LABELS[values.unit]}, KDV hariç)`}
+            label={t('kitchen.stockItems.unitCostLabel', { currency: currency ?? '', unit: unitText(values.unit) })}
             name="stock-cost"
             inputMode="decimal"
             value={values.unitCost}
@@ -199,14 +201,14 @@ function StockItemDialog({ item, currency, onClose }) {
           />
           <p className="text-xs text-ink-muted">
             {stocked
-              ? `Elde ${item.onHand} ${KITCHEN_UNIT_LABELS[item.unit]} var: maliyet mal kabulde hareketli ortalamayla güncellenir, elle değişmez.`
-              : 'Tahmini alış fiyatı; ilk mal kabulde gerçek alış fiyatı, sonra hareketli ortalama maliyet yazılır.'}
+              ? t('kitchen.stockItems.stockedHint', { onHand: item.onHand, unit: unitText(item.unit) })
+              : t('kitchen.stockItems.costHint')}
           </p>
         </div>
         <div className="sm:col-span-2">
           <MultiChips
-            label="Alerjenler"
-            options={ALLERGENS.map((value) => ({ value, label: ALLERGEN_LABELS[value] }))}
+            label={t('kitchen.stockItems.allergens')}
+            options={ALLERGENS.map((value) => ({ value, label: t(`kitchen.allergen.${value}`) }))}
             values={values.allergens}
             onChange={(allergens) => setValues((current) => ({ ...current, allergens }))}
             disabled={busy}
@@ -215,8 +217,8 @@ function StockItemDialog({ item, currency, onClose }) {
         </div>
         {item && (
           <Checkbox
-            label="Kullanımda"
-            hint="Pasif malzeme yeni reçete satırına seçilmez; kayıtlı reçetelerde hesaba girmeye devam eder."
+            label={t('kitchen.common.active')}
+            hint={t('kitchen.stockItems.activeHint')}
             checked={values.isActive}
             onChange={(event) => setValues((current) => ({ ...current, isActive: event.target.checked }))}
             disabled={busy}

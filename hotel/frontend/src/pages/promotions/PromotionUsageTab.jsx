@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MAX_PROMOTION_REPORT_DAYS, RESERVATION_STATUS_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input, Select, Spinner } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -29,7 +30,6 @@ function defaultFrom(promotion, today) {
   return start > today ? today : start < earliest ? earliest : start;
 }
 
-const STATUS_OPTIONS = [{ value: '', label: 'Bütün durumlar' }, ...Object.entries(RESERVATION_STATUS_LABELS).filter(([value]) => value !== 'WAITLISTED').map(([value, label]) => ({ value, label }))];
 
 /**
  * Bir promosyonun kullanımı (modül 31): dönemin özeti (geçerli rezervasyon,
@@ -38,6 +38,13 @@ const STATUS_OPTIONS = [{ value: '', label: 'Bütün durumlar' }, ...Object.entr
  * günden) bugüne, satış gününe göre. Rezervasyon bağlantısı yalnızca rezervasyon görme izni olana.
  */
 export function PromotionUsageTab() {
+  const t = useT();
+  const statusOptions = [
+    { value: '', label: t('promotions.usage.allStatuses') },
+    ...Object.keys(RESERVATION_STATUS_LABELS)
+      .filter((value) => value !== 'WAITLISTED')
+      .map((value) => ({ value, label: t(`reservations.status.${value}`) })),
+  ];
   const { promotion } = usePromotionOutlet();
   const can = useCan();
   const { today } = useHotelToday();
@@ -87,7 +94,7 @@ export function PromotionUsageTab() {
   const columns = [
     {
       key: 'code',
-      header: 'Rezervasyon',
+      header: t('promotions.usage.colReservation'),
       render: (row) =>
         canOpenReservation ? (
           <Link to={`/rezervasyonlar/${row.id}`} className="font-mono text-xs font-bold text-ink hover:underline">{row.confirmationCode}</Link>
@@ -95,23 +102,23 @@ export function PromotionUsageTab() {
           <span className="font-mono text-xs font-bold">{row.confirmationCode}</span>
         ),
     },
-    { key: 'guestName', header: 'Misafir', render: (row) => <span className="font-semibold">{row.guestName ?? '—'}</span> },
+    { key: 'guestName', header: t('promotions.usage.colGuest'), render: (row) => <span className="font-semibold">{row.guestName ?? '—'}</span> },
     {
       key: 'stay',
-      header: 'Konaklama',
+      header: t('promotions.usage.colStay'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
           <span className="block font-semibold text-ink">{formatDate(row.checkIn)} – {formatDate(row.checkOut)}</span>
-          <span className="block text-ink-muted">{row.roomType.name} · satış {formatDate(row.createdAt)}</span>
+          <span className="block text-ink-muted">{t('promotions.usage.soldOn', { roomType: row.roomType.name, date: formatDate(row.createdAt) })}</span>
         </span>
       ),
     },
-    { key: 'coupon', header: 'Kupon', render: (row) => (row.coupon ? <span className="font-mono text-xs">{row.coupon.code}</span> : <span className="text-ink-muted">—</span>) },
-    { key: 'listTotal', header: 'Liste', className: 'whitespace-nowrap text-right tabular-nums text-ink-muted', render: (row) => money(row.listTotal) },
-    { key: 'discountTotal', header: 'İndirim', className: 'whitespace-nowrap text-right tabular-nums text-success-ink', render: (row) => `−${money(row.discountTotal)}` },
-    { key: 'totalPrice', header: 'Tutar', className: 'whitespace-nowrap text-right tabular-nums font-semibold', render: (row) => money(row.totalPrice) },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={RESERVATION_STATUS_TONES[row.status]}>{RESERVATION_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'coupon', header: t('promotions.usage.colCoupon'), render: (row) => (row.coupon ? <span className="font-mono text-xs">{row.coupon.code}</span> : <span className="text-ink-muted">—</span>) },
+    { key: 'listTotal', header: t('promotions.usage.colList'), className: 'whitespace-nowrap text-right tabular-nums text-ink-muted', render: (row) => money(row.listTotal) },
+    { key: 'discountTotal', header: t('promotions.usage.colDiscount'), className: 'whitespace-nowrap text-right tabular-nums text-success-ink', render: (row) => `−${money(row.discountTotal)}` },
+    { key: 'totalPrice', header: t('promotions.usage.colTotal'), className: 'whitespace-nowrap text-right tabular-nums font-semibold', render: (row) => money(row.totalPrice) },
+    { key: 'status', header: t('promotions.usage.colStatus'), render: (row) => <Badge tone={RESERVATION_STATUS_TONES[row.status]}>{t(`reservations.status.${row.status}`)}</Badge> },
   ];
 
   return (
@@ -119,21 +126,21 @@ export function PromotionUsageTab() {
       <ReportPeriod idPrefix="promotion-usage" period={period} onChange={(next) => { setPeriod(next); setPage(1); }} />
       {valid && summary.isPending && <Spinner className="py-4" />}
       {summary.isError && (
-        <Alert tone="danger" title="Özet yüklenemedi" action={<Button variant="outline" size="sm" icon="refresh" onClick={() => summary.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('promotions.usage.summaryFailed')} action={<Button variant="outline" size="sm" icon="refresh" onClick={() => summary.refetch()}>{t('common.retry')}</Button>}>
           {summary.error.message}
         </Alert>
       )}
       {totals && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Figure label="Rezervasyon" value={String(totals.reservations)} hint={`${totals.nights} gece · ${totals.cancelled} iptal / gelmedi`} />
-          <Figure label="Liste tutarı" value={money(totals.listTotal)} />
-          <Figure label="Verilen indirim" value={`−${money(totals.discountTotal)}`} />
-          <Figure label="Net tutar" value={money(totals.netTotal)} hint={promotion.requiresCoupon ? `${totals.coupons} farklı kupon` : undefined} />
+          <Figure label={t('promotions.usage.reservations')} value={String(totals.reservations)} hint={t('promotions.report.nightsCancelled', { nights: totals.nights, cancelled: totals.cancelled })} />
+          <Figure label={t('promotions.report.listTotal')} value={money(totals.listTotal)} />
+          <Figure label={t('promotions.report.discountGiven')} value={`−${money(totals.discountTotal)}`} />
+          <Figure label={t('promotions.report.netTotal')} value={money(totals.netTotal)} hint={promotion.requiresCoupon ? t('promotions.usage.distinctCoupons', { count: totals.coupons }) : undefined} />
         </div>
       )}
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <Input label="Ara" name="promotion-usage-search" placeholder="Onay kodu, misafir adı ya da telefon" value={searchText} onChange={(event) => setSearchText(event.target.value)} />
-        <Select label="Durum" name="promotion-usage-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} options={STATUS_OPTIONS} />
+        <Input label={t('promotions.usage.search')} name="promotion-usage-search" placeholder={t('promotions.usage.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} />
+        <Select label={t('promotions.usage.status')} name="promotion-usage-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} options={statusOptions} />
       </div>
       <DataTable
         columns={columns}
@@ -144,7 +151,7 @@ export function PromotionUsageTab() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || status ? 'Süzgece uyan rezervasyon yok' : 'Bu dönemde bu promosyonla rezervasyon yok'}
+        emptyTitle={search || status ? t('promotions.usage.emptyFiltered') : t('promotions.usage.empty')}
       />
     </div>
   );

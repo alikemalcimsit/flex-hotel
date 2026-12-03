@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { reviewKeys, useReviewsLive } from '../../lib/reviews.js';
 
@@ -13,25 +14,26 @@ const SUMMARY_PARAMS = Object.freeze({ page: 1, pageSize: 1 });
  * `reviews.manage`) sayfalarda gizlenir. AI etiketi bekleyen yorum varsa her sekmede bilgi şeridi.
  */
 export function ReviewsLayout() {
+  const t = useT();
   useReviewsLive();
   const summary = useQuery({ queryKey: reviewKeys.list(SUMMARY_PARAMS), queryFn: () => api(withQuery('/reviews', SUMMARY_PARAMS)) });
   const pending = summary.data?.summary?.pendingAnalysis ?? 0;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Misafir yorumları"
-        description="Google, Booking.com, Tripadvisor ve diğer platformlardaki yorumlar: elle ya da dosyadan girilir, AI duygu / konu etiketi koyar ve cevap önerir."
+        title={t('reviews.layout.title')}
+        description={t('reviews.layout.description')}
       />
       {pending > 0 && (
         <Alert tone="info">
-          {pending} yorum AI analizini bekliyor — ajan kapalıysa Yönetim → Aktörler'den açın. Beklerken etiketi ayrıntıdan elle koyabilirsiniz.
+          {t('reviews.layout.pending', { count: pending })}
         </Alert>
       )}
       <TabNav
-        label="Yorum sayfaları"
+        label={t('reviews.layout.tabs')}
         tabs={[
-          { to: '/yorumlar/liste', label: 'Yorumlar', icon: 'message' },
-          { to: '/yorumlar/trend', label: 'Trend', icon: 'chart' },
+          { to: '/yorumlar/liste', label: t('reviews.layout.tabList'), icon: 'message' },
+          { to: '/yorumlar/trend', label: t('reviews.layout.tabTrend'), icon: 'chart' },
         ]}
       />
       <Outlet />

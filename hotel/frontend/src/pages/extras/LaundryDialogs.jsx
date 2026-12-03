@@ -12,15 +12,18 @@ import {
 import { Alert, Button, Checkbox, EmptyState, Input, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, apiPost, apiPut } from '../../lib/api.js';
-import { displayTotals, extrasKeys, serviceLabel, toLocalInput } from '../../lib/extras.js';
-import { formatMoney } from '../../lib/format.js';
+import { displayTotals, extrasKeys, toLocalInput } from '../../lib/extras.js';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 import { newRequestId } from '../../lib/reservations.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 import { RoomFinder, RoomHeader } from './RoomFinder.jsx';
 
-const CANCEL_REASONS = Object.freeze(['Misafir vazgeçti', 'Yanlış sipariş girildi', 'Parçalar teslim alınmadı']);
+/** Hazır iptal gerekçelerinin anahtarları (seçilen metin gerekçe olarak kaydedilir). */
+const CANCEL_REASON_KEYS = Object.freeze(['extras.laundryCancel.guestChanged', 'extras.laundryCancel.wrongOrder', 'extras.laundryCancel.notCollected']);
 
 /** Şimdiden itibaren saat sonrası (formun önerdiği teslim zamanı). */
 const hoursFromNow = (hours) => toLocalInput(new Date(Date.now() + hours * 60 * 60 * 1000));
@@ -30,8 +33,9 @@ const hoursFromNow = (hours) => toLocalInput(new Date(Date.now() + hours * 60 * 
  * @param {{ items: any[], quantities: Map<string, number>, onChange: (id: string, delta: number) => void, disabled: boolean }} props
  */
 function LinesEditor({ items, quantities, onChange, disabled }) {
+  const t = useT();
   if (items.length === 0) {
-    return <EmptyState icon="layers" title="Çamaşır fiyat listesi boş" description="Parçalar ve fiyatlar Fiyat listeleri sekmesinden girilir." />;
+    return <EmptyState icon="layers" title={t('extras.laundryForm.catalogEmpty')} description={t('extras.laundryForm.catalogEmptyHint')} />;
   }
   return (
     <div className="flex flex-col gap-3">
@@ -40,7 +44,7 @@ function LinesEditor({ items, quantities, onChange, disabled }) {
         if (group.length === 0) return null;
         return (
           <div key={service}>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{serviceLabel(service)}</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t(`extras.laundryService.${service}`)}</p>
             <ul className="flex flex-col divide-y divide-line rounded-item border border-line">
               {group.map((item) => {
                 const quantity = quantities.get(item.id) ?? 0;
@@ -51,9 +55,9 @@ function LinesEditor({ items, quantities, onChange, disabled }) {
                       <span className="ml-2 text-xs text-ink-muted">{formatMoney(item.price)}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <button type="button" aria-label={`${item.name} azalt`} disabled={disabled || quantity === 0} onClick={() => onChange(item.id, -1)} className="grid size-10 place-items-center rounded-item border border-line-strong font-bold disabled:opacity-40">−</button>
+                      <button type="button" aria-label={t('extras.decrease', { name: item.name })} disabled={disabled || quantity === 0} onClick={() => onChange(item.id, -1)} className="grid size-10 place-items-center rounded-item border border-line-strong font-bold disabled:opacity-40">−</button>
                       <span className="w-7 text-center font-bold tabular-nums">{quantity}</span>
-                      <button type="button" aria-label={`${item.name} artır`} disabled={disabled || quantity >= LAUNDRY_MAX_QUANTITY} onClick={() => onChange(item.id, 1)} className="grid size-10 place-items-center rounded-item border border-ink bg-ink font-bold text-white disabled:opacity-40">+</button>
+                      <button type="button" aria-label={t('extras.increase', { name: item.name })} disabled={disabled || quantity >= LAUNDRY_MAX_QUANTITY} onClick={() => onChange(item.id, 1)} className="grid size-10 place-items-center rounded-item border border-ink bg-ink font-bold text-white disabled:opacity-40">+</button>
                     </span>
                   </li>
                 );
@@ -79,9 +83,10 @@ function stepped(current, id, delta) {
  * @param {{ onClose: () => void, onDone: () => void }} props
  */
 export function NewLaundryOrderDialog({ onClose, onDone }) {
+  const t = useT();
   const catalog = useQuery({ queryKey: extrasKeys.activeLaundry, queryFn: () => api('/extras/laundry/items/active'), staleTime: 60_000 });
   return (
-    <Modal open size="lg" title="Yeni çamaşır siparişi" onClose={onClose}>
+    <Modal open size="lg" title={t('extras.laundryForm.newTitle')} onClose={onClose}>
       <RoomFinder>
         {(data) =>
           data.inHouse ? (
@@ -89,7 +94,7 @@ export function NewLaundryOrderDialog({ onClose, onDone }) {
           ) : (
             <>
               <RoomHeader data={data} />
-              <Alert tone="warning" title="Odada konaklayan misafir yok">Çamaşır siparişi içerideki misafir adına alınır.</Alert>
+              <Alert tone="warning" title={t('extras.laundryForm.noGuestTitle')}>{t('extras.laundryForm.noGuestBody')}</Alert>
             </>
           )
         }
@@ -102,6 +107,7 @@ export function NewLaundryOrderDialog({ onClose, onDone }) {
  * @param {{ data: any, catalog: import('@tanstack/react-query').UseQueryResult, onClose: () => void, onDone: () => void }} props
  */
 function OrderForm({ data, catalog, onClose, onDone }) {
+  const t = useT();
   const [requestId] = useState(newRequestId);
   const [quantities, setQuantities] = useState(() => new Map());
   const [express, setExpress] = useState(false);
@@ -119,7 +125,7 @@ function OrderForm({ data, catalog, onClose, onDone }) {
   const mutation = useMutation({
     mutationFn: (body) => apiPost('/extras/laundry/orders', body),
     onSuccess: (result) => {
-      toastSuccess(`${result.order.reference} alındı (oda ${data.room.number}); ücret teslimde folyoya yazılır`);
+      toastSuccess(tNow('extras.laundryForm.created', { reference: result.order.reference, room: data.room.number }));
       onDone();
       onClose();
     },
@@ -160,25 +166,25 @@ function OrderForm({ data, catalog, onClose, onDone }) {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <RoomHeader data={data} />
-      {serverError && <Alert tone="danger" title="Sipariş alınmadı">{serverError.message}</Alert>}
+      {serverError && <Alert tone="danger" title={t('extras.laundryForm.createFailed')}>{serverError.message}</Alert>}
       {catalog.isPending ? (
         <Spinner className="py-4" />
       ) : catalog.isError ? (
-        <Alert tone="danger" title="Fiyat listesi yüklenemedi">{catalog.error.message}</Alert>
+        <Alert tone="danger" title={t('extras.laundryForm.catalogFailed')}>{catalog.error.message}</Alert>
       ) : (
         <LinesEditor items={items} quantities={quantities} onChange={(id, delta) => setQuantities((current) => stepped(current, id, delta))} disabled={busy} />
       )}
       {errors.lines && <p className="text-sm text-sec-strong">{errors.lines}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Checkbox
-          label={`Ekspres (+%${String(expressPct).replace('.', ',')})`}
-          hint="Aynı gün teslim; fark folyoya ayrı satır olarak yazılır"
+          label={t('extras.laundryForm.express', { pct: formatPercent(expressPct) })}
+          hint={t('extras.laundryForm.expressHint')}
           checked={express}
           onChange={(event) => toggleExpress(event.target.checked)}
           disabled={busy}
         />
         <Input
-          label="Teslim zamanı"
+          label={t('extras.laundryForm.dueAt')}
           type="datetime-local"
           value={dueAt}
           onChange={(event) => {
@@ -189,16 +195,16 @@ function OrderForm({ data, catalog, onClose, onDone }) {
           disabled={busy}
         />
       </div>
-      <Textarea label="Not (leke, hasar, özel istek)" rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+      <Textarea label={t('extras.laundryForm.note')} rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
         <span className="text-sm">
-          <span className="font-bold tabular-nums">{totals.count}</span> parça · <span className="font-bold tabular-nums">{formatMoney(totals.total)}</span>
-          {express && Number(totals.surcharge) > 0 && <span className="ml-1 text-xs text-ink-muted">(ekspres farkı {formatMoney(totals.surcharge)} dahil)</span>}
-          <span className="block text-xs text-ink-muted">Liste fiyatı; vergi folyoda hesaplanır. Ücret teslimde folyoya yazılır.</span>
+          <span className="font-bold tabular-nums">{totals.count}</span> {t('extras.pieces')} · <span className="font-bold tabular-nums">{formatMoney(totals.total)}</span>
+          {express && Number(totals.surcharge) > 0 && <span className="ml-1 text-xs text-ink-muted">{t('extras.laundryForm.surchargeIncluded', { amount: formatMoney(totals.surcharge) })}</span>}
+          <span className="block text-xs text-ink-muted">{t('extras.laundryForm.priceNote')}</span>
         </span>
         <span className="flex gap-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
-          <Button type="submit" icon="check" disabled={busy || totals.count === 0}>{busy ? 'Kaydediliyor…' : 'Siparişi al'}</Button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button type="submit" icon="check" disabled={busy || totals.count === 0}>{busy ? t('common.saving') : t('extras.laundryForm.submit')}</Button>
         </span>
       </div>
     </form>
@@ -211,6 +217,7 @@ function OrderForm({ data, catalog, onClose, onDone }) {
  * @param {{ order: any, onClose: () => void, onDone: () => void }} props
  */
 export function RecountDialog({ order, onClose, onDone }) {
+  const t = useT();
   const catalog = useQuery({ queryKey: extrasKeys.activeLaundry, queryFn: () => api('/extras/laundry/items/active'), staleTime: 60_000 });
   const [quantities, setQuantities] = useState(() => new Map(order.lines.map((line) => [line.itemId, line.quantity])));
   const [note, setNote] = useState(order.note ?? '');
@@ -225,7 +232,7 @@ export function RecountDialog({ order, onClose, onDone }) {
   const mutation = useMutation({
     mutationFn: (body) => apiPut(`/extras/laundry/orders/${order.id}/lines`, body),
     onSuccess: () => {
-      toastSuccess(`${order.reference} sayımı güncellendi`);
+      toastSuccess(tNow('extras.recount.saved', { reference: order.reference }));
       onDone();
       onClose();
     },
@@ -252,19 +259,19 @@ export function RecountDialog({ order, onClose, onDone }) {
     <Modal
       open
       size="lg"
-      title={`Sayım — ${order.reference} · oda ${order.roomNumber}`}
+      title={t('extras.recount.title', { reference: order.reference, room: order.roomNumber })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
-          <Button type="submit" form="recount-form" icon="check" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Sayımı kaydet'}</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button type="submit" form="recount-form" icon="check" disabled={busy}>{busy ? t('common.saving') : t('extras.recount.submit')}</Button>
         </>
       }
     >
       <form id="recount-form" onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        {error && <Alert tone={error.code === 'STALE_WRITE' ? 'warning' : 'danger'} title="Kaydedilmedi">{error.message}</Alert>}
+        {error && <Alert tone={error.code === 'STALE_WRITE' ? 'warning' : 'danger'} title={t('common.notSaved')}>{error.message}</Alert>}
         <LinesEditor items={items} quantities={quantities} onChange={(id, delta) => setQuantities((current) => stepped(current, id, delta))} disabled={busy} />
-        <Textarea label="Not" rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
+        <Textarea label={t('extras.recount.note')} rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} disabled={busy} />
       </form>
     </Modal>
   );
@@ -275,6 +282,7 @@ export function RecountDialog({ order, onClose, onDone }) {
  * @param {{ order: any, status: 'IN_PROCESS' | 'READY' | 'DELIVERED' | 'CANCELLED', onClose: () => void, onDone: () => void }} props
  */
 export function StatusDialog({ order, status, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [error, setError] = useState(null);
   const mutation = useMutation({
@@ -282,10 +290,10 @@ export function StatusDialog({ order, status, onClose, onDone }) {
     onSuccess: (updated) => {
       toastSuccess(
         status === 'DELIVERED'
-          ? `${order.reference} teslim edildi; ${formatMoney(updated.total)} folyoya yazılıyor`
+          ? tNow('extras.status.delivered', { reference: order.reference, amount: formatMoney(updated.total) })
           : status === 'CANCELLED'
-            ? `${order.reference} iptal edildi`
-            : `${order.reference} güncellendi`,
+            ? tNow('extras.status.cancelled', { reference: order.reference })
+            : tNow('extras.status.updated', { reference: order.reference }),
       );
       onDone();
       onClose();
@@ -310,31 +318,31 @@ export function StatusDialog({ order, status, onClose, onDone }) {
     <Modal
       open
       size="sm"
-      title={cancelling ? `İptal — ${order.reference}` : `Teslim — ${order.reference}`}
+      title={cancelling ? t('extras.status.cancelTitle', { reference: order.reference }) : t('extras.status.deliverTitle', { reference: order.reference })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           <Button type="submit" form="laundry-status-form" variant={cancelling ? 'danger' : 'primary'} icon={cancelling ? 'close' : 'check'} disabled={busy}>
-            {busy ? 'Kaydediliyor…' : cancelling ? 'İptal et' : 'Teslim et'}
+            {busy ? t('common.saving') : cancelling ? t('extras.status.cancel') : t('extras.laundry.deliver')}
           </Button>
         </>
       }
     >
       <form id="laundry-status-form" onSubmit={submit} className="flex flex-col gap-3" noValidate>
-        {error && <Alert tone={error.code === 'STALE_WRITE' ? 'warning' : 'danger'} title="Kaydedilmedi">{error.message}</Alert>}
+        {error && <Alert tone={error.code === 'STALE_WRITE' ? 'warning' : 'danger'} title={t('common.notSaved')}>{error.message}</Alert>}
         <p className="text-sm text-ink-soft">
-          Oda {order.roomNumber} · {order.stay.guestName} · {order.itemCount} parça · <span className="font-bold">{formatMoney(order.total)}</span>
+          {t('extras.status.summary', { room: order.roomNumber, guest: order.stay.guestName, count: order.itemCount })} · <span className="font-bold">{formatMoney(order.total)}</span>
         </p>
         {cancelling ? (
           <>
-            <p className="text-xs text-ink-muted">İptal edilen sipariş folyoya yazılmaz.</p>
-            <ChoiceChips label="Hazır gerekçeler" options={CANCEL_REASONS.map((value) => ({ value, label: value }))} value={reason} onChange={setReason} disabled={busy} />
-            <Textarea label="Gerekçe" rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} />
+            <p className="text-xs text-ink-muted">{t('extras.status.cancelNote')}</p>
+            <ChoiceChips label={t('extras.status.presetReasons')} options={CANCEL_REASON_KEYS.map((key) => ({ value: t(key), label: t(key) }))} value={reason} onChange={setReason} disabled={busy} />
+            <Textarea label={t('extras.status.reason')} rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)} disabled={busy} />
           </>
         ) : (
           <p className="text-sm">
-            Teslim edilince ücret misafirin folyosuna yazılır{order.stay.status === 'CHECKED_OUT' ? ' (misafir çıkış yapmış: açık folyosu yoksa folyo yetkilisine görev düşer)' : ''}.
+            {order.stay.status === 'CHECKED_OUT' ? t('extras.status.deliverNoteCheckedOut') : t('extras.status.deliverNote')}
           </p>
         )}
       </form>

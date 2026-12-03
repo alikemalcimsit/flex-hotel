@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ASSET_IMPORT_COLUMNS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { downloadAssetImportTemplate, readAssetImport } from '../../lib/assets.js';
 import { useAssetImport } from '../../lib/assetQueries.js';
 import { formatMoney } from '../../lib/format.js';
@@ -18,6 +19,7 @@ const PREVIEW_ROWS = 200;
 
 /** @param {{ onClose: () => void }} props */
 export function AssetImportDialog({ onClose }) {
+  const t = useT();
   const [requestId, setRequestId] = useState('');
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState(null);
@@ -48,7 +50,7 @@ export function AssetImportDialog({ onClose }) {
       setRows(parsed.rows);
       preview.mutate({ requestId: nextRequestId, dryRun: true, rows: parsed.rows });
     } catch (failure) {
-      setParseErrors([`Dosya okunamadı: ${failure.message}`]);
+      setParseErrors([t('assets.import.readFailedDetail', { message: failure.message })]);
     } finally {
       setReading(false);
     }
@@ -63,60 +65,60 @@ export function AssetImportDialog({ onClose }) {
     <Modal
       open
       size="xl"
-      title="Excel ile demirbaş yükle"
+      title={t('assets.import.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={upload.isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="button" icon="upload" onClick={confirm} disabled={!ready || busy}>
-            {upload.isPending ? 'Yükleniyor…' : ready ? `${report.summary.valid} demirbaşı yükle` : 'Yükle'}
+            {upload.isPending ? t('assets.import.uploading') : ready ? t('assets.import.uploadCount', { count: report.summary.valid }) : t('assets.import.upload')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-soft">
-          <li>Şablonu indirin; sarı başlıklı sütunlar zorunlu. Konum: oda numarası ya da Tanımlar'daki alan adı. Kategori: Tanımlar'daki ad. Zimmet: personel sicil no.</li>
-          <li>Tarihleri GG.AA.YYYY, tutarları sayı olarak yazın. Önceki yıllarda ayrılmış amortisman varsa tutarı ve hangi yıla kadar olduğunu yazın.</li>
-          <li>Dosyayı seçin: satırlar önce denetlenir, hata yoksa yüklenir.</li>
+          <li>{t('assets.import.step1')}</li>
+          <li>{t('assets.import.step2')}</li>
+          <li>{t('assets.import.step3')}</li>
         </ol>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" variant="outline" icon="download" onClick={() => downloadAssetImportTemplate()} disabled={busy}>
-            Şablonu indir
+            {t('assets.import.downloadTemplate')}
           </Button>
           <label className={`inline-flex cursor-pointer items-center gap-2 rounded-control border border-line-strong px-4 py-2 text-sm font-semibold ${busy ? 'pointer-events-none opacity-50' : 'hover:bg-black/[0.04]'}`}>
             <input type="file" accept=".xlsx" className="sr-only" onChange={pick} disabled={busy} />
-            {reading ? 'Okunuyor…' : 'Dosya seç (.xlsx)'}
+            {reading ? t('assets.import.reading') : t('assets.import.pickFile')}
           </label>
           {fileName && <span className="text-sm text-ink-muted">{fileName}</span>}
         </div>
 
         {parseErrors.length > 0 && (
-          <Alert tone="danger" title="Dosya okunamadı">
+          <Alert tone="danger" title={t('assets.import.readFailed')}>
             {parseErrors.map((message) => (
               <p key={message}>{message}</p>
             ))}
           </Alert>
         )}
-        {preview.isPending && <p className="text-sm text-ink-muted">Satırlar denetleniyor…</p>}
+        {preview.isPending && <p className="text-sm text-ink-muted">{t('assets.import.checking')}</p>}
         {report && (
           <>
-            <Alert tone={report.summary.invalid ? 'warning' : 'success'} title={`${report.summary.total} satır: ${report.summary.valid} hazır${report.summary.invalid ? `, ${report.summary.invalid} hatalı` : ''}`}>
+            <Alert tone={report.summary.invalid ? 'warning' : 'success'} title={report.summary.invalid ? t('assets.import.summaryInvalid', { total: report.summary.total, valid: report.summary.valid, invalid: report.summary.invalid }) : t('assets.import.summary', { total: report.summary.total, valid: report.summary.valid })}>
               {report.summary.invalid
-                ? 'Hatalı satırları Excel\'de düzeltip dosyayı yeniden seçin; hepsi hazır olmadan yükleme yapılmaz.'
-                : `Toplam tutar ${formatMoney(report.summary.totalCost)}. Yüklenince her satır için kod (DM-…) üretilir.`}
+                ? t('assets.import.fixRows')
+                : t('assets.import.totalHint', { amount: formatMoney(report.summary.totalCost) })}
             </Alert>
             <div className="max-h-[22rem] overflow-auto rounded-card border border-line">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2">Satır</th>
-                    <th className="px-3 py-2">Demirbaş</th>
-                    <th className="px-3 py-2">Kategori / konum</th>
-                    <th className="px-3 py-2 text-right">Tutar</th>
-                    <th className="px-3 py-2">Durum</th>
+                    <th className="px-3 py-2">{t('assets.import.row')}</th>
+                    <th className="px-3 py-2">{t('assets.col.asset')}</th>
+                    <th className="px-3 py-2">{t('assets.import.categoryLocation')}</th>
+                    <th className="px-3 py-2 text-right">{t('assets.import.amount')}</th>
+                    <th className="px-3 py-2">{t('assets.col.status')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -125,7 +127,7 @@ export function AssetImportDialog({ onClose }) {
                       <td className="px-3 py-2 tabular-nums text-ink-muted">{row.index + 2}</td>
                       <td className="px-3 py-2">
                         <span className="block font-semibold">{row.preview?.name ?? rows?.[row.index]?.name ?? '—'}</span>
-                        {row.preview?.employeeName && <span className="block text-xs text-ink-muted">Zimmet: {row.preview.employeeName}</span>}
+                        {row.preview?.employeeName && <span className="block text-xs text-ink-muted">{t('assets.assignedTo', { name: row.preview.employeeName })}</span>}
                       </td>
                       <td className="px-3 py-2 text-xs">
                         <span className="block">{row.preview?.categoryName ?? rows?.[row.index]?.category}</span>
@@ -134,7 +136,7 @@ export function AssetImportDialog({ onClose }) {
                       <td className="px-3 py-2 text-right tabular-nums">{formatMoney(row.preview?.cost ?? rows?.[row.index]?.cost)}</td>
                       <td className="px-3 py-2">
                         {row.ok ? (
-                          <Badge tone="success">Hazır</Badge>
+                          <Badge tone="success">{t('assets.import.ready')}</Badge>
                         ) : (
                           <ul className="space-y-0.5 text-xs text-danger-ink">
                             {row.errors.map((error) => (
@@ -151,7 +153,7 @@ export function AssetImportDialog({ onClose }) {
                 </tbody>
               </table>
             </div>
-            {report.rows.length > PREVIEW_ROWS && <p className="text-xs text-ink-muted">İlk {PREVIEW_ROWS} satır gösteriliyor (hatalılar önce).</p>}
+            {report.rows.length > PREVIEW_ROWS && <p className="text-xs text-ink-muted">{t('assets.import.previewLimit', { count: PREVIEW_ROWS })}</p>}
           </>
         )}
       </div>

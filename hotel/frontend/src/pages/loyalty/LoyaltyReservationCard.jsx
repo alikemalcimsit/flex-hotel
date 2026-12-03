@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { LOYALTY_TRANSACTION_KIND_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { loyaltyKeys, pointsText, pointsTone, signedPoints, tierTone, useLoyaltyLive } from '../../lib/loyalty.js';
@@ -18,16 +18,17 @@ const HISTORY_LIMIT = 5;
  * @param {{ reservationId: string }} props
  */
 export function LoyaltyReservationCard({ reservationId }) {
+  const t = useT();
   useLoyaltyLive();
   const can = useCan();
   const [folio, setFolio] = useState(null);
   const query = useQuery({ queryKey: loyaltyKeys.reservation(reservationId), queryFn: () => api(`/loyalty/reservations/${reservationId}`) });
 
-  if (query.isPending) return <Card title="Sadakat"><Spinner label="Yükleniyor…" className="py-4" /></Card>;
+  if (query.isPending) return <Card title={t('loyalty.title')}><Spinner label={t('loyalty.loading')} className="py-4" /></Card>;
   if (query.isError) {
     return (
-      <Card title="Sadakat">
-        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Card title={t('loyalty.title')}>
+        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('loyalty.retry')}</Button>}>
           {query.error.message}
         </Alert>
       </Card>
@@ -41,15 +42,15 @@ export function LoyaltyReservationCard({ reservationId }) {
   return (
     <Card
       title={program.programName}
-      description={isMember ? `Üye no ${account.number}` : undefined}
-      actions={isMember ? <Badge tone={tierTone(account.tier.code)}>{account.tier.name}</Badge> : <Badge tone="neutral">Üye değil</Badge>}
+      description={isMember ? t('loyalty.memberNo', { number: account.number }) : undefined}
+      actions={isMember ? <Badge tone={tierTone(account.tier.code)}>{account.tier.name}</Badge> : <Badge tone="neutral">{t('loyalty.notMember')}</Badge>}
     >
       <div className="flex flex-col gap-3 text-sm">
         {!isMember && (
           <p className="text-ink-soft">
-            {program.autoEnroll ? 'Misafir üye değil; ilk folyo kapanışında kendiliğinden üye olur.' : 'Misafir üye değil; misafir kartından üye yapılabilir.'}{' '}
+            {program.autoEnroll ? t('loyalty.reservation.notMemberAuto') : t('loyalty.reservation.notMemberManual')}{' '}
             <Link to={`/misafirler/${guestId}`} className="font-semibold text-ink hover:underline">
-              Misafir kartı
+              {t('loyalty.reservation.guestCard')}
             </Link>
           </p>
         )}
@@ -57,27 +58,29 @@ export function LoyaltyReservationCard({ reservationId }) {
           <>
             <p>
               <span className="text-xl font-bold tabular-nums text-ink">{pointsText(account.balance)}</span>
-              <span className="ml-2 text-ink-muted">{formatMoney(account.balanceValue, currency)} değerinde</span>
+              <span className="ml-2 text-ink-muted">{t('loyalty.worth', { amount: formatMoney(account.balanceValue, currency) })}</span>
               <Link to={`/sadakat/uyeler/${account.id}`} className="ml-3 text-xs font-semibold text-ink-muted hover:text-ink hover:underline">
-                Hesap
+                {t('loyalty.account')}
               </Link>
             </p>
             {account.tier.perks && <p className="text-ink-soft">{account.tier.perks}</p>}
             {folios.length === 0 ? (
-              <p className="text-xs text-ink-muted">Açık folyo yok: puan girişten sonra, folyo açıkken kullanılır.</p>
+              <p className="text-xs text-ink-muted">{t('loyalty.reservation.noFolio')}</p>
             ) : (
               <ul className="divide-y divide-line">
                 {folios.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>
-                      <span className="font-semibold text-ink">Folyo {row.window}</span>
+                      <span className="font-semibold text-ink">{t('loyalty.reservation.folio', { window: row.window })}</span>
                       <span className="ml-2 text-xs text-ink-muted">
-                        {row.maxPoints > 0 ? `en çok ${pointsText(row.maxPoints)} (${formatMoney(row.maxAmount, currency)})` : `kullanılamaz: en az ${pointsText(program.minRedeemPoints)}, harcamanın en çok %${program.maxRedeemPct}'i`}
+                        {row.maxPoints > 0
+                          ? t('loyalty.reservation.maxUse', { points: pointsText(row.maxPoints), amount: formatMoney(row.maxAmount, currency) })
+                          : t('loyalty.reservation.cannotUse', { points: pointsText(program.minRedeemPoints), pct: program.maxRedeemPct })}
                       </span>
                     </span>
                     {canRedeem && row.maxPoints > 0 && (
                       <Button type="button" size="sm" variant="outline" icon="star" onClick={() => setFolio(row)}>
-                        Puan kullan
+                        {t('loyalty.reservation.redeem')}
                       </Button>
                     )}
                   </li>
@@ -91,7 +94,7 @@ export function LoyaltyReservationCard({ reservationId }) {
             {history.slice(0, HISTORY_LIMIT).map((row) => (
               <li key={row.id} className="flex items-center justify-between gap-2">
                 <span className="text-ink-soft">
-                  {LOYALTY_TRANSACTION_KIND_LABELS[row.kind] ?? row.kind} · {formatDateTime(row.createdAt)}
+                  {t(`loyalty.txKind.${row.kind}`, row.kind)} · {formatDateTime(row.createdAt)}
                 </span>
                 <span className={`font-semibold tabular-nums ${pointsTone(row.points)}`}>{signedPoints(row.points)}</span>
               </li>

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BOARD_TYPE_LABELS, ROOM_BLOCK_TYPE_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Card, EmptyState, Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, withQuery } from '../../lib/api.js';
 import { useManualTaskScope, useManualTaskSummary } from '../../lib/actors.js';
 import { useApprovalSummary } from '../../lib/approvals.js';
@@ -13,7 +15,7 @@ import {
   useDashboardToday,
   useDashboardWeek,
 } from '../../lib/dashboard.js';
-import { formatMoney } from '../../lib/format.js';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 import { READINESS, frontDeskKeys } from '../../lib/front-desk.js';
 import { useInboxSummary, useRequestSummary } from '../../lib/frontOffice.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -36,6 +38,7 @@ const SHORT_LIST_SIZE = 5;
  * canlı tazelenir.
  */
 export function DashboardOverview() {
+  const t = useT();
   const can = useCan();
   const live = useDashboardLive({ enabled: true });
   const todayQuery = useDashboardToday({ enabled: true });
@@ -47,36 +50,38 @@ export function DashboardOverview() {
     <section aria-labelledby="dashboard-title" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="dashboard-title" className="text-lg font-bold text-ink">
-          Günlük durum{data ? ` · ${longDay(data.businessDate)}` : ''}
+          {data ? t('dashboard.overview.titleWithDate', { date: longDay(data.businessDate) }) : t('dashboard.overview.title')}
         </h2>
         <span className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
-          {todayQuery.isFetching && !todayQuery.isPending && <Spinner label="Yenileniyor…" />}
-          <Badge tone={live.isLive ? 'success' : 'warning'}>{live.isLive ? 'Canlı' : 'Canlı değil · 5 dk’da bir'}</Badge>
+          {todayQuery.isFetching && !todayQuery.isPending && <Spinner label={t('dashboard.overview.refreshing')} />}
+          <Badge tone={live.isLive ? 'success' : 'warning'}>{live.isLive ? t('common.live') : t('dashboard.overview.notLive')}</Badge>
         </span>
       </div>
 
-      {todayQuery.isPending && <Spinner label="Günün durumu yükleniyor…" className="py-12" />}
-      {todayQuery.isError && <QueryError query={todayQuery} title="Günün durumu yüklenemedi" />}
+      {todayQuery.isPending && <Spinner label={t('dashboard.overview.loading')} className="py-12" />}
+      {todayQuery.isError && <QueryError query={todayQuery} title={t('dashboard.overview.loadFailed')} />}
 
       {data && data.totalRooms === 0 && (
         <EmptyState
           icon="bed"
-          title="Henüz oda tanımlı değil"
-          description="Doluluk ve gelir, odalar tanımlanıp rezervasyon girildikçe burada görünür (Ayarlar › Oda tipleri, Odalar)."
+          title={t('dashboard.overview.noRoomsTitle')}
+          description={t('dashboard.overview.noRoomsDescription')}
         />
       )}
 
       {data && data.totalRooms > 0 && (
         <>
           {data.today.available < 0 && (
-            <Alert tone="danger" title="Bu gece fazla satış var">
-              Satılan oda satılabilir odadan {-data.today.available} fazla. Oda planından ve onay kuyruğundan kontrol edin.
+            <Alert tone="danger" title={t('dashboard.overview.overbookedTitle')}>
+              {t('dashboard.overview.overbookedBody', { count: -data.today.available })}
             </Alert>
           )}
           {data.today.otherCurrencies.length > 0 && (
-            <Alert tone="warning" title="Otelin para birimi dışında rezervasyon var">
-              Bu gece {data.today.otherCurrencies.map((entry) => formatMoney(entry.amount, entry.currency)).join(', ')} tutarındaki
-              gelir {data.currency} toplamına ve ADR'ye katılmadı.
+            <Alert tone="warning" title={t('dashboard.overview.otherCurrencyTitle')}>
+              {t('dashboard.overview.otherCurrencyBody', {
+                amounts: data.today.otherCurrencies.map((entry) => formatMoney(entry.amount, entry.currency)).join(', '),
+                currency: data.currency,
+              })}
             </Alert>
           )}
           <KpiGrid data={data} can={can} />
@@ -91,8 +96,8 @@ export function DashboardOverview() {
           </div>
           {can(PERMISSIONS.STAYS_VIEW) && (
             <div className="grid gap-5 lg:grid-cols-2">
-              <StayShortList kind="arrivals" title="Bugün gelecekler" total={data.arrivals.expected} to="/on-buro/gelecekler" />
-              <StayShortList kind="departures" title="Bugün gidecekler" total={data.departures.expected} to="/on-buro/gidecekler" />
+              <StayShortList kind="arrivals" title={t('dashboard.shortList.arrivalsTitle')} total={data.arrivals.expected} to="/on-buro/gelecekler" />
+              <StayShortList kind="departures" title={t('dashboard.shortList.departuresTitle')} total={data.departures.expected} to="/on-buro/gidecekler" />
             </div>
           )}
         </>
@@ -108,8 +113,8 @@ export function DashboardOverview() {
  */
 function pointsDiff(today, yesterday) {
   const diff = today - yesterday;
-  if (diff === 0) return 'aynı';
-  return `${diff > 0 ? '+' : '−'}${Math.abs(diff)} puan`;
+  if (diff === 0) return tNow('dashboard.kpi.same');
+  return tNow('dashboard.kpi.points', { sign: diff > 0 ? '+' : '−', value: Math.abs(diff) });
 }
 
 /**
@@ -121,8 +126,8 @@ function percentDiff(today, yesterday) {
   const base = Number(yesterday);
   if (!(base > 0)) return null;
   const change = Math.round(((Number(today) - base) / base) * 100);
-  if (change === 0) return 'aynı';
-  return `${change > 0 ? '+' : '−'}%${Math.abs(change)}`;
+  if (change === 0) return tNow('dashboard.kpi.same');
+  return tNow('dashboard.kpi.percentChange', { sign: change > 0 ? '+' : '−', value: Math.abs(change) });
 }
 
 /**
@@ -130,88 +135,93 @@ function percentDiff(today, yesterday) {
  * @param {{ data: any, can: (permission: string) => boolean }} props
  */
 function KpiGrid({ data, can }) {
+  const t = useT();
   const { today, yesterday, arrivals, departures, rooms } = data;
   const staysLink = can(PERMISSIONS.STAYS_VIEW);
   const roomsLink = can(PERMISSIONS.ROOMS_VIEW);
   // Odası verilmemiş gelecekler, şu an verilebilecek (hazır ve kimseye atanmamış) odadan fazlaysa temizlik yetişmeli.
   const cleaningBehind = arrivals.unassigned > rooms.vacantReadyFree;
   const revenueChange = percentDiff(today.revenue, yesterday.revenue);
-  const taxNote = Number(data.includedTaxRate) > 0 ? `Vergiler hariç (%${data.includedTaxRate.replace('.', ',')})` : 'Fiyata dahil vergi yok';
+  const taxNote = Number(data.includedTaxRate) > 0 ? t('dashboard.kpi.taxExcluded', { rate: formatPercent(data.includedTaxRate) }) : t('dashboard.kpi.noIncludedTax');
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <Kpi
         icon="percent"
-        label="Doluluk (bu gece)"
-        value={`%${today.occupancyPct}`}
-        valueHint={`Dün gece %${yesterday.occupancyPct} · ${pointsDiff(today.occupancyPct, yesterday.occupancyPct)}`}
+        label={t('dashboard.kpi.occupancy')}
+        value={t('dashboard.percent', { value: today.occupancyPct })}
+        valueHint={t('dashboard.kpi.lastNight', { value: yesterday.occupancyPct, diff: pointsDiff(today.occupancyPct, yesterday.occupancyPct) })}
         tone={today.available < 0 ? 'danger' : today.occupancyPct < data.thresholds.lowPct ? 'warning' : 'neutral'}
         lines={[
-          `${today.sold} / ${today.sellable} satılabilir oda${today.pendingSold > 0 ? ` · ${today.pendingSold} opsiyonlu` : ''}`,
+          today.pendingSold > 0
+            ? t('dashboard.kpi.soldWithOption', { sold: today.sold, sellable: today.sellable, pending: today.pendingSold })
+            : t('dashboard.kpi.sold', { sold: today.sold, sellable: today.sellable }),
           today.available > 0
-            ? `${today.available} oda daha satılabilir`
+            ? t('dashboard.kpi.available', { count: today.available })
             : today.available === 0
-              ? 'Bu gece satılacak oda kalmadı'
-              : `${-today.available} oda fazla satılmış`,
-          today.outOfOrder > 0 ? `${today.outOfOrder} arızalı oda paydadan düştü` : 'Arızalı oda yok',
+              ? t('dashboard.kpi.noneAvailable')
+              : t('dashboard.kpi.oversold', { count: -today.available }),
+          today.outOfOrder > 0 ? t('dashboard.kpi.outOfOrderExcluded', { count: today.outOfOrder }) : t('dashboard.kpi.noOutOfOrder'),
         ]}
         to={roomsLink ? '/oda-plani' : null}
       />
       <Kpi
         icon="arrowRight"
-        label="Gelecekler"
+        label={t('dashboard.kpi.arrivals')}
         value={String(arrivals.expected)}
-        valueHint="bekleniyor"
+        valueHint={t('dashboard.kpi.expected')}
         tone={arrivals.late > 0 ? 'danger' : arrivals.unassigned > 0 ? 'warning' : 'neutral'}
         lines={[
-          `Bugün giriş yapan: ${arrivals.checkedIn}`,
-          arrivals.unassigned > 0 ? `${arrivals.unassigned} misafirin odası verilmedi` : 'Hepsinin odası verildi',
-          ...(arrivals.late > 0 ? [`${arrivals.late} misafir dünden beri bekleniyor (gelmedi adayı)`] : []),
+          t('dashboard.kpi.checkedInToday', { count: arrivals.checkedIn }),
+          arrivals.unassigned > 0 ? t('dashboard.kpi.unassigned', { count: arrivals.unassigned }) : t('dashboard.kpi.allAssigned'),
+          ...(arrivals.late > 0 ? [t('dashboard.kpi.lateArrivals', { count: arrivals.late })] : []),
         ]}
         to={staysLink ? '/on-buro/gelecekler' : null}
       />
       <Kpi
         icon="logout"
-        label="Gidecekler"
+        label={t('dashboard.kpi.departures')}
         value={String(departures.expected)}
-        valueHint="çıkış bekleniyor"
+        valueHint={t('dashboard.kpi.departureExpected')}
         tone={departures.overdue > 0 ? 'danger' : 'neutral'}
         lines={[
-          `Bugün çıkış yapan: ${departures.checkedOut}`,
-          departures.overdue > 0 ? `${departures.overdue} gecikmiş çıkış` : `İçeride ${data.inHouse} konaklama`,
+          t('dashboard.kpi.checkedOutToday', { count: departures.checkedOut }),
+          departures.overdue > 0 ? t('dashboard.kpi.overdueDepartures', { count: departures.overdue }) : t('dashboard.kpi.inHouse', { count: data.inHouse }),
         ]}
         to={staysLink ? '/on-buro/gidecekler' : null}
       />
       <Kpi
         icon="bed"
-        label="Odalar (şu an)"
-        value={`${rooms.occupied} dolu · ${rooms.vacant} boş`}
-        lines={[`Hazır boş oda: ${rooms.vacantReady}`, `Bunlardan bu gece kimseye verilmemiş: ${rooms.vacantReadyFree}`]}
+        label={t('dashboard.kpi.rooms')}
+        value={t('dashboard.kpi.roomsValue', { occupied: rooms.occupied, vacant: rooms.vacant })}
+        lines={[t('dashboard.kpi.vacantReady', { count: rooms.vacantReady }), t('dashboard.kpi.vacantReadyFree', { count: rooms.vacantReadyFree })]}
         to={roomsLink ? '/odalar/liste' : null}
       />
       <Kpi
         icon="wrench"
-        label="Kat hizmeti ve arıza"
-        value={`${rooms.dirty} kirli · ${today.outOfOrder} arızalı`}
+        label={t('dashboard.kpi.housekeeping')}
+        value={t('dashboard.kpi.housekeepingValue', { dirty: rooms.dirty, outOfOrder: today.outOfOrder })}
         tone={cleaningBehind ? 'warning' : 'neutral'}
         lines={[
           cleaningBehind
-            ? `Odası verilmemiş ${arrivals.unassigned} misafire ${rooms.vacantReadyFree} hazır oda var: temizlik öncelikli`
-            : `Temizleniyor ${rooms.cleaning} · kontrol edildi ${rooms.inspected}`,
-          today.outOfService > 0 ? `${today.outOfService} oda hizmet dışı (satışta)` : 'Hizmet dışı oda yok',
+            ? t('dashboard.kpi.cleaningBehind', { guests: arrivals.unassigned, rooms: rooms.vacantReadyFree })
+            : t('dashboard.kpi.cleaningStatus', { cleaning: rooms.cleaning, inspected: rooms.inspected }),
+          today.outOfService > 0 ? t('dashboard.kpi.outOfService', { count: today.outOfService }) : t('dashboard.kpi.noOutOfService'),
         ]}
         to={roomsLink ? '/odalar/liste' : null}
       />
       <Kpi
         icon="bookOpen"
-        label="Oda geliri (bu gece)"
+        label={t('dashboard.kpi.revenue')}
         value={formatMoney(today.revenue, data.currency)}
-        valueHint={revenueChange ? `Dün geceye göre ${revenueChange}` : undefined}
+        valueHint={revenueChange ? t('dashboard.kpi.revenueChange', { change: revenueChange }) : undefined}
         lines={[
           `ADR ${today.adr !== null ? formatMoney(today.adr, data.currency) : '—'} · RevPAR ${
             today.revpar !== null ? formatMoney(today.revpar, data.currency) : '—'
           }`,
-          `${taxNote}${Number(today.pendingRevenue) > 0 ? ` · ${formatMoney(today.pendingRevenue, data.currency)} opsiyonlu` : ''}`,
+          Number(today.pendingRevenue) > 0
+            ? t('dashboard.kpi.taxNoteWithOption', { note: taxNote, amount: formatMoney(today.pendingRevenue, data.currency) })
+            : taxNote,
         ]}
       />
     </ul>
@@ -262,19 +272,20 @@ function Kpi({ icon, label, value, valueHint, lines, tone = 'neutral', to = null
  * @param {{ rows: any[] }} props
  */
 function RoomTypesTonight({ rows }) {
+  const t = useT();
   return (
-    <Card title="Oda tipine göre bu gece" description="Hangi tip doluyor, hangisinde yer var. Kalan = daha satılabilecek oda.">
+    <Card title={t('dashboard.roomTypes.title')} description={t('dashboard.roomTypes.description')}>
       {rows.length === 0 ? (
-        <p className="py-4 text-center text-sm text-ink-muted">Odası olan oda tipi yok.</p>
+        <p className="py-4 text-center text-sm text-ink-muted">{t('dashboard.roomTypes.empty')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[26rem] text-sm">
             <thead className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th scope="col" className="px-2 py-2 font-bold">Tip</th>
-                <th scope="col" className="px-2 py-2 text-right font-bold">Satılan / satılabilir</th>
-                <th scope="col" className="px-2 py-2 text-right font-bold">Doluluk</th>
-                <th scope="col" className="px-2 py-2 text-right font-bold">Kalan</th>
+                <th scope="col" className="px-2 py-2 font-bold">{t('dashboard.roomTypes.colType')}</th>
+                <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colSold')}</th>
+                <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colOccupancy')}</th>
+                <th scope="col" className="px-2 py-2 text-right font-bold">{t('dashboard.roomTypes.colAvailable')}</th>
               </tr>
             </thead>
             <tbody>
@@ -283,18 +294,18 @@ function RoomTypesTonight({ rows }) {
                   <th scope="row" className="px-2 py-2 text-left font-semibold text-ink">
                     {row.name}
                     <span className="ml-1 font-mono text-[0.7rem] text-ink-muted">{row.code}</span>
-                    {row.outOfOrder > 0 && <span className="ml-1 text-xs font-normal text-ink-muted">· {row.outOfOrder} arızalı</span>}
+                    {row.outOfOrder > 0 && <span className="ml-1 text-xs font-normal text-ink-muted">· {t('dashboard.roomTypes.outOfOrder', { count: row.outOfOrder })}</span>}
                   </th>
                   <td className="px-2 py-2 text-right tabular-nums">
                     {row.sold} / {row.sellable}
                   </td>
-                  <td className="px-2 py-2 text-right tabular-nums">%{row.occupancyPct}</td>
+                  <td className="px-2 py-2 text-right tabular-nums">{t('dashboard.percent', { value: row.occupancyPct })}</td>
                   <td
                     className={`px-2 py-2 text-right font-bold tabular-nums ${
                       row.available < 0 ? 'text-sec-strong' : row.available === 0 ? 'text-warning-ink' : 'text-ink'
                     }`}
                   >
-                    {row.available < 0 ? `${row.available} (fazla)` : row.available === 0 ? 'Dolu' : row.available}
+                    {row.available < 0 ? t('dashboard.roomTypes.over', { count: row.available }) : row.available === 0 ? t('dashboard.roomTypes.full') : row.available}
                   </td>
                 </tr>
               ))}
@@ -312,25 +323,26 @@ function RoomTypesTonight({ rows }) {
  * @param {{ guests: any }} props
  */
 function GuestsTonight({ guests }) {
+  const t = useT();
   return (
-    <Card title="Bu gece konaklayan" description="Rezervasyondaki kişi sayısı; kahvaltı ve mutfak planı için pansiyona göre.">
+    <Card title={t('dashboard.guests.title')} description={t('dashboard.guests.description')}>
       {guests.stays === 0 ? (
-        <p className="py-4 text-center text-sm text-ink-muted">Bu gece konaklayan yok.</p>
+        <p className="py-4 text-center text-sm text-ink-muted">{t('dashboard.guests.empty')}</p>
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-2xl font-bold text-ink">
-            {guests.guests} misafir
+            {t('dashboard.guests.count', { count: guests.guests })}
             <span className="ml-2 text-sm font-semibold text-ink-muted">
-              {guests.adults} yetişkin · {guests.children} çocuk · {guests.stays} oda
+              {t('dashboard.guests.breakdown', { adults: guests.adults, children: guests.children, rooms: guests.stays })}
             </span>
           </p>
           <ul className="divide-y divide-line text-sm">
             {guests.byBoard.map((entry) => (
               <li key={entry.boardType} className="flex items-baseline justify-between gap-3 py-2">
-                <span className="text-ink-soft">{BOARD_TYPE_LABELS[entry.boardType] ?? entry.boardType}</span>
+                <span className="text-ink-soft">{t(`dashboard.board.${entry.boardType}`, BOARD_TYPE_LABELS[entry.boardType] ?? entry.boardType)}</span>
                 <span className="tabular-nums text-ink">
-                  <span className="font-bold">{entry.guests}</span> kişi
-                  <span className="ml-1 text-xs text-ink-muted">({entry.stays} oda)</span>
+                  <span className="font-bold">{entry.guests}</span> {t('dashboard.guests.people')}
+                  <span className="ml-1 text-xs text-ink-muted">{t('dashboard.guests.rooms', { count: entry.stays })}</span>
                 </span>
               </li>
             ))}
@@ -349,6 +361,7 @@ function GuestsTonight({ guests }) {
  * @param {{ faults: { total: number, items: any[] }, can: (permission: string) => boolean }} props
  */
 function PendingWork({ faults, can }) {
+  const t = useT();
   const canApprovals = can(PERMISSIONS.APPROVALS_VIEW);
   const canMessages = can(PERMISSIONS.MESSAGES_VIEW);
   const canRequests = can(PERMISSIONS.REQUESTS_VIEW);
@@ -359,20 +372,20 @@ function PendingWork({ faults, can }) {
   const requests = useRequestSummary({ enabled: canRequests });
 
   return (
-    <Card title="Bekleyen işler" description="Kararınızı ya da elinizi bekleyenler.">
+    <Card title={t('dashboard.pending.title')} description={t('dashboard.pending.description')}>
       <ul className="divide-y divide-line">
         {canApprovals && (
           <PendingRow
             icon="checkCheck"
-            label="Onay bekleyen"
+            label={t('dashboard.pending.approvals')}
             query={approvals}
             value={(summary) => summary.pending}
             hint={(summary) =>
               summary.pending === 0
-                ? 'Bekleyen onay yok'
+                ? t('dashboard.pending.noApprovals')
                 : summary.expiringSoon > 0
-                  ? `${summary.expiringSoon} tanesinin süresi bir saat içinde doluyor`
-                  : 'Süresi yaklaşan yok'
+                  ? t('dashboard.pending.expiringSoon', { count: summary.expiringSoon })
+                  : t('dashboard.pending.noneExpiring')
             }
             urgent={(summary) => summary.expiringSoon > 0}
             to="/onaylar/bekleyen"
@@ -381,15 +394,15 @@ function PendingWork({ faults, can }) {
         {!taskScope.empty && (
           <PendingRow
             icon="wrench"
-            label="Manuel görev"
+            label={t('dashboard.pending.tasks')}
             query={tasks}
             value={(summary) => summary.open}
             hint={(summary) =>
               summary.open === 0
-                ? 'Açık görev yok'
+                ? t('dashboard.pending.noTasks')
                 : summary.open - summary.claimed > 0
-                  ? `${summary.open - summary.claimed} tanesini kimse üstlenmedi`
-                  : 'Hepsi üstlenildi'
+                  ? t('dashboard.pending.unclaimed', { count: summary.open - summary.claimed })
+                  : t('dashboard.pending.allClaimed')
             }
             urgent={(summary) => summary.open - summary.claimed > 0}
             to="/gorevler"
@@ -398,15 +411,15 @@ function PendingWork({ faults, can }) {
         {canMessages && (
           <PendingRow
             icon="message"
-            label="Cevap bekleyen mesaj"
+            label={t('dashboard.pending.messages')}
             query={inbox}
             value={(summary) => summary.waiting}
             hint={(summary) =>
               summary.waiting === 0
-                ? 'Cevapsız misafir yok'
+                ? t('dashboard.pending.noMessages')
                 : summary.waitingTooLong > 0
-                  ? `${summary.waitingTooLong} tanesi ${summary.replyWarningMinutes} dakikadan uzun süredir bekliyor`
-                  : 'Hepsi yeni'
+                  ? t('dashboard.pending.waitingTooLong', { count: summary.waitingTooLong, minutes: summary.replyWarningMinutes })
+                  : t('dashboard.pending.allNew')
             }
             urgent={(summary) => summary.waitingTooLong > 0}
             to="/mesajlar"
@@ -415,10 +428,10 @@ function PendingWork({ faults, can }) {
         {canRequests && (
           <PendingRow
             icon="clipboard"
-            label="Açık misafir isteği"
+            label={t('dashboard.pending.requests')}
             query={requests}
             value={(summary) => summary.open}
-            hint={(summary) => (summary.overdue > 0 ? `${summary.overdue} tanesi gecikti` : summary.open === 0 ? 'Açık istek yok' : 'Geciken yok')}
+            hint={(summary) => (summary.overdue > 0 ? t('dashboard.pending.requestsOverdue', { count: summary.overdue }) : summary.open === 0 ? t('dashboard.pending.noRequests') : t('dashboard.pending.noneOverdue'))}
             urgent={(summary) => summary.overdue > 0}
             to="/istekler"
           />
@@ -429,9 +442,9 @@ function PendingWork({ faults, can }) {
               <Icon name="alertTriangle" className="size-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-ink">Açık arıza kaydı</span>
+              <span className="block text-sm font-semibold text-ink">{t('dashboard.pending.faults')}</span>
               <span className="block text-xs text-ink-muted">
-                {faults.total === 0 ? 'Bugün arızalı ya da hizmet dışı oda yok' : 'Arızalı oda satılamaz; hizmet dışı oda satışta ama atanmaz'}
+                {faults.total === 0 ? t('dashboard.pending.noFaults') : t('dashboard.pending.faultsHint')}
               </span>
             </span>
             <span className={`text-xl font-bold tabular-nums ${faults.total > 0 ? 'text-warning-ink' : 'text-ink'}`}>{faults.total}</span>
@@ -441,15 +454,15 @@ function PendingWork({ faults, can }) {
               {faults.items.map((fault) => (
                 <li key={fault.id} className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-bold tabular-nums text-ink">{fault.roomNumber}</span>
-                  <Badge tone={fault.type === 'OUT_OF_ORDER' ? 'danger' : 'warning'}>{ROOM_BLOCK_TYPE_LABELS[fault.type]}</Badge>
+                  <Badge tone={fault.type === 'OUT_OF_ORDER' ? 'danger' : 'warning'}>{t(`dashboard.blockType.${fault.type}`, ROOM_BLOCK_TYPE_LABELS[fault.type])}</Badge>
                   <span className="min-w-0 flex-1 truncate text-ink-soft" title={fault.reason}>
                     {fault.reason}
                   </span>
-                  <span className="text-ink-muted">{fault.endDate ? `${longDay(fault.endDate)} tarihinde biter` : 'süresiz'}</span>
+                  <span className="text-ink-muted">{fault.endDate ? t('dashboard.pending.faultEnds', { date: longDay(fault.endDate) }) : t('dashboard.pending.faultOpenEnded')}</span>
                 </li>
               ))}
               {faults.total > faults.items.length && (
-                <li className="text-ink-muted">ve {faults.total - faults.items.length} kayıt daha (Odalar › Oda listesi)</li>
+                <li className="text-ink-muted">{t('dashboard.pending.moreFaults', { count: faults.total - faults.items.length })}</li>
               )}
             </ul>
           )}
@@ -464,6 +477,7 @@ function PendingWork({ faults, can }) {
  *   value: (summary: any) => number, hint: (summary: any) => string, urgent: (summary: any) => boolean, to: string }} props
  */
 function PendingRow({ icon, label, query, value, hint, urgent, to }) {
+  const t = useT();
   const summary = query.data;
   return (
     <li className="py-3">
@@ -474,7 +488,7 @@ function PendingRow({ icon, label, query, value, hint, urgent, to }) {
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-ink">{label}</span>
           <span className="block text-xs text-ink-muted">
-            {query.isPending ? 'Yükleniyor…' : query.isError ? 'Yüklenemedi; bölüme gidip bakın' : hint(summary)}
+            {query.isPending ? t('common.loading') : query.isError ? t('dashboard.pending.loadFailed') : hint(summary)}
           </span>
         </span>
         <span className={`text-xl font-bold tabular-nums ${summary && urgent(summary) ? 'text-sec-strong' : 'text-ink'}`}>
@@ -491,6 +505,7 @@ function PendingRow({ icon, label, query, value, hint, urgent, to }) {
  * @param {{ kind: 'arrivals' | 'departures', title: string, total: number, to: string }} props
  */
 function StayShortList({ kind, title, total, to }) {
+  const t = useT();
   const filters = { view: 'EXPECTED', page: 1, pageSize: SHORT_LIST_SIZE, shortList: true };
   const query = useQuery({
     queryKey: frontDeskKeys.list(kind, filters),
@@ -502,15 +517,15 @@ function StayShortList({ kind, title, total, to }) {
       title={title}
       actions={
         <Link to={to} className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink hover:underline">
-          Tümü ({total}) <Icon name="arrowRight" className="size-4" />
+          {t('dashboard.shortList.all', { count: total })} <Icon name="arrowRight" className="size-4" />
         </Link>
       }
     >
-      {query.isPending && <Spinner label="Yükleniyor…" className="py-6" />}
-      {query.isError && <QueryError query={query} title="Liste yüklenemedi" />}
+      {query.isPending && <Spinner label={t('common.loading')} className="py-6" />}
+      {query.isError && <QueryError query={query} title={t('dashboard.shortList.loadFailed')} />}
       {query.isSuccess && items.length === 0 && (
         <p className="py-4 text-center text-sm text-ink-muted">
-          {kind === 'arrivals' ? 'Bugün gelmesi beklenen misafir kalmadı.' : 'Bugün çıkışı beklenen misafir kalmadı.'}
+          {kind === 'arrivals' ? t('dashboard.shortList.noArrivals') : t('dashboard.shortList.noDepartures')}
         </p>
       )}
       {items.length > 0 && (
@@ -524,12 +539,12 @@ function StayShortList({ kind, title, total, to }) {
                   {row.confirmationCode}
                 </Link>
               </span>
-              {kind === 'arrivals' && row.lateArrival && <Badge tone="danger">Dünden beri bekleniyor</Badge>}
-              {kind === 'arrivals' && !row.room && <Badge tone="warning">Oda verilmedi</Badge>}
+              {kind === 'arrivals' && row.lateArrival && <Badge tone="danger">{t('dashboard.shortList.lateArrival')}</Badge>}
+              {kind === 'arrivals' && !row.room && <Badge tone="warning">{t('dashboard.shortList.noRoom')}</Badge>}
               {kind === 'arrivals' && row.roomState && (
-                <Badge tone={READINESS[row.roomState.readiness]?.tone}>{READINESS[row.roomState.readiness]?.label}</Badge>
+                <Badge tone={READINESS[row.roomState.readiness]?.tone}>{READINESS[row.roomState.readiness] ? t(`frontDesk.readiness.${row.roomState.readiness}`) : row.roomState.readiness}</Badge>
               )}
-              {kind === 'departures' && row.overdue && <Badge tone="danger">Gecikmiş</Badge>}
+              {kind === 'departures' && row.overdue && <Badge tone="danger">{t('dashboard.shortList.overdue')}</Badge>}
             </li>
           ))}
         </ul>

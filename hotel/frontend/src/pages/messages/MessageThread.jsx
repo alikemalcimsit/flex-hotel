@@ -1,7 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { GUEST_INTENT_LABELS, MESSAGE_DELIVERY_LABELS, MESSAGE_PAGE_SIZE } from '@hotelos/hotel-contracts';
+import { GUEST_INTENT_LABELS, MESSAGE_PAGE_SIZE } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { inboxKeys } from '../../lib/frontOffice.js';
 import { dayKey, formatClock, formatDateTime, formatDayHeading } from '../../lib/timeFormat.js';
@@ -50,6 +51,7 @@ const MINUTE_MS = 60_000;
  * }} props
  */
 export function MessageThread({ conversationId, timeZone, isLive, pending, onRetry, onCreateRequest }) {
+  const t = useT();
   const scrollRef = useRef(null);
   const topSentinelRef = useRef(null);
   const atBottomRef = useRef(true);
@@ -152,7 +154,7 @@ export function MessageThread({ conversationId, timeZone, isLive, pending, onRet
     if (atBottom && unseen > 0) setUnseen(0);
   };
 
-  if (query.isPending) return <Spinner label="Mesajlar yükleniyor…" className="flex-1" />;
+  if (query.isPending) return <Spinner label={t('messages.thread.loading')} className="flex-1" />;
 
   if (query.isError) {
     return (
@@ -161,7 +163,7 @@ export function MessageThread({ conversationId, timeZone, isLive, pending, onRet
           tone="danger"
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           }
         >
@@ -193,17 +195,17 @@ export function MessageThread({ conversationId, timeZone, isLive, pending, onRet
         ref={scrollRef}
         onScroll={onScroll}
         role="log"
-        aria-label="Mesaj geçmişi"
+        aria-label={t('messages.thread.label')}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas/60 px-4 py-4 sm:px-6"
       >
         <div ref={topSentinelRef} aria-hidden="true" className="h-px" />
-        {isFetchingNextPage && <Spinner label="Eski mesajlar yükleniyor…" className="py-3" />}
+        {isFetchingNextPage && <Spinner label={t('messages.thread.olderLoading')} className="py-3" />}
         {!hasNextPage && messages.length > 0 && (
-          <p className="py-3 text-center text-xs font-semibold text-ink-muted">Konuşmanın başı</p>
+          <p className="py-3 text-center text-xs font-semibold text-ink-muted">{t('messages.thread.start')}</p>
         )}
 
         {messages.length === 0 && (
-          <p className="py-10 text-center text-sm text-ink-muted">Bu konuşmada henüz mesaj yok.</p>
+          <p className="py-10 text-center text-sm text-ink-muted">{t('messages.thread.empty')}</p>
         )}
 
         <ol className="flex flex-col">
@@ -235,7 +237,7 @@ export function MessageThread({ conversationId, timeZone, isLive, pending, onRet
           className="absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 animate-pop-in items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white shadow-float"
         >
           <Icon name="arrowDown" className="size-4" />
-          {unseen === 1 ? 'Yeni mesaj' : `${unseen} yeni mesaj`}
+          {unseen === 1 ? t('messages.thread.newOne') : t('messages.thread.newMany', { count: unseen })}
         </button>
       )}
     </div>
@@ -252,6 +254,7 @@ export function MessageThread({ conversationId, timeZone, isLive, pending, onRet
  * }} props
  */
 const MessageBubble = memo(function MessageBubble({ message, startsGroup, timeZone, onRetry, onCreateRequest }) {
+  const t = useT();
   // Sistemin iç notu (AI'ın devir sebebi, gönderdiği rezervasyon isteği): akışın ortasında, misafir görmez.
   if (message.author === 'SYSTEM' && message.internal) {
     return (
@@ -287,14 +290,14 @@ const MessageBubble = memo(function MessageBubble({ message, startsGroup, timeZo
   const dark = !inbound && !note && !ai && !system;
 
   const author = inbound
-    ? message.actorName || 'Misafir'
+    ? message.actorName || t('messages.thread.guest')
     : ai
-      ? 'AI asistanı'
+      ? t('messages.thread.ai')
       : system
-        ? 'Otomatik mesaj'
+        ? t('messages.thread.automatic')
         : note
-          ? `İç not · ${message.actorName ?? 'Siz'}`
-          : message.actorName ?? 'Siz';
+          ? t('messages.thread.noteBy', { name: message.actorName ?? t('messages.thread.you') })
+          : message.actorName ?? t('messages.thread.you');
 
   const delivery = !note && !inbound && message.delivery ? DELIVERY_STYLES[message.delivery] : null;
 
@@ -318,20 +321,20 @@ const MessageBubble = memo(function MessageBubble({ message, startsGroup, timeZo
         <p
           className={`mt-1 flex items-center justify-end gap-1.5 text-[0.68rem] ${dark ? 'text-white/60' : 'text-ink-muted'}`}
         >
-          {note && <span className="font-semibold text-warning-ink">Misafir görmez</span>}
+          {note && <span className="font-semibold text-warning-ink">{t('messages.thread.hiddenFromGuest')}</span>}
           <time dateTime={message.createdAt} title={formatDateTime(message.createdAt, timeZone)}>
             {formatClock(message.createdAt, timeZone)}
           </time>
           {sending && (
             <span className="inline-flex items-center gap-1">
               <Icon name="clock" className="size-3" />
-              Kaydediliyor…
+              {t('common.saving')}
             </span>
           )}
           {delivery && !sending && (
             <span className={`inline-flex items-center gap-1 font-semibold ${dark ? delivery.onDark : delivery.className}`}>
               <Icon name={delivery.icon} className="size-3.5" />
-              {MESSAGE_DELIVERY_LABELS[message.delivery]}
+              {t(`messages.delivery.${message.delivery}`)}
             </span>
           )}
         </p>
@@ -343,20 +346,20 @@ const MessageBubble = memo(function MessageBubble({ message, startsGroup, timeZo
       {failed && (
         <p role="alert" className="mt-1 flex items-center gap-2 px-1 text-xs font-semibold text-sec-strong">
           <Icon name="alertCircle" className="size-3.5" />
-          Kaydedilemedi{local.error ? `: ${local.error}` : ''}
+          {local.error ? t('messages.thread.saveFailedReason', { error: local.error }) : t('messages.thread.saveFailed')}
           <button
             type="button"
             onClick={() => onRetry(local.clientMessageId)}
             className="rounded-item px-1.5 py-0.5 underline underline-offset-2 hover:bg-danger-soft"
           >
-            Tekrar dene
+            {t('common.retry')}
           </button>
         </p>
       )}
 
       {inbound && message.intent && (
-        <span className="mt-1 px-1 text-[0.68rem] font-semibold text-ink-muted" title="AI asistanının belirlediği niyet">
-          Niyet: {GUEST_INTENT_LABELS[message.intent] ?? message.intent}
+        <span className="mt-1 px-1 text-[0.68rem] font-semibold text-ink-muted" title={t('messages.thread.intentTitle')}>
+          {t('messages.thread.intent', { intent: GUEST_INTENT_LABELS[message.intent] ? t(`messages.intent.${message.intent}`) : message.intent })}
         </span>
       )}
 
@@ -367,7 +370,7 @@ const MessageBubble = memo(function MessageBubble({ message, startsGroup, timeZo
           className="mt-1 inline-flex items-center gap-1 rounded-item px-1.5 py-0.5 text-[0.7rem] font-semibold text-ink-muted transition-colors hover:bg-black/[0.05] hover:text-ink"
         >
           <Icon name="clipboard" className="size-3.5" />
-          İstek oluştur
+          {t('messages.thread.createRequest')}
         </button>
       )}
     </li>

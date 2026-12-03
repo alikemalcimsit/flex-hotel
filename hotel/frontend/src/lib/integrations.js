@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { api } from './api.js';
 import { formatDateTime } from './format.js';
 import { useHotelContext } from './useHotel.js';
@@ -18,7 +20,7 @@ export const integrationKeys = Object.freeze({
 
 export const CLIENT_STATUS_TONES = Object.freeze({ ACTIVE: 'success', DISABLED: 'neutral' });
 export const KEY_STATE_TONES = Object.freeze({ ACTIVE: 'success', EXPIRED: 'warning', REVOKED: 'neutral' });
-export const KEY_STATE_LABELS = Object.freeze({ ACTIVE: 'Geçerli', EXPIRED: 'Süresi doldu', REVOKED: 'İptal edildi' });
+
 export const WEBHOOK_STATUS_TONES = Object.freeze({ ACTIVE: 'success', PAUSED: 'neutral', DISABLED: 'danger' });
 export const DELIVERY_STATUS_TONES = Object.freeze({ PENDING: 'info', SENDING: 'info', RETRYING: 'warning', SUCCEEDED: 'success', FAILED: 'danger' });
 
@@ -37,4 +39,9 @@ export function useApiClient(clientId) {
 }
 
 /** @param {number | null} ms */
-export const durationText = (ms) => (ms === null || ms === undefined ? '—' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn`);
+export const durationText = (ms) =>
+  ms === null || ms === undefined
+    ? '—'
+    : ms < 1000
+      ? `${ms} ms`
+      : tNow('integrations.duration.seconds', { value: (ms / 1000).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 }) });

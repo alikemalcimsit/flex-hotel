@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SURVEY_SETTING_LIMITS, surveySettingsSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Input, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { surveyKeys } from '../../lib/surveys.js';
@@ -36,6 +37,7 @@ function HintedInput({ hint, ...props }) {
  * kanalı ve AI durumu burada uyarı olarak görünür.
  */
 export function SurveySettingsPage() {
+  const t = useT();
   const canSetup = useCan()(PERMISSIONS.SURVEYS_SETUP);
   const queryClient = useQueryClient();
   const query = useQuery({ queryKey: surveyKeys.settings, queryFn: () => api('/surveys/settings') });
@@ -49,7 +51,7 @@ export function SurveySettingsPage() {
     onSuccess: (data) => {
       queryClient.setQueryData(surveyKeys.settings, data);
       setForm(toForm(data));
-      toastSuccess('Anket ayarları kaydedildi');
+      toastSuccess(t('surveys.settings.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -60,10 +62,10 @@ export function SurveySettingsPage() {
     },
   });
 
-  if (query.isPending || (!form && !query.isError)) return <Spinner label="Ayarlar yükleniyor…" className="py-10" />;
+  if (query.isPending || (!form && !query.isError)) return <Spinner label={t('surveys.settings.loading')} className="py-10" />;
   if (query.isError) {
     return (
-      <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('surveys.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );
@@ -84,56 +86,56 @@ export function SurveySettingsPage() {
   return (
     <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       {enabled && !data.publicBaseUrl && (
-        <Alert tone="warning" title="Bağlantı adresi yok">
-          Anket bağlantısı otelin herkese açık adresiyle kurulur; misafir portalı ayarlarında adres girilmeden anket gitmez.{' '}
+        <Alert tone="warning" title={t('surveys.settings.noUrlTitle')}>
+          {t('surveys.settings.noUrlBody')}{' '}
           <Link to="/on-buro/online-check-in/ayarlar" className="font-semibold hover:underline">
-            Misafir portalı ayarları
+            {t('surveys.settings.portalSettings')}
           </Link>
         </Alert>
       )}
-      {enabled && !data.channelsEnabled && <Alert tone="warning">Açık bildirim kanalı yok (e-posta / SMS): anketler gitmez. Ayarlar → Bildirimler.</Alert>}
-      {!data.ai.available && <Alert tone="info">Yorumların AI etiketi ve dönem özeti kapalı: {data.ai.reason} Anket, NPS ve rapor AI'sız da tam çalışır.</Alert>}
+      {enabled && !data.channelsEnabled && <Alert tone="warning">{t('surveys.settings.noChannel')}</Alert>}
+      {!data.ai.available && <Alert tone="info">{t('surveys.settings.aiOff', { reason: data.ai.reason })}</Alert>}
 
-      <Card title="Çıkış sonrası anket" description="Çıkış yapmış misafire, çıkış gününden sonra ayardaki saatte gider (en fazla iki gün geç).">
+      <Card title={t('surveys.settings.postStayTitle')} description={t('surveys.settings.postStayDescription')}>
         <div className="flex flex-col gap-4">
-          <Checkbox label="Çıkış sonrası anket açık" checked={form.postStayEnabled} onChange={set('postStayEnabled')} disabled={!canSetup} />
+          <Checkbox label={t('surveys.settings.postStayEnabled')} checked={form.postStayEnabled} onChange={set('postStayEnabled')} disabled={!canSetup} />
           <div className="grid gap-4 sm:grid-cols-2">
-            {field('postStayDelayDays', 'Çıkıştan kaç gün sonra', `${limit('postStayDelayDays')}; 0: aynı gün`)}
-            {field('postStaySendHour', 'Gönderim saati (otel saatiyle)', `${limit('postStaySendHour')}`)}
+            {field('postStayDelayDays', t('surveys.settings.delayDays'), t('surveys.settings.delayDaysHint', { range: limit('postStayDelayDays') }))}
+            {field('postStaySendHour', t('surveys.settings.sendHour'), `${limit('postStaySendHour')}`)}
           </div>
         </div>
       </Card>
 
-      <Card title="Ara anket" description="İçerideki misafire girişin ertesi günü 1–2 soru: sorun konaklama bitmeden çözülsün. Düşük puan resepsiyonun ziline kritik uyarı düşer.">
+      <Card title={t('surveys.settings.midStayTitle')} description={t('surveys.settings.midStayDescription')}>
         <div className="flex flex-col gap-4">
-          <Checkbox label="Ara anket açık" checked={form.midStayEnabled} onChange={set('midStayEnabled')} disabled={!canSetup} />
+          <Checkbox label={t('surveys.settings.midStayEnabled')} checked={form.midStayEnabled} onChange={set('midStayEnabled')} disabled={!canSetup} />
           <div className="grid gap-4 sm:grid-cols-2">
-            {field('midStaySendHour', 'Gönderim saati (otel saatiyle)')}
-            {field('midStayMinNights', 'En kısa konaklama (gece)', `${limit('midStayMinNights')}; daha kısaya gitmez`)}
+            {field('midStaySendHour', t('surveys.settings.sendHour'))}
+            {field('midStayMinNights', t('surveys.settings.minNights'), t('surveys.settings.minNightsHint', { range: limit('midStayMinNights') }))}
           </div>
         </div>
       </Card>
 
-      <Card title="Gönderim kuralları ve düşük puan" description="Düşük puan takip kaydı açar: kim aradı, ne yapıldı, nasıl kapandı.">
+      <Card title={t('surveys.settings.rulesTitle')} description={t('surveys.settings.rulesDescription')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {field('minDaysBetweenSurveys', 'Aynı misafire en az kaç gün arayla', `${limit('minDaysBetweenSurveys')}; sık gelen misafir her konaklamada anket almasın`)}
-          {field('linkValidDays', 'Bağlantı kaç gün geçerli')}
-          {field('lowNpsThreshold', 'NPS bu ve altıysa düşük', `${limit('lowNpsThreshold')}; sektörde 0–6 "eleştiren"`)}
-          {field('lowRatingThreshold', 'Herhangi bir puan bu ve altıysa düşük', `${limit('lowRatingThreshold')} (1–5 ölçeğinde)`)}
+          {field('minDaysBetweenSurveys', t('surveys.settings.minDaysBetween'), t('surveys.settings.minDaysBetweenHint', { range: limit('minDaysBetweenSurveys') }))}
+          {field('linkValidDays', t('surveys.settings.linkValidDays'))}
+          {field('lowNpsThreshold', t('surveys.settings.lowNps'), t('surveys.settings.lowNpsHint', { range: limit('lowNpsThreshold') }))}
+          {field('lowRatingThreshold', t('surveys.settings.lowRating'), t('surveys.settings.lowRatingHint', { range: limit('lowRatingThreshold') }))}
         </div>
       </Card>
 
-      <Card title="Yorum bağlantıları" description="Anketi bitiren her misafire, puanından bağımsız gösterilir. Yalnız memnunlara göstermek Google kurallarına aykırıdır.">
+      <Card title={t('surveys.settings.reviewLinksTitle')} description={t('surveys.settings.reviewLinksDescription')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <HintedInput label="Google yorum bağlantısı" value={form.googleReviewUrl} onChange={set('googleReviewUrl')} error={errors.googleReviewUrl} placeholder="https://g.page/r/…/review" disabled={!canSetup} />
-          <HintedInput label="TripAdvisor bağlantısı" value={form.tripadvisorReviewUrl} onChange={set('tripadvisorReviewUrl')} error={errors.tripadvisorReviewUrl} placeholder="https://www.tripadvisor.com/…" disabled={!canSetup} />
+          <HintedInput label={t('surveys.settings.googleUrl')} value={form.googleReviewUrl} onChange={set('googleReviewUrl')} error={errors.googleReviewUrl} placeholder="https://g.page/r/…/review" disabled={!canSetup} />
+          <HintedInput label={t('surveys.settings.tripadvisorUrl')} value={form.tripadvisorReviewUrl} onChange={set('tripadvisorReviewUrl')} error={errors.tripadvisorReviewUrl} placeholder="https://www.tripadvisor.com/…" disabled={!canSetup} />
         </div>
       </Card>
 
       {canSetup && (
         <div className="flex justify-end">
           <Button type="submit" icon="check" disabled={save.isPending}>
-            {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {save.isPending ? t('common.saving') : t('surveys.settings.save')}
           </Button>
         </div>
       )}

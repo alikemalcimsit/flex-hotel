@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MAX_WEBHOOK_URL_LENGTH, WEBHOOK_EVENT_GROUPS, WEBHOOK_EVENT_LABELS, webhookCreateSchema, webhookUpdateSchema } from '@hotelos/hotel-contracts';
+import { MAX_WEBHOOK_URL_LENGTH, WEBHOOK_EVENT_GROUPS, webhookCreateSchema, webhookUpdateSchema } from '@hotelos/hotel-contracts';
 import { Button, Input } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { MultiChips } from '../../components/MultiChips.jsx';
 import { apiPatch, apiPost } from '../../lib/api.js';
 import { integrationKeys } from '../../lib/integrations.js';
@@ -15,6 +16,7 @@ import { SecretReveal } from './SecretReveal.jsx';
  * @param {{ client: any, subscription?: any, onClose: () => void }} props
  */
 export function WebhookDialog({ client, subscription, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const editing = Boolean(subscription);
   const [values, setValues] = useState({ url: subscription?.url ?? 'https://', events: subscription?.events ?? ['reservation.created', 'reservation.updated', 'reservation.cancelled'] });
@@ -27,7 +29,7 @@ export function WebhookDialog({ client, subscription, onClose }) {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: integrationKeys.client(client.id) });
       if (editing) {
-        toastSuccess('Abonelik kaydedildi');
+        toastSuccess(t('integrations.webhook.saved'));
         onClose();
       } else setSecret(result.secret);
     },
@@ -35,7 +37,7 @@ export function WebhookDialog({ client, subscription, onClose }) {
       if (error.fields && Object.keys(error.fields).length) setErrors(error.fields);
       else if (error.code === 'DUPLICATE_URL') setErrors({ url: error.message });
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: integrationKeys.client(client.id) });
-      toastError(error.code === 'STALE_WRITE' ? 'Abonelik bu arada değişti; ekran yenilendi, tekrar deneyin.' : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('integrations.webhook.stale') : error.message);
     },
   });
 
@@ -54,10 +56,10 @@ export function WebhookDialog({ client, subscription, onClose }) {
   if (secret) {
     return (
       <SecretReveal
-        title="Abonelik açıldı"
-        label="İmza sırrı"
+        title={t('integrations.webhook.createdTitle')}
+        label={t('integrations.common.signingSecret')}
         value={secret}
-        hint="Alıcı sunucu her teslimatın X-FlexHotel-Signature başlığını bu sırla doğrulamalı (API dokümanında örnek kod var). Kapatınca bir daha gösterilmez; kaybolursa abonelikten sırrı yenileyin."
+        hint={t('integrations.webhook.createdHint')}
         onClose={onClose}
       />
     );
@@ -68,20 +70,20 @@ export function WebhookDialog({ client, subscription, onClose }) {
     <Modal
       open
       size="lg"
-      title={editing ? 'Aboneliği düzenle' : `Yeni webhook — ${client.name}`}
+      title={editing ? t('integrations.webhook.editTitle') : t('integrations.webhook.newTitle', { client: client.name })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           <Button type="submit" form="webhook-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : editing ? 'Kaydet' : 'Aboneliği aç'}
+            {busy ? t('common.saving') : editing ? t('common.save') : t('integrations.webhook.create')}
           </Button>
         </>
       }
     >
       <form id="webhook-form" onSubmit={submit} noValidate className="flex flex-col gap-5">
         <Input
-          label="Adres (HTTPS)"
+          label={t('integrations.webhook.url')}
           name="webhook-url"
           type="url"
           value={values.url}
@@ -92,19 +94,19 @@ export function WebhookDialog({ client, subscription, onClose }) {
           disabled={busy}
           required
         />
-        <p className="-mt-3 text-xs text-ink-muted">Yalnız HTTPS; iç ağ adresleri (localhost, 10.x, 192.168.x) kabul edilmez. Yönlendirme takip edilmez.</p>
+        <p className="-mt-3 text-xs text-ink-muted">{t('integrations.webhook.urlHint')}</p>
         {WEBHOOK_EVENT_GROUPS.map((group) => (
           <MultiChips
             key={group.key}
-            label={group.label}
-            options={group.events.map((type) => ({ value: type, label: WEBHOOK_EVENT_LABELS[type] }))}
+            label={t(`integrations.eventGroup.${group.key}`, group.label)}
+            options={group.events.map((type) => ({ value: type, label: t(`integrations.event.${type}`, type) }))}
             values={values.events.filter((type) => group.events.includes(type))}
             onChange={(selected) => setValues((current) => ({ ...current, events: [...current.events.filter((type) => !group.events.includes(type)), ...selected] }))}
             disabled={busy}
           />
         ))}
         {errors.events && <p className="text-xs font-semibold text-sec-strong">{errors.events}</p>}
-        <p className="text-xs text-ink-muted">Gövde incedir: kimlikler, durum, tarih ve tutar gider; misafirin adı, iletişimi ve kimliği gitmez. Ayrıntı API'den çekilir.</p>
+        <p className="text-xs text-ink-muted">{t('integrations.webhook.bodyHint')}</p>
       </form>
     </Modal>
   );

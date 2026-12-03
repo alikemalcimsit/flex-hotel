@@ -3,19 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { crmKeys, guestPath, useGuestCard, useMergeGuests } from '../../lib/crm.js';
 
-const FIELDS = [
-  { key: 'firstName', label: 'Ad' },
-  { key: 'lastName', label: 'Soyad' },
-  { key: 'phone', label: 'Telefon' },
-  { key: 'email', label: 'E-posta' },
-  { key: 'nationality', label: 'Uyruk' },
-  { key: 'idType', label: 'Kimlik türü' },
-  { key: 'idNumber', label: 'Kimlik no' },
-  { key: 'birthDate', label: 'Doğum tarihi' },
-];
+const FIELDS = ['firstName', 'lastName', 'phone', 'email', 'nationality', 'idType', 'idNumber', 'birthDate'].map((key) => ({ key }));
 
 const show = (v) => (v === null || v === undefined || v === '' ? '—' : v);
 
@@ -24,12 +16,15 @@ const show = (v) => (v === null || v === undefined || v === '' ? '—' : v);
  * (silinir). Her alan için hangi değerin kalacağı seçilir. Geri alınamaz.
  */
 export function MergeDialog({ open, onClose, target }) {
+  const t = useT();
   const navigate = useNavigate();
   const [sourceId, setSourceId] = useState(null);
   const [choice, setChoice] = useState({}); // field → 'target' | 'source'
   const sourceCard = useGuestCard(sourceId);
   const merge = useMergeGuests();
   const source = sourceCard.data;
+  // Ad kalın yazılır: cümle tek anahtar, {name} yerinden bölünür.
+  const [introBefore, introAfter = ''] = t('guests.merge.intro').split('{name}');
 
   const reset = () => { setSourceId(null); setChoice({}); };
   const close = () => { reset(); onClose(); };
@@ -43,22 +38,22 @@ export function MergeDialog({ open, onClose, target }) {
   };
 
   return (
-    <Modal open={open} title="Misafir kartlarını birleştir" onClose={close} size="lg"
+    <Modal open={open} title={t('guests.merge.title')} onClose={close} size="lg"
       footer={source && (
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={close}>Vazgeç</Button>
-          <Button icon="checkCheck" onClick={submit} disabled={merge.isPending}>Birleştir</Button>
+          <Button variant="outline" onClick={close}>{t('common.cancel')}</Button>
+          <Button icon="checkCheck" onClick={submit} disabled={merge.isPending}>{t('guests.card.merge')}</Button>
         </div>
       )}
     >
       {!source ? (
         <div className="space-y-3">
-          <p className="text-sm text-ink-muted">Bu kartla birleştirilecek mükerrer kaydı arayın. <strong>{target.name}</strong> kaydı kalır, seçilen kayıt silinir.</p>
+          <p className="text-sm text-ink-muted">{introBefore}<strong>{target.name}</strong>{introAfter}</p>
           <SearchPicker
-            label="Birleştirilecek kart"
-            placeholder="Ad soyad, telefon ya da e-posta"
+            label={t('guests.merge.pickLabel')}
+            placeholder={t('guests.list.searchPlaceholder')}
             queryOf={(q) => ({ queryKey: crmKeys.search(q), queryFn: async () => (await api(withQuery('/guests', { q }))).items ?? [], enabled: q.length >= 2 })}
-            isDisabled={(item) => (item.id === target.id ? 'Bu kartın kendisi' : null)}
+            isDisabled={(item) => (item.id === target.id ? t('guests.merge.sameCard') : null)}
             renderItem={(item) => (
               <span className="flex w-full flex-col">
                 <span className="font-semibold">{item.name}</span>
@@ -66,23 +61,23 @@ export function MergeDialog({ open, onClose, target }) {
               </span>
             )}
             onPick={(item) => setSourceId(item.id)}
-            emptyText="Eşleşen kart yok"
+            emptyText={t('guests.merge.noMatch')}
           />
         </div>
       ) : (
         <div className="space-y-4">
-          <Alert tone="warning" title="Geri alınamaz">Seçilen kaydın bütün konaklama, folyo, tercih ve notları bu karta taşınır; sonra silinir.</Alert>
+          <Alert tone="warning" title={t('guests.merge.irreversible')}>{t('guests.merge.irreversibleHint')}</Alert>
           <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full text-sm">
               <thead className="bg-canvas text-xs font-bold uppercase text-ink-muted">
-                <tr><th className="px-3 py-2 text-left">Alan</th><th className="px-3 py-2 text-left">{target.name} (kalır)</th><th className="px-3 py-2 text-left">{source.name} (silinir)</th></tr>
+                <tr><th className="px-3 py-2 text-left">{t('guests.merge.field')}</th><th className="px-3 py-2 text-left">{t('guests.merge.keeps', { name: target.name })}</th><th className="px-3 py-2 text-left">{t('guests.merge.deleted', { name: source.name })}</th></tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {FIELDS.map(({ key, label }) => {
+                {FIELDS.map(({ key }) => {
                   const sel = choice[key] ?? 'target';
                   return (
                     <tr key={key}>
-                      <td className="px-3 py-2 font-semibold text-ink-muted">{label}</td>
+                      <td className="px-3 py-2 font-semibold text-ink-muted">{t(`guests.field.${key}`)}</td>
                       <td className={`px-3 py-2 ${sel === 'target' ? 'bg-canvas' : ''}`}>
                         <label className="flex items-center gap-2"><input type="radio" checked={sel === 'target'} onChange={() => setChoice({ ...choice, [key]: 'target' })} />{show(target[key])}</label>
                       </td>
@@ -95,7 +90,7 @@ export function MergeDialog({ open, onClose, target }) {
               </tbody>
             </table>
           </div>
-          <Button variant="ghost" size="sm" icon="arrowLeft" onClick={reset}>Başka kart seç</Button>
+          <Button variant="ghost" size="sm" icon="arrowLeft" onClick={reset}>{t('guests.merge.pickAnother')}</Button>
         </div>
       )}
     </Modal>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../../i18n/index.jsx';
 import { chartData, formatAxis, formatCell } from '../../lib/reportChat.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
 
@@ -48,6 +49,7 @@ function pathOf(points) {
  * @param {{ dataset: any, chart: { type: string, series: string[] } | null }} props
  */
 export function ReportChart({ dataset, chart }) {
+  const t = useT();
   const [ref, width] = useElementWidth();
   const [active, setActive] = useState(/** @type {number | null} */ (null));
   const data = chartData(dataset, chart);
@@ -85,7 +87,7 @@ export function ReportChart({ dataset, chart }) {
       </div>
       <div ref={ref} className="relative w-full" style={{ height: HEIGHT }} onMouseLeave={() => setActive(null)}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label={`Grafik: ${data.series.map((series) => series.label).join(', ')}`} className="block">
+          <svg width={width} height={HEIGHT} role="img" aria-label={t('reportChat.chartAria', { series: data.series.map((series) => series.label).join(', ') })} className="block">
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? 'var(--color-line-strong)' : 'var(--color-line)'} strokeWidth={1} />

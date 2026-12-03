@@ -5,6 +5,7 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDate, formatMultiplier } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useSettingsResource } from './useSettingsResource.js';
@@ -20,17 +21,18 @@ function multiplierTone(multiplier) {
 }
 
 export function SeasonsTab() {
+  const t = useT();
   const resource = useSettingsResource({ resource: 'seasons', labels: { singular: 'Sezon' } });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const columns = [
-    { key: 'name', header: 'Ad', className: 'font-semibold' },
-    { key: 'startDate', header: 'Başlangıç', render: (row) => formatDate(row.startDate) },
-    { key: 'endDate', header: 'Bitiş', render: (row) => formatDate(row.endDate) },
+    { key: 'name', header: t('settings.common.name'), className: 'font-semibold' },
+    { key: 'startDate', header: t('settings.common.from'), render: (row) => formatDate(row.startDate) },
+    { key: 'endDate', header: t('settings.common.to'), render: (row) => formatDate(row.endDate) },
     {
       key: 'multiplier',
-      header: 'Çarpan',
+      header: t('settings.seasons.multiplier'),
       render: (row) => (
         <Badge tone={multiplierTone(row.multiplier)} dot={false} className="tabular-nums">
           {formatMultiplier(row.multiplier)}
@@ -44,15 +46,15 @@ export function SeasonsTab() {
       <Toolbar
         actions={
           <Button icon="plus" onClick={() => setEditing(EMPTY)}>
-            Yeni sezon
+            {t('settings.seasons.new')}
           </Button>
         }
       >
         <Input
           name="search"
-          label="Ara"
+          label={t('settings.common.search')}
           type="search"
-          placeholder="Sezon adına göre ara…"
+          placeholder={t('settings.seasons.searchPlaceholder')}
           value={resource.search}
           onChange={(event) => resource.setSearch(event.target.value)}
           className="w-full sm:w-80"
@@ -68,17 +70,15 @@ export function SeasonsTab() {
         error={resource.error}
         onRetry={resource.refetch}
         onPageChange={resource.setPage}
-        emptyTitle={resource.search ? 'Aramanızla eşleşen sezon yok' : 'Henüz sezon tanımlanmamış'}
-        emptyHint={
-          resource.search ? undefined : 'Sezon tanımlanmayan günlerde oda tipinin taban fiyatı geçerli olur (çarpan 1).'
-        }
+        emptyTitle={resource.search ? t('settings.seasons.emptySearch') : t('settings.seasons.empty')}
+        emptyHint={resource.search ? undefined : t('settings.seasons.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              Düzenle
+              {t('settings.common.edit')}
             </Button>
             <Button variant="dangerSoft" size="sm" icon="trash" onClick={() => setDeleting(row)}>
-              Sil
+              {t('settings.common.delete')}
             </Button>
           </div>
         )}
@@ -102,8 +102,8 @@ export function SeasonsTab() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Sezonu sil"
-        message={`"${deleting?.name}" sezonu silinecek. Bu tarihlerde taban fiyat (çarpan 1) geçerli olur.`}
+        title={t('settings.seasons.deleteTitle')}
+        message={t('settings.seasons.deleteMessage', { name: deleting?.name ?? '' })}
         isPending={resource.deleteMutation.isPending}
         error={resource.deleteMutation.error}
         onClose={() => {
@@ -117,6 +117,7 @@ export function SeasonsTab() {
 }
 
 function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
+  const t = useT();
   const [form, setForm] = useState({
     name: initial.name ?? '',
     startDate: initial.startDate ?? '',
@@ -145,22 +146,22 @@ function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
   return (
     <Modal
       open
-      title={initial.id ? 'Sezonu düzenle' : 'Yeni sezon'}
+      title={initial.id ? t('settings.seasons.editTitle') : t('settings.seasons.new')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="season-form" icon="check" disabled={isPending}>
-            {isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {isPending ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="season-form" onSubmit={handleSubmit} className="grid gap-5 sm:grid-cols-2">
         <Input
-          label="Sezon adı"
+          label={t('settings.seasons.name')}
           name="name"
           value={form.name}
           onChange={setField('name')}
@@ -168,7 +169,7 @@ function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
           className="sm:col-span-2"
         />
         <Input
-          label="Başlangıç"
+          label={t('settings.common.from')}
           name="startDate"
           type="date"
           value={form.startDate}
@@ -176,7 +177,7 @@ function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
           error={errors.startDate}
         />
         <Input
-          label="Bitiş"
+          label={t('settings.common.to')}
           name="endDate"
           type="date"
           value={form.endDate}
@@ -184,7 +185,7 @@ function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
           error={errors.endDate}
         />
         <Input
-          label="Fiyat çarpanı"
+          label={t('settings.seasons.priceMultiplier')}
           name="multiplier"
           inputMode="decimal"
           value={form.multiplier}
@@ -195,8 +196,7 @@ function SeasonFormModal({ initial, onSubmit, onClose, isPending }) {
         />
       </form>
       <Alert tone="warning" className="mt-5">
-        Sezonlar birbiriyle çakışamaz — aynı güne iki çarpan düşerse hangi fiyatın geçerli olduğu belirsiz kalır.
-        Çakışan tarih girerseniz kayıt reddedilir. Başlangıç ve bitiş günleri sezona dahildir.
+        {t('settings.seasons.overlapWarning')}
       </Alert>
     </Modal>
   );

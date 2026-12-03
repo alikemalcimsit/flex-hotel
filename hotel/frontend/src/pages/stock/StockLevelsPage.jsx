@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, STOCK_ITEM_GROUPS, STOCK_ITEM_GROUP_LABELS, updateMinLevelSchema } from '@hotelos/hotel-contracts';
+import { STOCK_ITEM_GROUPS, updateMinLevelSchema } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { purchasingKeys, stockKeys } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useDebounced } from '../../lib/pos.js';
 import { quantityStep } from '../../lib/purchasingFormat.js';
@@ -19,12 +20,6 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 25;
-const GROUP_OPTIONS = [{ value: '', label: 'Bütün gruplar' }, ...STOCK_ITEM_GROUPS.map((group) => ({ value: group, label: STOCK_ITEM_GROUP_LABELS[group] }))];
-const VIEW_OPTIONS = [
-  { value: '', label: 'Hepsi' },
-  { value: 'inStock', label: 'Eldekiler' },
-  { value: 'belowMin', label: 'Minimum altı' },
-];
 
 /**
  * Stok mevcudu (modül 45): özet (stok değeri, eldeki malzeme, minimum altı, depo), malzeme başına
@@ -32,6 +27,13 @@ const VIEW_OPTIONS = [
  * ve değer. Minimum seviye `stock.manage`; altına düşen satın alma önerisine girer.
  */
 export function StockLevelsPage() {
+  const t = useT();
+  const groupOptions = [{ value: '', label: t('kitchen.stockItems.allGroups') }, ...STOCK_ITEM_GROUPS.map((value) => ({ value, label: t(`kitchen.stockGroup.${value}`) }))];
+  const viewOptions = [
+    { value: '', label: t('kitchen.common.any') },
+    { value: 'inStock', label: t('stock.levels.inStock') },
+    { value: 'belowMin', label: t('stock.levels.belowMin') },
+  ];
   const can = useCan();
   const canManage = can(PERMISSIONS.STOCK_MANAGE);
   const { data: hotel } = useHotelContext();
@@ -51,17 +53,17 @@ export function StockLevelsPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
-          <span className="block text-xs text-ink-muted">{[row.code, STOCK_ITEM_GROUP_LABELS[row.group], row.isActive ? null : 'pasif'].filter(Boolean).join(' · ')}</span>
+          <span className="block text-xs text-ink-muted">{[row.code, t(`kitchen.stockGroup.${row.group}`), row.isActive ? null : t('stock.levels.inactive')].filter(Boolean).join(' · ')}</span>
         </span>
       ),
     },
     {
       key: 'onHand',
-      header: 'Mevcut',
+      header: t('stock.page.levels'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
@@ -71,63 +73,63 @@ export function StockLevelsPage() {
         </span>
       ),
     },
-    { key: 'onOrder', header: 'Yolda', className: 'text-right tabular-nums', render: (row) => (Number(row.onOrder) > 0 ? quantityText(row.onOrder, row.unit) : '—') },
+    { key: 'onOrder', header: t('stock.levels.onOrder'), className: 'text-right tabular-nums', render: (row) => (Number(row.onOrder) > 0 ? quantityText(row.onOrder, row.unit) : '—') },
     {
       key: 'min',
-      header: 'Minimum',
+      header: t('stock.levels.min'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="flex items-center justify-end gap-1.5">
-          {row.minLevel === null ? <span className="text-ink-muted">izlenmiyor</span> : quantityText(row.minLevel, row.unit)}
-          {row.belowMin && <Badge tone="warning">altında</Badge>}
+          {row.minLevel === null ? <span className="text-ink-muted">{t('stock.levels.notTracked')}</span> : quantityText(row.minLevel, row.unit)}
+          {row.belowMin && <Badge tone="warning">{t('stock.levels.below')}</Badge>}
         </span>
       ),
     },
     {
       key: 'cost',
-      header: 'Ort. maliyet',
+      header: t('stock.levels.avgCost'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
           <span className="block">
-            {formatMoney(row.unitCost, currency)}/{KITCHEN_UNIT_LABELS[row.unit]}
+            {formatMoney(row.unitCost, currency)}/{unitText(row.unit)}
           </span>
           {row.costUpdatedAt && <span className="block text-xs text-ink-muted">{formatDate(row.costUpdatedAt)}</span>}
         </span>
       ),
     },
-    { key: 'value', header: 'Değer', className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.value, currency) },
+    { key: 'value', header: t('stock.levels.value'), className: 'text-right tabular-nums font-semibold', render: (row) => formatMoney(row.value, currency) },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Stok değeri" value={summary.data ? formatMoney(summary.data.value, currency) : undefined} hint="mevcut × hareketli ortalama maliyet" icon="wallet" />
-        <SummaryTile label="Eldeki malzeme" value={summary.data?.inStock} hint="mevcudu 0'dan büyük" icon="package" selected={view === 'inStock'} onClick={() => setView(view === 'inStock' ? '' : 'inStock')} />
+        <SummaryTile label={t('stock.levels.stockValue')} value={summary.data ? formatMoney(summary.data.value, currency) : undefined} hint={t('stock.levels.stockValueHint')} icon="wallet" />
+        <SummaryTile label={t('stock.levels.inStockTile')} value={summary.data?.inStock} hint={t('stock.levels.inStockHint')} icon="package" selected={view === 'inStock'} onClick={() => setView(view === 'inStock' ? '' : 'inStock')} />
         <SummaryTile
-          label="Minimum altı"
+          label={t('stock.levels.belowMin')}
           value={summary.data?.belowMin}
-          hint={summary.data ? `${summary.data.tracked} malzeme izleniyor` : '…'}
+          hint={summary.data ? t('stock.levels.tracked', { count: summary.data.tracked }) : '…'}
           icon="alertTriangle"
           tone={summary.data?.belowMin ? 'warning' : 'neutral'}
           selected={view === 'belowMin'}
           onClick={() => setView(view === 'belowMin' ? '' : 'belowMin')}
         />
-        <SummaryTile label="Etkin depo" value={summary.data?.warehouses} hint={summary.data?.lastReceiptAt ? `son giriş ${formatDate(summary.data.lastReceiptAt)}` : 'henüz giriş yok'} icon="building" />
+        <SummaryTile label={t('stock.levels.activeWarehouses')} value={summary.data?.warehouses} hint={summary.data?.lastReceiptAt ? t('stock.levels.lastReceipt', { date: formatDate(summary.data.lastReceiptAt) }) : t('stock.levels.noReceipt')} icon="building" />
       </div>
       <Toolbar
         actions={
           summary.data?.belowMin > 0 &&
           can(PERMISSIONS.PURCHASING_REQUEST) && (
             <Link to="/satin-alma/oneriler" className="text-sm font-semibold text-ink underline">
-              Minimum altındakiler için talep önerileri →
+              {t('stock.levels.suggestions')}
             </Link>
           )
         }
       >
-        <Input label="Ara" name="level-search" placeholder="Malzeme adı ya da kodu" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
-        <Select label="Grup" name="level-group" options={GROUP_OPTIONS} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-52" />
-        <Select label="Görünüm" name="level-view" options={VIEW_OPTIONS} value={view} onChange={(event) => setView(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('kitchen.common.search')} name="level-search" placeholder={t('stock.manual.itemSearch')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-60" />
+        <Select label={t('kitchen.stockItems.group')} name="level-group" options={groupOptions} value={group} onChange={(event) => setGroup(event.target.value)} className="w-full sm:w-52" />
+        <Select label={t('stock.cost.view')} name="level-view" options={viewOptions} value={view} onChange={(event) => setView(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -138,13 +140,13 @@ export function StockLevelsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || group || view ? 'Eşleşen malzeme yok' : 'Malzeme kartı yok'}
-        emptyHint={search || group || view ? undefined : 'Malzeme kartları Mutfak → Malzeme kartları ekranında açılır; stok mal kabulle girer.'}
+        emptyTitle={search || group || view ? t('kitchen.stockItems.emptyFiltered') : t('kitchen.stockItems.empty')}
+        emptyHint={search || group || view ? undefined : t('stock.levels.emptyHint')}
         rowActions={
           canManage
             ? (row) => (
                 <Button type="button" size="sm" variant="ghost" icon="sliders" onClick={() => setEditing(row)}>
-                  Minimum
+                  {t('stock.levels.min')}
                 </Button>
               )
             : undefined
@@ -157,6 +159,7 @@ export function StockLevelsPage() {
 
 /** @param {{ item: any, onClose: () => void }} props */
 function MinLevelDialog({ item, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [minLevel, setMinLevel] = useState(item.minLevel ?? '');
   const [error, setError] = useState(null);
@@ -165,20 +168,20 @@ function MinLevelDialog({ item, onClose }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
-      toastSuccess(`${item.name}: minimum seviye kaydedildi`);
+      toastSuccess(t('stock.levels.minSaved', { name: item.name }));
       onClose();
     },
     onError: (failure) => {
       if (failure.fields?.minLevel) setError(failure.fields.minLevel);
       if (failure.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastError(failure.code === 'STALE_WRITE' ? 'Malzeme bu arada değişti (mal kabul ya da düzenleme); liste yenilendi, tekrar açın.' : failure.message);
+      toastError(failure.code === 'STALE_WRITE' ? t('stock.levels.stale') : failure.message);
     },
   });
   function submit(event) {
     event.preventDefault();
     const body = { expectedUpdatedAt: item.updatedAt, minLevel: String(minLevel).trim() || null };
     const checked = validateWith(updateMinLevelSchema, body);
-    if (!checked.ok) return setError(checked.errors.minLevel ?? 'Değer geçersiz');
+    if (!checked.ok) return setError(checked.errors.minLevel ?? t('stock.levels.invalid'));
     setError(null);
     save.mutate(body);
   }
@@ -187,24 +190,24 @@ function MinLevelDialog({ item, onClose }) {
     <Modal
       open
       size="sm"
-      title={`${item.name} — minimum seviye`}
+      title={t('stock.levels.minTitle', { name: item.name })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="min-level-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="min-level-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
         <p className="text-sm text-ink-soft">
-          Mevcut {quantityText(item.onHand, item.unit)}. Eldeki + yoldaki + talepteki minimumun altına düşünce satın alma önerisine girer. Boş bırakılırsa izlenmez.
+          {t('stock.levels.minHint', { onHand: quantityText(item.onHand, item.unit) })}
         </p>
-        <Input label={`Minimum (${KITCHEN_UNIT_LABELS[item.unit]})`} name="min-level" inputMode="decimal" step={quantityStep(item.unit)} value={minLevel} onChange={(event) => setMinLevel(event.target.value)} error={error ?? undefined} disabled={busy} />
+        <Input label={t('stock.levels.minLabel', { unit: unitText(item.unit) })} name="min-level" inputMode="decimal" step={quantityStep(item.unit)} value={minLevel} onChange={(event) => setMinLevel(event.target.value)} error={error ?? undefined} disabled={busy} />
       </form>
     </Modal>
   );

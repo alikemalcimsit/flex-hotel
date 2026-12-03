@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useSpaLive } from '../../lib/spa.js';
 
 /**
@@ -9,19 +10,20 @@ import { useSpaLive } from '../../lib/spa.js';
  * programı `spa.setup` ister (düğmeler sayfada gizlenir). Canlı haber bütün spa ekranlarını tazeler.
  */
 export function SpaLayout() {
+  const t = useT();
   const { isLive } = useSpaLive();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Spa ve spor salonu" description="Masaj, hamam, bakım ve PT randevuları terapist takviminde; grup dersleri kontenjanıyla. Ücret oda hesabına yazılır ya da spa kasasında tahsil edilir." />
+      <PageHeader title={t('spa.layout.title')} description={t('spa.layout.description')} />
       <TabNav
-        label="Spa sayfaları"
+        label={t('spa.layout.tabs')}
         tabs={[
-          { to: '/spa', label: 'Takvim', icon: 'calendar', end: true },
-          { to: '/spa/randevular', label: 'Randevular', icon: 'list' },
-          { to: '/spa/dersler', label: 'Dersler', icon: 'users' },
-          { to: '/spa/rapor', label: 'Rapor', icon: 'chart' },
-          { to: '/spa/tanimlar', label: 'Tanımlar', icon: 'sliders' },
-          { to: '/spa/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/spa', label: t('spa.layout.calendar'), icon: 'calendar', end: true },
+          { to: '/spa/randevular', label: t('spa.layout.appointments'), icon: 'list' },
+          { to: '/spa/dersler', label: t('spa.layout.sessions'), icon: 'users' },
+          { to: '/spa/rapor', label: t('spa.layout.report'), icon: 'chart' },
+          { to: '/spa/tanimlar', label: t('spa.layout.setup'), icon: 'sliders' },
+          { to: '/spa/ayarlar', label: t('spa.layout.settings'), icon: 'settings' },
         ]}
       />
       <Outlet context={{ isLive }} />

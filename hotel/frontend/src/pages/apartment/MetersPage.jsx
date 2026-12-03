@@ -7,6 +7,7 @@ import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { apartmentKeys, formatDay, formatReading, formatUnitPrice, meterKindLabel, meterUnit, newRequestId } from '../../lib/apartment.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -15,7 +16,8 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ApartmentGuard, Tag } from './ApartmentShared.jsx';
 
-const KIND_OPTIONS = APARTMENT_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
+/** Sayaç türü seçenekleri (etkin dilde; çizimde çağrılır). */
+const kindOptions = () => APARTMENT_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
 
 /** Virgüllü sayı metni → "1234.50" (geçersizse null). */
 function toValue(text) {
@@ -29,13 +31,14 @@ function toValue(text) {
  * yönetimince gerekçeyle geri alınır.
  */
 export function MetersPage() {
+  const t = useT();
   const can = useCan();
   return (
     <ApartmentGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Sayaçlar"
-          description="Tüketim = yeni değer − önceki okuma; tutar = tüketim × birim fiyat (Apart ayarı). Tutar okuma günü dairede oturan kiracının folyosuna yazılır (geçmiş günlü okuma o gün oturana); daire boşsa okuma başlangıç değeri olur."
+          title={t('apartment.meters.title')}
+          description={t('apartment.meters.description')}
         />
         {can(PERMISSIONS.APARTMENT_LEASE) && <ReadingForm />}
         <ReadingsList />
@@ -46,6 +49,7 @@ export function MetersPage() {
 
 /** Okuma formu: daire, tür, değer, okuma günü, sayaç değişti; önceki okuma ve tutar önizlemesi. */
 function ReadingForm() {
+  const t = useT();
   const queryClient = useQueryClient();
   const hotel = useHotelContext();
   const today = hotel.data?.today ?? '';
@@ -77,7 +81,7 @@ function ReadingForm() {
     mutationFn: (body) => apiPost('/apartment/meters/readings', body),
     onSuccess: (reading) => {
       queryClient.invalidateQueries({ queryKey: apartmentKeys.all });
-      toastSuccess(reading.folioItemId ? `${reading.unit}: ${formatReading(reading.consumption)} ${reading.unitLabel} kiracının folyosuna yazıldı` : `${reading.unit}: okuma kaydedildi${reading.reservationId ? '' : ' (daire boş — başlangıç değeri)'}`);
+      toastSuccess(reading.folioItemId ? t('apartment.meters.postedToFolio', { unit: reading.unit, consumption: formatReading(reading.consumption), unitLabel: meterUnit(reading.kind) }) : t(reading.reservationId ? 'apartment.meters.saved' : 'apartment.meters.savedVacant', { unit: reading.unit }));
       setValue('');
       setReplaced(false);
       setRequestId(newRequestId());
@@ -107,41 +111,41 @@ function ReadingForm() {
   const occupant = unit?.current?.tenant;
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card">
-      <h2 className="text-sm font-bold text-ink">Okuma gir</h2>
+      <h2 className="text-sm font-bold text-ink">{t('apartment.meters.formTitle')}</h2>
       <div className="grid gap-4 md:grid-cols-5">
         <Select
-          label="Daire"
+          label={t('apartment.meters.unit')}
           value={unitId}
           onChange={(event) => { setUnitId(event.target.value); setErrors({}); }}
-          options={[{ value: '', label: units.isPending ? 'Yükleniyor…' : 'Seçin' }, ...(units.data ?? []).map((row) => ({ value: row.id, label: `${row.number}${row.current ? ` · ${row.current.tenant}` : ' · boş'}` }))]}
+          options={[{ value: '', label: units.isPending ? t('apartment.meters.loading') : t('apartment.meters.choose') }, ...(units.data ?? []).map((row) => ({ value: row.id, label: `${row.number}${row.current ? ` · ${row.current.tenant}` : t('apartment.meters.vacantSuffix')}` }))]}
           error={errors.unitId}
         />
-        <Select label="Sayaç" value={kind} onChange={(event) => { setKind(event.target.value); setErrors({}); }} options={KIND_OPTIONS} error={errors.kind} />
-        <Input label={`Yeni değer (${meterUnit(kind)})`} inputMode="decimal" value={value} onChange={(event) => { setValue(event.target.value); setErrors((current) => ({ ...current, value: undefined })); }} error={errors.value} placeholder="15234,5" />
-        <Input label="Okuma günü" type="date" value={readOn} max={today || undefined} onChange={(event) => setReadOn(event.target.value)} error={errors.readOn} />
+        <Select label={t('apartment.meters.meter')} value={kind} onChange={(event) => { setKind(event.target.value); setErrors({}); }} options={kindOptions()} error={errors.kind} />
+        <Input label={t('apartment.meters.newValue', { unit: meterUnit(kind) })} inputMode="decimal" value={value} onChange={(event) => { setValue(event.target.value); setErrors((current) => ({ ...current, value: undefined })); }} error={errors.value} placeholder="15234,5" />
+        <Input label={t('apartment.meters.readOn')} type="date" value={readOn} max={today || undefined} onChange={(event) => setReadOn(event.target.value)} error={errors.readOn} />
         <div className="flex items-end gap-3 pb-1">
-          <Checkbox id="apartment-meter-replaced" label="Sayaç değişti" checked={replaced} onChange={(event) => setReplaced(event.target.checked)} />
+          <Checkbox id="apartment-meter-replaced" label={t('apartment.meters.replaced')} checked={replaced} onChange={(event) => setReplaced(event.target.checked)} />
         </div>
       </div>
       {unitId && (
         <div className="flex flex-col gap-1 text-sm text-ink-muted">
           <span>
-            {meterNo ? `Sayaç no ${meterNo} · ` : 'Sayaç no girilmemiş · '}
-            Son okuma: {last.isPending ? 'yükleniyor…' : previous ? `${formatReading(previous.value)} ${meterUnit(kind)} · ${formatDay(previous.readOn)}` : 'yok (bu okuma başlangıç değeri olur)'}
-            {unitPrice && ` · birim fiyat ${formatUnitPrice(unitPrice)} ${currency ?? ''} / ${meterUnit(kind)}`}
+            {meterNo ? t('apartment.meters.meterNo', { number: meterNo }) : t('apartment.meters.noMeterNo')}
+            {t('apartment.meters.lastReading', { value: last.isPending ? t('apartment.meters.lastLoading') : previous ? `${formatReading(previous.value)} ${meterUnit(kind)} · ${formatDay(previous.readOn)}` : t('apartment.meters.lastNone') })}
+            {unitPrice && t('apartment.meters.unitPrice', { price: formatUnitPrice(unitPrice), currency: currency ?? '', unit: meterUnit(kind) })}
           </span>
-          <span>{readOn && today && readOn < today ? `Geçmiş gün (${formatDay(readOn)}): tutar o gün dairede oturan kiracının folyosuna yazılır; daire o gün boşsa başlangıç değeri olur.` : occupant ? `Dairede oturan: ${occupant} — tutar onun folyosuna yazılır.` : 'Daire boş: okuma kaydedilir, kimseye yazılmaz (başlangıç değeri).'}</span>
+          <span>{readOn && today && readOn < today ? t('apartment.meters.pastDay', { date: formatDay(readOn) }) : occupant ? t('apartment.meters.occupant', { tenant: occupant }) : t('apartment.meters.vacant')}</span>
           {preview && !preview.problem && (
             <span className="font-semibold text-ink">
-              Tüketim {formatReading(preview.consumption)} {meterUnit(kind)}
-              {occupant && Number(preview.amount) > 0 && <> · <MoneyText value={preview.amount} currency={currency} /> folyoya</>}
+              {t('apartment.meters.consumption', { value: formatReading(preview.consumption), unit: meterUnit(kind) })}
+              {occupant && Number(preview.amount) > 0 && <> · <MoneyText value={preview.amount} currency={currency} /> {t('apartment.meters.toFolio')}</>}
             </span>
           )}
           {preview?.problem && <span className="text-danger-ink" role="alert">{preview.problem}</span>}
         </div>
       )}
       <div className="flex justify-end">
-        <Button type="submit" icon="check" disabled={save.isPending || !unitId || !value}>{save.isPending ? 'Kaydediliyor…' : 'Okumayı kaydet'}</Button>
+        <Button type="submit" icon="check" disabled={save.isPending || !unitId || !value}>{save.isPending ? t('common.saving') : t('apartment.meters.submit')}</Button>
       </div>
     </form>
   );
@@ -149,6 +153,7 @@ function ReadingForm() {
 
 /** Okumalar: daire ve tür süzgeci; her sayacın son okuması yönetimce geri alınabilir. */
 function ReadingsList() {
+  const t = useT();
   const can = useCan();
   const hotel = useHotelContext();
   const currency = hotel.data?.currency;
@@ -172,34 +177,34 @@ function ReadingsList() {
   }
 
   const columns = [
-    { key: 'readOn', header: 'Gün', render: (row) => <span className="whitespace-nowrap">{formatDay(row.readOn)}</span> },
-    { key: 'unit', header: 'Daire', render: (row) => <span className="font-semibold">{row.unit}</span> },
-    { key: 'kind', header: 'Sayaç', render: (row) => row.kindLabel },
+    { key: 'readOn', header: t('apartment.meters.colDay'), render: (row) => <span className="whitespace-nowrap">{formatDay(row.readOn)}</span> },
+    { key: 'unit', header: t('apartment.meters.colUnit'), render: (row) => <span className="font-semibold">{row.unit}</span> },
+    { key: 'kind', header: t('apartment.meters.colMeter'), render: (row) => meterKindLabel(row.kind) },
     {
       key: 'value',
-      header: 'Değer',
+      header: t('apartment.meters.colValue'),
       className: 'text-right',
       render: (row) => (
         <span className="tabular-nums">
           {formatReading(row.value)}
-          <span className="block text-xs text-ink-muted">{row.meterReplaced ? 'sayaç değişti' : row.previousValue ? `önceki ${formatReading(row.previousValue)}` : 'başlangıç'}</span>
+          <span className="block text-xs text-ink-muted">{row.meterReplaced ? t('apartment.meters.wasReplaced') : row.previousValue ? t('apartment.meters.previous', { value: formatReading(row.previousValue) }) : t('apartment.meters.initial')}</span>
         </span>
       ),
     },
-    { key: 'consumption', header: 'Tüketim', className: 'text-right', render: (row) => <span className="tabular-nums">{formatReading(row.consumption)} {row.unitLabel}</span> },
+    { key: 'consumption', header: t('apartment.meters.colConsumption'), className: 'text-right', render: (row) => <span className="tabular-nums">{formatReading(row.consumption)} {meterUnit(row.kind)}</span> },
     {
       key: 'amount',
-      header: 'Folyo',
+      header: t('apartment.meters.colFolio'),
       className: 'text-right',
-      render: (row) => (row.folioItemId ? <MoneyText value={row.amount} currency={currency} /> : <Tag tone="neutral">{row.reservationId ? 'Tutar yok' : 'Daire boş'}</Tag>),
+      render: (row) => (row.folioItemId ? <MoneyText value={row.amount} currency={currency} /> : <Tag tone="neutral">{row.reservationId ? t('apartment.meters.noAmount') : t('apartment.meters.unitVacant')}</Tag>),
     },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card lg:flex-row lg:items-end lg:justify-between">
-        <ChoiceChips label="Sayaç" options={[{ value: '', label: 'Tümü' }, ...KIND_OPTIONS]} value={kind} onChange={setKind} />
-        <Select label="Daire" value={unitId} onChange={(event) => setUnitId(event.target.value)} options={[{ value: '', label: 'Tüm daireler' }, ...(units.data ?? []).map((row) => ({ value: row.id, label: row.number }))]} className="lg:w-56" />
+        <ChoiceChips label={t('apartment.meters.meter')} options={[{ value: '', label: t('apartment.meters.all') }, ...kindOptions()]} value={kind} onChange={setKind} />
+        <Select label={t('apartment.meters.unit')} value={unitId} onChange={(event) => setUnitId(event.target.value)} options={[{ value: '', label: t('apartment.meters.allUnits') }, ...(units.data ?? []).map((row) => ({ value: row.id, label: row.number }))]} className="lg:w-56" />
       </div>
       <DataTable
         columns={columns}
@@ -208,11 +213,11 @@ function ReadingsList() {
         isFetching={list.isFetching}
         error={list.error}
         onRetry={() => list.refetch()}
-        emptyTitle="Bu süzgeçte okuma yok"
-        emptyHint="En yeni 200 okuma gösterilir."
+        emptyTitle={t('apartment.meters.empty')}
+        emptyHint={t('apartment.meters.emptyHint')}
         rowActions={
           can(PERMISSIONS.APARTMENT_MANAGE)
-            ? (row) => (latestIds.has(row.id) ? <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setUndoing(row)} aria-label={`${row.unit} ${row.kindLabel} okumasını geri al`}>Geri al</Button> : null)
+            ? (row) => (latestIds.has(row.id) ? <Button size="sm" variant="ghost" icon="rotateCcw" onClick={() => setUndoing(row)} aria-label={t('apartment.meters.undoAria', { unit: row.unit, kind: meterKindLabel(row.kind) })}>{t('apartment.meters.undo')}</Button> : null)
             : undefined
         }
       />
@@ -223,6 +228,7 @@ function ReadingsList() {
 
 /** Son okumayı geri alma (gerekçeli). @param {{ reading: any, onClose: () => void }} props */
 function UndoReadingDialog({ reading, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -230,7 +236,7 @@ function UndoReadingDialog({ reading, onClose }) {
     mutationFn: () => apiPost(`/apartment/meters/readings/${reading.id}/undo`, { reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: apartmentKeys.all });
-      toastSuccess(`${reading.unit} okuması geri alındı${reading.folioItemId ? '; folyo kalemi ters kayıtla düştü' : ''}`);
+      toastSuccess(t(reading.folioItemId ? 'apartment.meters.undoneWithFolio' : 'apartment.meters.undone', { unit: reading.unit }));
       onClose();
     },
     onError: (failure) => setError(failure.fields?.reason ?? failure.message),
@@ -239,18 +245,18 @@ function UndoReadingDialog({ reading, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={`${reading.unit} · ${reading.kindLabel} okuması geri alınsın mı?`}
+      title={t('apartment.meters.undoTitle', { unit: reading.unit, kind: meterKindLabel(reading.kind) })}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button variant="danger" icon="rotateCcw" disabled={run.isPending || reason.trim().length < 3} onClick={() => run.mutate()}>{run.isPending ? 'Geri alınıyor…' : 'Geri al'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="danger" icon="rotateCcw" disabled={run.isPending || reason.trim().length < 3} onClick={() => run.mutate()}>{run.isPending ? t('apartment.meters.undoing') : t('apartment.meters.undo')}</Button>
         </div>
       }
     >
       <p className="mb-4 text-sm text-ink-muted">
-        Yalnız sayacın son okuması geri alınır; okuma silinmez, "geri alındı" işaretlenir. {reading.folioItemId ? 'Folyoya yazılan tutar ters kayıtla düşer (folyo kapanmışsa — dönem faturalandıysa — geri alınamaz). ' : ''}Sonraki okuma bir öncekinden hesaplanır.
+        {t('apartment.meters.undoBody')}{reading.folioItemId ? t('apartment.meters.undoBodyFolio') : ''}{t('apartment.meters.undoBodyEnd')}
       </p>
-      <Input label="Gerekçe" value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} error={error || undefined} placeholder="Ör. değer yanlış yazıldı" required />
+      <Input label={t('apartment.meters.reason')} value={reason} onChange={(event) => { setReason(event.target.value); setError(''); }} error={error || undefined} placeholder={t('apartment.meters.reasonPlaceholder')} required />
     </Modal>
   );
 }

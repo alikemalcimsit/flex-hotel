@@ -1,4 +1,5 @@
 import { api, withQuery } from './api.js';
+import { tNow } from '../i18n/translate.js';
 import { formatMoney } from './format.js';
 import { ACCOUNTING_CHANNEL, CASH_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
@@ -62,8 +63,8 @@ export function balanceLabel(balance, currency) {
   const value = Number(balance ?? 0);
   if (value === 0) return { text: formatMoney('0', currency), side: null, tone: 'neutral' };
   return value > 0
-    ? { text: `${formatMoney(String(value), currency)} (B)`, side: 'DEBIT', tone: 'success' }
-    : { text: `${formatMoney(String(-value), currency)} (A)`, side: 'CREDIT', tone: 'warning' };
+    ? { text: `${formatMoney(String(value), currency)} ${tNow('accounting.balance.debitMark')}`, side: 'DEBIT', tone: 'success' }
+    : { text: `${formatMoney(String(-value), currency)} ${tNow('accounting.balance.creditMark')}`, side: 'CREDIT', tone: 'warning' };
 }
 
 /** Kasa / banka tutarı: + giriş, − çıkış. @param {string} amount @param {string} currency */

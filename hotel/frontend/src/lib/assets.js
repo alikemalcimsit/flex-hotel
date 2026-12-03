@@ -1,4 +1,6 @@
 import { ASSET_A4_LABELS_PER_SHEET, ASSET_IMPORT_COLUMNS, MAX_ASSET_IMPORT_ROWS, fromCents, toCents } from '@hotelos/hotel-contracts';
+import { getCurrentLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { escapeHtml } from './posPrint.js';
 import { qrSvg } from './qr.js';
 
@@ -61,17 +63,16 @@ export const ASSET_MOVEMENT_ICONS = Object.freeze({
 
 /** Sayım satırının durumu (sunucunun `state` alanı). */
 export const COUNT_ITEM_STATES = Object.freeze(['MISSING', 'MISPLACED', 'EXTRA', 'FOUND']);
-export const COUNT_ITEM_STATE_LABELS = Object.freeze({ MISSING: 'Eksik', MISPLACED: 'Başka yerde', EXTRA: 'Fazla', FOUND: 'Yerinde' });
 export const COUNT_ITEM_STATE_TONES = Object.freeze({ MISSING: 'danger', MISPLACED: 'warning', EXTRA: 'violet', FOUND: 'success' });
 
-/** Okutmanın sonucu → bant rengi ve başlık. */
+/** Okutmanın sonucu → bant rengi ve "olumlu" mu (başlık `assets.scanResult.<SONUÇ>`). */
 const SCAN_FEEDBACK = Object.freeze({
-  FOUND: { tone: 'success', title: 'Yerinde', ok: true },
-  MISPLACED: { tone: 'warning', title: 'Başka yerde bulundu', ok: true },
-  EXTRA: { tone: 'warning', title: 'Sayım kapsamı dışından', ok: true },
-  DUPLICATE: { tone: 'info', title: 'Zaten okutuldu', ok: false },
-  DISPOSED: { tone: 'danger', title: 'Elden çıkarılmış demirbaş', ok: false },
-  UNKNOWN: { tone: 'danger', title: 'Tanınmayan kod', ok: false },
+  FOUND: { tone: 'success', ok: true },
+  MISPLACED: { tone: 'warning', ok: true },
+  EXTRA: { tone: 'warning', ok: true },
+  DUPLICATE: { tone: 'info', ok: false },
+  DISPOSED: { tone: 'danger', ok: false },
+  UNKNOWN: { tone: 'danger', ok: false },
 });
 
 /**
@@ -80,11 +81,11 @@ const SCAN_FEEDBACK = Object.freeze({
  * @returns {{ tone: string, title: string, ok: boolean, message: string }}
  */
 export function scanFeedback(scan) {
-  const feedback = SCAN_FEEDBACK[scan.result] ?? { tone: 'danger', title: 'Okutulamadı', ok: false };
-  return { ...feedback, message: scan.message ?? '' };
+  const feedback = SCAN_FEEDBACK[scan.result];
+  if (!feedback) return { tone: 'danger', title: tNow('assets.scanResult.FAILED'), ok: false, message: scan.message ?? '' };
+  return { tone: feedback.tone, title: tNow(`assets.scanResult.${scan.result}`), ok: feedback.ok, message: scan.message ?? '' };
 }
 
-export const DEPRECIATION_SOURCE_LABELS = Object.freeze({ OPENING: 'Açılış', POSTED: 'Kaydedildi', PLANNED: 'Plan', NONE: '—' });
 export const DEPRECIATION_SOURCE_TONES = Object.freeze({ OPENING: 'neutral', POSTED: 'success', PLANNED: 'info', NONE: 'neutral' });
 
 /** Garantinin kalan günü → renk: bitmiş kırmızı, 30 gün içinde turuncu. @param {number} daysLeft */
@@ -132,10 +133,10 @@ export function parseLocationValue(value) {
  * @returns {Array<{ value: string, label: string }>}
  */
 export function locationOptions(options) {
-  const areas = [...(options?.areas ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'tr')).map((area) => ({ value: `area:${area.id}`, label: `Alan · ${area.name}` }));
+  const areas = [...(options?.areas ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'tr')).map((area) => ({ value: `area:${area.id}`, label: tNow('assets.location.area', { name: area.name }) }));
   const rooms = [...(options?.rooms ?? [])]
     .sort((a, b) => (a.floor ?? 0) - (b.floor ?? 0) || a.number.localeCompare(b.number, 'tr', { numeric: true }))
-    .map((room) => ({ value: `room:${room.id}`, label: `Oda ${room.number}` }));
+    .map((room) => ({ value: `room:${room.id}`, label: tNow('assets.location.room', { number: room.number }) }));
   return [...areas, ...rooms];
 }
 
@@ -198,7 +199,7 @@ export function assetLabelsHtml({ items, hotelName = '', format, start = 1, orig
         '</div></div>',
     )
     .join('');
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Demirbaş etiketleri</title><style>${LABEL_BASE_STYLE}${style}</style></head><body><div class="sheet">${blanks}${labels}</div></body></html>`;
+  return `<!doctype html><html lang="${getCurrentLocale()}"><head><meta charset="utf-8"><title>${escapeHtml(tNow('assets.labels.documentTitle'))}</title><style>${LABEL_BASE_STYLE}${style}</style></head><body><div class="sheet">${blanks}${labels}</div></body></html>`;
 }
 
 /* ─────────────── Excel ─────────────── */
@@ -254,7 +255,7 @@ function cellValue(key, value) {
  * @returns {{ rows: Array<Record<string, string>>, errors: string[] }}
  */
 export function parseAssetImportRows(rows) {
-  if (!rows?.length) return { rows: [], errors: ['Dosya boş.'] };
+  if (!rows?.length) return { rows: [], errors: [tNow('assets.import.fileEmpty')] };
   const lookup = new Map();
   for (const column of ASSET_IMPORT_COLUMNS) {
     lookup.set(normalizeHeader(column.label), column.key);
@@ -262,7 +263,7 @@ export function parseAssetImportRows(rows) {
   }
   const header = rows[0].map((cell) => lookup.get(normalizeHeader(cell)) ?? null);
   const missing = ASSET_IMPORT_COLUMNS.filter((column) => column.required && !header.includes(column.key)).map((column) => column.label);
-  if (missing.length) return { rows: [], errors: [`Başlık satırında eksik sütun: ${missing.join(', ')}. Ekrandan indirilen şablonu kullanın.`] };
+  if (missing.length) return { rows: [], errors: [tNow('assets.import.missingColumns', { columns: missing.join(', ') })] };
 
   const parsed = [];
   for (const row of rows.slice(1)) {
@@ -273,8 +274,8 @@ export function parseAssetImportRows(rows) {
     if (Object.values(record).every((value) => value === '')) continue;
     parsed.push(record);
   }
-  if (parsed.length === 0) return { rows: [], errors: ['Dosyada demirbaş satırı yok.'] };
-  if (parsed.length > MAX_ASSET_IMPORT_ROWS) return { rows: [], errors: [`Bir seferde en fazla ${MAX_ASSET_IMPORT_ROWS} satır yüklenir (dosyada ${parsed.length} satır var); dosyayı bölün.`] };
+  if (parsed.length === 0) return { rows: [], errors: [tNow('assets.import.noRows')] };
+  if (parsed.length > MAX_ASSET_IMPORT_ROWS) return { rows: [], errors: [tNow('assets.import.tooManyRows', { max: MAX_ASSET_IMPORT_ROWS, count: parsed.length })] };
   return { rows: parsed, errors: [] };
 }
 
@@ -283,7 +284,7 @@ export function parseAssetImportRows(rows) {
  * @param {File} file
  */
 export async function readAssetImport(file) {
-  if (file.size > ASSET_IMPORT_MAX_BYTES) return { rows: [], errors: [`Dosya çok büyük (en fazla ${ASSET_IMPORT_MAX_BYTES / 1024 / 1024} MB).`] };
+  if (file.size > ASSET_IMPORT_MAX_BYTES) return { rows: [], errors: [tNow('assets.import.tooLarge', { max: ASSET_IMPORT_MAX_BYTES / 1024 / 1024 })] };
   const { readSheet } = await import('read-excel-file/browser');
   return parseAssetImportRows(await readSheet(file));
 }
@@ -323,13 +324,16 @@ export async function downloadAssetImportTemplate() {
   }).toFile('demirbas-sablonu.xlsx');
 }
 
+/** Amortisman Excel'inin sütunları (başlık `assets.depExport.<sütun>`). */
+const DEPRECIATION_EXPORT_COLUMNS = Object.freeze(['code', 'asset', 'category', 'purchaseDate', 'cost', 'life', 'rate', 'accumulatedStart', 'yearAmount', 'monthly', 'accumulatedEnd', 'bookValue', 'disposal']);
+
 /**
  * Amortisman tablosunu Excel'e yazar (mali müşavir için): demirbaş satırları ve toplam.
  * @param {any} table `GET /assets/depreciation` yanıtı
  */
 export async function exportDepreciationExcel(table) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  const labels = ['Kod', 'Demirbaş', 'Kategori', 'Alış tarihi', 'Maliyet', 'Ömür (yıl)', 'Oran %', 'Dönem başı birikmiş', 'Yıl amortismanı', 'Aylık pay', 'Dönem sonu birikmiş', 'Net değer', 'Elden çıkarma'];
+  const labels = DEPRECIATION_EXPORT_COLUMNS.map((column) => tNow(`assets.depExport.${column}`));
   const bold = (value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' });
   const number = (value) => ({ value: Number(value), type: Number, format: '#,##0.00' });
   const text = (value) => ({ value: value ?? '', type: String });
@@ -349,9 +353,9 @@ export async function exportDepreciationExcel(table) {
     text(row.disposedOn),
   ]);
   const totals = table.totals;
-  const footer = [bold('Toplam'), text(`${table.rows.length} demirbaş`), null, null, number(totals.cost), null, null, number(totals.accumulatedStart), number(totals.amount), number(monthlyShare(totals.amount)), number(totals.accumulatedEnd), number(totals.bookValueEnd), null];
+  const footer = [bold(tNow('assets.depExport.total')), text(tNow('assets.depExport.assetCount', { count: table.rows.length })), null, null, number(totals.cost), null, null, number(totals.accumulatedStart), number(totals.amount), number(monthlyShare(totals.amount)), number(totals.accumulatedEnd), number(totals.bookValueEnd), null];
   await writeXlsxFile([labels.map(bold), ...rows, footer], {
-    sheet: `Amortisman ${table.year}`,
+    sheet: tNow('assets.depExport.sheet', { year: table.year }),
     columns: labels.map((label) => ({ width: Math.max(10, label.length + 2) })),
     stickyRowsCount: 1,
   }).toFile(`amortisman-${table.year}.xlsx`);

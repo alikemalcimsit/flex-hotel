@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { POS_SHIFT_STATUSES, POS_SHIFT_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { POS_SHIFT_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { SHIFT_STATUS_TONES, dateTimeText, posKeys, shiftPath, useCurrentShift } from '../../lib/pos.js';
@@ -11,7 +12,6 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 
 const PAGE_SIZE = 25;
 const OFFLINE_REFRESH_MS = 30_000;
-const STATUS_OPTIONS = Object.freeze([{ value: '', label: 'Hepsi' }, ...POS_SHIFT_STATUSES.map((value) => ({ value, label: POS_SHIFT_STATUS_LABELS[value] }))]);
 
 /**
  * Garson vardiyaları (modül 39): en yeni açılan önce, sayfalı. Garson yalnızca kendi
@@ -19,13 +19,15 @@ const STATUS_OPTIONS = Object.freeze([{ value: '', label: 'Hepsi' }, ...POS_SHIF
  * kart neti, kapanan adisyon, satış ve kasa farkı.
  */
 export function ShiftsPage() {
+  const t = useT();
+  const statusOptions = [{ value: '', label: t('kitchen.common.any') }, ...POS_SHIFT_STATUSES.map((value) => ({ value, label: t(`pos.shiftStatus.${value}`) }))];
   const can = useCan();
   const seeAll = can(PERMISSIONS.POS_SUPERVISE) || can(PERMISSIONS.POS_REPORT);
   const { isLive = true } = useOutletContext() ?? {};
   const current = useCurrentShift({ enabled: can(PERMISSIONS.POS_OPERATE) });
   const [filters, setFilters] = useState({ status: '', waiterEmail: '', from: '', to: '' });
   const [page, setPage] = useState(1);
-  const rangeError = filters.from && filters.to && filters.to < filters.from ? 'Bitiş başlangıçtan önce olamaz' : null;
+  const rangeError = filters.from && filters.to && filters.to < filters.from ? t('banquet.events.rangeError') : null;
   const params = { ...filters, page };
   const list = useQuery({
     queryKey: posKeys.shifts(params),
@@ -53,40 +55,40 @@ export function ShiftsPage() {
   const columns = [
     {
       key: 'waiter',
-      header: 'Garson',
+      header: t('pos.checks.colWaiter'),
       render: (row) => (
         <Link to={shiftPath(row.id)} className="block">
           <span className="block font-semibold text-ink hover:underline">{row.waiterEmail}</span>
-          <span className="block text-xs text-ink-muted">iş günü {row.businessDate}{row.outletName ? ` · ${row.outletName}` : ''}</span>
+          <span className="block text-xs text-ink-muted">{t('pos.shifts.businessDay', { date: row.businessDate })}{row.outletName ? ` · ${row.outletName}` : ''}</span>
         </Link>
       ),
     },
     {
       key: 'time',
-      header: 'Açılış / kapanış',
+      header: t('stock.counts.colTime'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
           <span className="block">{dateTimeText(row.openedAt)}</span>
-          <span className="block text-ink-muted">{row.closedAt ? dateTimeText(row.closedAt) : 'açık'}</span>
+          <span className="block text-ink-muted">{row.closedAt ? dateTimeText(row.closedAt) : t('pos.print.open')}</span>
         </span>
       ),
     },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={SHIFT_STATUS_TONES[row.status]}>{POS_SHIFT_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'status', header: t('kitchen.common.status'), render: (row) => <Badge tone={SHIFT_STATUS_TONES[row.status]}>{t(`pos.shiftStatus.${row.status}`)}</Badge> },
     {
       key: 'checks',
-      header: 'Adisyon',
+      header: t('pos.checks.colCheck'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block text-xs">
           <span className="block font-semibold text-ink">{row.closedChecks}</span>
-          {row.openChecks > 0 && <span className="block text-warning-ink">{row.openChecks} açık</span>}
+          {row.openChecks > 0 && <span className="block text-warning-ink">{t('pos.shifts.openCount', { count: row.openChecks })}</span>}
         </span>
       ),
     },
     {
       key: 'money',
-      header: 'Satış · nakit · kart',
+      header: t('pos.shifts.colMoney'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) => (
         <span className="block text-xs">
@@ -99,7 +101,7 @@ export function ShiftsPage() {
     },
     {
       key: 'variance',
-      header: 'Kasa farkı',
+      header: t('pos.shifts.colVariance'),
       className: 'whitespace-nowrap text-right tabular-nums',
       render: (row) =>
         row.variance === null ? (
@@ -114,17 +116,17 @@ export function ShiftsPage() {
     <div className="flex flex-col gap-4">
       {current.data?.shift && (
         <p className="text-sm">
-          Açık vardiyanız var:{' '}
+          {t('pos.shifts.haveOpen')}{' '}
           <Link to={shiftPath(current.data.shift.id)} className="font-semibold text-info-ink underline-offset-2 hover:underline">
-            kasayı say ve kapat
+            {t('pos.shifts.countAndClose')}
           </Link>
         </p>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Select label="Durum" value={filters.status} onChange={set('status')} options={STATUS_OPTIONS} />
-        {seeAll && <Input label="Garson (e-posta)" name="pos-shifts-waiter" value={filters.waiterEmail} onChange={set('waiterEmail')} />}
-        <Input label="İş günü (başlangıç)" name="pos-shifts-from" type="date" value={filters.from} onChange={set('from')} />
-        <Input label="İş günü (bitiş)" name="pos-shifts-to" type="date" value={filters.to} onChange={set('to')} error={rangeError ?? undefined} />
+        <Select label={t('kitchen.common.status')} value={filters.status} onChange={set('status')} options={statusOptions} />
+        {seeAll && <Input label={t('pos.checks.waiterEmail')} name="pos-shifts-waiter" value={filters.waiterEmail} onChange={set('waiterEmail')} />}
+        <Input label={t('pos.shifts.from')} name="pos-shifts-from" type="date" value={filters.from} onChange={set('from')} />
+        <Input label={t('pos.shifts.to')} name="pos-shifts-to" type="date" value={filters.to} onChange={set('to')} error={rangeError ?? undefined} />
       </div>
       <DataTable
         columns={columns}
@@ -135,8 +137,8 @@ export function ShiftsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="Vardiya yok"
-        emptyHint={seeAll ? 'Süzgeci değiştirin ya da garsonların vardiya açmasını bekleyin.' : 'Masa planındaki “Vardiya aç” ile ilk vardiyanızı açın.'}
+        emptyTitle={t('pos.shifts.empty')}
+        emptyHint={seeAll ? t('pos.shifts.emptyHintAll') : t('pos.shifts.emptyHintOwn')}
       />
     </div>
   );

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MAX_REQUEST_REASON_LENGTH, PURCHASE_ORDER_STATUS_LABELS, PURCHASE_REQUEST_SOURCE_LABELS, PURCHASE_REQUEST_STATUS_LABELS, STOCK_ITEM_GROUP_LABELS, cancelPurchaseRequestSchema } from '@hotelos/hotel-contracts';
+import { MAX_REQUEST_REASON_LENGTH, cancelPurchaseRequestSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { banquetKeys, dayText, eventPath } from '../../lib/banquet.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -24,6 +25,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * Açık talep gerekçeyle iptal edilir (`purchasing.request`); A4 çıktı.
  */
 export function PurchaseRequestPage() {
+  const t = useT();
   const { requestId } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -39,24 +41,24 @@ export function PurchaseRequestPage() {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.all });
       queryClient.invalidateQueries({ queryKey: banquetKeys.all });
       setCancelling(false);
-      toastSuccess(result.source === 'BANQUET' ? `${result.number} iptal edildi; eksikler banket ihtiyacına geri döndü` : `${result.number} iptal edildi`);
+      toastSuccess(result.source === 'BANQUET' ? t('purchasing.request.cancelledBanquet', { number: result.number }) : t('stock.count.cancelled', { number: result.number }));
     },
     onError: (error) => {
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: purchasingKeys.detail(requestId) });
-      toastError(error.code === 'STALE_WRITE' ? 'Talep bu arada değişti; ekran yenilendi.' : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('purchasing.request.stale') : error.message);
     },
   });
 
   const back = (
     <Link to="/satin-alma/talepler" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-      <Icon name="arrowLeft" className="size-4" /> Talepler
+      <Icon name="arrowLeft" className="size-4" /> {t('purchasing.page.requests')}
     </Link>
   );
   if (query.isPending || query.isError) {
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <QueryFallback query={query} errorTitle="Talep yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('purchasing.request.loadFailed')} />
       </div>
     );
   }
@@ -64,7 +66,7 @@ export function PurchaseRequestPage() {
   const currency = hotel?.currency;
 
   function print() {
-    if (!printDocument(purchaseRequestHtml(request, { hotelName: hotel?.name ?? '' }))) toastError('Yazdırma penceresi açılamadı; tarayıcının açılır pencere iznini verin.');
+    if (!printDocument(purchaseRequestHtml(request, { hotelName: hotel?.name ?? '' }))) toastError(t('purchasing.common.printBlocked'));
   }
 
   return (
@@ -72,39 +74,39 @@ export function PurchaseRequestPage() {
       {back}
       <PageHeader
         title={request.number}
-        description={`${PURCHASE_REQUEST_SOURCE_LABELS[request.source]} · ${request.requestedBy} · ${formatDate(request.createdAt)} · ihtiyaç ${dayText(request.neededBy)}`}
+        description={`${t(`purchasing.requestSource.${request.source}`)} · ${request.requestedBy} · ${formatDate(request.createdAt)} · ${t('purchasing.common.neededOn', { date: dayText(request.neededBy) })}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={REQUEST_STATUS_TONES[request.status]}>{PURCHASE_REQUEST_STATUS_LABELS[request.status]}</Badge>
+            <Badge tone={REQUEST_STATUS_TONES[request.status]}>{t(`purchasing.requestStatus.${request.status}`)}</Badge>
             <Button type="button" variant="outline" icon="fileText" onClick={print}>
-              Yazdır
+              {t('purchasing.common.print')}
             </Button>
             {can(PERMISSIONS.PURCHASING_REQUEST) && request.status === 'OPEN' && (
               <Button type="button" variant="dangerSoft" icon="close" onClick={() => setCancelling(true)}>
-                İptal et
+                {t('stock.count.cancel')}
               </Button>
             )}
           </div>
         }
       />
       {request.status === 'CANCELLED' && (
-        <Alert tone="info" title="Talep iptal edildi">
+        <Alert tone="info" title={t('purchasing.request.cancelledTitle')}>
           {request.cancelledBy} · {formatDate(request.cancelledAt)} · {request.cancelReason}
         </Alert>
       )}
-      {request.note && <Alert tone="info">Not: {request.note}</Alert>}
-      <Card title={request.events ? `${request.items.length} malzeme · ${request.events} etkinlik` : `${request.items.length} malzeme`} description="Tahmini birim maliyet talep anındaki malzeme kartından (KDV hariç); gerçek fiyat teklif turunda belli olur.">
+      {request.note && <Alert tone="info">{t('kitchen.print.note', { note: request.note })}</Alert>}
+      <Card title={request.events ? t('purchasing.common.itemsEvents', { items: request.items.length, events: request.events }) : t('purchasing.common.items', { count: request.items.length })} description={t('purchasing.request.costHint')}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th className="py-2 pr-2">Malzeme</th>
-                <th className="py-2 pr-2 text-right">Miktar</th>
-                <th className="py-2 pr-2 text-right">Tahmini birim</th>
-                <th className="py-2 pr-2 text-right">Tahmini tutar</th>
-                <th className="py-2 pr-2">İhtiyaç</th>
-                <th className="py-2 pr-2">Etkinlik dökümü</th>
-                <th className="py-2">Tur / sipariş</th>
+                <th className="py-2 pr-2">{t('kitchen.stockItems.colItem')}</th>
+                <th className="py-2 pr-2 text-right">{t('kitchen.print.colQuantity')}</th>
+                <th className="py-2 pr-2 text-right">{t('kitchen.print.colEstUnit')}</th>
+                <th className="py-2 pr-2 text-right">{t('kitchen.print.colEstAmount')}</th>
+                <th className="py-2 pr-2">{t('kitchen.print.colNeed')}</th>
+                <th className="py-2 pr-2">{t('kitchen.print.colEventBreakdown')}</th>
+                <th className="py-2">{t('purchasing.request.colChain')}</th>
               </tr>
             </thead>
             <tbody>
@@ -112,7 +114,7 @@ export function PurchaseRequestPage() {
                 <tr key={item.stockItemId} className="border-b border-line align-top last:border-0">
                   <td className="py-2 pr-2">
                     <span className="block font-semibold text-ink">{item.name}</span>
-                    <span className="block text-xs text-ink-muted">{[item.code, STOCK_ITEM_GROUP_LABELS[item.group]].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-ink-muted">{[item.code, t(`kitchen.stockGroup.${item.group}`)].filter(Boolean).join(' · ')}</span>
                   </td>
                   <td className="py-2 pr-2 text-right font-semibold tabular-nums">{quantityText(item.quantity, item.unit)}</td>
                   <td className="py-2 pr-2 text-right tabular-nums">{formatMoney(item.unitCost, currency)}</td>
@@ -136,7 +138,7 @@ export function PurchaseRequestPage() {
                   </td>
                   <td className="py-2 text-xs">
                     {item.rounds.length === 0 && item.orders.length === 0 ? (
-                      <span className="text-ink-muted">Henüz teklif turunda değil</span>
+                      <span className="text-ink-muted">{t('purchasing.request.notInRound')}</span>
                     ) : (
                       <ul className="flex flex-col gap-1">
                         {item.rounds.map((round) => (
@@ -151,7 +153,7 @@ export function PurchaseRequestPage() {
                             <Link to={`/satin-alma/siparisler/${order.id}`} className="font-mono font-semibold text-ink hover:underline">
                               {order.number}
                             </Link>
-                            <Badge tone={ORDER_STATUS_TONES[order.status]}>{PURCHASE_ORDER_STATUS_LABELS[order.status]}</Badge>
+                            <Badge tone={ORDER_STATUS_TONES[order.status]}>{t(`purchasing.orderStatus.${order.status}`)}</Badge>
                           </li>
                         ))}
                       </ul>
@@ -163,7 +165,7 @@ export function PurchaseRequestPage() {
           </table>
         </div>
         <p className="mt-3 text-right text-sm">
-          Tahmini toplam <strong className="tabular-nums">{formatMoney(request.estimatedTotal, currency)}</strong>
+          {t('purchasing.request.estTotal')} <strong className="tabular-nums">{formatMoney(request.estimatedTotal, currency)}</strong>
         </p>
       </Card>
       {cancelling && <CancelDialog source={request.source} busy={cancel.isPending} onConfirm={(reason) => cancel.mutate({ expectedUpdatedAt: request.updatedAt, reason })} onClose={() => setCancelling(false)} />}
@@ -173,12 +175,13 @@ export function PurchaseRequestPage() {
 
 /** @param {{ source: string, busy: boolean, onConfirm: (reason: string) => void, onClose: () => void }} props */
 function CancelDialog({ source, busy, onConfirm, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [error, setError] = useState(null);
   function submit(event) {
     event.preventDefault();
     const checked = validateWith(cancelPurchaseRequestSchema, { expectedUpdatedAt: new Date().toISOString(), reason });
-    if (!checked.ok) return setError(checked.errors.reason ?? 'Gerekçe geçersiz');
+    if (!checked.ok) return setError(checked.errors.reason ?? t('purchasing.reason.invalid'));
     setError(null);
     onConfirm(reason.trim());
   }
@@ -186,22 +189,22 @@ function CancelDialog({ source, busy, onConfirm, onClose }) {
     <Modal
       open
       size="sm"
-      title="Talebi iptal et"
+      title={t('purchasing.request.cancelTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="request-cancel-form" variant="danger" icon="close" disabled={busy}>
-            {busy ? 'İptal ediliyor…' : 'İptal et'}
+            {busy ? t('stock.count.cancelling') : t('stock.count.cancel')}
           </Button>
         </>
       }
     >
       <form id="request-cancel-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <p className="text-sm text-ink-soft">{source === 'BANQUET' ? 'İptal edilen talebin miktarları banket ihtiyacında yeniden "eksik" görünür.' : 'İptal edilen talep teklif turuna alınamaz; minimum stok önerisi yeniden hesaplanır.'}</p>
-        <Textarea label="Gerekçe" name="request-cancel-reason" rows={3} maxLength={MAX_REQUEST_REASON_LENGTH} value={reason} onChange={(event) => setReason(event.target.value)} error={error ?? undefined} required disabled={busy} />
+        <p className="text-sm text-ink-soft">{source === 'BANQUET' ? t('purchasing.request.cancelBanquetHint') : t('purchasing.request.cancelHint')}</p>
+        <Textarea label={t('purchasing.reason.label')} name="request-cancel-reason" rows={3} maxLength={MAX_REQUEST_REASON_LENGTH} value={reason} onChange={(event) => setReason(event.target.value)} error={error ?? undefined} required disabled={busy} />
       </form>
     </Modal>
   );

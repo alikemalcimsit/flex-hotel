@@ -3,8 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { APARTMENT_METER_KINDS, apartmentUnitSchema } from '@hotelos/hotel-contracts';
 import { Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPut } from '../../lib/api.js';
-import { LAYOUT_OPTIONS, apartmentKeys, comma, meterKindLabel } from '../../lib/apartment.js';
+import { apartmentKeys, comma, layoutOptions, meterKindLabel } from '../../lib/apartment.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -49,6 +50,7 @@ function bodyOf(form, unit) {
  * @param {{ unit: { id: string, number: string, unit: any | null }, onClose: () => void }} props
  */
 export function UnitFormDialog({ unit: row, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(() => fieldsOf(row.unit));
   const [errors, setErrors] = useState({});
@@ -66,7 +68,7 @@ export function UnitFormDialog({ unit: row, onClose }) {
     mutationFn: (body) => apiPut(`/apartment/units/${row.id}`, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: apartmentKeys.all });
-      toastSuccess(`${row.number} bilgileri kaydedildi`);
+      toastSuccess(t('apartment.unitForm.saved', { number: row.number }));
       onClose();
     },
     onError: (error) => {
@@ -90,43 +92,43 @@ export function UnitFormDialog({ unit: row, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={`${row.number} — daire bilgileri`}
+      title={t('apartment.unitForm.title', { number: row.number })}
       size="lg"
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="apartment-unit-form" icon="check" disabled={save.isPending}>{save.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="apartment-unit-form" icon="check" disabled={save.isPending}>{save.isPending ? t('common.saving') : t('common.save')}</Button>
         </div>
       }
     >
       <form id="apartment-unit-form" onSubmit={submit} noValidate className="flex flex-col gap-6">
         <fieldset className="grid gap-4 sm:grid-cols-3">
-          <legend className="mb-3 text-sm font-bold text-ink">Daire</legend>
-          <Input label="Blok" value={form.block} onChange={(event) => set('block', event.target.value)} error={errors.block} placeholder="B" />
-          <Input label="Kat" type="number" min={-5} max={200} value={form.floor} onChange={(event) => set('floor', event.target.value)} error={errors.floor} />
-          <Select label="Tip" value={form.layout} onChange={(event) => set('layout', event.target.value)} options={LAYOUT_OPTIONS} error={errors.layout} />
-          <Input label="Brüt m²" inputMode="decimal" value={form.grossM2} onChange={(event) => set('grossM2', event.target.value)} error={errors.grossM2} placeholder="110" />
-          <Input label="Net m²" inputMode="decimal" value={form.netM2} onChange={(event) => set('netM2', event.target.value)} error={errors.netM2} placeholder="95" />
+          <legend className="mb-3 text-sm font-bold text-ink">{t('apartment.unitForm.unitLegend')}</legend>
+          <Input label={t('apartment.unitForm.block')} value={form.block} onChange={(event) => set('block', event.target.value)} error={errors.block} placeholder="B" />
+          <Input label={t('apartment.unitForm.floor')} type="number" min={-5} max={200} value={form.floor} onChange={(event) => set('floor', event.target.value)} error={errors.floor} />
+          <Select label={t('apartment.unitForm.layout')} value={form.layout} onChange={(event) => set('layout', event.target.value)} options={layoutOptions()} error={errors.layout} />
+          <Input label={t('apartment.unitForm.grossM2')} inputMode="decimal" value={form.grossM2} onChange={(event) => set('grossM2', event.target.value)} error={errors.grossM2} placeholder="110" />
+          <Input label={t('apartment.unitForm.netM2')} inputMode="decimal" value={form.netM2} onChange={(event) => set('netM2', event.target.value)} error={errors.netM2} placeholder="95" />
           <div className="flex items-end pb-2">
-            <Checkbox id="apartment-unit-furnished" label="Eşyalı" checked={form.furnished} onChange={(event) => set('furnished', event.target.checked)} />
+            <Checkbox id="apartment-unit-furnished" label={t('apartment.unitForm.furnished')} checked={form.furnished} onChange={(event) => set('furnished', event.target.checked)} />
           </div>
         </fieldset>
 
         <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-3 text-sm font-bold text-ink">Varsayılan ücret</legend>
-          <Input label="Aylık kira" inputMode="decimal" value={form.defaultRent} onChange={(event) => set('defaultRent', event.target.value)} error={errors.defaultRent} placeholder="15000" />
-          <Input label="Aylık aidat" inputMode="decimal" value={form.defaultDues} onChange={(event) => set('defaultDues', event.target.value)} error={errors.defaultDues} placeholder="1200" />
-          <p className="text-xs text-ink-muted sm:col-span-2">Yeni kira sözleşmesi formu bu tutarlarla dolar; sözleşmede değiştirilebilir. Açılmış sözleşmenin kirası buradan değişmez.</p>
+          <legend className="mb-3 text-sm font-bold text-ink">{t('apartment.unitForm.defaultsLegend')}</legend>
+          <Input label={t('apartment.unitForm.monthlyRent')} inputMode="decimal" value={form.defaultRent} onChange={(event) => set('defaultRent', event.target.value)} error={errors.defaultRent} placeholder="15000" />
+          <Input label={t('apartment.unitForm.monthlyDues')} inputMode="decimal" value={form.defaultDues} onChange={(event) => set('defaultDues', event.target.value)} error={errors.defaultDues} placeholder="1200" />
+          <p className="text-xs text-ink-muted sm:col-span-2">{t('apartment.unitForm.defaultsHint')}</p>
         </fieldset>
 
         <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-3 text-sm font-bold text-ink">Sayaç numaraları</legend>
+          <legend className="mb-3 text-sm font-bold text-ink">{t('apartment.unitForm.metersLegend')}</legend>
           {APARTMENT_METER_KINDS.map((kind) => (
             <Input key={kind} label={meterKindLabel(kind)} value={form.meterNumbers[kind]} onChange={(event) => setMeterNo(kind, event.target.value)} error={errors[`meterNumbers.${kind}`]} />
           ))}
         </fieldset>
 
-        <Textarea label="Not" value={form.notes} onChange={(event) => set('notes', event.target.value)} error={errors.notes} rows={2} />
+        <Textarea label={t('apartment.unitForm.notes')} value={form.notes} onChange={(event) => set('notes', event.target.value)} error={errors.notes} rows={2} />
       </form>
     </Modal>
   );

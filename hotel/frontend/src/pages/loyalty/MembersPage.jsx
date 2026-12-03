@@ -1,28 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { LOYALTY_ACCOUNT_STATUSES, LOYALTY_ACCOUNT_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { LOYALTY_ACCOUNT_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { LOYALTY_PAGE_SIZE, loyaltyKeys, pointsNumber, pointsText, tierTone } from '../../lib/loyalty.js';
 import { useDebounced } from '../../lib/pos.js';
 
-const STATUS_OPTIONS = [{ value: '', label: 'Hepsi' }, ...LOYALTY_ACCOUNT_STATUSES.map((value) => ({ value, label: LOYALTY_ACCOUNT_STATUS_LABELS[value] }))];
-const SORT_OPTIONS = [
-  { value: 'recent', label: 'Son hareket' },
-  { value: 'balance', label: 'Bakiye' },
-  { value: 'name', label: 'Ad' },
-];
 
 /**
  * Sadakat üyeleri (modül 56): özet (üye, dolaşımdaki puan ve karşılığı), arama / seviye / durum / sıralama süzgeçli
  * liste. Numara hesap sayfasına, misafir adı misafir kartına gider.
  */
 export function MembersPage() {
+  const t = useT();
+  const statusOptions = [{ value: '', label: t('loyalty.members.any') }, ...LOYALTY_ACCOUNT_STATUSES.map((value) => ({ value, label: t(`loyalty.accountStatus.${value}`) }))];
+  const sortOptions = [
+    { value: 'recent', label: t('loyalty.members.sortRecent') },
+    { value: 'balance', label: t('loyalty.members.sortBalance') },
+    { value: 'name', label: t('loyalty.members.sortName') },
+  ];
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
   const [tier, setTier] = useState('');
@@ -37,12 +39,12 @@ export function MembersPage() {
   const currency = settings.data?.currency ?? '';
   const tiers = list.data?.tiers ?? [];
   const summary = list.data?.summary;
-  const tierOptions = [{ value: '', label: 'Hepsi' }, ...tiers.map((row) => ({ value: row.code, label: row.name }))];
+  const tierOptions = [{ value: '', label: t('loyalty.members.any') }, ...tiers.map((row) => ({ value: row.code, label: row.name }))];
 
   const columns = [
     {
       key: 'number',
-      header: 'Numara',
+      header: t('loyalty.members.colNumber'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <Link to={`/sadakat/uyeler/${row.id}`} className="font-mono font-semibold text-ink hover:underline">
@@ -52,20 +54,20 @@ export function MembersPage() {
     },
     {
       key: 'guest',
-      header: 'Misafir',
+      header: t('loyalty.members.colGuest'),
       render: (row) => (
         <span className="block">
           <Link to={`/misafirler/${row.guestId}`} className="font-semibold text-ink hover:underline">
             {row.guestName ?? '—'}
           </Link>
-          {row.status !== 'ACTIVE' && <span className="block text-xs text-ink-muted">{LOYALTY_ACCOUNT_STATUS_LABELS[row.status]}</span>}
+          {row.status !== 'ACTIVE' && <span className="block text-xs text-ink-muted">{t(`loyalty.accountStatus.${row.status}`)}</span>}
         </span>
       ),
     },
-    { key: 'tier', header: 'Seviye', render: (row) => <Badge tone={tierTone(row.tier.code, tiers)}>{row.tier.name}</Badge> },
+    { key: 'tier', header: t('loyalty.members.colTier'), render: (row) => <Badge tone={tierTone(row.tier.code, tiers)}>{row.tier.name}</Badge> },
     {
       key: 'balance',
-      header: 'Bakiye',
+      header: t('loyalty.members.colBalance'),
       className: 'text-right tabular-nums whitespace-nowrap',
       render: (row) => (
         <span className="block">
@@ -74,22 +76,22 @@ export function MembersPage() {
         </span>
       ),
     },
-    { key: 'qualifying', header: 'Son 12 ay', className: 'text-right tabular-nums', render: (row) => pointsNumber(row.qualifyingPoints) },
-    { key: 'last', header: 'Son hareket', className: 'whitespace-nowrap text-xs text-ink-soft', render: (row) => formatDateTime(row.lastActivityAt) },
+    { key: 'qualifying', header: t('loyalty.members.colQualifying'), className: 'text-right tabular-nums', render: (row) => pointsNumber(row.qualifyingPoints) },
+    { key: 'last', header: t('loyalty.members.colLast'), className: 'whitespace-nowrap text-xs text-ink-soft', render: (row) => formatDateTime(row.lastActivityAt) },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="Üye" value={summary ? pointsNumber(summary.members) : undefined} hint="Etkin sadakat hesabı" icon="users" />
-        <SummaryTile label="Dolaşımdaki puan" value={summary ? pointsNumber(summary.outstandingPoints) : undefined} hint="Kullanılmamış bakiye" icon="star" />
-        <SummaryTile label="Karşılığı" value={summary ? formatMoney(summary.outstandingValue, currency) : undefined} hint="Puan değeriyle olası indirim" icon="coins" />
+        <SummaryTile label={t('loyalty.members.tileMembers')} value={summary ? pointsNumber(summary.members) : undefined} hint={t('loyalty.members.tileMembersHint')} icon="users" />
+        <SummaryTile label={t('loyalty.members.tileOutstanding')} value={summary ? pointsNumber(summary.outstandingPoints) : undefined} hint={t('loyalty.members.tileOutstandingHint')} icon="star" />
+        <SummaryTile label={t('loyalty.members.tileValue')} value={summary ? formatMoney(summary.outstandingValue, currency) : undefined} hint={t('loyalty.members.tileValueHint')} icon="coins" />
       </div>
       <Toolbar>
-        <Input label="Ara" name="loyalty-search" placeholder="Ad, numara, telefon" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
-        <Select label="Seviye" name="loyalty-tier" options={tierOptions} value={tier} onChange={(event) => setTier(event.target.value)} className="w-full sm:w-40" />
-        <Select label="Durum" name="loyalty-status" options={STATUS_OPTIONS} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
-        <Select label="Sıralama" name="loyalty-sort" options={SORT_OPTIONS} value={sort} onChange={(event) => setSort(event.target.value)} className="w-full sm:w-40" />
+        <Input label={t('loyalty.members.search')} name="loyalty-search" placeholder={t('loyalty.members.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-56" />
+        <Select label={t('loyalty.members.tier')} name="loyalty-tier" options={tierOptions} value={tier} onChange={(event) => setTier(event.target.value)} className="w-full sm:w-40" />
+        <Select label={t('loyalty.members.status')} name="loyalty-status" options={statusOptions} value={status} onChange={(event) => setStatus(event.target.value)} className="w-full sm:w-36" />
+        <Select label={t('loyalty.members.sort')} name="loyalty-sort" options={sortOptions} value={sort} onChange={(event) => setSort(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -100,11 +102,11 @@ export function MembersPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="Üye yok"
-        emptyHint="Otomatik üyelik açıksa misafir ilk folyo kapanışında üye olur; misafir kartından da üye yapılabilir."
+        emptyTitle={t('loyalty.members.empty')}
+        emptyHint={t('loyalty.members.emptyHint')}
         rowActions={(row) => (
           <Link to={`/sadakat/uyeler/${row.id}`} className="inline-flex items-center gap-1.5 rounded-item px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-black/[0.04] hover:text-ink">
-            Hesap
+            {t('loyalty.account')}
           </Link>
         )}
       />

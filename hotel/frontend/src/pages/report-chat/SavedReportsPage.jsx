@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SAVED_REPORT_SCOPES, SAVED_REPORT_SCOPE_LABELS } from '@hotelos/hotel-contracts';
+import { SAVED_REPORT_SCOPES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, EmptyState } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDateTime } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { REPORT_CHAT_PATH, downloadReportExcel, specLabel } from '../../lib/reportChat.js';
@@ -23,6 +24,7 @@ import { ReportResult } from './ReportResult.jsx';
  * ay" kayar), rapor güncel veriyle hazırlanır. Düzeltme / paylaşım / silme yalnız sahibinde.
  */
 export function SavedReportsPage() {
+  const t = useT();
   const can = useCan();
   const canAsk = can(PERMISSIONS.REPORTS_ASK);
   const [scope, setScope] = useState('MINE');
@@ -43,31 +45,27 @@ export function SavedReportsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <ChoiceChips label="Görünüm" options={SAVED_REPORT_SCOPES.map((value) => ({ value, label: SAVED_REPORT_SCOPE_LABELS[value] }))} value={scope} onChange={(value) => value && setScope(value)} />
+        <ChoiceChips label={t('reportChat.savedPage.view')} options={SAVED_REPORT_SCOPES.map((value) => ({ value, label: t(`reportChat.scope.${value}`) }))} value={scope} onChange={(value) => value && setScope(value)} />
         <div className="flex flex-wrap gap-4">
           <Link to={REPORT_DESIGNER_PATH} className="text-sm font-semibold text-info-ink underline-offset-2 hover:underline">
-            Yeni rapor tasarla
+            {t('reportChat.savedPage.newDesign')}
           </Link>
           {canAsk && (
             <Link to={REPORT_CHAT_PATH} className="text-sm font-semibold text-info-ink underline-offset-2 hover:underline">
-              Rapor asistanına yeni soru sor
+              {t('reportChat.savedPage.newQuestion')}
             </Link>
           )}
         </div>
       </div>
 
       {loading || failed ? (
-        <QueryFallback query={failed ?? reports} errorTitle="Kayıtlı raporlar yüklenemedi" />
+        <QueryFallback query={failed ?? reports} errorTitle={t('reportChat.savedPage.loadFailed')} />
       ) : items.length === 0 ? (
         <Card>
           <EmptyState
             icon="fileText"
-            title={scope === 'MINE' ? 'Henüz kayıtlı raporunuz yok' : 'Paylaşılan rapor yok'}
-            description={
-              scope === 'MINE'
-                ? 'Rapor tasarımcısında kurduğunuz ya da rapor asistanının cevabından "Kaydet" dediğiniz raporlar burada.'
-                : 'Bir rapor "otelle paylaş" işaretlenince burada görünür.'
-            }
+            title={scope === 'MINE' ? t('reportChat.savedPage.emptyMine') : t('reportChat.savedPage.emptyShared')}
+            description={scope === 'MINE' ? t('reportChat.savedPage.emptyMineHint') : t('reportChat.savedPage.emptySharedHint')}
           />
         </Card>
       ) : (
@@ -98,8 +96,8 @@ export function SavedReportsPage() {
       {renaming?.type === 'DESIGN' && <RenameDefinitionDialog definition={renaming.item} onClose={() => setRenaming(null)} />}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Kayıtlı raporu sil"
-        message={deleting ? `"${deleting.item.title}" silinsin mi? Paylaştıysanız başkalarının listesinden de kalkar.` : ''}
+        title={t('reportChat.savedPage.deleteTitle')}
+        message={deleting ? t('reportChat.savedPage.deleteMessage', { title: deleting.item.title }) : ''}
         onConfirm={() => remove.mutate(deleting.item.id)}
         onClose={() => setDeleting(null)}
         isPending={remove.isPending}
@@ -113,6 +111,7 @@ export function SavedReportsPage() {
  * @param {{ report: any, canEdit: boolean, onRename: (report: any) => void, onDelete: (report: any) => void }} props
  */
 function SavedReportCard({ report, canEdit, onRename, onDelete }) {
+  const t = useT();
   const run = useRunSavedReport();
   const share = useUpdateSavedReport();
   const result = run.data;
@@ -121,13 +120,13 @@ function SavedReportCard({ report, canEdit, onRename, onDelete }) {
     try {
       await downloadReportExcel({ title: report.title, periodLabel: result.periodLabel, dataset: result.dataset });
     } catch (failure) {
-      toastError(`Excel hazırlanamadı: ${failure.message}`);
+      toastError(t('reportChat.excelFailed', { message: failure.message }));
     }
   }
 
   function toggleShare() {
     share.mutate(
-      { id: report.id, body: { expectedUpdatedAt: report.updatedAt, shared: !report.shared }, message: report.shared ? 'Paylaşım kaldırıldı' : 'Rapor otelle paylaşıldı' },
+      { id: report.id, body: { expectedUpdatedAt: report.updatedAt, shared: !report.shared }, message: report.shared ? t('reportChat.savedPage.unshared') : t('reportChat.savedPage.sharedToast') },
       { onError: (error) => toastError(error.message) },
     );
   }
@@ -139,37 +138,37 @@ function SavedReportCard({ report, canEdit, onRename, onDelete }) {
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-bold">{report.title}</h2>
-              <Badge tone="sky">Asistan</Badge>
-              {report.shared && <Badge tone="info">Paylaşılan</Badge>}
+              <Badge tone="sky">{t('reportChat.savedPage.assistant')}</Badge>
+              {report.shared && <Badge tone="info">{t('reportChat.savedPage.shared')}</Badge>}
             </div>
             <p className="text-sm text-ink-muted">"{report.question}"</p>
             <p className="text-xs text-ink-muted">
-              Rapor: {specLabel(report.spec)}
+              {t('reportChat.savedPage.reportLine', { label: specLabel(report.spec) })}
               {!report.isMine && ` · ${report.owner}`}
-              {` · Son çalıştırma: ${report.lastRunAt ? formatDateTime(report.lastRunAt) : 'hiç'}`}
+              {t('reportChat.savedPage.lastRun', { time: report.lastRunAt ? formatDateTime(report.lastRunAt) : t('reportChat.savedPage.never') })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {canEdit && (
               <>
                 <Button size="sm" variant="ghost" icon="pencil" onClick={() => onRename(report)}>
-                  Yeniden adlandır
+                  {t('reportChat.rename')}
                 </Button>
                 <Button size="sm" variant="ghost" icon="users" onClick={toggleShare} disabled={share.isPending}>
-                  {report.shared ? 'Paylaşmayı kaldır' : 'Paylaş'}
+                  {report.shared ? t('reportChat.savedPage.unshare') : t('reportChat.savedPage.shareBtn')}
                 </Button>
                 <Button size="sm" variant="ghost" icon="trash" onClick={() => onDelete(report)}>
-                  Sil
+                  {t('reportChat.savedPage.delete')}
                 </Button>
               </>
             )}
             {result && (
               <Button size="sm" variant="outline" icon="download" onClick={exportExcel}>
-                Excel'e aktar
+                {t('reportChat.exportExcel')}
               </Button>
             )}
             <Button size="sm" icon={result ? 'refresh' : 'play'} onClick={() => run.mutate(report.id)} disabled={run.isPending}>
-              {run.isPending ? 'Çalışıyor…' : result ? 'Yeniden çalıştır' : 'Çalıştır'}
+              {run.isPending ? t('reportChat.savedPage.running') : result ? t('reportChat.savedPage.rerun') : t('reportChat.savedPage.run')}
             </Button>
           </div>
         </header>

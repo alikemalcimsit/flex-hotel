@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { dormLeaveCreateSchema } from '@hotelos/hotel-contracts';
 import { Button, Checkbox, Input } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { dormKeys } from '../../lib/dormitory.js';
 import { useHotelContext } from '../../lib/useHotel.js';
@@ -17,6 +18,7 @@ import { StudentPicker } from './DormShared.jsx';
  * @param {{ open: boolean, onClose: () => void, student?: { id: string, name: string } | null }} props
  */
 export function LeaveDialog({ open, onClose, student: fixedStudent = null }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const hotel = useHotelContext();
   const today = hotel.data?.today ?? new Date().toISOString().slice(0, 10);
@@ -33,7 +35,7 @@ export function LeaveDialog({ open, onClose, student: fixedStudent = null }) {
     mutationFn: (body) => apiPost('/dormitory/leaves', body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: dormKeys.all });
-      toastSuccess('İzin kaydedildi');
+      toastSuccess(t('dormitory.leave.saved'));
       onClose();
     },
     onError: (error) => {
@@ -56,29 +58,29 @@ export function LeaveDialog({ open, onClose, student: fixedStudent = null }) {
     <Modal
       open={open}
       onClose={onClose}
-      title="İzin ver"
+      title={t('dormitory.leave.give')}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="dorm-leave-form" icon="check" disabled={create.isPending}>{create.isPending ? 'Kaydediliyor…' : 'İzni kaydet'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="dorm-leave-form" icon="check" disabled={create.isPending}>{create.isPending ? t('common.saving') : t('dormitory.leave.submit')}</Button>
         </div>
       }
     >
       <form id="dorm-leave-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {fixedStudent ? (
-          <p className="text-sm">Öğrenci: <span className="font-semibold">{fixedStudent.name}</span></p>
+          <p className="text-sm">{t('dormitory.leave.studentPrefix')} <span className="font-semibold">{fixedStudent.name}</span></p>
         ) : student ? (
-          <p className="flex items-center gap-2 text-sm">Öğrenci: <span className="font-semibold">{student.name}</span><Button size="sm" variant="ghost" onClick={() => setStudent(null)}>Değiştir</Button></p>
+          <p className="flex items-center gap-2 text-sm">{t('dormitory.leave.studentPrefix')} <span className="font-semibold">{student.name}</span><Button size="sm" variant="ghost" onClick={() => setStudent(null)}>{t('dormitory.common.change')}</Button></p>
         ) : (
           <StudentPicker onPick={setStudent} filter="IN_HOUSE" error={errors.studentId} />
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Çıkış" type="datetime-local" value={form.startsAt} onChange={(event) => set('startsAt', event.target.value)} error={errors.startsAt} />
-          <Input label="Dönüş" type="datetime-local" value={form.endsAt} onChange={(event) => set('endsAt', event.target.value)} error={errors.endsAt} />
+          <Input label={t('dormitory.leave.startsAt')} type="datetime-local" value={form.startsAt} onChange={(event) => set('startsAt', event.target.value)} error={errors.startsAt} />
+          <Input label={t('dormitory.leave.endsAt')} type="datetime-local" value={form.endsAt} onChange={(event) => set('endsAt', event.target.value)} error={errors.endsAt} />
         </div>
-        <Input label="Sebep" value={form.reason} onChange={(event) => set('reason', event.target.value)} error={errors.reason} placeholder="Hafta sonu aile ziyareti" required />
-        <Input label="Gideceği yer" value={form.destination} onChange={(event) => set('destination', event.target.value)} error={errors.destination} />
-        <Checkbox label="Veli bilgilendirildi" checked={form.guardianInformed} onChange={(event) => set('guardianInformed', event.target.checked)} />
+        <Input label={t('dormitory.leave.reason')} value={form.reason} onChange={(event) => set('reason', event.target.value)} error={errors.reason} placeholder={t('dormitory.leave.reasonPlaceholder')} required />
+        <Input label={t('dormitory.leave.destination')} value={form.destination} onChange={(event) => set('destination', event.target.value)} error={errors.destination} />
+        <Checkbox label={t('dormitory.leave.guardianInformed')} checked={form.guardianInformed} onChange={(event) => set('guardianInformed', event.target.checked)} />
       </form>
     </Modal>
   );

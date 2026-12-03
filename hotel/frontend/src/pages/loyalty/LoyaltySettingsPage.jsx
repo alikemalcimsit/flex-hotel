@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { loyaltySettingsSchema, pointsForSpend, pointsValue, tierFor } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Input } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { loyaltyKeys, pointsText } from '../../lib/loyalty.js';
@@ -23,9 +24,10 @@ const TEXT_FIELDS = ['programName', 'spendPerPoint', 'pointValue', 'minRedeemPoi
  * sınırları, süre, üyelik ve kazanma kuralları; seviyeler. Eşzamanlı yazımda bayat kayıt reddedilir.
  */
 export function LoyaltySettingsPage() {
+  const t = useT();
   const can = useCan();
   const query = useQuery({ queryKey: loyaltyKeys.settings, queryFn: () => api('/loyalty/settings') });
-  if (!query.data) return <QueryFallback query={query} errorTitle="Ayarlar yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('loyalty.settings.loadFailed')} />;
   return <SettingsForm key={query.data.settings.updatedAt ?? 'default'} data={query.data} canManage={can(PERMISSIONS.LOYALTY_MANAGE)} />;
 }
 
@@ -42,6 +44,7 @@ const formValues = (settings) => ({
 
 /** @param {{ data: { settings: any, currency: string }, canManage: boolean }} props */
 function SettingsForm({ data, canManage }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { settings, currency } = data;
   const [initial] = useState(() => ({ values: formValues(settings), tiers: settings.tiers.map((tier) => tierRow(tier)) }));
@@ -56,7 +59,7 @@ function SettingsForm({ data, canManage }) {
     onSuccess: (result) => {
       queryClient.setQueryData(loyaltyKeys.settings, result);
       queryClient.invalidateQueries({ queryKey: loyaltyKeys.all });
-      toastSuccess('Sadakat ayarları kaydedildi');
+      toastSuccess(t('loyalty.settings.saved'));
     },
     onError: (error) => {
       if (error.fields && Object.keys(error.fields).length) setErrors(error.fields);
@@ -85,44 +88,44 @@ function SettingsForm({ data, canManage }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {save.isError && (
-        <Alert tone="danger" title={save.error.code === 'STALE_WRITE' ? 'Ayar bu arada değişti' : 'Kaydedilmedi'}>
+        <Alert tone="danger" title={save.error.code === 'STALE_WRITE' ? t('loyalty.settings.staleTitle') : t('loyalty.settings.notSaved')}>
           {save.error.message}
         </Alert>
       )}
       {settings.isDefault && (
-        <Alert tone="info" title="Program henüz kurulmadı">
-          Varsayılanlar gösteriliyor; program kaydedilip açılana kadar puan kazanılmaz.
+        <Alert tone="info" title={t('loyalty.settings.defaultTitle')}>
+          {t('loyalty.settings.defaultBody')}
         </Alert>
       )}
-      <Card title="Program" description="Kapalıyken puan kazanılmaz ve harcanmaz; mevcut bakiyeler korunur.">
+      <Card title={t('loyalty.settings.programTitle')} description={t('loyalty.settings.programDescription')}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Checkbox label="Program açık" name="loyalty-enabled" checked={values.isEnabled} onChange={set('isEnabled')} disabled={disabled} />
-          <Input label="Program adı" name="loyalty-name" value={values.programName} onChange={set('programName')} error={errors.programName} disabled={disabled} />
+          <Checkbox label={t('loyalty.settings.enabled')} name="loyalty-enabled" checked={values.isEnabled} onChange={set('isEnabled')} disabled={disabled} />
+          <Input label={t('loyalty.settings.name')} name="loyalty-name" value={values.programName} onChange={set('programName')} error={errors.programName} disabled={disabled} />
         </div>
       </Card>
-      <Card title="Kazanma ve kullanım" description="Folyo kapanınca: vergiler hariç, indirimler düşülmüş harcama ÷ oran × seviye çarpanı (aşağı yuvarlanır).">
+      <Card title={t('loyalty.settings.earnTitle')} description={t('loyalty.settings.earnDescription')}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Input label={`1 puan için harcama (${currency})`} name="loyalty-spend" inputMode="decimal" value={values.spendPerPoint} onChange={set('spendPerPoint')} error={errors.spendPerPoint} disabled={disabled} />
-          <Input label={`Puan değeri (${currency})`} name="loyalty-value" inputMode="decimal" value={values.pointValue} onChange={set('pointValue')} error={errors.pointValue} disabled={disabled} />
-          <Input label="Süre (ay, 0 = süresiz)" name="loyalty-expiry" inputMode="numeric" value={values.expiryMonths} onChange={set('expiryMonths')} error={errors.expiryMonths} disabled={disabled} />
-          <Input label="En az kullanım (puan)" name="loyalty-min" inputMode="numeric" value={values.minRedeemPoints} onChange={set('minRedeemPoints')} error={errors.minRedeemPoints} disabled={disabled} />
-          <Input label="Folyonun en çok %'si" name="loyalty-max-pct" inputMode="numeric" value={values.maxRedeemPct} onChange={set('maxRedeemPct')} error={errors.maxRedeemPct} disabled={disabled} />
+          <Input label={t('loyalty.settings.spendPerPoint', { currency })} name="loyalty-spend" inputMode="decimal" value={values.spendPerPoint} onChange={set('spendPerPoint')} error={errors.spendPerPoint} disabled={disabled} />
+          <Input label={t('loyalty.settings.pointValue', { currency })} name="loyalty-value" inputMode="decimal" value={values.pointValue} onChange={set('pointValue')} error={errors.pointValue} disabled={disabled} />
+          <Input label={t('loyalty.settings.expiry')} name="loyalty-expiry" inputMode="numeric" value={values.expiryMonths} onChange={set('expiryMonths')} error={errors.expiryMonths} disabled={disabled} />
+          <Input label={t('loyalty.settings.minRedeem')} name="loyalty-min" inputMode="numeric" value={values.minRedeemPoints} onChange={set('minRedeemPoints')} error={errors.minRedeemPoints} disabled={disabled} />
+          <Input label={t('loyalty.settings.maxPct')} name="loyalty-max-pct" inputMode="numeric" value={values.maxRedeemPct} onChange={set('maxRedeemPct')} error={errors.maxRedeemPct} disabled={disabled} />
         </div>
         <div className="mt-4 flex flex-col gap-2">
-          <Checkbox label="Otomatik üyelik" hint="Kapalıysa yalnız misafir kartından üye yapılan (açık rızalı) misafir kazanır." name="loyalty-auto" checked={values.autoEnroll} onChange={set('autoEnroll')} disabled={disabled} />
-          <Checkbox label="Acente / cari ödemeli folyo kazanmaz" name="loyalty-ledger" checked={values.excludeLedgerPaid} onChange={set('excludeLedgerPaid')} disabled={disabled} />
-          <Checkbox label="Spa kasasında ödenen randevu kazanır" name="loyalty-spa" checked={values.earnOnSpa} onChange={set('earnOnSpa')} disabled={disabled} />
+          <Checkbox label={t('loyalty.settings.autoEnroll')} hint={t('loyalty.settings.autoEnrollHint')} name="loyalty-auto" checked={values.autoEnroll} onChange={set('autoEnroll')} disabled={disabled} />
+          <Checkbox label={t('loyalty.settings.excludeLedger')} name="loyalty-ledger" checked={values.excludeLedgerPaid} onChange={set('excludeLedgerPaid')} disabled={disabled} />
+          <Checkbox label={t('loyalty.settings.earnOnSpa')} name="loyalty-spa" checked={values.earnOnSpa} onChange={set('earnOnSpa')} disabled={disabled} />
         </div>
         <SampleBox values={values} tiers={tiers} currency={currency} />
       </Card>
-      <Card title="Seviyeler" description="Son 12 ayda kazanılan puana göre; çarpan kazanmaya uygulanır, avantaj metni ön büroda ve misafir portalında görünür.">
+      <Card title={t('loyalty.settings.tiersTitle')} description={t('loyalty.settings.tiersDescription')}>
         <TierEditor rows={tiers} onChange={setTiers} errors={errors} disabled={disabled} />
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">{settings.updatedAt ? `Son kayıt ${formatDateTime(settings.updatedAt)}${settings.updatedBy ? ` · ${settings.updatedBy}` : ''}` : 'Henüz kaydedilmedi.'}</p>
+        <p className="text-xs text-ink-muted">{settings.updatedAt ? `${t('loyalty.settings.lastSaved', { time: formatDateTime(settings.updatedAt) })}${settings.updatedBy ? ` · ${settings.updatedBy}` : ''}` : t('loyalty.settings.neverSaved')}</p>
         {canManage && (
           <Button type="submit" icon="check" disabled={save.isPending || !dirty}>
-            {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {save.isPending ? t('common.saving') : t('loyalty.settings.save')}
           </Button>
         )}
       </div>
@@ -132,6 +135,7 @@ function SettingsForm({ data, canManage }) {
 
 /** Örnek hesap: başlangıç seviyesinde örnek harcamanın puanı ve karşılığı. @param {{ values: any, tiers: any[], currency: string }} props */
 function SampleBox({ values, tiers, currency }) {
+  const t = useT();
   const parsed = tiers.map(tierBody).map((tier) => ({ ...tier, minPoints: Number(tier.minPoints) || 0 }));
   const base = parsed.length ? tierFor(parsed, 0).current : null;
   const spendPerPoint = toDecimal(values.spendPerPoint);
@@ -140,7 +144,8 @@ function SampleBox({ values, tiers, currency }) {
   const points = pointsForSpend({ spend: SAMPLE_SPEND, spendPerPoint, multiplier: Number(base.multiplier) || 1 });
   return (
     <p className="mt-4 rounded-item bg-surface-muted px-3 py-2 text-sm text-ink-soft">
-      Örnek: {formatMoney(SAMPLE_SPEND, currency)} harcama → <span className="font-semibold text-ink">{pointsText(points)}</span> ({base.name || 'başlangıç seviyesi'}), {formatMoney(pointsValue(points, pointValue), currency)} değerinde.
+      {t('loyalty.settings.sample', { spend: formatMoney(SAMPLE_SPEND, currency) })} <span className="font-semibold text-ink">{pointsText(points)}</span>{' '}
+      {t('loyalty.settings.sampleRest', { tier: base.name || t('loyalty.settings.baseTier'), amount: formatMoney(pointsValue(points, pointValue), currency) })}
     </p>
   );
 }

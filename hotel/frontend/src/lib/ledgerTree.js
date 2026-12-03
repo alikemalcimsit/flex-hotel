@@ -1,3 +1,5 @@
+import { tNow } from '../i18n/translate.js';
+
 /**
  * Genel muhasebe ağaç yardımcıları (modül 48): mizan ve hesap planı satırları kod sırasında, üst önce gelir
  * (`depth`, `parentId`). Daralt / genişlet ekranda yerel durumdur; sunucu düz liste verir, görünür satırlar
@@ -85,5 +87,5 @@ export function closingSides(closing) {
 export function signedBalanceText(value, format) {
   const number = Number(value ?? 0);
   if (number === 0) return '—';
-  return number > 0 ? `${format(String(value))} B` : `${format(String(value).replace(/^-/, ''))} A`;
+  return number > 0 ? `${format(String(value))} ${tNow('ledger.balance.debitMark')}` : `${format(String(value).replace(/^-/, ''))} ${tNow('ledger.balance.creditMark')}`;
 }

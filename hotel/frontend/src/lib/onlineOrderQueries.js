@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiPost, apiPut, withQuery } from './api.js';
 import { onlineOrderKeys } from './onlineOrder.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 
 /**
@@ -20,7 +21,7 @@ export function useSaveOnlineOrderSettings() {
     mutationFn: (body) => apiPut('/pos/online-orders/settings', body),
     onSuccess: (data) => {
       queryClient.setQueryData(onlineOrderKeys.settings, data);
-      toastSuccess('Online sipariş ayarı kaydedildi');
+      toastSuccess(tNow('pos.onlineSettings.saved'));
     },
   });
 }

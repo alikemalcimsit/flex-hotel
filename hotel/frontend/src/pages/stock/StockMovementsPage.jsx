@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, STOCK_MOVEMENT_KINDS, STOCK_MOVEMENT_KIND_LABELS } from '@hotelos/hotel-contracts';
+import { STOCK_MOVEMENT_KINDS } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
 import { recipeKeys, stockKeys, useWarehouses } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 import { ManualMovementDialog } from './ManualMovementDialog.jsx';
 
 const PAGE_SIZE = 50;
-const KIND_OPTIONS = [{ value: '', label: 'Bütün türler' }, ...STOCK_MOVEMENT_KINDS.map((kind) => ({ value: kind, label: STOCK_MOVEMENT_KIND_LABELS[kind] }))];
 /** Tür rozeti: giriş yeşil, transfer / sayım nötr-bilgi, çıkış / fire / satış uyarı. */
 const KIND_TONES = Object.freeze({ RECEIPT: 'success', TRANSFER_IN: 'info', TRANSFER_OUT: 'info', COUNT_ADJUST: 'violet', SALE: 'sky', ISSUE: 'warning', WASTE: 'danger' });
 
@@ -25,6 +25,8 @@ const KIND_TONES = Object.freeze({ RECEIPT: 'success', TRANSFER_IN: 'info', TRAN
  * not). Filtre: malzeme, depo, tür, gün aralığı (otelin günü). "Hareket gir": çıkış / fire / transfer (`stock.manage`).
  */
 export function StockMovementsPage() {
+  const t = useT();
+  const kindOptions = [{ value: '', label: t('stock.movements.allKinds') }, ...STOCK_MOVEMENT_KINDS.map((value) => ({ value, label: t(`stock.movementKind.${value}`) }))];
   const can = useCan();
   const canManage = can(PERMISSIONS.STOCK_MANAGE);
   const { data: hotel } = useHotelContext();
@@ -44,11 +46,11 @@ export function StockMovementsPage() {
   const currency = hotel?.currency;
 
   const columns = [
-    { key: 'at', header: 'An', className: 'whitespace-nowrap', render: (row) => formatDateTime(row.occurredAt) },
-    { key: 'kind', header: 'Tür', render: (row) => <Badge tone={KIND_TONES[row.kind] ?? 'neutral'}>{STOCK_MOVEMENT_KIND_LABELS[row.kind] ?? row.kind}</Badge> },
+    { key: 'at', header: t('stock.movements.at'), className: 'whitespace-nowrap', render: (row) => formatDateTime(row.occurredAt) },
+    { key: 'kind', header: t('kitchen.recipes.kind'), render: (row) => <Badge tone={KIND_TONES[row.kind] ?? 'neutral'}>{t(`stock.movementKind.${row.kind}`, row.kind)}</Badge> },
     {
       key: 'item',
-      header: 'Malzeme',
+      header: t('kitchen.stockItems.colItem'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.stockItem.name}</span>
@@ -56,17 +58,17 @@ export function StockMovementsPage() {
         </span>
       ),
     },
-    { key: 'quantity', header: 'Miktar', className: 'text-right tabular-nums font-semibold', render: (row) => `${Number(row.quantity) > 0 ? '+' : ''}${quantityText(row.quantity, row.stockItem.unit)}` },
+    { key: 'quantity', header: t('kitchen.print.colQuantity'), className: 'text-right tabular-nums font-semibold', render: (row) => `${Number(row.quantity) > 0 ? '+' : ''}${quantityText(row.quantity, row.stockItem.unit)}` },
     {
       key: 'cost',
-      header: 'Birim maliyet',
+      header: t('kitchen.stockItems.colUnitCost'),
       className: 'text-right tabular-nums',
-      render: (row) => `${formatMoney(row.unitCost, currency)}/${KITCHEN_UNIT_LABELS[row.stockItem.unit]}`,
+      render: (row) => `${formatMoney(row.unitCost, currency)}/${unitText(row.stockItem.unit)}`,
     },
-    { key: 'total', header: 'Tutar', className: 'text-right tabular-nums', render: (row) => formatMoney(row.totalCost, currency) },
+    { key: 'total', header: t('stock.movements.total'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.totalCost, currency) },
     {
       key: 'after',
-      header: 'Sonra: mevcut / ort.',
+      header: t('stock.movements.after'),
       className: 'text-right tabular-nums',
       render: (row) => (
         <span className="block">
@@ -77,7 +79,7 @@ export function StockMovementsPage() {
     },
     {
       key: 'source',
-      header: 'Kaynak',
+      header: t('kitchen.editor.colSource'),
       render: (row) => {
         const link = row.source.type === 'GoodsReceipt' ? `/satin-alma/mal-kabul/${row.source.id}` : row.source.type === 'StockCount' ? `/stok/sayim/${row.source.id}` : row.source.type === 'PosCheck' ? `/pos/adisyon/${row.source.id}` : null;
         return link && row.source.number ? (
@@ -101,7 +103,7 @@ export function StockMovementsPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setEntering(true)}>
-              Hareket gir
+              {t('stock.movements.enter')}
             </Button>
           )
         }
@@ -109,37 +111,37 @@ export function StockMovementsPage() {
         <div className="w-full sm:w-72">
           {item ? (
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-semibold text-ink-soft">Malzeme</span>
+              <span className="text-xs font-semibold text-ink-soft">{t('kitchen.stockItems.colItem')}</span>
               <div className="flex items-center justify-between gap-2 rounded-item border border-line-strong bg-surface px-3 py-2 text-sm">
                 <span className="truncate font-semibold">{item.name}</span>
                 <button type="button" className="text-xs text-ink-muted underline hover:text-ink" onClick={() => setItem(null)}>
-                  temizle
+                  {t('stock.movements.clear')}
                 </button>
               </div>
             </div>
           ) : (
             <SearchPicker
-              label="Malzeme"
-              placeholder="Malzeme ara"
+              label={t('kitchen.stockItems.colItem')}
+              placeholder={t('stock.count.search')}
               queryOf={(search) => ({ queryKey: recipeKeys.stock({ search, picker: true }), queryFn: () => api(withQuery('/recipes/stock-items', { search: search || undefined, page: 1, pageSize: 30 })) })}
               itemsOf={(data) => data?.items ?? []}
               renderItem={(entry) => <span className="font-semibold">{entry.name}</span>}
               onPick={(entry) => setItem({ id: entry.id, name: entry.name })}
-              emptyText="Malzeme bulunamadı"
+              emptyText={t('stock.manual.noItems')}
             />
           )}
         </div>
         <Select
-          label="Depo"
+          label={t('stock.manual.warehouse')}
           name="movement-warehouse"
-          options={[{ value: '', label: 'Bütün depolar' }, ...(warehouses.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))]}
+          options={[{ value: '', label: t('stock.common.allWarehouses') }, ...(warehouses.data ?? []).map((entry) => ({ value: entry.id, label: entry.name }))]}
           value={warehouseId}
           onChange={(event) => setWarehouseId(event.target.value)}
           className="w-full sm:w-48"
         />
-        <Select label="Tür" name="movement-kind" options={KIND_OPTIONS} value={kind} onChange={(event) => setKind(event.target.value)} className="w-full sm:w-48" />
-        <Input label="İlk gün" name="movement-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={invalidRange ? 'Bitiş başlangıçtan önce' : undefined} className="w-full sm:w-40" />
-        <Input label="Son gün" name="movement-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
+        <Select label={t('kitchen.recipes.kind')} name="movement-kind" options={kindOptions} value={kind} onChange={(event) => setKind(event.target.value)} className="w-full sm:w-48" />
+        <Input label={t('stock.cost.from')} name="movement-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} error={invalidRange ? t('stock.cost.endBeforeStart') : undefined} className="w-full sm:w-40" />
+        <Input label={t('stock.cost.to')} name="movement-to" type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} className="w-full sm:w-40" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -150,8 +152,8 @@ export function StockMovementsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Eşleşen hareket yok' : 'Stok hareketi yok'}
-        emptyHint={filtered ? undefined : 'Mal kabul girişi, adisyon kapanışında satış düşümü, elle çıkış / fire / transfer ve sayım farkı burada listelenir.'}
+        emptyTitle={filtered ? t('stock.movements.emptyFiltered') : t('stock.movements.empty')}
+        emptyHint={filtered ? undefined : t('stock.movements.emptyHint')}
       />
       {entering && <ManualMovementDialog onClose={() => setEntering(false)} />}
     </div>

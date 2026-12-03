@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { API_BOOKING_STATUS_LABELS, API_CLIENT_STATUS_LABELS, MAX_API_CLIENTS } from '@hotelos/hotel-contracts';
+import { MAX_API_CLIENTS } from '@hotelos/hotel-contracts';
 import { Badge, Button } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { CLIENT_STATUS_TONES, integrationKeys, useIntegrationTime } from '../../lib/integrations.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -14,6 +15,7 @@ import { ApiClientDialog } from './ApiClientDialog.jsx';
  * (liste sayfalanmaz; tek sorgu).
  */
 export function ApiClientsTab() {
+  const t = useT();
   const can = useCan();
   const formatTime = useIntegrationTime();
   const [creating, setCreating] = useState(false);
@@ -23,7 +25,7 @@ export function ApiClientsTab() {
   const columns = [
     {
       key: 'name',
-      header: 'Uygulama',
+      header: t('integrations.clients.name'),
       render: (row) => (
         <Link to={`/entegrasyonlar/uygulamalar/${row.id}`} className="block min-w-0">
           <span className="block truncate font-semibold text-ink hover:underline">{row.name}</span>
@@ -31,11 +33,11 @@ export function ApiClientsTab() {
         </Link>
       ),
     },
-    { key: 'keys', header: 'Açık anahtar', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => row.activeKeyCount },
-    { key: 'webhooks', header: 'Webhook', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => row.webhookCount },
-    { key: 'booking', header: 'Rezervasyon', className: 'text-xs', render: (row) => API_BOOKING_STATUS_LABELS[row.bookingStatus].split(' —')[0] },
-    { key: 'used', header: 'Son kullanım', className: 'whitespace-nowrap text-xs', render: (row) => (row.lastUsedAt ? formatTime(row.lastUsedAt) : <span className="text-ink-muted">Hiç</span>) },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={CLIENT_STATUS_TONES[row.status]}>{API_CLIENT_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'keys', header: t('integrations.clients.activeKeys'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => row.activeKeyCount },
+    { key: 'webhooks', header: t('integrations.clients.webhooks'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => row.webhookCount },
+    { key: 'booking', header: t('integrations.clients.booking'), className: 'text-xs', render: (row) => t(`integrations.bookingShort.${row.bookingStatus}`, row.bookingStatus) },
+    { key: 'used', header: t('integrations.clients.lastUsed'), className: 'whitespace-nowrap text-xs', render: (row) => (row.lastUsedAt ? formatTime(row.lastUsedAt) : <span className="text-ink-muted">{t('integrations.clients.never')}</span>) },
+    { key: 'status', header: t('integrations.clients.status'), render: (row) => <Badge tone={CLIENT_STATUS_TONES[row.status]}>{t(`integrations.clientStatus.${row.status}`, row.status)}</Badge> },
   ];
 
   const count = list.data?.length ?? 0;
@@ -43,9 +45,9 @@ export function ApiClientsTab() {
     <div className="flex flex-col gap-4">
       {canManage && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-ink-soft">Her dış sistem için ayrı uygulama açın: anahtarı sızan uygulama tek başına kapatılır.</p>
+          <p className="text-sm text-ink-soft">{t('integrations.clients.intro')}</p>
           <Button icon="plus" onClick={() => setCreating(true)} disabled={count >= MAX_API_CLIENTS}>
-            Yeni uygulama
+            {t('integrations.clients.new')}
           </Button>
         </div>
       )}
@@ -56,8 +58,8 @@ export function ApiClientsTab() {
         isFetching={list.isFetching}
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
-        emptyTitle="Henüz bağlı uygulama yok"
-        emptyHint={canManage ? '"Yeni uygulama" ile açın, sonra anahtar oluşturup dış sisteme verin.' : 'Yönetici bir uygulama açtığında burada görünür.'}
+        emptyTitle={t('integrations.clients.emptyTitle')}
+        emptyHint={canManage ? t('integrations.clients.emptyHintManage') : t('integrations.clients.emptyHint')}
       />
       {creating && <ApiClientDialog onClose={() => setCreating(false)} />}
     </div>

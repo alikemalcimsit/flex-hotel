@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MAX_REVIEW_IMPORT_ROWS, REVIEW_SOURCE_LABELS, REVIEW_SOURCE_SCALES, REVIEW_SOURCES, suggestReviewMapping } from '@hotelos/hotel-contracts';
+import { MAX_REVIEW_IMPORT_ROWS, REVIEW_SOURCE_SCALES, REVIEW_SOURCES, suggestReviewMapping } from '@hotelos/hotel-contracts';
 import { Alert, Button, Select } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { newRequestId } from '../../lib/reservations.js';
 import { hasReviewTextColumn, missingReviewFields, readReviewFile, reviewImportRows, reviewKeys } from '../../lib/reviews.js';
@@ -9,7 +10,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { ReviewDialog } from './ReviewDialog.jsx';
 import { ReviewMappingTable, ReviewResultTable } from './ReviewImportSteps.jsx';
 
-const SOURCE_OPTIONS = REVIEW_SOURCES.map((value) => ({ value, label: `${REVIEW_SOURCE_LABELS[value]} (puan / ${REVIEW_SOURCE_SCALES[value]})` }));
 const ACCEPT = '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
@@ -19,6 +19,8 @@ const ACCEPT = '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocumen
  * @param {{ onClose: () => void }} props
  */
 export function ReviewImportDialog({ onClose }) {
+  const t = useT();
+  const sourceOptions = REVIEW_SOURCES.map((value) => ({ value, label: t('reviews.import.sourceOption', { source: t(`reviews.source.${value}`), scale: REVIEW_SOURCE_SCALES[value] }) }));
   const queryClient = useQueryClient();
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [source, setSource] = useState('BOOKING');
@@ -38,7 +40,7 @@ export function ReviewImportDialog({ onClose }) {
     onSuccess: (result) => {
       if (result.dryRun) return setPreview(result);
       queryClient.invalidateQueries({ queryKey: reviewKeys.all });
-      toastSuccess(result.replayed ? 'Bu yükleme daha önce yapılmıştı' : `${result.summary.ok} yorum içe aktarıldı`);
+      toastSuccess(result.replayed ? t('reviews.import.replayed') : t('reviews.import.imported', { count: result.summary.ok }));
       setDone(result);
     },
     onError: (error) => {
@@ -66,7 +68,7 @@ export function ReviewImportDialog({ onClose }) {
       setMapping(parsed.errors.length ? {} : suggestReviewMapping(parsed.headers));
       invalidate();
     } catch (failure) {
-      setFileErrors([`Dosya okunamadı: ${failure instanceof Error ? failure.message : String(failure)}`]);
+      setFileErrors([t('reviews.import.readFailed', { message: failure instanceof Error ? failure.message : String(failure) })]);
       setFile(null);
     } finally {
       setReading(false);
@@ -75,11 +77,11 @@ export function ReviewImportDialog({ onClose }) {
 
   if (done) {
     return (
-      <ReviewDialog title="Yorumlar yüklendi" onClose={onClose} size="lg">
+      <ReviewDialog title={t('reviews.import.doneTitle')} onClose={onClose} size="lg">
         <div className="flex flex-col gap-4">
-          <Alert tone="success" title={`${done.summary.ok} yorum eklendi`}>
-            {done.summary.skipped > 0 ? `${done.summary.skipped} satır zaten kayıtlı olduğu için atlandı. ` : ''}
-            Yeni yorumlar AI analizine sırayla gider.
+          <Alert tone="success" title={t('reviews.import.added', { count: done.summary.ok })}>
+            {done.summary.skipped > 0 ? t('reviews.import.skipped', { count: done.summary.skipped }) : ''}
+            {t('reviews.import.queued')}
           </Alert>
           {done.rows.length > 0 && <ReviewResultTable result={done} />}
         </div>
@@ -90,23 +92,23 @@ export function ReviewImportDialog({ onClose }) {
   const busy = run.isPending;
   return (
     <ReviewDialog
-      title="Dosyadan yorum yükle"
+      title={t('reviews.import.title')}
       onClose={onClose}
       busy={busy}
       size="xl"
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('reviews.dialog.cancel')}
           </Button>
           {file && !preview && (
             <Button type="button" icon="eye" onClick={() => run.mutate(true)} disabled={busy || missing.length > 0 || noText}>
-              {busy ? 'Denetleniyor…' : 'Önizle'}
+              {busy ? t('reviews.import.checking') : t('reviews.import.preview')}
             </Button>
           )}
           {preview && (
             <Button type="button" icon="upload" onClick={() => run.mutate(false)} disabled={busy || preview.summary.errors > 0 || preview.summary.ok === 0}>
-              {busy ? 'İçe aktarılıyor…' : `İçe aktar (${preview.summary.ok})`}
+              {busy ? t('reviews.import.importing') : t('reviews.import.import', { count: preview.summary.ok })}
             </Button>
           )}
         </>
@@ -114,13 +116,13 @@ export function ReviewImportDialog({ onClose }) {
     >
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-bold">1. Kaynak ve dosya</h3>
-          <p className="text-xs text-ink-muted">Platformun dışa aktardığı Excel (.xlsx) ya da CSV; ilk satır başlık. En fazla {MAX_REVIEW_IMPORT_ROWS} satır. Puan kaynağın ölçeğinde okunur.</p>
+          <h3 className="text-sm font-bold">{t('reviews.import.step1')}</h3>
+          <p className="text-xs text-ink-muted">{t('reviews.import.step1Hint', { max: MAX_REVIEW_IMPORT_ROWS })}</p>
           <div className="flex flex-wrap items-end gap-2">
             <Select
-              label="Kaynak"
+              label={t('reviews.import.source')}
               name="review-import-source"
-              options={SOURCE_OPTIONS}
+              options={sourceOptions}
               value={source}
               disabled={busy}
               onChange={(event) => {
@@ -130,17 +132,17 @@ export function ReviewImportDialog({ onClose }) {
               className="w-full sm:w-60"
             />
             <Button type="button" variant="outline" icon="upload" onClick={() => inputRef.current?.click()} disabled={reading || busy}>
-              {reading ? 'Okunuyor…' : file ? 'Başka dosya' : 'Dosya seç'}
+              {reading ? t('reviews.import.reading') : file ? t('reviews.import.otherFile') : t('reviews.import.pickFile')}
             </Button>
-            <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" onChange={pickFile} aria-label="Yorum dosyası" />
-            {file && <span className="pb-2 text-sm text-ink-muted">{file.name} · {file.rows.length} satır</span>}
+            <input ref={inputRef} type="file" accept={ACCEPT} className="hidden" onChange={pickFile} aria-label={t('reviews.import.fileLabel')} />
+            {file && <span className="pb-2 text-sm text-ink-muted">{t('reviews.import.fileInfo', { name: file.name, count: file.rows.length })}</span>}
           </div>
           {fileErrors.length > 0 && <Alert tone="danger">{fileErrors.join(' ')}</Alert>}
         </section>
 
         {file && (
           <section className="flex flex-col gap-2 border-t border-line pt-4">
-            <h3 className="text-sm font-bold">2. Sütunları eşleştirin</h3>
+            <h3 className="text-sm font-bold">{t('reviews.import.step2')}</h3>
             <ReviewMappingTable
               headers={file.headers}
               rows={file.rows}
@@ -151,16 +153,16 @@ export function ReviewImportDialog({ onClose }) {
                 invalidate();
               }}
             />
-            {missing.length > 0 && <Alert tone="warning">Eşlenmemiş zorunlu alan: {missing.join(', ')}</Alert>}
-            {noText && <Alert tone="warning">Yorum, olumlu / olumsuz yorum ya da puan sütunlarından en az biri eşlenmeli.</Alert>}
+            {missing.length > 0 && <Alert tone="warning">{t('reviews.import.missing', { list: missing.join(', ') })}</Alert>}
+            {noText && <Alert tone="warning">{t('reviews.import.noText')}</Alert>}
           </section>
         )}
 
         {preview && (
           <section className="flex flex-col gap-2 border-t border-line pt-4">
-            <h3 className="text-sm font-bold">3. Önizleme</h3>
+            <h3 className="text-sm font-bold">{t('reviews.import.step3')}</h3>
             <ReviewResultTable result={preview} />
-            {preview.summary.errors > 0 && <Alert tone="danger">Hatalı satırlar varken yükleme yapılmaz: dosyayı düzeltip yeniden seçin ya da eşleştirmeyi değiştirin.</Alert>}
+            {preview.summary.errors > 0 && <Alert tone="danger">{t('reviews.import.hasErrors')}</Alert>}
           </section>
         )}
         {failedRows && <ReviewResultTable result={{ rows: failedRows }} />}

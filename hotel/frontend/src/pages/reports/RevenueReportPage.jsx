@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { REPORT_GROUPINGS, REPORT_GROUPING_LABELS, REPORT_METRICS, REPORT_METRIC_LABELS, reportRangeSchema } from '@hotelos/hotel-contracts';
+import { REPORT_GROUPINGS, REPORT_METRICS, reportRangeSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Icon, Input, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { METRIC_VALUE, bucketLabel, formatChange, formatPct, fullDate, localDay, reportKeys, reportPresets } from '../../lib/reports.js';
 import { validateWith } from '../../lib/validate.js';
 import { TrendChart } from './TrendChart.jsx';
 
-const GROUP_OPTIONS = REPORT_GROUPINGS.map((value) => ({ value, label: REPORT_GROUPING_LABELS[value] }));
-const METRIC_OPTIONS = REPORT_METRICS.map((value) => ({ value, label: REPORT_METRIC_LABELS[value].split(' (')[0] }));
 /** Rapor ağır sorgudur: aynı aralık bir dakika boyunca yeniden istenmez (sunucu da önbellekler). */
 const REPORT_STALE_MS = 60_000;
 
@@ -21,6 +20,9 @@ const REPORT_STALE_MS = 60_000;
  * oda tipi ve kaynak kırılımı. `reports.view` (müdür, muhasebe).
  */
 export function RevenueReportPage() {
+  const t = useT();
+  const groupOptions = REPORT_GROUPINGS.map((value) => ({ value, label: t(`reports.grouping.${value}`) }));
+  const metricOptions = REPORT_METRICS.map((value) => ({ value, label: t(`reports.metric.${value}`).split(' (')[0] }));
   const today = useMemo(() => localDay(), []);
   const presets = useMemo(() => reportPresets(today), [today]);
   const [preset, setPreset] = useState('THIS_MONTH');
@@ -61,8 +63,8 @@ export function RevenueReportPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Gelir raporları"
-        description="Doluluk, ADR, RevPAR ve oda geliri; geçen yılın aynı dönemiyle (haftanın aynı günü). Gelir vergiler hariç: geçmiş günler folyoya işlenen, bugün ve sonrası eldeki rezervasyon."
+        title={t('reports.title')}
+        description={t('reports.description')}
       />
 
       <Card>
@@ -75,7 +77,7 @@ export function RevenueReportPage() {
           }}
           noValidate
         >
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Hazır aralıklar">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('reports.presets')}>
             {presets.map((item) => (
               <button
                 key={item.key}
@@ -89,12 +91,12 @@ export function RevenueReportPage() {
             ))}
           </div>
           <div className="flex flex-wrap items-end gap-3">
-            <Input label="Başlangıç" type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} error={errors.from} className="w-44" />
-            <Input label="Bitiş" type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} error={errors.to} className="w-44" />
+            <Input label={t('reports.from')} type="date" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} error={errors.from} className="w-44" />
+            <Input label={t('reports.to')} type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} error={errors.to} className="w-44" />
             <ChoiceChips
-              label="Gruplama"
+              label={t('reports.grouping')}
               required
-              options={GROUP_OPTIONS}
+              options={groupOptions}
               value={draft.groupBy}
               onChange={(groupBy) => {
                 // Gruplama hemen uygulanır (tarih alanları "Raporu getir" ile: her tuşta istek gitmesin).
@@ -103,50 +105,50 @@ export function RevenueReportPage() {
                 apply(next);
               }}
             />
-            <Button type="submit" icon="refresh" disabled={report.isFetching}>Raporu getir</Button>
+            <Button type="submit" icon="refresh" disabled={report.isFetching}>{t('reports.run')}</Button>
           </div>
         </form>
       </Card>
 
       {report.isPending ? (
-        <Spinner label="Rapor hazırlanıyor…" className="py-12" />
+        <Spinner label={t('reports.preparing')} className="py-12" />
       ) : report.isError ? (
-        <Alert tone="danger" title="Rapor alınamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => report.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('reports.failed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => report.refetch()}>{t('reports.retry')}</Button>}>
           {report.error.message}
         </Alert>
       ) : (
         <div className={`flex flex-col gap-6 transition-opacity duration-200 ${report.isFetching ? 'opacity-60' : ''}`}>
           <p className="text-sm text-ink-soft">
-            {fullDate(data.from)} – {fullDate(data.to)} · geçen yıl {fullDate(data.lastYear.from)} – {fullDate(data.lastYear.to)}
-            {data.buckets.some((bucket) => bucket.onTheBooksDays > 0) && ` · ${fullDate(data.businessDate)} ve sonrası eldeki rezervasyon`}
+            {fullDate(data.from)} – {fullDate(data.to)} · {t('reports.lastYearRange', { from: fullDate(data.lastYear.from), to: fullDate(data.lastYear.to) })}
+            {data.buckets.some((bucket) => bucket.onTheBooksDays > 0) && t('reports.onTheBooksFrom', { date: fullDate(data.businessDate) })}
           </p>
           {data.otherCurrencyNights > 0 && (
-            <Alert tone="warning" title={`${data.otherCurrencyNights} gece başka para biriminde`}>
-              Otelin para birimi ({data.currency}) dışındaki rezervasyonlar rapora karıştırılmadı.
+            <Alert tone="warning" title={t('reports.otherCurrency', { count: data.otherCurrencyNights })}>
+              {t('reports.otherCurrencyBody', { currency: data.currency })}
             </Alert>
           )}
 
           {empty ? (
-            <EmptyState icon="chart" title="Bu aralıkta satış yok" description="Seçilen tarihlerde ve geçen yılın aynı döneminde satılan oda gecesi ya da gelir bulunamadı." />
+            <EmptyState icon="chart" title={t('reports.empty')} description={t('reports.emptyHint')} />
           ) : (
             <>
               <Kpis report={data} />
               <Card
-                title={REPORT_METRIC_LABELS[metric]}
+                title={t(`reports.metric.${metric}`)}
                 actions={
                   <Button variant="outline" size="sm" icon={showTable ? 'chart' : 'list'} onClick={() => setShowTable((value) => !value)} aria-pressed={showTable}>
-                    {showTable ? 'Grafik' : 'Tablo'}
+                    {showTable ? t('reports.chart') : t('reports.table')}
                   </Button>
                 }
               >
                 <div className="flex flex-col gap-4">
-                  {!showTable && <ChoiceChips label="Ölçü" required options={METRIC_OPTIONS} value={metric} onChange={setMetric} />}
+                  {!showTable && <ChoiceChips label={t('reports.measure')} required options={metricOptions} value={metric} onChange={setMetric} />}
                   {showTable ? <PeriodTable report={data} /> : <TrendChart report={data} metric={metric} />}
                 </div>
               </Card>
               <div className="grid gap-6 xl:grid-cols-2">
-                <Breakdown title="Oda tipine göre" rows={data.breakdowns.roomType} currency={data.currency} />
-                <Breakdown title="Rezervasyon kaynağına göre" rows={data.breakdowns.source} currency={data.currency} />
+                <Breakdown title={t('reports.byRoomType')} rows={data.breakdowns.roomType} currency={data.currency} />
+                <Breakdown title={t('reports.bySource')} rows={data.breakdowns.source} currency={data.currency} />
               </div>
               <Definitions report={data} />
             </>
@@ -175,12 +177,13 @@ function Change({ value, unit = 'pct' }) {
 
 /** @param {{ report: any }} props */
 function Kpis({ report }) {
+  const t = useT();
   const { totals, currency } = report;
   const tiles = [
-    { label: 'Doluluk', value: formatPct(totals.occupancyPct), ly: formatPct(totals.lastYear.occupancyPct), change: totals.change.occupancyPts, unit: 'pts', hint: `${totals.sold} / ${totals.sellable} oda gecesi` },
-    { label: 'ADR', value: totals.adr === null ? '—' : formatMoney(totals.adr, currency), ly: totals.lastYear.adr === null ? '—' : formatMoney(totals.lastYear.adr, currency), change: totals.change.adr, unit: 'pct', hint: 'Oda geliri / satılan gece' },
-    { label: 'RevPAR', value: totals.revpar === null ? '—' : formatMoney(totals.revpar, currency), ly: totals.lastYear.revpar === null ? '—' : formatMoney(totals.lastYear.revpar, currency), change: totals.change.revpar, unit: 'pct', hint: 'Oda geliri / satılabilir oda' },
-    { label: 'Oda geliri', value: formatMoney(totals.roomRevenue, currency), ly: formatMoney(totals.lastYear.roomRevenue, currency), change: totals.change.roomRevenue, unit: 'pct', hint: `Ek ücret ${formatMoney(totals.fees, currency)} · iptal ${formatMoney(totals.cancellations, currency)}` },
+    { label: t('reports.kpi.occupancy'), value: formatPct(totals.occupancyPct), ly: formatPct(totals.lastYear.occupancyPct), change: totals.change.occupancyPts, unit: 'pts', hint: t('reports.kpi.roomNights', { sold: totals.sold, sellable: totals.sellable }) },
+    { label: 'ADR', value: totals.adr === null ? '—' : formatMoney(totals.adr, currency), ly: totals.lastYear.adr === null ? '—' : formatMoney(totals.lastYear.adr, currency), change: totals.change.adr, unit: 'pct', hint: t('reports.kpi.adrHint') },
+    { label: 'RevPAR', value: totals.revpar === null ? '—' : formatMoney(totals.revpar, currency), ly: totals.lastYear.revpar === null ? '—' : formatMoney(totals.lastYear.revpar, currency), change: totals.change.revpar, unit: 'pct', hint: t('reports.kpi.revparHint') },
+    { label: t('reports.kpi.roomRevenue'), value: formatMoney(totals.roomRevenue, currency), ly: formatMoney(totals.lastYear.roomRevenue, currency), change: totals.change.roomRevenue, unit: 'pct', hint: t('reports.kpi.revenueHint', { fees: formatMoney(totals.fees, currency), cancellations: formatMoney(totals.cancellations, currency) }) },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -189,7 +192,7 @@ function Kpis({ report }) {
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{tile.label}</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-ink sm:text-3xl">{tile.value}</p>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
-            <span>Geçen yıl {tile.ly}</span>
+            <span>{t('reports.kpi.lastYear', { value: tile.ly })}</span>
             <Change value={tile.change} unit={tile.unit} />
           </p>
           <p className="mt-0.5 truncate text-xs text-ink-muted">{tile.hint}</p>
@@ -201,13 +204,14 @@ function Kpis({ report }) {
 
 /** Dönem tablosu (grafiğin erişilebilir ikizi, toplam satırıyla). @param {{ report: any }} props */
 function PeriodTable({ report }) {
+  const t = useT();
   const { currency } = report;
   const money = (value) => (value === null ? '—' : formatMoney(value, currency));
   const row = (item, label, key, strong = false) => (
     <tr key={key} className={`border-t border-line ${strong ? 'font-bold' : ''}`}>
       <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-semibold text-ink">
         {label}
-        {item.onTheBooksDays > 0 && <span className="ml-1 text-xs font-normal text-ink-muted">{item.onTheBooksDays === item.days ? '(eldeki)' : '(kısmen eldeki)'}</span>}
+        {item.onTheBooksDays > 0 && <span className="ml-1 text-xs font-normal text-ink-muted">{item.onTheBooksDays === item.days ? t('reports.table.onTheBooks') : t('reports.table.partlyOnTheBooks')}</span>}
       </th>
       <td className="px-2 py-2 text-right tabular-nums">{item.sold} / {item.sellable}</td>
       <td className="px-2 py-2 text-right tabular-nums">{formatPct(item.occupancyPct)}</td>
@@ -230,14 +234,30 @@ function PeriodTable({ report }) {
       <table className="w-full min-w-[72rem] text-sm">
         <thead className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
           <tr>
-            {['Dönem', 'Satılan / satılabilir', 'Doluluk', 'Geçen yıl', 'Fark', 'ADR', 'Değişim', 'RevPAR', 'Değişim', 'Oda geliri', 'Geçen yıl', 'Değişim', 'İndirim', 'Ek ücret', 'İptal geliri'].map((label, index) => (
+            {[
+              t('reports.table.period'),
+              t('reports.table.soldSellable'),
+              t('reports.table.occupancy'),
+              t('reports.table.lastYear'),
+              t('reports.table.difference'),
+              'ADR',
+              t('reports.table.change'),
+              'RevPAR',
+              t('reports.table.change'),
+              t('reports.table.roomRevenue'),
+              t('reports.table.lastYear'),
+              t('reports.table.change'),
+              t('reports.table.discounts'),
+              t('reports.table.fees'),
+              t('reports.table.cancellations'),
+            ].map((label, index) => (
               <th key={`${label}${index}`} scope="col" className={`px-2 py-2 font-bold ${index === 0 ? '' : 'text-right'}`}>{label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {report.buckets.map((bucket) => row(bucket, bucketLabel(bucket, report.groupBy), bucket.key))}
-          {row({ ...report.totals, onTheBooksDays: 0, days: 0 }, 'Toplam', 'total', true)}
+          {row({ ...report.totals, onTheBooksDays: 0, days: 0 }, t('reports.table.total'), 'total', true)}
         </tbody>
       </table>
     </div>
@@ -250,11 +270,12 @@ function PeriodTable({ report }) {
  * @param {{ title: string, rows: any[], currency: string }} props
  */
 function Breakdown({ title, rows, currency }) {
+  const t = useT();
   const visible = rows.filter((row) => row.sold > 0 || row.lastYear.sold > 0 || row.roomRevenue !== '0.00');
   return (
     <Card title={title}>
       {visible.length === 0 ? (
-        <p className="text-sm text-ink-muted">Bu aralıkta satış yok.</p>
+        <p className="text-sm text-ink-muted">{t('reports.breakdown.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {visible.map((row) => (
@@ -269,10 +290,10 @@ function Breakdown({ title, rows, currency }) {
                 <span className="block h-full rounded-full bg-info" style={{ width: `${Math.max(0, Math.min(100, row.sharePct ?? 0))}%` }} />
               </span>
               <span className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
-                <span>{row.sold} gece</span>
+                <span>{t('reports.breakdown.nights', { count: row.sold })}</span>
                 <span>ADR {row.adr === null ? '—' : formatMoney(row.adr, currency)}</span>
                 <span>
-                  Geçen yıl {formatMoney(row.lastYear.roomRevenue, currency)} <Change value={row.change.roomRevenue} />
+                  {t('reports.breakdown.lastYear', { value: formatMoney(row.lastYear.roomRevenue, currency) })} <Change value={row.change.roomRevenue} />
                 </span>
               </span>
             </li>
@@ -285,15 +306,16 @@ function Breakdown({ title, rows, currency }) {
 
 /** @param {{ report: any }} props */
 function Definitions({ report }) {
+  const t = useT();
   return (
     <details className="rounded-card bg-surface p-4 text-sm text-ink-soft shadow-soft">
-      <summary className="cursor-pointer font-semibold text-ink">Rakamlar nasıl hesaplanıyor?</summary>
+      <summary className="cursor-pointer font-semibold text-ink">{t('reports.definitions.title')}</summary>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Satılan oda gecesi: {fullDate(report.businessDate)} ve sonrası opsiyonlu, kesin ve içerideki konaklamaların geceleri; öncesinde yalnızca misafirin gerçekten kaldığı geceler. İptal, gelmeyen (henüz "gelmedi" işaretlenmemiş olsa da) ve erken çıkışta bırakılan geceler sayılmaz.</li>
-        <li>Satılabilir oda: o gece kayıtlı oda − arızalı oda (hizmet dışı oda satılabilir sayılır; sonradan silinen oda silindiği güne kadar sayılır).</li>
-        <li>Oda geliri vergiler hariçtir. {fullDate(report.businessDate)} öncesi folyoya işlenen gerçekleşen gelir (fiyat düzeltmeleri, oda indirimleri ve iptaller işlendiği güne); bugün ve sonrası rezervasyonun gece fiyatından eldeki gelir (dahil vergi %{report.includedTaxRate} ayrılarak).</li>
-        <li>ADR = oda geliri / satılan gece; RevPAR = oda geliri / satılabilir oda. Erken giriş / geç çıkış ücretleri ve iptal / gelmeme gelirleri ayrı sütundadır, ADR'ye girmez.</li>
-        <li>Geçen yıl: haftanın aynı günü (364 gün önce). Oranlar dönem toplamlarından hesaplanır.</li>
+        <li>{t('reports.definitions.sold', { date: fullDate(report.businessDate) })}</li>
+        <li>{t('reports.definitions.sellable')}</li>
+        <li>{t('reports.definitions.revenue', { date: fullDate(report.businessDate), rate: report.includedTaxRate })}</li>
+        <li>{t('reports.definitions.ratios')}</li>
+        <li>{t('reports.definitions.lastYear')}</li>
       </ul>
     </details>
   );

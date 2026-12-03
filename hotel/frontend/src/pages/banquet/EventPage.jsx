@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { EVENT_STATUS_LABELS, EVENT_TYPE_LABELS, cancellationTierRanges } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
-import { EVENT_STATUS_TONES, banquetKeys, dayText, eventPath, useBanquetEvent, useBanquetLive, wallRange } from '../../lib/banquet.js';
-import { formatMoney } from '../../lib/format.js';
+import { EVENT_STATUS_TONES, banquetKeys, cancellationTiersText, dayText, eventPath, useBanquetEvent, useBanquetLive, wallRange } from '../../lib/banquet.js';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { EventDocumentsTab } from './EventDocumentsTab.jsx';
@@ -19,16 +20,18 @@ import { EventProgramTab } from './EventProgramTab.jsx';
 import { CompleteDialog, ConfirmEventDialog, EventReasonDialog, TentativeDialog } from './EventStatusDialogs.jsx';
 import { SourceInvoice } from '../invoicing/SourceInvoice.jsx';
 
+/** Sekme adı sözlükte: `banquet.event.tab.<key>`. */
 const TABS = Object.freeze([
-  { key: 'genel', label: 'Genel', icon: 'info' },
-  { key: 'program', label: 'Program', icon: 'calendar' },
-  { key: 'menu', label: 'Menü', icon: 'utensils' },
-  { key: 'kalemler', label: 'Fiyat kalemleri', icon: 'list' },
-  { key: 'odemeler', label: 'Ödemeler', icon: 'wallet' },
-  { key: 'belgeler', label: 'Belgeler', icon: 'fileText' },
+  { key: 'genel', icon: 'info' },
+  { key: 'program', icon: 'calendar' },
+  { key: 'menu', icon: 'utensils' },
+  { key: 'kalemler', icon: 'list' },
+  { key: 'odemeler', icon: 'wallet' },
+  { key: 'belgeler', icon: 'fileText' },
 ]);
 
-const STALE_TEXT = 'Dosya bu arada başkası tarafından değiştirildi; ekran yenilendi, tekrar deneyin.';
+/** @param {string | null | undefined} value ISO */
+const stampText = (value) => new Date(value).toLocaleString(getIntlLocale());
 
 /**
  * Etkinlik dosyası (modül 37): başlıkta durum, opsiyon sırası ve durum eylemleri
@@ -37,6 +40,7 @@ const STALE_TEXT = 'Dosya bu arada başkası tarafından değiştirildi; ekran y
  * belgeler. Sekme adresteki `?sekme=` ile paylaşılabilir.
  */
 export function EventPage() {
+  const t = useT();
   const { eventId } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -53,17 +57,17 @@ export function EventPage() {
       queryClient.setQueryData(banquetKeys.event(eventId), result);
       queryClient.invalidateQueries({ queryKey: banquetKeys.all });
       const messages = {
-        tentative: result.status === 'TENTATIVE' && query.data?.status === 'TENTATIVE' ? 'Opsiyon tarihi güncellendi' : `Opsiyonlandı: ${result.optionRank}. opsiyon`,
-        release: 'Opsiyon bırakıldı; dosya talebe döndü',
-        confirm: 'Etkinlik kesinleşti',
-        complete: 'Etkinlik gerçekleşti: faturaya hazır',
-        cancel: 'Etkinlik iptal edildi',
-        lose: 'Dosya kaybedildi olarak kapandı',
+        tentative: result.status === 'TENTATIVE' && query.data?.status === 'TENTATIVE' ? t('banquet.event.optionUpdated') : t('banquet.event.optioned', { rank: result.optionRank }),
+        release: t('banquet.event.released'),
+        confirm: t('banquet.event.confirmed'),
+        complete: t('banquet.event.completed'),
+        cancel: t('banquet.event.cancelled'),
+        lose: t('banquet.event.lost'),
       };
       toastSuccess(messages[kind]);
     },
     onError: (error) => {
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('banquet.event.stale') : error.message);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: banquetKeys.event(eventId) });
     },
   });
@@ -72,7 +76,7 @@ export function EventPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <QueryFallback query={query} errorTitle="Etkinlik yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('banquet.event.loadFailed')} />
       </div>
     );
   }
@@ -88,32 +92,32 @@ export function EventPage() {
     <div className="flex flex-wrap gap-2">
       {open && (
         <Button type="button" variant={event.status === 'TENTATIVE' ? 'outline' : 'primary'} icon="clock" onClick={() => setDialog('tentative')} disabled={busy}>
-          {event.status === 'TENTATIVE' ? 'Opsiyonu uzat' : 'Opsiyonla'}
+          {event.status === 'TENTATIVE' ? t('banquet.status.extendTitle') : t('banquet.status.tentative')}
         </Button>
       )}
       {open && (
         <Button type="button" icon="checkCircle" onClick={() => setDialog('confirm')} disabled={busy}>
-          Kesinleştir
+          {t('banquet.status.confirm')}
         </Button>
       )}
       {event.status === 'TENTATIVE' && (
         <Button type="button" variant="ghost" icon="rotateCcw" onClick={() => setDialog('release')} disabled={busy}>
-          Opsiyonu bırak
+          {t('banquet.event.release')}
         </Button>
       )}
       {event.status === 'DEFINITE' && ended && (
         <Button type="button" icon="checkCheck" onClick={() => setDialog('complete')} disabled={busy}>
-          Gerçekleşti
+          {t('banquet.eventStatus.COMPLETED')}
         </Button>
       )}
       {event.status === 'DEFINITE' && (
         <Button type="button" variant="dangerSoft" icon="close" onClick={() => setDialog('cancel')} disabled={busy}>
-          İptal et
+          {t('stock.count.cancel')}
         </Button>
       )}
       {open && (
         <Button type="button" variant="ghost" icon="close" onClick={() => setDialog('lose')} disabled={busy}>
-          Kaybedildi
+          {t('banquet.eventStatus.LOST')}
         </Button>
       )}
     </div>
@@ -124,37 +128,37 @@ export function EventPage() {
       <BackLink />
       <PageHeader
         title={event.name}
-        description={`${event.code} · ${event.client.name} · ${EVENT_TYPE_LABELS[event.type]}${event.firstStartLocal ? ` · ${wallRange(event.firstStartLocal, event.lastEndLocal)}` : ''}`}
+        description={`${event.code} · ${event.client.name} · ${t(`banquet.eventType.${event.type}`)}${event.firstStartLocal ? ` · ${wallRange(event.firstStartLocal, event.lastEndLocal)}` : ''}`}
         actions={actions}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={EVENT_STATUS_TONES[event.status]}>{EVENT_STATUS_LABELS[event.status]}</Badge>
+        <Badge tone={EVENT_STATUS_TONES[event.status]}>{t(`banquet.eventStatus.${event.status}`)}</Badge>
         {event.status === 'TENTATIVE' && (
           <Badge tone={event.optionRank === 1 ? 'warning' : 'danger'}>
-            {event.optionRank}. opsiyon · son gün {dayText(event.optionUntil)}
+            {t('banquet.event.optionBadge', { rank: event.optionRank, date: dayText(event.optionUntil) })}
           </Badge>
         )}
-        {event.requireSignedContract && open && <Badge tone={event.contractSigned ? 'success' : 'neutral'}>{event.contractSigned ? 'Sözleşme imzalı' : 'İmzalı sözleşme bekleniyor'}</Badge>}
-        {event.invoiceReady && <Badge tone={event.proformaIssued ? 'success' : 'info'}>{event.proformaIssued ? 'Proforma üretildi' : 'Faturaya hazır'}</Badge>}
+        {event.requireSignedContract && open && <Badge tone={event.contractSigned ? 'success' : 'neutral'}>{event.contractSigned ? t('banquet.event.contractSigned') : t('banquet.event.contractPending')}</Badge>}
+        {event.invoiceReady && <Badge tone={event.proformaIssued ? 'success' : 'info'}>{event.proformaIssued ? t('banquet.event.proformaIssued') : t('banquet.event.invoiceReady')}</Badge>}
         {event.invoiceReady && <SourceInvoice kind="event" id={event.id} />}
       </div>
       {event.status === 'TENTATIVE' && event.optionRank > 1 && (
-        <Alert tone="warning" title={`Bu dosya ${event.optionRank}. opsiyon`}>
-          Salonda önde: {event.blockingEvents.map((entry) => (
+        <Alert tone="warning" title={t('banquet.event.rankTitle', { rank: event.optionRank })}>
+          {t('banquet.event.ahead')} {event.blockingEvents.map((entry) => (
             <Link key={entry.id} to={eventPath(entry.id)} className="mr-2 font-semibold underline-offset-2 hover:underline">
-              {entry.name} ({entry.code}, {EVENT_STATUS_LABELS[entry.status].toLocaleLowerCase('tr')})
+              {entry.name} ({entry.code}, {t(`banquet.eventStatus.${entry.status}`).toLocaleLowerCase(getIntlLocale())})
             </Link>
           ))}
-          Öndeki opsiyon düşmeden kesinleşemez; düşünce size haber gelir.
+          {t('banquet.event.aheadHint')}
         </Alert>
       )}
       {event.equipmentShortages.length > 0 && (
-        <Alert tone={event.status === 'DEFINITE' ? 'danger' : 'warning'} title="Ekipman stoğu yetmiyor">
-          {event.equipmentShortages.map((entry) => `${entry.name}: aynı anda ${entry.peak} adet gerekli, stok ${entry.stock}`).join(' · ')}. Kesinleştirme bu durumda yapılmaz.
+        <Alert tone={event.status === 'DEFINITE' ? 'danger' : 'warning'} title={t('banquet.event.equipmentShort')}>
+          {event.equipmentShortages.map((entry) => t('banquet.event.equipmentLine', { name: entry.name, peak: entry.peak, stock: entry.stock })).join(' · ')}. {t('banquet.event.equipmentHint')}
         </Alert>
       )}
 
-      <nav aria-label="Dosya sekmeleri" className="flex flex-wrap gap-1 border-b border-line">
+      <nav aria-label={t('banquet.event.tabs')} className="flex flex-wrap gap-1 border-b border-line">
         {TABS.map((entry) => (
           <button
             key={entry.key}
@@ -164,7 +168,7 @@ export function EventPage() {
             className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-semibold ${tab === entry.key ? 'border-ink text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
           >
             <Icon name={entry.icon} className="size-4" />
-            {entry.label}
+            {t(`banquet.event.tab.${entry.key}`)}
           </button>
         ))}
       </nav>
@@ -182,10 +186,10 @@ export function EventPage() {
       {dialog === 'complete' && <CompleteDialog event={event} busy={busy} onConfirm={(body) => run('complete', body)} onClose={() => setDialog(null)} />}
       {dialog === 'release' && (
         <EventReasonDialog
-          title="Opsiyonu bırak"
-          intro="Salon bırakılır, dosya talebe döner; sırada bekleyen opsiyonların sorumlularına haber gider."
-          label="Bırakma sebebi"
-          confirmLabel="Opsiyonu bırak"
+          title={t('banquet.event.release')}
+          intro={t('banquet.event.releaseIntro')}
+          label={t('banquet.event.releaseReason')}
+          confirmLabel={t('banquet.event.release')}
           busy={busy}
           onConfirm={(body) => run('release', body)}
           onClose={() => setDialog(null)}
@@ -193,15 +197,15 @@ export function EventPage() {
       )}
       {dialog === 'cancel' && (
         <EventReasonDialog
-          title="Etkinliği iptal et"
+          title={t('banquet.event.cancelTitle')}
           intro={
             <>
-              İptal bedeli kesinleşirken kopyalanan kademelerden: bugün iptal edilirse <strong>%{event.cancellationPreview?.feePct ?? '0'}</strong> ·{' '}
-              <strong>{formatMoney(event.cancellationPreview?.fee ?? '0', event.currency)}</strong>. Ödenen bundan fazlaysa fark iade edilir (onaylı).
+              {t('banquet.event.cancelIntro')} <strong>{formatPercent(event.cancellationPreview?.feePct ?? '0')}</strong> ·{' '}
+              <strong>{formatMoney(event.cancellationPreview?.fee ?? '0', event.currency)}</strong>. {t('banquet.event.cancelRefund')}
             </>
           }
-          label="İptal gerekçesi"
-          confirmLabel="İptal et"
+          label={t('banquet.event.cancelReason')}
+          confirmLabel={t('stock.count.cancel')}
           busy={busy}
           onConfirm={(body) => run('cancel', body)}
           onClose={() => setDialog(null)}
@@ -209,10 +213,10 @@ export function EventPage() {
       )}
       {dialog === 'lose' && (
         <EventReasonDialog
-          title="Kaybedildi olarak kapat"
-          intro="Dosya kapanır, salon tutmaları silinir. Sebep satış raporunda görünür."
-          label="Kaybedilme sebebi"
-          confirmLabel="Kapat"
+          title={t('banquet.event.loseTitle')}
+          intro={t('banquet.event.loseIntro')}
+          label={t('banquet.event.loseReason')}
+          confirmLabel={t('common.close')}
           busy={busy}
           onConfirm={(body) => run('lose', body)}
           onClose={() => setDialog(null)}
@@ -223,9 +227,10 @@ export function EventPage() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/etkinlikler" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-      <Icon name="arrowLeft" className="size-4" /> Etkinlikler
+      <Icon name="arrowLeft" className="size-4" /> {t('banquet.page.title')}
     </Link>
   );
 }
@@ -245,83 +250,84 @@ function Row({ label, children }) {
  * @param {{ event: any, canManage: boolean, onEdit: () => void }} props
  */
 function OverviewTab({ event, canManage, onEdit }) {
+  const t = useT();
   const money = (value) => formatMoney(value, event.currency);
   const editable = !['CANCELLED', 'LOST'].includes(event.status);
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <Card
-        title="Dosya"
+        title={t('banquet.form.file')}
         actions={
           canManage &&
           editable && (
             <Button type="button" size="sm" variant="outline" icon="pencil" onClick={onEdit}>
-              Düzenle
+              {t('kitchen.common.edit')}
             </Button>
           )
         }
       >
         <dl className="divide-y divide-line">
-          <Row label="Müşteri">{event.client.name}</Row>
-          {event.client.contactName && <Row label="Yetkili">{event.client.contactName}</Row>}
-          {event.client.phone && <Row label="Telefon">{event.client.phone}</Row>}
-          <Row label="Sorumlu">{event.ownerEmail}</Row>
-          <Row label="Tahmini / garanti">
+          <Row label={t('banquet.client.label')}>{event.client.name}</Row>
+          {event.client.contactName && <Row label={t('purchasing.supplier.contact')}>{event.client.contactName}</Row>}
+          {event.client.phone && <Row label={t('purchasing.supplier.phone')}>{event.client.phone}</Row>}
+          <Row label={t('banquet.event.owner')}>{event.ownerEmail}</Row>
+          <Row label={t('banquet.event.expectedGuaranteed')}>
             {event.expectedPax} / {event.guaranteedPax ?? '—'}
           </Row>
-          {event.actualPax !== null && <Row label="Gerçekleşen">{event.actualPax}</Row>}
-          <Row label="Faturalanan kişi">{event.billablePax}</Row>
+          {event.actualPax !== null && <Row label={t('banquet.event.actual')}>{event.actualPax}</Row>}
+          <Row label={t('banquet.event.billablePax')}>{event.billablePax}</Row>
         </dl>
         {event.notes && <p className="mt-3 whitespace-pre-line text-sm text-ink-soft">{event.notes}</p>}
       </Card>
-      <Card title="Tutar">
+      <Card title={t('stock.movements.total')}>
         <dl className="divide-y divide-line">
-          <Row label="Vergisiz">{money(event.netTotal)}</Row>
-          <Row label="Vergi">{money(event.taxTotal)}</Row>
-          <Row label="Toplam">{money(event.grandTotal)}</Row>
-          {event.status === 'CANCELLED' && <Row label="İptal bedeli">{money(event.cancellationFee)}</Row>}
-          <Row label="Ödenen">{money(event.paidTotal)}</Row>
-          <Row label={Number(event.balance) < 0 ? 'Fazla ödeme' : 'Kalan'}>
+          <Row label={t('banquet.event.net')}>{money(event.netTotal)}</Row>
+          <Row label={t('banquet.event.tax')}>{money(event.taxTotal)}</Row>
+          <Row label={t('purchasing.openLines.total')}>{money(event.grandTotal)}</Row>
+          {event.status === 'CANCELLED' && <Row label={t('banquet.event.cancelFee')}>{money(event.cancellationFee)}</Row>}
+          <Row label={t('banquet.event.paid')}>{money(event.paidTotal)}</Row>
+          <Row label={Number(event.balance) < 0 ? t('banquet.event.overpaid') : t('purchasing.order.colRemaining')}>
             <span className={Number(event.balance) > 0 ? 'text-warning-ink' : Number(event.balance) < 0 ? 'text-info-ink' : ''}>{money(Math.abs(Number(event.balance)))}</span>
           </Row>
         </dl>
-        {Number(event.paymentSummary.pendingPayments) > 0 && <p className="mt-2 text-xs text-ink-muted">Onay bekleyen tahsilat: {money(event.paymentSummary.pendingPayments)}</p>}
+        {Number(event.paymentSummary.pendingPayments) > 0 && <p className="mt-2 text-xs text-ink-muted">{t('banquet.event.pendingPayments', { amount: money(event.paymentSummary.pendingPayments) })}</p>}
       </Card>
-      <Card title="İptal koşulu">
+      <Card title={t('banquet.event.cancelTerms')}>
         {event.cancellationTiers.length === 0 ? (
-          <p className="text-sm text-ink-muted">İptal bedeli uygulanmaz.</p>
+          <p className="text-sm text-ink-muted">{t('banquet.event.noCancelFee')}</p>
         ) : (
           <ul className="flex flex-col gap-1 text-sm">
-            {cancellationTierRanges(event.cancellationTiers).map((tier) => (
+            {cancellationTiersText(event.cancellationTiers).map((tier) => (
               <li key={tier.daysBefore} className="flex justify-between gap-3">
                 <span className="text-ink-soft">{tier.label}</span>
-                <span className="font-semibold">%{tier.feePct}</span>
+                <span className="font-semibold">{formatPercent(tier.feePct)}</span>
               </li>
             ))}
           </ul>
         )}
         <p className="mt-2 text-xs text-ink-muted">
-          {event.cancellationTiersSnapshot ? 'Kesinleşirken politikadan kopyalandı; politika sonradan değişse de bu dosya için geçerli.' : 'Şu anki banket politikası; kesinleşince dosyaya kopyalanır.'}
+          {event.cancellationTiersSnapshot ? t('banquet.event.tiersSnapshot') : t('banquet.event.tiersCurrent')}
         </p>
         {event.cancellationPreview && (
           <p className="mt-2 text-sm">
-            Bugün iptal: <strong>%{event.cancellationPreview.feePct}</strong> · <strong>{money(event.cancellationPreview.fee)}</strong>
+            {t('banquet.event.cancelToday')} <strong>{formatPercent(event.cancellationPreview.feePct)}</strong> · <strong>{money(event.cancellationPreview.fee)}</strong>
           </p>
         )}
       </Card>
-      <Card title="Dosyanın izi" className="lg:col-span-3">
+      <Card title={t('banquet.event.trail')} className="lg:col-span-3">
         <ol className="flex flex-col gap-1 text-sm text-ink-soft">
-          <li>Açıldı: {new Date(event.trail.createdAt).toLocaleString('tr-TR')} · {event.trail.createdBy}</li>
-          {event.optionedAt && <li>Opsiyonlandı: {new Date(event.optionedAt).toLocaleString('tr-TR')}</li>}
-          {event.trail.definiteAt && <li>Kesinleşti: {new Date(event.trail.definiteAt).toLocaleString('tr-TR')} · {event.trail.definiteBy}</li>}
-          {event.trail.completedAt && <li>Gerçekleşti: {new Date(event.trail.completedAt).toLocaleString('tr-TR')} · {event.trail.completedBy}</li>}
+          <li>{t('banquet.event.trailCreated')} {stampText(event.trail.createdAt)} · {event.trail.createdBy}</li>
+          {event.optionedAt && <li>{t('banquet.event.trailOptioned')} {stampText(event.optionedAt)}</li>}
+          {event.trail.definiteAt && <li>{t('banquet.event.trailDefinite')} {stampText(event.trail.definiteAt)} · {event.trail.definiteBy}</li>}
+          {event.trail.completedAt && <li>{t('banquet.event.trailCompleted')} {stampText(event.trail.completedAt)} · {event.trail.completedBy}</li>}
           {event.trail.cancelledAt && (
             <li>
-              İptal: {new Date(event.trail.cancelledAt).toLocaleString('tr-TR')} · {event.trail.cancelledBy} — {event.trail.cancelReason}
+              {t('banquet.event.trailCancelled')} {stampText(event.trail.cancelledAt)} · {event.trail.cancelledBy} — {event.trail.cancelReason}
             </li>
           )}
           {event.trail.lostAt && (
             <li>
-              Kaybedildi: {new Date(event.trail.lostAt).toLocaleString('tr-TR')} · {event.trail.lostBy} — {event.trail.lostReason}
+              {t('banquet.event.trailLost')} {stampText(event.trail.lostAt)} · {event.trail.lostBy} — {event.trail.lostReason}
             </li>
           )}
         </ol>

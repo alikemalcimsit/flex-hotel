@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  AGENCY_BONUS_METRIC_LABELS,
-  AGENCY_BONUS_MODE_LABELS,
-  AGENCY_BONUS_STATUS_LABELS,
-  RESERVATION_STATUS_LABELS,
-  formatBonusPeriod,
-} from '@hotelos/hotel-contracts';
+import { formatBonusPeriod } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
+import { tNow } from '../../i18n/translate.js';
 import { SETTLEMENT_STATUS_TONES, agencyBonusKeys, formatQuantity, formatScore, useAgencyBonusLive, useBonusSettlement } from '../../lib/agencyBonus.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { useChannelTime } from '../../lib/channelManager.js';
@@ -23,13 +20,12 @@ import { PayDialog, ReasonDialog, SubmitDialog } from './BonusDialogs.jsx';
 import { Figure } from './BonusProgress.jsx';
 import { SliceTable } from './BonusRulePage.jsx';
 
-const STALE_TEXT = 'Hak ediş bu arada başkası tarafından değiştirildi; ekran yenilendi, tekrar deneyin.';
 const LINE_PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 300;
 const LINE_SORTS = Object.freeze([
-  { value: 'REVENUE_DESC', label: 'Ciro (yüksek önce)' },
-  { value: 'NIGHTS_DESC', label: 'Gece (çok önce)' },
-  { value: 'CHECK_IN', label: 'Giriş tarihi' },
+  { value: 'REVENUE_DESC', key: 'agencyBonus.settlement.sortRevenue' },
+  { value: 'NIGHTS_DESC', key: 'agencyBonus.settlement.sortNights' },
+  { value: 'CHECK_IN', key: 'agencyBonus.settlement.sortCheckIn' },
 ]);
 
 /**
@@ -40,7 +36,16 @@ const LINE_SORTS = Object.freeze([
  */
 async function downloadLines(bonus, data) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
-  const header = ['Onay kodu', 'Misafir', 'Oda tipi', 'Giriş', 'Çıkış', 'Durum', 'Dönemdeki gece', `Vergisiz oda geliri (${data.currency})`].map((value) => ({
+  const header = [
+    tNow('agencyBonus.settlement.xlsxCode'),
+    tNow('agencyBonus.settlement.xlsxGuest'),
+    tNow('agencyBonus.settlement.xlsxRoomType'),
+    tNow('agencyBonus.settlement.xlsxCheckIn'),
+    tNow('agencyBonus.settlement.xlsxCheckOut'),
+    tNow('agencyBonus.settlement.xlsxStatus'),
+    tNow('agencyBonus.settlement.xlsxNights'),
+    tNow('agencyBonus.settlement.xlsxRevenue', { currency: data.currency }),
+  ].map((value) => ({
     value,
     fontWeight: 'bold',
     backgroundColor: '#eef2f7',
@@ -51,12 +56,12 @@ async function downloadLines(bonus, data) {
     { value: line.roomType?.name ?? '', type: String },
     { value: line.checkIn, type: String },
     { value: line.checkOut, type: String },
-    { value: RESERVATION_STATUS_LABELS[line.status] ?? line.status, type: String },
+    { value: tNow(`reservations.status.${line.status}`, line.status), type: String },
     { value: line.nights, type: Number },
     { value: Number(line.revenue), type: Number, format: '#,##0.00' },
   ]);
   const total = [
-    { value: 'Toplam', fontWeight: 'bold' },
+    { value: tNow('agencyBonus.settlement.xlsxTotal'), fontWeight: 'bold' },
     null,
     null,
     null,
@@ -66,10 +71,10 @@ async function downloadLines(bonus, data) {
     { value: Number(bonus.revenue), type: Number, format: '#,##0.00', fontWeight: 'bold' },
   ];
   await writeXlsxFile([header, ...rows, total], {
-    sheet: 'Hak ediş',
+    sheet: tNow('agencyBonus.settlement.xlsxSheet'),
     columns: [{ width: 14 }, { width: 28 }, { width: 18 }, { width: 12 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 22 }],
     stickyRowsCount: 1,
-  }).toFile(`prim-hak-edis-${bonus.agency.code}-${bonus.periodEnd}.xlsx`);
+  }).toFile(tNow('agencyBonus.settlement.xlsxFile', { code: bonus.agency.code, date: bonus.periodEnd }));
 }
 
 /**
@@ -79,6 +84,7 @@ async function downloadLines(bonus, data) {
  * yeniden aç, ödemeyi geri al), geçmiş ve rezervasyon dökümü (Excel).
  */
 export function BonusSettlementPage() {
+  const t = useT();
   const { bonusId } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -99,7 +105,7 @@ export function BonusSettlementPage() {
       toastSuccess(message);
     },
     onError: (error) => {
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('agencyBonus.settlement.stale') : error.message);
       if (error.code === 'STALE_WRITE' || error.code === 'BONUS_STALE') queryClient.invalidateQueries({ queryKey: agencyBonusKeys.all });
     },
   });
@@ -108,7 +114,7 @@ export function BonusSettlementPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <QueryFallback query={query} errorTitle="Hak ediş yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('agencyBonus.settlement.loadFailed')} />
       </div>
     );
   }
@@ -147,27 +153,27 @@ export function BonusSettlementPage() {
     <div className="flex flex-wrap gap-2">
       {bonus.status === 'DRAFT' && canManage && (
         <>
-          <Button type="button" variant="outline" icon="refresh" disabled={busy} onClick={() => run(`/agency-bonus/rules/${bonus.ruleId}/settle`, {}, 'Hak ediş yeniden hesaplandı')}>
-            Yeniden hesapla
+          <Button type="button" variant="outline" icon="refresh" disabled={busy} onClick={() => run(`/agency-bonus/rules/${bonus.ruleId}/settle`, {}, t('agencyBonus.settlement.recalculated'))}>
+            {t('agencyBonus.settlement.recalculate')}
           </Button>
-          <Button type="button" icon={zero ? 'check' : 'send'} disabled={busy || Boolean(blocked)} title={blocked ? 'Önce yeniden hesaplayın' : undefined} onClick={() => setDialog('submit')}>
-            {zero ? 'Kapat (prim yok)' : 'Onaya gönder'}
+          <Button type="button" icon={zero ? 'check' : 'send'} disabled={busy || Boolean(blocked)} title={blocked ? t('agencyBonus.settlement.recalculateFirst') : undefined} onClick={() => setDialog('submit')}>
+            {zero ? t('agencyBonus.settlement.closeNoBonus') : t('agencyBonus.settlement.submit')}
           </Button>
         </>
       )}
       {bonus.status === 'APPROVED' && canPay && !zero && (
         <Button type="button" icon="banknote" disabled={busy} onClick={() => setDialog('pay')}>
-          Ödendi işaretle
+          {t('agencyBonus.settlement.markPaid')}
         </Button>
       )}
       {bonus.status === 'APPROVED' && canManage && (
         <Button type="button" variant="outline" icon="rotateCcw" disabled={busy} onClick={() => setDialog('reopen')}>
-          Yeniden aç
+          {t('agencyBonus.settlement.reopen')}
         </Button>
       )}
       {bonus.status === 'PAID' && canPay && (
         <Button type="button" variant="outline" icon="rotateCcw" disabled={busy} onClick={() => setDialog('revert')}>
-          Ödemeyi geri al
+          {t('agencyBonus.settlement.revert')}
         </Button>
       )}
     </div>
@@ -177,90 +183,113 @@ export function BonusSettlementPage() {
     <div className="flex flex-col gap-6">
       <BackLink />
       <PageHeader
-        title={`Hak ediş: ${bonus.agency.name}`}
+        title={t('agencyBonus.settlement.title', { agency: bonus.agency.name })}
         description={
           <>
             <Link to={`/acente-primleri/kural/${bonus.ruleId}`} className="font-semibold hover:underline">
               {bonus.rule.name}
             </Link>
-            {` · ${formatBonusPeriod(bonus.periodStart, bonus.periodEnd)} · ${AGENCY_BONUS_METRIC_LABELS[bonus.metric]} · ${AGENCY_BONUS_MODE_LABELS[bonus.mode]}`}
+            {` · ${formatBonusPeriod(bonus.periodStart, bonus.periodEnd)} · ${t(`agencyBonus.metric.${bonus.metric}`)} · ${t(`agencyBonus.mode.${bonus.mode}`)}`}
           </>
         }
         actions={actions}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={SETTLEMENT_STATUS_TONES[bonus.status]}>{AGENCY_BONUS_STATUS_LABELS[bonus.status]}</Badge>
-        {bonus.revision > 1 && <Badge tone="neutral">{bonus.revision}. sürüm</Badge>}
+        <Badge tone={SETTLEMENT_STATUS_TONES[bonus.status]}>{t(`agencyBonus.status.${bonus.status}`)}</Badge>
+        {bonus.revision > 1 && <Badge tone="neutral">{t('agencyBonus.revision', { n: bonus.revision })}</Badge>}
         {bonus.status === 'PENDING_APPROVAL' && bonus.approvalId && can(PERMISSIONS.APPROVALS_VIEW) && (
           <Link to={`/onaylar/bekleyen?onay=${bonus.approvalId}`} className="text-sm font-semibold text-info-ink hover:underline">
-            Onay kuyruğunda aç
+            {t('agencyBonus.settlement.openApproval')}
           </Link>
         )}
       </div>
 
       {bonus.status === 'DRAFT' && bonus.ruleChanged && (
-        <Alert tone="warning" title="Kural hesaptan sonra değişti">
-          Bu hak ediş eski koşullarla hesaplandı. Onaya göndermeden önce yeniden hesaplayın.
+        <Alert tone="warning" title={t('agencyBonus.settlement.ruleChangedTitle')}>
+          {t('agencyBonus.settlement.ruleChangedBody')}
         </Alert>
       )}
       {bonus.drift && (
-        <Alert tone={bonus.status === 'DRAFT' ? 'warning' : 'info'} title={bonus.status === 'DRAFT' ? 'Hesaptan sonra üretim değişti' : 'Onaydan sonra üretim değişti'}>
-          Bugünkü verilerle fark: {bonus.drift.nights >= 0 ? '+' : ''}
-          {bonus.drift.nights} gece, {formatMoney(bonus.drift.revenue, currency)} vergisiz ciro. Prim bugün {formatMoney(bonus.currentAmount, currency)} olurdu.
-          {bonus.status === 'DRAFT' ? ' Onaya göndermeden önce yeniden hesaplayın.' : bonus.status === 'APPROVED' ? ' Düzeltmek için hak edişi yeniden açıp yeniden hesaplayın.' : ' Hak ediş ödendi; fark bilgi içindir.'}
+        <Alert tone={bonus.status === 'DRAFT' ? 'warning' : 'info'} title={bonus.status === 'DRAFT' ? t('agencyBonus.settlement.driftDraft') : t('agencyBonus.settlement.driftApproved')}>
+          {t('agencyBonus.settlement.driftBody', {
+            sign: bonus.drift.nights >= 0 ? '+' : '',
+            nights: bonus.drift.nights,
+            revenue: formatMoney(bonus.drift.revenue, currency),
+            amount: formatMoney(bonus.currentAmount, currency),
+          })}
+          {bonus.status === 'DRAFT'
+            ? t('agencyBonus.settlement.driftDraftHint')
+            : bonus.status === 'APPROVED'
+              ? t('agencyBonus.settlement.driftApprovedHint')
+              : t('agencyBonus.settlement.driftPaidHint')}
         </Alert>
       )}
       {bonus.missingPostings > 0 && (
-        <Alert tone="warning" title="Folyoya işlenmemiş geceler">
-          Gerçekleşmiş {bonus.missingPostings} gecenin oda ücreti folyoya işlenmemiş; ciro ve prim eksik olabilir. Gece oda ücretlerini kontrol edip yeniden hesaplayın.
+        <Alert tone="warning" title={t('agencyBonus.settlement.missingTitle')}>
+          {t('agencyBonus.settlement.missingBody', { count: bonus.missingPostings })}
         </Alert>
       )}
       {bonus.decisionNote && (
-        <Alert tone={bonus.status === 'DRAFT' ? 'warning' : 'info'} title={bonus.status === 'DRAFT' ? 'Son karar' : 'Onay notu'}>
+        <Alert tone={bonus.status === 'DRAFT' ? 'warning' : 'info'} title={bonus.status === 'DRAFT' ? t('agencyBonus.settlement.lastDecision') : t('agencyBonus.settlement.approvalNote')}>
           {bonus.decisionNote}
         </Alert>
       )}
 
       <Card>
-        <section aria-label="Hak ediş" className="flex flex-col gap-4 p-1">
+        <section aria-label={t('agencyBonus.settlement.section')} className="flex flex-col gap-4 p-1">
           <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <Figure label="Gerçekleşen" value={quantity(bonus.achieved)} hint={`${bonus.reservationCount.toLocaleString('tr-TR')} rezervasyon`} />
-            <Figure label="Hedef" value={quantity(bonus.target)} hint={`Puan ${formatScore(bonus.scorePct)}`} tone={Number(bonus.scorePct) >= 100 ? 'success' : 'neutral'} />
-            <Figure label="Vergisiz oda geliri" value={formatMoney(bonus.revenue, currency)} hint={`${bonus.nights.toLocaleString('tr-TR')} gece`} />
-            <Figure label="Kademe" value={bonus.tierIndex ? `${bonus.tierIndex}.` : 'Yok'} hint={bonus.tierIndex ? `Oran ${formatPercent(bonus.tiers[bonus.tierIndex - 1]?.ratePct ?? '0')}` : 'Kademeye ulaşılmadı'} />
-            <Figure label="Prim" value={formatMoney(bonus.amount, currency)} tone="success" hint={bonus.capped ? `Tavan öncesi ${formatMoney(bonus.grossAmount, currency)}` : bonus.maxBonus ? `Tavan ${formatMoney(bonus.maxBonus, currency)}` : 'Tavansız'} />
+            <Figure label={t('agencyBonus.settlement.realized')} value={quantity(bonus.achieved)} hint={t('agencyBonus.settlement.reservations', { count: bonus.reservationCount.toLocaleString(getIntlLocale()) })} />
+            <Figure label={t('agencyBonus.settlement.target')} value={quantity(bonus.target)} hint={t('agencyBonus.rule.scoreHint', { score: formatScore(bonus.scorePct) })} tone={Number(bonus.scorePct) >= 100 ? 'success' : 'neutral'} />
+            <Figure label={t('agencyBonus.settlement.revenue')} value={formatMoney(bonus.revenue, currency)} hint={t('agencyBonus.nights', { count: bonus.nights.toLocaleString(getIntlLocale()) })} />
+            <Figure
+              label={t('agencyBonus.settlement.tier')}
+              value={bonus.tierIndex ? t('agencyBonus.settlement.tierValue', { n: bonus.tierIndex }) : t('agencyBonus.settlement.none')}
+              hint={bonus.tierIndex ? t('agencyBonus.settlement.rateHint', { rate: formatPercent(bonus.tiers[bonus.tierIndex - 1]?.ratePct ?? '0') }) : t('agencyBonus.rule.noTierReached')}
+            />
+            <Figure
+              label={t('agencyBonus.settlement.bonus')}
+              value={formatMoney(bonus.amount, currency)}
+              tone="success"
+              hint={
+                bonus.capped
+                  ? t('agencyBonus.settlement.beforeCap', { amount: formatMoney(bonus.grossAmount, currency) })
+                  : bonus.maxBonus
+                    ? t('agencyBonus.settlement.cap', { amount: formatMoney(bonus.maxBonus, currency) })
+                    : t('agencyBonus.settlement.noCap')
+              }
+            />
           </dl>
           {bonus.slices.length > 0 && <SliceTable slices={bonus.slices} metric={bonus.metric} currency={currency} />}
-          {bonus.roomTypes.length > 0 && <p className="text-xs text-ink-muted">Sayılan oda tipleri: {bonus.roomTypes.map((type) => type.name).join(', ')}</p>}
+          {bonus.roomTypes.length > 0 && <p className="text-xs text-ink-muted">{t('agencyBonus.settlement.countedTypes', { list: bonus.roomTypes.map((type) => type.name).join(', ') })}</p>}
         </section>
       </Card>
 
       <Card>
-        <section aria-label="Geçmiş" className="flex flex-col gap-2 p-1">
-          <h2 className="text-base font-bold text-ink">Geçmiş</h2>
+        <section aria-label={t('agencyBonus.settlement.history')} className="flex flex-col gap-2 p-1">
+          <h2 className="text-base font-bold text-ink">{t('agencyBonus.settlement.history')}</h2>
           <ol className="flex flex-col gap-1.5 text-sm text-ink-soft">
             <li>
-              Hesaplandı: {bonus.calculatedBy === 'system' ? 'Sistem (dönem sonu)' : bonus.calculatedBy} · {timeOf(bonus.calculatedAt)}
+              {t('agencyBonus.settlement.calculated', { by: bonus.calculatedBy === 'system' ? t('agencyBonus.settlement.system') : bonus.calculatedBy, time: timeOf(bonus.calculatedAt) })}
             </li>
             {bonus.reopenedAt && (
               <li>
-                Yeniden açıldı: {bonus.reopenedBy} · {timeOf(bonus.reopenedAt)} — {bonus.reopenReason}
+                {t('agencyBonus.settlement.reopened', { by: bonus.reopenedBy, time: timeOf(bonus.reopenedAt), reason: bonus.reopenReason })}
               </li>
             )}
             {bonus.submittedAt && (
               <li>
-                Onaya gönderildi: {bonus.submittedBy} · {timeOf(bonus.submittedAt)}
+                {t('agencyBonus.settlement.submitted', { by: bonus.submittedBy, time: timeOf(bonus.submittedAt) })}
                 {bonus.submitNote && ` — ${bonus.submitNote}`}
               </li>
             )}
             {bonus.approvedAt && (
               <li>
-                Onaylandı: {bonus.approvedBy} · {timeOf(bonus.approvedAt)}
+                {t('agencyBonus.settlement.approved', { by: bonus.approvedBy, time: timeOf(bonus.approvedAt) })}
               </li>
             )}
             {bonus.paidAt && (
               <li>
-                Ödendi: {formatDate(bonus.paidAt)} · belge {bonus.paymentRef} · işleyen {bonus.paidBy}
+                {t('agencyBonus.settlement.paid', { date: formatDate(bonus.paidAt), ref: bonus.paymentRef, by: bonus.paidBy })}
                 {bonus.paymentNote && ` — ${bonus.paymentNote}`}
               </li>
             )}
@@ -275,7 +304,7 @@ export function BonusSettlementPage() {
           open
           bonus={bonus}
           busy={busy}
-          onConfirm={(body) => run(`${base}/submit`, body, zero ? 'Hak ediş kapandı (prim yok)' : 'Hak ediş onaya gönderildi')}
+          onConfirm={(body) => run(`${base}/submit`, body, zero ? t('agencyBonus.settlement.closedNoBonus') : t('agencyBonus.settlement.submittedToast'))}
           onClose={() => setDialog(null)}
         />
       )}
@@ -286,38 +315,38 @@ export function BonusSettlementPage() {
           today={today}
           busy={busy}
           serverErrors={action.error?.fields}
-          onConfirm={(body) => run(`${base}/pay`, body, 'Hak ediş ödendi olarak işaretlendi')}
+          onConfirm={(body) => run(`${base}/pay`, body, t('agencyBonus.settlement.paidToast'))}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'reopen' && (
         <ReasonDialog
           open
-          title="Hak edişi yeniden aç"
-          intro="Onay kalkar, hak ediş yeniden hesaplanabilir ve yeniden onaya gider (sürüm artar). Önceki onay denetim izinde kalır."
-          label="Yeniden açma gerekçesi"
-          confirmLabel="Yeniden aç"
+          title={t('agencyBonus.settlement.reopenTitle')}
+          intro={t('agencyBonus.settlement.reopenIntro')}
+          label={t('agencyBonus.settlement.reopenReason')}
+          confirmLabel={t('agencyBonus.settlement.reopen')}
           confirmVariant="primary"
           confirmIcon="rotateCcw"
           version={bonus.updatedAt}
           busy={busy}
           serverErrors={action.error?.fields}
-          onConfirm={(body) => run(`${base}/reopen`, body, 'Hak ediş yeniden açıldı')}
+          onConfirm={(body) => run(`${base}/reopen`, body, t('agencyBonus.settlement.reopenedToast'))}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'revert' && (
         <ReasonDialog
           open
-          title="Ödeme işaretini geri al"
-          intro="Hak ediş onaylı (ödenmemiş) duruma döner. Ödeme kaydı denetim izinde kalır."
-          label="Geri alma gerekçesi"
-          confirmLabel="Geri al"
+          title={t('agencyBonus.settlement.revertTitle')}
+          intro={t('agencyBonus.settlement.revertIntro')}
+          label={t('agencyBonus.settlement.revertReason')}
+          confirmLabel={t('agencyBonus.settlement.revertConfirm')}
           confirmIcon="rotateCcw"
           version={bonus.updatedAt}
           busy={busy}
           serverErrors={action.error?.fields}
-          onConfirm={(body) => run(`${base}/revert-payment`, body, 'Ödeme işareti geri alındı')}
+          onConfirm={(body) => run(`${base}/revert-payment`, body, t('agencyBonus.settlement.revertedToast'))}
           onClose={() => setDialog(null)}
         />
       )}
@@ -330,6 +359,7 @@ export function BonusSettlementPage() {
  * @param {{ bonus: any, onExport: () => void, exporting: string | false }} props `exporting`: hazırlanan parça ("2/3") ya da yok
  */
 function BonusLines({ bonus, onExport, exporting }) {
+  const t = useT();
   const can = useCan();
   const canOpenReservation = can(PERMISSIONS.RESERVATIONS_VIEW);
   const [searchText, setSearchText] = useState('');
@@ -354,7 +384,7 @@ function BonusLines({ bonus, onExport, exporting }) {
   const columns = [
     {
       key: 'reservation',
-      header: 'Rezervasyon',
+      header: t('agencyBonus.lines.colReservation'),
       render: (row) => {
         const body = (
           <>
@@ -372,37 +402,37 @@ function BonusLines({ bonus, onExport, exporting }) {
         );
       },
     },
-    { key: 'roomType', header: 'Oda tipi', render: (row) => <span className="text-xs">{row.roomType?.name}</span> },
+    { key: 'roomType', header: t('agencyBonus.lines.colRoomType'), render: (row) => <span className="text-xs">{row.roomType?.name}</span> },
     {
       key: 'stay',
-      header: 'Konaklama',
+      header: t('agencyBonus.lines.colStay'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <span className="block text-xs">
           <span className="block text-ink">{formatBonusPeriod(row.checkIn, row.checkOut)}</span>
-          <span className="block text-ink-muted">{RESERVATION_STATUS_LABELS[row.status] ?? row.status}</span>
+          <span className="block text-ink-muted">{t(`reservations.status.${row.status}`, row.status)}</span>
         </span>
       ),
     },
-    { key: 'nights', header: 'Dönemdeki gece', className: 'text-right tabular-nums', render: (row) => row.nights.toLocaleString('tr-TR') },
-    { key: 'revenue', header: 'Vergisiz ciro', className: 'whitespace-nowrap text-right tabular-nums', render: (row) => formatMoney(row.revenue, currency) },
+    { key: 'nights', header: t('agencyBonus.lines.colNights'), className: 'text-right tabular-nums', render: (row) => row.nights.toLocaleString(getIntlLocale()) },
+    { key: 'revenue', header: t('agencyBonus.lines.colRevenue'), className: 'whitespace-nowrap text-right tabular-nums', render: (row) => formatMoney(row.revenue, currency) },
   ];
 
   return (
     <Card>
-      <section aria-label="Rezervasyon dökümü" className="flex flex-col gap-3 p-1">
+      <section aria-label={t('agencyBonus.lines.title')} className="flex flex-col gap-3 p-1">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-ink">Rezervasyon dökümü</h2>
-            <p className="text-xs text-ink-muted">Hesap anında dondurulmuş: hangi rezervasyon kaç gece ve ne kadar ciroyla sayıldı.</p>
+            <h2 className="text-base font-bold text-ink">{t('agencyBonus.lines.title')}</h2>
+            <p className="text-xs text-ink-muted">{t('agencyBonus.lines.hint')}</p>
           </div>
           <Button type="button" variant="outline" icon="download" onClick={onExport} disabled={Boolean(exporting) || bonus.reservationCount === 0}>
-            {exporting ? `Hazırlanıyor… ${exporting === '1' ? '' : exporting}`.trim() : 'Excel'}
+            {exporting ? (exporting === '1' ? t('agencyBonus.lines.preparing') : t('agencyBonus.lines.preparingPart', { part: exporting })) : t('agencyBonus.lines.excel')}
           </Button>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <Input label="Ara" name="bonus-line-search" placeholder="Onay kodu ya da misafir" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:max-w-xs" />
-          <Select label="Sırala" name="bonus-line-sort" options={LINE_SORTS} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className="w-full sm:w-52" />
+          <Input label={t('agencyBonus.lines.search')} name="bonus-line-search" placeholder={t('agencyBonus.lines.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:max-w-xs" />
+          <Select label={t('agencyBonus.lines.sort')} name="bonus-line-sort" options={LINE_SORTS.map((option) => ({ value: option.value, label: t(option.key) }))} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className="w-full sm:w-52" />
         </div>
         <DataTable
           columns={columns}
@@ -413,8 +443,8 @@ function BonusLines({ bonus, onExport, exporting }) {
           error={lines.isError ? lines.error : null}
           onRetry={() => lines.refetch()}
           onPageChange={setPage}
-          emptyTitle={search ? 'Aramaya uyan rezervasyon yok' : 'Dönemde sayılan rezervasyon yok'}
-          emptyHint={search ? 'Aramayı değiştirin.' : undefined}
+          emptyTitle={search ? t('agencyBonus.lines.emptySearch') : t('agencyBonus.lines.empty')}
+          emptyHint={search ? t('agencyBonus.lines.emptySearchHint') : undefined}
         />
       </section>
     </Card>
@@ -422,10 +452,11 @@ function BonusLines({ bonus, onExport, exporting }) {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/acente-primleri/hak-edis" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
       <Icon name="arrowLeft" className="size-4" />
-      Hak ediş raporu
+      {t('agencyBonus.back.settlements')}
     </Link>
   );
 }

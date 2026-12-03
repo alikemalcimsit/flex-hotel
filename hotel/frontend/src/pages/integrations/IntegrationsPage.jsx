@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { API_DOCS_PATH } from '../../lib/integrations.js';
 
 /**
@@ -9,11 +10,12 @@ import { API_DOCS_PATH } from '../../lib/integrations.js';
  * webhook teslimat logu. API dokümanı (Swagger UI) yeni sekmede açılır.
  */
 export function IntegrationsPage() {
+  const t = useT();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Entegrasyon"
-        description="CRM, kurumsal seyahat aracı ya da acente yazılımı gibi dış sistemler API anahtarıyla bağlanır: müsaitliği ve rezervasyonları okur, rezervasyon açar; seçtikleri olayları kendi adreslerine webhook olarak alır."
+        title={t('integrations.page.title')}
+        description={t('integrations.page.description')}
         actions={
           <a
             href={API_DOCS_PATH}
@@ -22,15 +24,15 @@ export function IntegrationsPage() {
             className="inline-flex items-center gap-2 rounded-control border border-line-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:border-ink"
           >
             <Icon name="bookOpen" className="size-4" />
-            API dokümanı
+            {t('integrations.page.docs')}
           </a>
         }
       />
       <TabNav
-        label="Entegrasyon sayfaları"
+        label={t('integrations.page.tabs')}
         tabs={[
-          { to: '/entegrasyonlar/uygulamalar', label: 'Uygulamalar', icon: 'server' },
-          { to: '/entegrasyonlar/teslimatlar', label: 'Webhook teslimatları', icon: 'send' },
+          { to: '/entegrasyonlar/uygulamalar', label: t('integrations.page.clients'), icon: 'server' },
+          { to: '/entegrasyonlar/teslimatlar', label: t('integrations.page.deliveries'), icon: 'send' },
         ]}
       />
       <Outlet />

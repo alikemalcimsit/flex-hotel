@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { HOTEL_VERTICALS, HOTEL_VERTICAL_HINTS, HOTEL_VERTICAL_LABELS, hotelInfoSchema } from '@hotelos/hotel-contracts';
+import { HOTEL_VERTICALS, hotelInfoSchema } from '@hotelos/hotel-contracts';
 import { Card, Input, Select } from '@hotelos/ui';
 import { FormActions } from '../../components/FormActions.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { HOTEL_CONTEXT_KEY, HOTEL_QUERY_KEY } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
@@ -22,9 +23,9 @@ const EMPTY_FORM = {
   vertical: 'HOTEL',
 };
 
-const VERTICAL_OPTIONS = HOTEL_VERTICALS.map((value) => ({ value, label: HOTEL_VERTICAL_LABELS[value] }));
-
 export function HotelInfoTab() {
+  const t = useT();
+  const verticalOptions = HOTEL_VERTICALS.map((value) => ({ value, label: t(`settings.vertical.${value}`) }));
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -55,7 +56,7 @@ export function HotelInfoTab() {
     onSuccess: (updated) => {
       queryClient.setQueryData(HOTEL_QUERY_KEY, updated);
       queryClient.invalidateQueries({ queryKey: HOTEL_CONTEXT_KEY });
-      toastSuccess('Otel bilgileri kaydedildi');
+      toastSuccess(t('settings.hotel.saved'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -84,17 +85,17 @@ export function HotelInfoTab() {
     saveMutation.mutate({ ...result.data, expectedUpdatedAt: hotel.updatedAt });
   }
 
-  if (!hotel) return <QueryFallback query={hotelQuery} errorTitle="Otel bilgileri yüklenemedi" />;
+  if (!hotel) return <QueryFallback query={hotelQuery} errorTitle={t('settings.hotel.loadFailed')} />;
 
   return (
     <form onSubmit={handleSubmit} className="flex max-w-4xl flex-col gap-6">
-      <Card title="Otel bilgileri" description="Faturada, onay e-postalarında ve misafire giden belgelerde görünür.">
+      <Card title={t('settings.hotel.title')} description={t('settings.hotel.description')}>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input label="Otel adı" name="name" value={form.name} onChange={setField('name')} error={errors.name} />
-          <Input label="Kod" name="code" value={hotel.code} disabled title="Otel kodu sonradan değiştirilemez" />
-          <Input label="Telefon" name="phone" value={form.phone} onChange={setField('phone')} error={errors.phone} />
+          <Input label={t('settings.hotel.name')} name="name" value={form.name} onChange={setField('name')} error={errors.name} />
+          <Input label={t('settings.common.code')} name="code" value={hotel.code} disabled title={t('settings.hotel.codeLocked')} />
+          <Input label={t('settings.common.phone')} name="phone" value={form.phone} onChange={setField('phone')} error={errors.phone} />
           <Input
-            label="E-posta"
+            label={t('settings.common.email')}
             name="email"
             type="email"
             value={form.email}
@@ -102,7 +103,7 @@ export function HotelInfoTab() {
             error={errors.email}
           />
           <Input
-            label="Adres"
+            label={t('settings.hotel.address')}
             name="address"
             value={form.address}
             onChange={setField('address')}
@@ -110,7 +111,7 @@ export function HotelInfoTab() {
             className="sm:col-span-2"
           />
           <Input
-            label="Logo adresi (URL)"
+            label={t('settings.hotel.logoUrl')}
             name="logoUrl"
             value={form.logoUrl}
             onChange={setField('logoUrl')}
@@ -120,10 +121,10 @@ export function HotelInfoTab() {
         </div>
       </Card>
 
-      <Card title="Operasyon" description="Para birimi, saat dilimi ve giriş/çıkış saatleri.">
+      <Card title={t('settings.hotel.operationsTitle')} description={t('settings.hotel.operationsDescription')}>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="Para birimi"
+            label={t('settings.common.currency')}
             name="currency"
             value={form.currency}
             onChange={setField('currency')}
@@ -131,14 +132,14 @@ export function HotelInfoTab() {
             maxLength={3}
           />
           <Input
-            label="Saat dilimi"
+            label={t('settings.hotel.timezone')}
             name="timezone"
             value={form.timezone}
             onChange={setField('timezone')}
             error={errors.timezone}
           />
           <Input
-            label="Check-in saati"
+            label={t('settings.hotel.checkInTime')}
             name="checkInTime"
             value={form.checkInTime}
             onChange={setField('checkInTime')}
@@ -146,7 +147,7 @@ export function HotelInfoTab() {
             placeholder="14:00"
           />
           <Input
-            label="Check-out saati"
+            label={t('settings.hotel.checkOutTime')}
             name="checkOutTime"
             value={form.checkOutTime}
             onChange={setField('checkOutTime')}
@@ -156,10 +157,10 @@ export function HotelInfoTab() {
         </div>
       </Card>
 
-      <Card title="Tesis türü" description="Menüyü ve adlandırmayı belirler (dikey paket). Veri modeli aynıdır: rezervasyon, folyo, kasa, fatura ve KBS her türde çalışır.">
+      <Card title={t('settings.hotel.verticalTitle')} description={t('settings.hotel.verticalDescription')}>
         <div className="grid gap-4 md:grid-cols-2">
-          <Select label="Tür" name="vertical" value={form.vertical} onChange={setField('vertical')} options={VERTICAL_OPTIONS} error={errors.vertical} />
-          <p className="text-sm text-ink-muted md:pt-7">{HOTEL_VERTICAL_HINTS[form.vertical]}</p>
+          <Select label={t('settings.hotel.vertical')} name="vertical" value={form.vertical} onChange={setField('vertical')} options={verticalOptions} error={errors.vertical} />
+          <p className="text-sm text-ink-muted md:pt-7">{t(`settings.verticalHint.${form.vertical}`, '')}</p>
         </div>
       </Card>
 

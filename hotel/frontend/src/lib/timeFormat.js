@@ -144,15 +144,15 @@ export function formatScheduled(value, now, timeZone) {
  */
 export function formatMinutes(minutes) {
   const total = Math.max(0, Math.round(Math.abs(minutes)));
-  if (total < MINUTES_PER_HOUR) return `${total} dk`;
+  if (total < MINUTES_PER_HOUR) return tNow('common.duration.m', { m: total });
   if (total < MINUTES_PER_DAY) {
     const hours = Math.floor(total / MINUTES_PER_HOUR);
     const rest = total % MINUTES_PER_HOUR;
-    return rest ? `${hours} sa ${rest} dk` : `${hours} sa`;
+    return rest ? tNow('common.duration.hm', { h: hours, m: rest }) : tNow('common.duration.h', { h: hours });
   }
   const days = Math.floor(total / MINUTES_PER_DAY);
   const hours = Math.floor((total % MINUTES_PER_DAY) / MINUTES_PER_HOUR);
-  return hours ? `${days} gün ${hours} sa` : `${days} gün`;
+  return hours ? tNow('common.duration.dh', { d: days, h: hours }) : tNow('common.duration.d', { d: days });
 }
 
 /**
@@ -164,7 +164,7 @@ export function formatElapsed(value, now) {
   const date = toDate(value);
   if (!date) return '';
   const minutes = Math.floor((now - date.getTime()) / MINUTE_MS);
-  return minutes < 1 ? 'şimdi' : formatMinutes(minutes);
+  return minutes < 1 ? tNow('common.duration.now') : formatMinutes(minutes);
 }
 
 /**

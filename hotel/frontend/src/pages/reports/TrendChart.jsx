@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
 import { METRIC_VALUE, axisLabel, bucketLabel, formatChange, fullDate } from '../../lib/reports.js';
 import { useElementWidth } from '../../lib/useElementWidth.js';
 
@@ -87,10 +89,10 @@ function endLabels(pointsNow, now, pointsLy, ly, { top, bottom }) {
 }
 
 /** Eksen kısa sayı: 12.500 → "12,5 B". */
-const compactNumber = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 });
+const compactNumber = () => new Intl.NumberFormat(getIntlLocale(), { notation: 'compact', maximumFractionDigits: 1 });
 /** Uç etiketi tam sayı (kuruşsuz): "3.909". */
-const wholeNumber = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
-const onePlace = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const wholeNumber = () => new Intl.NumberFormat(getIntlLocale(), { maximumFractionDigits: 0 });
+const onePlace = () => new Intl.NumberFormat(getIntlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /**
  * Bu dönem ile geçen yılın aynı dönemi (haftanın aynı günü) tek eksende, tek
@@ -101,6 +103,7 @@ const onePlace = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maxi
  * @param {{ report: any, metric: 'OCCUPANCY' | 'ADR' | 'REVPAR' | 'ROOM_REVENUE' }} props
  */
 export function TrendChart({ report, metric }) {
+  const t = useT();
   const [ref, width] = useElementWidth();
   const [active, setActive] = useState(/** @type {number | null} */ (null));
   const buckets = report.buckets;
@@ -133,27 +136,27 @@ export function TrendChart({ report, metric }) {
   const lastLabelled = (buckets.length - 1) % labelEvery === 0 ? -1 : buckets.length - 1;
   const showLabel = (index) =>
     index === buckets.length - 1 || (index % labelEvery === 0 && !(lastLabelled >= 0 && lastLabelled - index < labelEvery * 0.75));
-  const tickText = (value) => (metric === 'OCCUPANCY' ? `%${value}` : compactNumber.format(value));
-  const endText = (value) => (metric === 'OCCUPANCY' ? `%${onePlace.format(value)}` : wholeNumber.format(value));
+  const tickText = (value) => (metric === 'OCCUPANCY' ? t('reports.pct', { value }) : compactNumber().format(value));
+  const endText = (value) => (metric === 'OCCUPANCY' ? t('reports.pct', { value: onePlace().format(value) }) : wholeNumber().format(value));
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-4 text-xs text-ink-soft" aria-hidden="true">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded-full bg-info" /> Bu dönem
+          <span className="inline-block h-0.5 w-4 rounded-full bg-info" /> {t('reports.trend.current')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-4 rounded-full bg-ink-muted" /> Geçen yıl (haftanın aynı günü)
+          <span className="inline-block h-0.5 w-4 rounded-full bg-ink-muted" /> {t('reports.trend.lastYear')}
         </span>
         {otbStart >= 0 && (
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-4 rounded-sm bg-black/[0.05]" /> Eldeki rezervasyon
+            <span className="inline-block h-3 w-4 rounded-sm bg-black/[0.05]" /> {t('reports.trend.onTheBooks')}
           </span>
         )}
       </div>
       <div ref={ref} className="relative w-full" style={{ height: HEIGHT }} onMouseLeave={() => setActive(null)}>
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="img" aria-label={`${report.from} – ${report.to}: bu dönem ve geçen yıl`} className="block">
+          <svg width={width} height={HEIGHT} role="img" aria-label={t('reports.trend.aria', { from: report.from, to: report.to })} className="block">
             {otbStart >= 0 && (
               <g>
                 <rect
@@ -164,7 +167,7 @@ export function TrendChart({ report, metric }) {
                   fill="rgb(16 16 16 / 0.04)"
                 />
                 <text x={(otbStart > 0 ? x(otbStart) - step / 2 : pad.left) + 6} y={pad.top - 10} className="fill-ink-muted text-[11px]">
-                  Eldeki
+                  {t('reports.trend.otb')}
                 </text>
               </g>
             )}
@@ -219,7 +222,7 @@ export function TrendChart({ report, metric }) {
                 fill="transparent"
                 tabIndex={0}
                 role="button"
-                aria-label={`${bucketLabel(bucket, report.groupBy)}: ${spec.text(now[index], report.currency)}, geçen yıl ${spec.text(ly[index], report.currency)}`}
+                aria-label={t('reports.trend.pointAria', { bucket: bucketLabel(bucket, report.groupBy), value: spec.text(now[index], report.currency), lastYear: spec.text(ly[index], report.currency) })}
                 onMouseEnter={() => setActive(index)}
                 onFocus={() => setActive(index)}
                 onBlur={() => setActive(null)}
@@ -238,6 +241,7 @@ export function TrendChart({ report, metric }) {
 
 /** @param {{ bucket: any, report: any, metric: string, left: number, width: number }} props */
 function Tooltip({ bucket, report, metric, left, width }) {
+  const t = useT();
   const spec = METRIC_VALUE[metric];
   const change = formatChange(bucket.change[spec.changeKey], spec.unit);
   const place = Math.min(Math.max(8, left - TOOLTIP_WIDTH / 2), width - TOOLTIP_WIDTH - 8);
@@ -245,7 +249,7 @@ function Tooltip({ bucket, report, metric, left, width }) {
     <div role="status" className="pointer-events-none absolute top-1 rounded-control border border-line bg-surface px-3 py-2 text-xs shadow-float" style={{ left: place, width: TOOLTIP_WIDTH }}>
       <p className="font-semibold text-ink-muted">
         {bucketLabel(bucket, report.groupBy)}
-        {bucket.onTheBooksDays > 0 ? ` · ${bucket.onTheBooksDays === bucket.days ? 'eldeki' : 'kısmen eldeki'}` : ''}
+        {bucket.onTheBooksDays > 0 ? ` · ${bucket.onTheBooksDays === bucket.days ? t('reports.trend.otbShort') : t('reports.trend.partlyOtb')}` : ''}
       </p>
       <p className="mt-1 flex items-center gap-2">
         <span aria-hidden="true" className="inline-block h-0.5 w-3 rounded-full bg-info" />
@@ -261,7 +265,7 @@ function Tooltip({ bucket, report, metric, left, width }) {
         </span>
       </p>
       <p className="mt-1 text-ink-muted">
-        {bucket.sold} / {bucket.sellable} oda gecesi
+        {t('reports.trend.roomNights', { sold: bucket.sold, sellable: bucket.sellable })}
       </p>
     </div>
   );

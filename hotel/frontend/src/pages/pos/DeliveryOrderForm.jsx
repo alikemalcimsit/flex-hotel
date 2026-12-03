@@ -3,18 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   DELIVERY_SOURCES,
-  DELIVERY_SOURCE_LABELS,
   MAX_DELIVERY_ADDRESS_LENGTH,
   MAX_DELIVERY_ADDRESS_NOTE_LENGTH,
   MAX_DELIVERY_LINES,
   MAX_DELIVERY_NOTE_LENGTH,
-  PAYMENT_REFERENCE_LABELS,
   POS_PAYMENT_METHODS,
   createDeliveryOrderSchema,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, EmptyState, Icon, Input, Select, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { DELIVERY_PATH, deliveryKeys, deliveryOrderPath, orderPaymentPreview } from '../../lib/delivery.js';
 import { useDeliveryCustomer } from '../../lib/deliveryQueries.js';
@@ -27,17 +26,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 import { MenuPicker } from './MenuPicker.jsx';
 import { ShiftBar } from './ShiftBar.jsx';
 
-const SOURCE_OPTIONS = DELIVERY_SOURCES.map((value) => ({ value, label: DELIVERY_SOURCE_LABELS[value] }));
-const PAYMENT_OPTIONS = Object.freeze([
-  { value: 'CASH', label: 'Kapıda nakit' },
-  { value: 'CARD', label: 'Kapıda kart' },
-  { value: 'PREPAID', label: 'Önceden ödendi' },
-]);
-const DOOR_OPTIONS = Object.freeze([
-  { value: 'CASH', label: 'Kalan kapıda nakit' },
-  { value: 'CARD', label: 'Kalan kapıda kart' },
-]);
-const METHOD_OPTIONS = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
 
 const EMPTY = Object.freeze({
   source: 'PHONE',
@@ -84,6 +72,7 @@ function orderBody(values, { outletId, requestId, cart, remainder }) {
  * tutarı politikadan; en az tutarın altındaki sipariş gönderilmez. Sipariş vardiyanızda mutfağa düşer.
  */
 export function DeliveryOrderForm() {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const terminal = usePosTerminal();
@@ -100,7 +89,7 @@ export function DeliveryOrderForm() {
     onSuccess: (order) => {
       queryClient.setQueryData(deliveryKeys.order(order.id), order);
       queryClient.invalidateQueries({ queryKey: ['pos'] });
-      toastSuccess(`${order.number} mutfağa düştü`);
+      toastSuccess(t('pos.deliveryForm.sent', { number: order.number }));
       navigate(deliveryOrderPath(order.id));
     },
     onError: (error) => {
@@ -110,13 +99,13 @@ export function DeliveryOrderForm() {
     },
   });
 
-  if (terminal.isPending || terminal.isError) return <QueryFallback query={terminal} errorTitle="Menü yüklenemedi" />;
+  if (terminal.isPending || terminal.isError) return <QueryFallback query={terminal} errorTitle={t('pos.deliveryForm.menuFailed')} />;
   const outlets = terminal.data.outlets.filter((entry) => entry.kind === 'DELIVERY');
   const outlet = outlets.find((entry) => entry.id === outletId) ?? outlets[0] ?? null;
   if (!outlet) {
     return (
       <Card>
-        <EmptyState icon="truck" title="Paket servis noktası yok" description="Menü ve tanımlardan türü “Paket servis” olan bir satış noktası ekleyin." />
+        <EmptyState icon="truck" title={t('pos.deliveryForm.noOutlet')} description={t('pos.deliveryBoard.noOutletHint')} />
       </Card>
     );
   }
@@ -149,25 +138,25 @@ export function DeliveryOrderForm() {
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Link to={DELIVERY_PATH} className="flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Icon name="arrowLeft" className="size-4" /> Paket servis panosu
+          <Icon name="arrowLeft" className="size-4" /> {t('pos.deliveryForm.back')}
         </Link>
-        <h1 className="text-2xl font-bold text-ink">Yeni paket sipariş</h1>
+        <h1 className="text-2xl font-bold text-ink">{t('pos.delivery.new')}</h1>
       </div>
       <ShiftBar outlets={terminal.data.outlets} currency={currency} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="flex flex-col gap-4">
           <CustomerCard values={values} patch={patch} errors={errors} customer={customer} busy={busy} />
-          <Card title="Teslim ve ödeme">
+          <Card title={t('pos.deliveryForm.deliveryPayment')}>
             <div className="flex flex-col gap-3">
-              {outlets.length > 1 && <Select label="Paket servis noktası" value={outlet.id} onChange={(event) => setOutletId(event.target.value)} options={outlets.map((entry) => ({ value: entry.id, label: entry.name }))} disabled={busy} />}
+              {outlets.length > 1 && <Select label={t('pos.deliveryBoard.outlet')} value={outlet.id} onChange={(event) => setOutletId(event.target.value)} options={outlets.map((entry) => ({ value: entry.id, label: entry.name }))} disabled={busy} />}
               <PaymentFields values={values} patch={patch} errors={errors} preview={preview} currency={currency} busy={busy} />
-              <Textarea label="Not (alerji, kapı, müşterinin isteği)" name="delivery-note" rows={2} maxLength={MAX_DELIVERY_NOTE_LENGTH} value={values.note} onChange={(event) => patch({ note: event.target.value })} error={errors.note} disabled={busy} />
+              <Textarea label={t('pos.deliveryForm.note')} name="delivery-note" rows={2} maxLength={MAX_DELIVERY_NOTE_LENGTH} value={values.note} onChange={(event) => patch({ note: event.target.value })} error={errors.note} disabled={busy} />
             </div>
           </Card>
         </div>
 
-        <Card title="Kalemler" description="Menüden ürüne dokunun; adet ve notu sepette düzeltin.">
+        <Card title={t('pos.deliveryForm.items')} description={t('pos.deliveryForm.itemsHint')}>
           <MenuPicker
             terminal={terminal.data}
             outletId={outlet.id}
@@ -177,7 +166,7 @@ export function DeliveryOrderForm() {
             busy={busy}
             actions={
               <Button type="submit" icon="send" disabled={busy || blocked}>
-                {busy ? 'Kaydediliyor…' : 'Mutfağa gönder'}
+                {busy ? t('common.saving') : t('pos.deliveryForm.send')}
               </Button>
             }
           />
@@ -194,16 +183,18 @@ export function DeliveryOrderForm() {
  * @param {{ values: typeof EMPTY, patch: (next: Partial<typeof EMPTY>) => void, errors: Record<string, string>, customer: any, busy: boolean }} props
  */
 function CustomerCard({ values, patch, errors, customer, busy }) {
+  const t = useT();
+  const sourceOptions = DELIVERY_SOURCES.map((value) => ({ value, label: t(`pos.deliverySource.${value}`) }));
   const known = customer.data;
   const suggestions = known?.addresses ?? [];
   return (
-    <Card title="Müşteri" description="Telefonu yazın: daha önce sipariş verdiyse adı ve adresleri önerilir.">
+    <Card title={t('pos.deliveryForm.customer')} description={t('pos.deliveryForm.customerHint')}>
       <div className="flex flex-col gap-3">
-        <ChoiceChips label="Siparişin geldiği yol" required options={SOURCE_OPTIONS} value={values.source} onChange={(source) => patch({ source })} disabled={busy} />
-        <Input label="Telefon" name="delivery-phone" type="tel" inputMode="tel" value={values.phone} onChange={(event) => patch({ phone: event.target.value })} error={errors.phone} required disabled={busy} placeholder="0532 111 22 33" />
+        <ChoiceChips label={t('pos.deliveryForm.source')} required options={sourceOptions} value={values.source} onChange={(source) => patch({ source })} disabled={busy} />
+        <Input label={t('purchasing.supplier.phone')} name="delivery-phone" type="tel" inputMode="tel" value={values.phone} onChange={(event) => patch({ phone: event.target.value })} error={errors.phone} required disabled={busy} placeholder="0532 111 22 33" />
         {(known?.customerName || suggestions.length > 0) && (
-          <div className="flex flex-col gap-1.5 rounded-item border border-info-line bg-info-soft/40 p-2 text-sm" role="group" aria-label="Önceki siparişler">
-            <span className="text-xs font-semibold text-info-ink">Tekrar gelen müşteri{known.customerName ? ` · ${known.customerName}` : ''}</span>
+          <div className="flex flex-col gap-1.5 rounded-item border border-info-line bg-info-soft/40 p-2 text-sm" role="group" aria-label={t('pos.deliveryForm.previous')}>
+            <span className="text-xs font-semibold text-info-ink">{t('pos.deliveryForm.returning')}{known.customerName ? ` · ${known.customerName}` : ''}</span>
             {suggestions.map((entry) => (
               <button
                 key={`${entry.address}|${entry.addressNote ?? ''}`}
@@ -218,9 +209,9 @@ function CustomerCard({ values, patch, errors, customer, busy }) {
             ))}
           </div>
         )}
-        <Input label="Ad soyad" name="delivery-name" value={values.customerName} onChange={(event) => patch({ customerName: event.target.value })} error={errors.customerName} required disabled={busy} />
-        <Textarea label="Adres" name="delivery-address" rows={2} maxLength={MAX_DELIVERY_ADDRESS_LENGTH} value={values.address} onChange={(event) => patch({ address: event.target.value })} error={errors.address} required disabled={busy} />
-        <Input label="Adres tarifi (kapı kodu, kat, yakın yer)" name="delivery-address-note" maxLength={MAX_DELIVERY_ADDRESS_NOTE_LENGTH} value={values.addressNote} onChange={(event) => patch({ addressNote: event.target.value })} error={errors.addressNote} disabled={busy} />
+        <Input label={t('banquet.client.fullName')} name="delivery-name" value={values.customerName} onChange={(event) => patch({ customerName: event.target.value })} error={errors.customerName} required disabled={busy} />
+        <Textarea label={t('purchasing.suppliers.address')} name="delivery-address" rows={2} maxLength={MAX_DELIVERY_ADDRESS_LENGTH} value={values.address} onChange={(event) => patch({ address: event.target.value })} error={errors.address} required disabled={busy} />
+        <Input label={t('pos.deliveryForm.addressNote')} name="delivery-address-note" maxLength={MAX_DELIVERY_ADDRESS_NOTE_LENGTH} value={values.addressNote} onChange={(event) => patch({ addressNote: event.target.value })} error={errors.addressNote} disabled={busy} />
       </div>
     </Card>
   );
@@ -232,16 +223,27 @@ function CustomerCard({ values, patch, errors, customer, busy }) {
  * @param {{ values: typeof EMPTY, patch: (next: Partial<typeof EMPTY>) => void, errors: Record<string, string>, preview: ReturnType<typeof orderPaymentPreview>, currency: string, busy: boolean }} props
  */
 function PaymentFields({ values, patch, errors, preview, currency, busy }) {
+  const t = useT();
+  const paymentOptions = [
+    { value: 'CASH', label: t('pos.doorMethod.CASH') },
+    { value: 'CARD', label: t('pos.doorMethod.CARD') },
+    { value: 'PREPAID', label: t('pos.deliveryForm.prepaid') },
+  ];
+  const doorOptions = [
+    { value: 'CASH', label: t('pos.deliveryForm.restCash') },
+    { value: 'CARD', label: t('pos.deliveryForm.restCard') },
+  ];
+  const methodOptions = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
   const prepaid = values.payment === 'PREPAID';
   const doorMethod = prepaid ? (Number(preview.remainder) > 0 ? values.remainderMethod : null) : values.payment;
   return (
     <>
-      <ChoiceChips label="Ödeme" required options={PAYMENT_OPTIONS} value={values.payment} onChange={(payment) => patch({ payment })} disabled={busy} />
+      <ChoiceChips label={t('pos.deliveryForm.payment')} required options={paymentOptions} value={values.payment} onChange={(payment) => patch({ payment })} disabled={busy} />
       {prepaid && (
         <div className="grid grid-cols-1 gap-2 rounded-item border border-line p-3 sm:grid-cols-[auto_1fr_1fr] sm:items-end">
-          <ChoiceChips label="Ön ödeme" required options={METHOD_OPTIONS} value={values.prepayMethod} onChange={(prepayMethod) => patch({ prepayMethod })} disabled={busy} />
+          <ChoiceChips label={t('pos.deliveryForm.prepayment')} required options={methodOptions} value={values.prepayMethod} onChange={(prepayMethod) => patch({ prepayMethod })} disabled={busy} />
           <Input
-            label={`Tutar (${currency})`}
+            label={t('banquet.payments.amountLabel', { currency })}
             name="delivery-prepay-amount"
             inputMode="decimal"
             value={values.prepayAmount}
@@ -251,20 +253,20 @@ function PaymentFields({ values, patch, errors, preview, currency, busy }) {
             disabled={busy}
           />
           {values.prepayMethod === 'CARD' ? (
-            <Input label={PAYMENT_REFERENCE_LABELS.CARD} name="delivery-prepay-ref" value={values.prepayReference} onChange={(event) => patch({ prepayReference: event.target.value })} error={errors['prepayments.0.reference']} required disabled={busy} placeholder="Slip / provizyon no" />
+            <Input label={t('folio.paymentReference.CARD')} name="delivery-prepay-ref" value={values.prepayReference} onChange={(event) => patch({ prepayReference: event.target.value })} error={errors['prepayments.0.reference']} required disabled={busy} placeholder={t('pos.deliveryDialogs.slip')} />
           ) : (
             <span />
           )}
           <Button type="button" size="sm" variant="ghost" className="justify-self-start" onClick={() => patch({ prepayAmount: preview.total })} disabled={busy}>
-            Tamamı ({formatMoney(preview.total, currency)})
+            {t('pos.deliveryForm.full', { amount: formatMoney(preview.total, currency) })}
           </Button>
         </div>
       )}
-      {prepaid && Number(preview.remainder) > 0 && <ChoiceChips label="Kalan" required options={DOOR_OPTIONS} value={values.remainderMethod} onChange={(remainderMethod) => patch({ remainderMethod })} disabled={busy} />}
+      {prepaid && Number(preview.remainder) > 0 && <ChoiceChips label={t('purchasing.order.colRemaining')} required options={doorOptions} value={values.remainderMethod} onChange={(remainderMethod) => patch({ remainderMethod })} disabled={busy} />}
       {doorMethod === 'CASH' && (
-        <Input label="Bozuk para (müşteri şu tutarı verecek, isteğe bağlı)" name="delivery-change-for" inputMode="decimal" value={values.changeFor} onChange={(event) => patch({ changeFor: event.target.value })} error={errors.changeFor} disabled={busy} placeholder="ör. 500" />
+        <Input label={t('pos.deliveryForm.changeFor')} name="delivery-change-for" inputMode="decimal" value={values.changeFor} onChange={(event) => patch({ changeFor: event.target.value })} error={errors.changeFor} disabled={busy} placeholder={t('pos.deliveryForm.changeForPlaceholder')} />
       )}
-      {prepaid && <p className="text-xs text-ink-muted">Ön ödeme vardiyanızın kasasına yazılır; kapıda kalan kuryenin kasasına girer.</p>}
+      {prepaid && <p className="text-xs text-ink-muted">{t('pos.deliveryForm.prepayHint')}</p>}
     </>
   );
 }
@@ -274,33 +276,34 @@ function PaymentFields({ values, patch, errors, preview, currency, busy }) {
  * @param {{ preview: ReturnType<typeof orderPaymentPreview>, fee: string, minOrder: string, currency: string }} props
  */
 function Totals({ preview, fee, minOrder, currency }) {
+  const t = useT();
   const money = (value) => formatMoney(value, currency);
   return (
     <div className="mt-3 flex flex-col gap-2">
       <dl className="grid grid-cols-2 gap-y-1 rounded-item bg-surface-muted p-3 text-sm">
         {Number(fee) > 0 && (
           <>
-            <dt className="text-ink-soft">Paket servis ücreti</dt>
+            <dt className="text-ink-soft">{t('pos.deliveryForm.fee')}</dt>
             <dd className="text-right tabular-nums">{money(fee)}</dd>
           </>
         )}
-        <dt className="text-ink-soft">Toplam</dt>
+        <dt className="text-ink-soft">{t('purchasing.openLines.total')}</dt>
         <dd className="text-right font-bold tabular-nums">{money(preview.total)}</dd>
         {Number(preview.prepaid) > 0 && (
           <>
-            <dt className="text-ink-soft">Önceden ödenen</dt>
+            <dt className="text-ink-soft">{t('pos.deliveryForm.prepaidAmount')}</dt>
             <dd className="text-right tabular-nums">{money(preview.prepaid)}</dd>
           </>
         )}
-        <dt className="text-ink-soft">Kapıda alınacak</dt>
+        <dt className="text-ink-soft">{t('pos.deliveryForm.atDoor')}</dt>
         <dd className="text-right font-bold tabular-nums">{money(preview.remainder)}</dd>
       </dl>
       {preview.shortfall && (
-        <Alert tone="warning" title={`En az sipariş tutarı ${money(minOrder)}`}>
-          Ürün toplamı {money(preview.shortfall)} eksik (paket ücreti hariç).
+        <Alert tone="warning" title={t('pos.deliveryForm.minOrder', { amount: money(minOrder) })}>
+          {t('pos.deliveryForm.shortfall', { amount: money(preview.shortfall) })}
         </Alert>
       )}
-      {preview.error && <Alert tone="danger" title="Ön ödeme">{preview.error}</Alert>}
+      {preview.error && <Alert tone="danger" title={t('pos.deliveryForm.prepayment')}>{preview.error}</Alert>}
     </div>
   );
 }

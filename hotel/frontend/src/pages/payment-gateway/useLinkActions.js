@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { gatewayKeys } from '../../lib/paymentGateway.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -9,6 +10,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * hata bildirimi olarak çıkar.
  */
 export function useLinkActions() {
+  const t = useT();
   const queryClient = useQueryClient();
   const settle = (result) => {
     if (result?.link?.id) queryClient.setQueryData(gatewayKeys.link(result.link.id), result);
@@ -18,7 +20,7 @@ export function useLinkActions() {
     mutationFn: (linkId) => apiPost(`/payment-gateway/links/${linkId}/send`, {}),
     onSuccess: (result) => {
       settle(result);
-      toastSuccess(result.link.sentVia?.length ? `Misafire gönderildi (${result.link.sentVia.join(', ')})` : 'Misafire gönderildi');
+      toastSuccess(result.link.sentVia?.length ? t('paymentGateway.send.sentViaToast', { channels: result.link.sentVia.join(', ') }) : t('paymentGateway.send.sentToast'));
     },
     onError: (error) => {
       queryClient.invalidateQueries({ queryKey: gatewayKeys.all });
@@ -29,7 +31,7 @@ export function useLinkActions() {
     mutationFn: (linkId) => apiPost(`/payment-gateway/links/${linkId}/cancel`, {}),
     onSuccess: (result) => {
       settle(result);
-      toastSuccess('Link iptal edildi');
+      toastSuccess(t('paymentGateway.link.cancelled'));
     },
   });
   return { send, cancel };

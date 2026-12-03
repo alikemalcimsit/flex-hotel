@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KBS_STATE_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Button } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
 import { kbsKeys, kbsStateTone } from '../../lib/kbs.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-const COLUMNS = [
-  { key: 'room', header: 'Oda', className: 'whitespace-nowrap tabular-nums font-semibold', render: (row) => row.roomNumber ?? '—' },
+/** @param {(key: string, fallbackOrVars?: any, vars?: any) => string} t */
+const buildColumns = (t) => [
+  { key: 'room', header: t('kbs.list.room'), className: 'whitespace-nowrap tabular-nums font-semibold', render: (row) => row.roomNumber ?? '—' },
   {
     key: 'guest',
-    header: 'Misafir',
+    header: t('kbs.list.guest'),
     render: (row) => (
       <Link to={`/misafirler/${row.guestId}`} className="font-semibold text-ink hover:underline">
         {row.guestName}
@@ -23,23 +24,23 @@ const COLUMNS = [
   },
   {
     key: 'reservation',
-    header: 'Rezervasyon',
+    header: t('kbs.list.reservation'),
     className: 'whitespace-nowrap',
     render: (row) => (
       <span className="block">
         <Link to={`/rezervasyonlar/${row.reservationId}`} className="font-mono text-xs font-semibold text-ink hover:underline">
           {row.confirmationCode}
         </Link>
-        {row.checkedInAt && <span className="block text-xs text-ink-muted">Giriş {formatDateTime(row.checkedInAt)}</span>}
+        {row.checkedInAt && <span className="block text-xs text-ink-muted">{t('kbs.recon.checkIn', { time: formatDateTime(row.checkedInAt) })}</span>}
       </span>
     ),
   },
   {
     key: 'state',
-    header: 'Durum',
-    render: (row) => (row.state ? <Badge tone={kbsStateTone(row.state)}>{KBS_STATE_LABELS[row.state] ?? row.state}</Badge> : <Badge tone="neutral">Bildirim yok</Badge>),
+    header: t('kbs.list.state'),
+    render: (row) => (row.state ? <Badge tone={kbsStateTone(row.state)}>{t(`kbs.state.${row.state}`, row.state)}</Badge> : <Badge tone="neutral">{t('kbs.recon.noNotification')}</Badge>),
   },
-  { key: 'reason', header: 'Neden', className: 'max-w-sm text-xs text-ink-soft', render: (row) => row.reason },
+  { key: 'reason', header: t('kbs.recon.reason'), className: 'max-w-sm text-xs text-ink-soft', render: (row) => row.reason },
 ];
 
 /**
@@ -47,6 +48,7 @@ const COLUMNS = [
  * (oda, misafir, rezervasyon, durum, neden) ve bildirime git.
  */
 export function ReconciliationPage() {
+  const t = useT();
   const query = useQuery({ queryKey: kbsKeys.summary, queryFn: () => api('/kbs/summary') });
   const can = useCan();
   const canSend = can(PERMISSIONS.KBS_SEND);
@@ -56,7 +58,7 @@ export function ReconciliationPage() {
     mutationFn: (reservationId) => apiPost(`/kbs/reservations/${reservationId}/enqueue`, {}),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: kbsKeys.all });
-      toastSuccess(result.created ? 'Giriş bildirimi sıraya alındı' : result.message || 'Açılacak bildirim yok');
+      toastSuccess(result.created ? t('kbs.recon.enqueued') : result.message || t('kbs.recon.nothingToOpen'));
     },
     onError: (error) => toastError(error.message),
   });
@@ -68,27 +70,27 @@ export function ReconciliationPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryTile label="İçerideki kişi" value={inHouse?.persons} hint={inHouse?.withoutDocument ? `Belgeli kişiler; ${inHouse.withoutDocument} belgesiz çocuk bildirilmez` : 'Konaklayan rezervasyonların belgeli kişileri'} icon="users" />
-        <SummaryTile label="Bildirilmiş" value={inHouse?.reported} hint="Girişi gönderilen ya da elle bildirilen" icon="checkCircle" />
-        <SummaryTile label="Eksik" value={missingCount} hint="Bildirilmemiş kişi" icon="alertTriangle" tone={missingCount ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('kbs.recon.inHouse')} value={inHouse?.persons} hint={inHouse?.withoutDocument ? t('kbs.recon.inHouseHintChildren', { count: inHouse.withoutDocument }) : t('kbs.recon.inHouseHint')} icon="users" />
+        <SummaryTile label={t('kbs.recon.reported')} value={inHouse?.reported} hint={t('kbs.recon.reportedHint')} icon="checkCircle" />
+        <SummaryTile label={t('kbs.recon.missing')} value={missingCount} hint={t('kbs.recon.missingHint')} icon="alertTriangle" tone={missingCount ? 'warning' : 'neutral'} />
       </div>
       <DataTable
-        columns={COLUMNS}
+        columns={buildColumns(t)}
         rows={rows}
         isLoading={query.isPending}
         isFetching={query.isFetching}
         error={query.isError ? query.error : null}
         onRetry={() => query.refetch()}
-        emptyTitle="Eksik yok"
-        emptyHint="İçerideki herkesin girişi bildirilmiş."
+        emptyTitle={t('kbs.recon.emptyTitle')}
+        emptyHint={t('kbs.recon.emptyHint')}
         rowActions={(row) =>
           row.notificationId ? (
             <Link to={`/kbs/bildirimler/${row.notificationId}`} className="inline-flex items-center gap-1.5 rounded-item px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-black/[0.04] hover:text-ink">
-              Bildirime git
+              {t('kbs.recon.goToNotification')}
             </Link>
           ) : canSend && query.data?.isEnabled ? (
             <Button type="button" variant="outline" icon="send" onClick={() => enqueue.mutate(row.reservationId)} disabled={enqueue.isPending}>
-              Bildirim aç
+              {t('kbs.recon.openNotification')}
             </Button>
           ) : null
         }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AGENCY_STATUSES, AGENCY_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { AGENCY_STATUSES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Icon, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { AGENCY_STATUS_TONES, agencyKeys, useAgencyLive } from '../../lib/agencies.js';
 import { formatDate, formatPercent } from '../../lib/format.js';
@@ -15,8 +16,6 @@ const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 const OFFLINE_REFRESH_MS = 60_000;
 
-const STATUS_FILTERS = Object.freeze([{ value: '', label: 'Tümü' }, ...AGENCY_STATUSES.map((value) => ({ value, label: AGENCY_STATUS_LABELS[value] }))]);
-
 /**
  * Acente listesi (modül 29): ad / kod / yetkili araması, durum süzgeci, sayfalı
  * ve canlı. Satırda komisyon, vade ve bugün satıştaki kontrat görünür: kontratı
@@ -24,6 +23,8 @@ const STATUS_FILTERS = Object.freeze([{ value: '', label: 'Tümü' }, ...AGENCY_
  * Açma ve düzenleme `agencies.manage` ister.
  */
 export function AgenciesPage() {
+  const t = useT();
+  const statusFilters = [{ value: '', label: t('agencies.list.all') }, ...AGENCY_STATUSES.map((value) => ({ value, label: t(`agencies.status.${value}`) }))];
   const can = useCan();
   const navigate = useNavigate();
   const [searchText, setSearchText] = useState('');
@@ -52,7 +53,7 @@ export function AgenciesPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Acente',
+      header: t('agencies.list.colAgency'),
       render: (row) => (
         <Link to={`/acenteler/${row.id}`} className="block min-w-0">
           <span className="block truncate font-semibold text-ink hover:underline">{row.name}</span>
@@ -62,7 +63,7 @@ export function AgenciesPage() {
     },
     {
       key: 'contact',
-      header: 'Yetkili / iletişim',
+      header: t('agencies.list.colContact'),
       render: (row) => (
         <span className="block text-xs text-ink-soft">
           {row.contactName && <span className="block font-semibold text-ink">{row.contactName}</span>}
@@ -70,51 +71,51 @@ export function AgenciesPage() {
         </span>
       ),
     },
-    { key: 'commissionPct', header: 'Komisyon', className: 'whitespace-nowrap', render: (row) => formatPercent(row.commissionPct) },
-    { key: 'paymentTermDays', header: 'Vade', className: 'whitespace-nowrap', render: (row) => (row.paymentTermDays ? `${row.paymentTermDays} gün` : 'Peşin') },
+    { key: 'commissionPct', header: t('agencies.list.colCommission'), className: 'whitespace-nowrap', render: (row) => formatPercent(row.commissionPct) },
+    { key: 'paymentTermDays', header: t('agencies.list.colTerm'), className: 'whitespace-nowrap', render: (row) => (row.paymentTermDays ? t('agencies.list.termDays', { days: row.paymentTermDays }) : t('agencies.list.upfront')) },
     {
       key: 'contract',
-      header: 'Satıştaki kontrat',
+      header: t('agencies.list.colContract'),
       render: (row) =>
         row.activeContract ? (
           <Link to={`/acenteler/kontrat/${row.activeContract.id}`} className="block text-xs">
             <span className="block font-semibold text-ink hover:underline">{row.activeContract.name}</span>
             <span className="block text-ink-muted">
-              {row.activeContract.current ? '' : 'Başlıyor: '}
+              {row.activeContract.current ? '' : t('agencies.list.starts')}
               {formatDate(row.activeContract.startDate)} – {formatDate(row.activeContract.endDate)}
             </span>
           </Link>
         ) : (
           <span className={`inline-flex items-center gap-1 text-xs font-semibold ${row.status === 'ACTIVE' ? 'text-warning-ink' : 'text-ink-muted'}`}>
             {row.status === 'ACTIVE' && <Icon name="alertTriangle" className="size-3.5" />}
-            Kontrat yok
+            {t('agencies.list.noContract')}
           </span>
         ),
     },
     {
       key: 'status',
-      header: 'Durum',
-      render: (row) => <Badge tone={AGENCY_STATUS_TONES[row.status]}>{AGENCY_STATUS_LABELS[row.status]}</Badge>,
+      header: t('agencies.list.colStatus'),
+      render: (row) => <Badge tone={AGENCY_STATUS_TONES[row.status]}>{t(`agencies.status.${row.status}`)}</Badge>,
     },
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Acenteler"
-        description="Acente kartları, kontrat fiyatları ve stop-sale. Acente adına açılan rezervasyon kontratın fiyatını otomatik alır."
+        title={t('agencies.list.title')}
+        description={t('agencies.list.description')}
         actions={
           can(PERMISSIONS.AGENCIES_MANAGE) && (
             <Button icon="plus" onClick={() => setCreating(true)}>
-              Yeni acente
+              {t('agencies.list.new')}
             </Button>
           )
         }
       />
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Durum">
-          {STATUS_FILTERS.map((filter) => (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('agencies.list.status')}>
+          {statusFilters.map((filter) => (
             <button
               key={filter.value || 'all'}
               type="button"
@@ -129,10 +130,10 @@ export function AgenciesPage() {
             </button>
           ))}
           <Badge tone={isLive ? 'success' : 'warning'} className="ml-auto">
-            {isLive ? 'Canlı' : 'Canlı değil'}
+            {isLive ? t('common.live') : t('common.notLive')}
           </Badge>
         </div>
-        <Input label="Ara" name="agency-search" placeholder="Acente adı, kod ya da yetkili" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
+        <Input label={t('agencies.list.search')} name="agency-search" placeholder={t('agencies.list.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
       </div>
 
       <DataTable
@@ -144,8 +145,8 @@ export function AgenciesPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={search || status ? 'Süzgece uyan acente yok' : 'Henüz acente yok'}
-        emptyHint={search || status ? 'Aramayı ya da durum süzgecini değiştirin.' : can(PERMISSIONS.AGENCIES_MANAGE) ? 'İlk acenteyi ekleyin; sonra kontrat fiyatlarını girin.' : undefined}
+        emptyTitle={search || status ? t('agencies.list.emptyFiltered') : t('agencies.list.empty')}
+        emptyHint={search || status ? t('agencies.list.emptyFilteredHint') : can(PERMISSIONS.AGENCIES_MANAGE) ? t('agencies.list.emptyHint') : undefined}
       />
 
       {creating && (

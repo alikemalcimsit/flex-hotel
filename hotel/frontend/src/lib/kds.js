@@ -1,4 +1,5 @@
 import { KDS_LATE_MINUTES, KDS_WARN_MINUTES } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Mutfak ekranı / KDS (modül 40): yol, kart rengi, kart düğmeleri ve sayaçlar.
@@ -27,9 +28,10 @@ export function cardTone(card, now) {
   return card.status === 'PREPARING' ? 'preparing' : 'new';
 }
 
-const START = Object.freeze({ status: 'PREPARING', label: 'Başla', icon: 'play', variant: 'outline' });
-const READY = Object.freeze({ status: 'READY', label: 'Hazır', icon: 'checkCircle', variant: 'primary' });
-const SERVED = Object.freeze({ status: 'SERVED', label: 'Servis edildi', icon: 'checkCheck', variant: 'outline' });
+// Etiket çağrıda çevrilir (etkin dil).
+const START = () => ({ status: 'PREPARING', label: tNow('pos.kdsAction.start'), icon: 'play', variant: 'outline' });
+const READY = () => ({ status: 'READY', label: tNow('pos.kdsAction.ready'), icon: 'checkCircle', variant: 'primary' });
+const SERVED = () => ({ status: 'SERVED', label: tNow('pos.kdsAction.served'), icon: 'checkCheck', variant: 'outline' });
 
 /**
  * Teslimli tur: oda servisi (modül 41) ya da paket servis (modül 42) — mutfakta
@@ -44,9 +46,9 @@ const isHandoffCard = (card) => Boolean(card.roomService || card.delivery);
  * @param {{ status: string, roomService: object | null, delivery?: object | null }} card
  */
 export function kdsActions(card) {
-  if (card.status === 'NEW') return [START, READY];
-  if (card.status === 'PREPARING') return [READY];
-  if (card.status === 'READY' && !isHandoffCard(card)) return [SERVED];
+  if (card.status === 'NEW') return [START(), READY()];
+  if (card.status === 'PREPARING') return [READY()];
+  if (card.status === 'READY' && !isHandoffCard(card)) return [SERVED()];
   return [];
 }
 

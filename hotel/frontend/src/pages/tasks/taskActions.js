@@ -1,15 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiPost } from '../../lib/api.js';
 import { actorKeys, taskKeys } from '../../lib/actors.js';
+import { tNow } from '../../i18n/translate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-/** İşlem → başarı mesajı. */
-const SUCCESS_MESSAGES = Object.freeze({
-  claim: 'Görevi üstlendiniz',
-  release: 'Görevi bıraktınız; başkası üstlenebilir',
-  complete: 'Görev tamamlandı',
-  cancel: 'Görev kapatıldı (gerek kalmadı)',
-});
+/** İşlem → başarı mesajı (`tasks.toast.<işlem>`). */
+const successMessage = (action) => tNow(`tasks.toast.${action}`);
 
 /** Bu kodlarda görev başkası tarafından değişmiştir: ekran güncel hâli gösterir. */
 const STALE_CODES = new Set(['TASK_CLOSED', 'TASK_CLAIMED', 'TASK_NOT_CLAIMED', 'NOT_FOUND']);
@@ -33,7 +29,7 @@ export function useTaskAction() {
     onSuccess: (task, { action }) => {
       queryClient.setQueryData(taskKeys.detail(task.id), task);
       refresh(null);
-      toastSuccess(SUCCESS_MESSAGES[action]);
+      toastSuccess(successMessage(action));
     },
     onError: (error, { taskId }) => {
       toastError(error.message);

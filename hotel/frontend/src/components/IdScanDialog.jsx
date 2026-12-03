@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ID_DOCUMENT_TYPE_LABELS, mrzProblems, readMrz } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Icon, Spinner, Textarea } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
+import { tNow } from '../i18n/translate.js';
 import { apiBlob, apiPost } from '../lib/api.js';
 import { formatDate } from '../lib/format.js';
 import { COUNTRY_OPTIONS } from '../lib/front-desk.js';
@@ -8,29 +10,22 @@ import { applyScan, compareScan } from '../lib/idScan.js';
 import { readMrzFromImage } from '../lib/mrzReader.js';
 import { Modal } from './Modal.jsx';
 
-const FIELD_LABELS = {
-  lastName: 'Soyad',
-  firstName: 'Ad',
-  idType: 'Belge türü',
-  idNumber: 'Belge / TC no',
-  nationality: 'Uyruk',
-  birthDate: 'Doğum tarihi',
-};
 const countryName = (code) => COUNTRY_OPTIONS.find((option) => option.value === code)?.label ?? code;
 /** Alan değerinin ekrandaki hali. */
 function display(key, value) {
   if (!value) return '—';
-  if (key === 'idType') return ID_DOCUMENT_TYPE_LABELS[value] ?? value;
+  if (key === 'idType') return tNow(`components.idType.${value}`, ID_DOCUMENT_TYPE_LABELS[value] ?? value);
   if (key === 'nationality') return countryName(value);
   if (key === 'birthDate') return formatDate(value);
   return value;
 }
-const STATUS_TEXT = {
-  'loading tesseract core': 'Okuyucu yükleniyor',
-  'initializing tesseract': 'Okuyucu hazırlanıyor',
-  'loading language traineddata': 'Dil verisi yükleniyor (ilk seferde)',
-  'initializing api': 'Okuyucu hazırlanıyor',
-  'recognizing text': 'Belge okunuyor',
+/** Okuyucunun (tesseract) ilerleme durumu → sözlük anahtarı. */
+const STATUS_KEYS = {
+  'loading tesseract core': 'components.idScan.status.loadingCore',
+  'initializing tesseract': 'components.idScan.status.preparing',
+  'loading language traineddata': 'components.idScan.status.loadingLanguage',
+  'initializing api': 'components.idScan.status.preparing',
+  'recognizing text': 'components.idScan.status.recognizing',
 };
 
 /**
@@ -52,6 +47,7 @@ const STATUS_TEXT = {
  * }} props
  */
 export function IdScanDialog({ title, current, today, onlineDocuments = [], matchEndpoint = null, excludeGuestIds = [], onApply, onClose }) {
+  const t = useT();
   const [step, setStep] = useState('source');
   const [via, setVia] = useState('STAFF_SCAN');
   const [progress, setProgress] = useState(null);
@@ -71,18 +67,18 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
     setVia(source);
     setError(null);
     setStep('reading');
-    setProgress({ status: 'Okuyucu hazırlanıyor', progress: 0 });
+    setProgress({ status: t('components.idScan.status.preparing'), progress: 0 });
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       const result = await readMrzFromImage(blob, {
         today,
         signal: controller.signal,
-        onProgress: ({ status, progress: value }) => setProgress({ status: STATUS_TEXT[status] ?? 'Okunuyor', progress: value }),
+        onProgress: ({ status, progress: value }) => setProgress({ status: t(STATUS_KEYS[status] ?? 'components.idScan.status.reading'), progress: value }),
       });
       if (controller.signal.aborted) return;
       if (!result) {
-        setError('Belgede makine okunur satır (MRZ) bulunamadı. Pasaportun fotoğraflı sayfasını ya da kimlik kartının arka yüzünü, alttaki <<< satırları net görünecek şekilde çekin.');
+        setError(t('components.idScan.noMrz'));
         setStep('source');
         return;
       }
@@ -90,7 +86,7 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
       setStep('result');
     } catch (cause) {
       if (cause?.name === 'AbortError') return;
-      setError(`Okuyucu çalışmadı: ${cause?.message ?? cause}. Sayfayı yenileyip yeniden deneyin ya da bilgileri elle girin.`);
+      setError(t('components.idScan.readerFailed', { message: cause?.message ?? String(cause) }));
       setStep('source');
     } finally {
       setProgress(null);
@@ -128,18 +124,18 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
   const footer =
     step === 'result' ? (
       <>
-        <Button variant="outline" onClick={() => { setLines(''); setStep('source'); }}>Yeniden tara</Button>
-        <Button icon="arrowRight" onClick={compare} disabled={!parsed || problems.length > 0}>Karşılaştır</Button>
+        <Button variant="outline" onClick={() => { setLines(''); setStep('source'); }}>{t('components.idScan.rescan')}</Button>
+        <Button icon="arrowRight" onClick={compare} disabled={!parsed || problems.length > 0}>{t('components.idScan.compare')}</Button>
       </>
     ) : step === 'compare' ? (
       <>
-        <Button variant="outline" onClick={() => setStep('result')}>Geri</Button>
-        <Button icon="check" onClick={() => { onApply(outcome); onClose(); }}>Forma yaz</Button>
+        <Button variant="outline" onClick={() => setStep('result')}>{t('components.idScan.back')}</Button>
+        <Button icon="check" onClick={() => { onApply(outcome); onClose(); }}>{t('components.idScan.apply')}</Button>
       </>
     ) : step === 'reading' ? (
-      <Button variant="outline" onClick={() => { abortRef.current?.abort(); setStep('source'); }}>Vazgeç</Button>
+      <Button variant="outline" onClick={() => { abortRef.current?.abort(); setStep('source'); }}>{t('common.cancel')}</Button>
     ) : (
-      <Button variant="outline" onClick={onClose}>Kapat</Button>
+      <Button variant="outline" onClick={onClose}>{t('common.close')}</Button>
     );
 
   return (
@@ -148,13 +144,12 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
         {step === 'source' && (
           <>
             <p className="text-ink-soft">
-              Pasaportun fotoğraflı sayfası ya da kimlik kartının <strong>arka yüzü</strong>: alttaki makine okunur satırlar (&lt;&lt;&lt;) net ve
-              parlamasız görünsün. Görüntü bu cihazda okunur; sunucuya gönderilmez ve saklanmaz.
+              {t('components.idScan.sourceHintBefore')} <strong>{t('components.idScan.sourceHintBack')}</strong>{t('components.idScan.sourceHintAfter')}
             </p>
-            {error && <Alert tone="warning" title="Okunamadı">{error}</Alert>}
+            {error && <Alert tone="warning" title={t('components.idScan.unreadable')}>{error}</Alert>}
             <CameraCapture onCapture={(blob) => read(blob, 'STAFF_SCAN')} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" icon="upload" onClick={() => fileRef.current?.click()}>Fotoğraf / tarama dosyası seç</Button>
+              <Button variant="outline" icon="upload" onClick={() => fileRef.current?.click()}>{t('components.idScan.chooseFile')}</Button>
               <input
                 ref={fileRef}
                 type="file"
@@ -167,11 +162,11 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
                   if (file) read(file, 'STAFF_SCAN');
                 }}
               />
-              <Button variant="ghost" icon="pencil" onClick={() => { setError(null); setLines(''); setStep('result'); }}>Satırları elle yaz</Button>
+              <Button variant="ghost" icon="pencil" onClick={() => { setError(null); setLines(''); setStep('result'); }}>{t('components.idScan.typeLines')}</Button>
             </div>
             {onlineDocuments.length > 0 && (
               <div className="flex flex-col gap-2 rounded-panel border border-line bg-surface-muted p-3">
-                <p className="text-xs font-bold text-ink-muted">Misafirin online check-in'de yüklediği belge</p>
+                <p className="text-xs font-bold text-ink-muted">{t('components.idScan.onlineDocuments')}</p>
                 <div className="flex flex-wrap gap-2">
                   {onlineDocuments.map((doc) => (
                     <Button key={doc.id} size="sm" variant="outline" icon="fileText" onClick={() => readOnline(doc)}>
@@ -186,7 +181,7 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
 
         {step === 'reading' && (
           <div className="flex flex-col items-center gap-3 py-8">
-            <Spinner label={progress?.status ?? 'Okunuyor…'} />
+            <Spinner label={progress?.status ?? t('components.idScan.readingEllipsis')} />
             {progress?.progress > 0 && progress.progress < 1 && (
               <div className="h-1.5 w-56 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuenow={Math.round(progress.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full bg-ink transition-all" style={{ width: `${Math.round(progress.progress * 100)}%` }} />
@@ -199,7 +194,7 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
           <>
             <Textarea
               name="mrz-lines"
-              label="Okunan satırlar (gerekirse belgeye bakarak düzeltin)"
+              label={t('components.idScan.linesLabel')}
               rows={3}
               value={lines}
               onChange={(event) => setLines(event.target.value.toUpperCase())}
@@ -208,28 +203,28 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
               autoComplete="off"
               placeholder={'P<TURYILMAZ<<AYSE<<<<<<<<<<<<<<<<<<<<<<<<<<<\nU123456784TUR8503161F3301102<<<<<<<<<<<<<<06'}
             />
-            {lines && !parsed && <Alert tone="warning">Satırlar MRZ biçiminde değil (pasaport 2 × 44, kimlik kartı 3 × 30 karakter).</Alert>}
+            {lines && !parsed && <Alert tone="warning">{t('components.idScan.notMrz')}</Alert>}
             {parsed && <ReadSummary parsed={parsed} problems={problems} />}
           </>
         )}
 
         {step === 'compare' && rows && (
           <>
-            <p className="text-ink-soft">Her alan için forma yazılacak değeri seçin. Kimlik alanları sağlama haneleriyle doğrulandı, varsayılan belgedeki. Adın sağlaması yok: kayıttaki seçili, farklıysa belgedekini seçebilirsiniz (Türkçe harf farkı fark sayılmaz).</p>
+            <p className="text-ink-soft">{t('components.idScan.compareHint')}</p>
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-ink-muted">
                 <tr>
-                  <th className="py-1 pr-2 font-semibold">Alan</th>
-                  <th className="py-1 pr-2 font-semibold">Kayıttaki</th>
-                  <th className="py-1 font-semibold">Belgeden okunan</th>
+                  <th className="py-1 pr-2 font-semibold">{t('components.idScan.colField')}</th>
+                  <th className="py-1 pr-2 font-semibold">{t('components.idScan.colCurrent')}</th>
+                  <th className="py-1 font-semibold">{t('components.idScan.colRead')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.key} className="border-t border-line">
                     <td className="py-2 pr-2 font-semibold text-ink">
-                      {FIELD_LABELS[row.key]}
-                      {row.same ? <Badge tone="success" className="ml-2">aynı</Badge> : row.current && row.read ? <Badge tone="warning" className="ml-2">farklı</Badge> : null}
+                      {t(`components.idScan.field.${row.key}`)}
+                      {row.same ? <Badge tone="success" className="ml-2">{t('components.idScan.same')}</Badge> : row.current && row.read ? <Badge tone="warning" className="ml-2">{t('components.idScan.different')}</Badge> : null}
                     </td>
                     <td className="py-2 pr-2">
                       <Choice name={row.key} checked={row.choice === 'current'} disabled={!row.current && !row.read} onChange={() => choose(row.key, 'current')} label={display(row.key, row.current)} />
@@ -242,12 +237,12 @@ export function IdScanDialog({ title, current, today, onlineDocuments = [], matc
               </tbody>
             </table>
             {outcome && !outcome.documentRead && (
-              <Alert tone="info">Kimlik alanlarından biri kayıttakinden seçildi: kimlik "elle girilmiş" sayılır, "kimlikten okundu" işareti konmaz.</Alert>
+              <Alert tone="info">{t('components.idScan.manualIdentity')}</Alert>
             )}
-            {outcome?.nameChanged && <Alert tone="info">Ad belgedeki gibi değişecek. MRZ'de Türkçe harf yoktur (Ç, Ş, Ğ, İ, Ö, Ü); gerekiyorsa formda düzeltin.</Alert>}
+            {outcome?.nameChanged && <Alert tone="info">{t('components.idScan.nameChanged')}</Alert>}
             {matches.length > 0 && (
-              <Alert tone="warning" title="Bu belge başka kartta da kayıtlı">
-                {matches.map((match) => `${match.name} (${match.idNumber})`).join(', ')}. Aynı kişiyse kartları Misafirler ekranından birleştirin.
+              <Alert tone="warning" title={t('components.idScan.duplicateTitle')}>
+                {t('components.idScan.duplicateBody', { matches: matches.map((match) => `${match.name} (${match.idNumber})`).join(', ') })}
               </Alert>
             )}
           </>
@@ -269,29 +264,30 @@ function Choice({ name, checked, disabled, onChange, label }) {
 
 /** Okunanın özeti ve sağlamalar. */
 function ReadSummary({ parsed, problems }) {
+  const t = useT();
   const turkish = parsed.nationality === 'TR' && parsed.turkishIdNumber;
   return (
     <div className="flex flex-col gap-3">
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-3">
-        <Item label="Belge">{parsed.documentType === 'PASSPORT' ? 'Pasaport' : parsed.documentType === 'NATIONAL_ID' ? 'Kimlik kartı' : 'Diğer'} ({parsed.format})</Item>
-        <Item label="Ad soyad">{`${parsed.givenNames} ${parsed.surname}`.trim() || '—'}</Item>
-        <Item label="Uyruk">{parsed.nationality ? countryName(parsed.nationality) : parsed.nationalityCode || '—'}</Item>
-        <Item label="Belge no"><span className="font-mono">{parsed.documentNumber || '—'}</span></Item>
-        {turkish && <Item label="TC kimlik no"><span className="font-mono">{parsed.turkishIdNumber}</span></Item>}
-        <Item label="Doğum tarihi">{parsed.birthDate ? formatDate(parsed.birthDate) : '—'}</Item>
-        <Item label="Son kullanma">{parsed.expiryDate ? formatDate(parsed.expiryDate) : '—'}</Item>
+        <Item label={t('components.idScan.document')}>{t(`components.idScan.docType.${parsed.documentType === 'PASSPORT' || parsed.documentType === 'NATIONAL_ID' ? parsed.documentType : 'OTHER'}`)} ({parsed.format})</Item>
+        <Item label={t('components.idScan.fullName')}>{`${parsed.givenNames} ${parsed.surname}`.trim() || '—'}</Item>
+        <Item label={t('components.idScan.field.nationality')}>{parsed.nationality ? countryName(parsed.nationality) : parsed.nationalityCode || '—'}</Item>
+        <Item label={t('components.idScan.documentNumber')}><span className="font-mono">{parsed.documentNumber || '—'}</span></Item>
+        {turkish && <Item label={t('components.idScan.turkishId')}><span className="font-mono">{parsed.turkishIdNumber}</span></Item>}
+        <Item label={t('components.idScan.field.birthDate')}>{parsed.birthDate ? formatDate(parsed.birthDate) : '—'}</Item>
+        <Item label={t('components.idScan.expiry')}>{parsed.expiryDate ? formatDate(parsed.expiryDate) : '—'}</Item>
       </dl>
       {problems.length === 0 ? (
-        <Alert tone="success" title="Sağlama haneleri tuttu">
-          Okuma doğrulandı{parsed.corrected ? ' (belge numarasındaki benzer karakterler sağlamaya göre düzeltildi)' : ''}. Adın sağlaması yoktur; belgeyle karşılaştırın.
+        <Alert tone="success" title={t('components.idScan.checksumOk')}>
+          {parsed.corrected ? t('components.idScan.verifiedCorrected') : t('components.idScan.verified')}
         </Alert>
       ) : (
-        <Alert tone="warning" title="Okuma doğrulanamadı">
-          {problems.join('; ')}. Satırları belgeye bakarak düzeltin ya da yeniden tarayın.
+        <Alert tone="warning" title={t('components.idScan.notVerified')}>
+          {t('components.idScan.problems', { problems: problems.join('; ') })}
         </Alert>
       )}
-      {parsed.expired && <Alert tone="danger" title="Belgenin süresi dolmuş">Son kullanma {formatDate(parsed.expiryDate)}. Geçerli bir belge isteyin.</Alert>}
-      {parsed.nameTruncated && <Alert tone="info">Ad, belgedeki satıra sığmadığı için kısaltılmış olabilir.</Alert>}
+      {parsed.expired && <Alert tone="danger" title={t('components.idScan.expiredTitle')}>{t('components.idScan.expiredBody', { date: formatDate(parsed.expiryDate) })}</Alert>}
+      {parsed.nameTruncated && <Alert tone="info">{t('components.idScan.nameTruncated')}</Alert>}
     </div>
   );
 }
@@ -311,6 +307,7 @@ function Item({ label, children }) {
  * @param {{ onCapture: (blob: Blob) => void }} props
  */
 function CameraCapture({ onCapture }) {
+  const t = useT();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [state, setState] = useState('idle');
@@ -326,7 +323,7 @@ function CameraCapture({ onCapture }) {
   async function start() {
     if (!navigator.mediaDevices?.getUserMedia) {
       setState('unavailable');
-      setMessage('Bu tarayıcı kameraya erişemiyor (güvenli bağlantı gerekir). Fotoğraf dosyası seçin.');
+      setMessage(t('components.idScan.cameraUnsupported'));
       return;
     }
     setState('starting');
@@ -342,7 +339,7 @@ function CameraCapture({ onCapture }) {
       });
     } catch (cause) {
       setState('unavailable');
-      setMessage(cause?.name === 'NotAllowedError' ? 'Kamera izni verilmedi. Tarayıcının adres çubuğundan izin verin ya da fotoğraf dosyası seçin.' : 'Kamera açılamadı. Fotoğraf dosyası seçin.');
+      setMessage(cause?.name === 'NotAllowedError' ? t('components.idScan.cameraDenied') : t('components.idScan.cameraFailed'));
     }
   }
 
@@ -375,13 +372,13 @@ function CameraCapture({ onCapture }) {
           <div className="pointer-events-none absolute inset-[8%] rounded-item border-2 border-white/80">
             <div className="absolute inset-x-[4%] bottom-[6%] h-[24%] rounded border border-dashed border-white/80" />
             <span className="absolute bottom-[32%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-2 py-0.5 text-xs text-white">
-              &lt;&lt;&lt; satırları kesikli alana
+              {t('components.idScan.frameHint')}
             </span>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button icon="camera" onClick={capture} disabled={state !== 'live'}>Çek ve oku</Button>
-          <Button variant="outline" onClick={() => { stop(); setState('idle'); }}>Kamerayı kapat</Button>
+          <Button icon="camera" onClick={capture} disabled={state !== 'live'}>{t('components.idScan.capture')}</Button>
+          <Button variant="outline" onClick={() => { stop(); setState('idle'); }}>{t('components.idScan.closeCamera')}</Button>
         </div>
       </div>
     );
@@ -391,7 +388,7 @@ function CameraCapture({ onCapture }) {
       {message && <Alert tone="info">{message}</Alert>}
       <div>
         <Button icon="camera" onClick={start}>
-          <span>Kamerayla tara</span>
+          <span>{t('components.idScan.scanWithCamera')}</span>
         </Button>
       </div>
     </div>
@@ -400,11 +397,12 @@ function CameraCapture({ onCapture }) {
 
 /** Kişinin kimliği belgeden okunduysa küçük rozet. */
 export function IdReadBadge({ read }) {
+  const t = useT();
   if (!read) return null;
   return (
     <Badge tone="success">
       <Icon name="checkCircle" className="inline size-3.5" />
-      Kimlikten okundu{read.at ? ` · ${formatDate(read.at.slice(0, 10))}` : ''}
+      {read.at ? t('components.idScan.readBadgeAt', { date: formatDate(read.at.slice(0, 10)) }) : t('components.idScan.readBadge')}
     </Badge>
   );
 }

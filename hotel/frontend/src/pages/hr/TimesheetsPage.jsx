@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { timesheetInputSchema, weekStartOf } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select, Spinner } from '@hotelos/ui';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { hrKeys, minutesText } from '../../lib/hr.js';
@@ -20,7 +21,7 @@ import { TimesheetCell } from './TimesheetCell.jsx';
 
 /** Sayfada personel sayısı: 7 gün × hücre girişleri ağır; küçük sayfa. */
 const PAGE_SIZE = 25;
-const ERROR_TITLES = Object.freeze({ PAYROLL_MONTH_LOCKED: 'Bordro ayı kilitli', TIMESHEET_ON_LEAVE: 'İzinli gün' });
+const ERROR_TITLE_KEYS = Object.freeze({ PAYROLL_MONTH_LOCKED: 'hr.export.locked', TIMESHEET_ON_LEAVE: 'hr.timesheets.onLeave' });
 
 /**
  * Günlük puantaj (modül 52): hafta seçici, departman ve arama; personel × gün ızgarası. Hücrede durum (Geldi /
@@ -29,6 +30,7 @@ const ERROR_TITLES = Object.freeze({ PAYROLL_MONTH_LOCKED: 'Bordro ayı kilitli'
  * uyarıda. Satır sonunda haftanın çalışma ve mesai süresi. "Bordroya aktar" ayın özetini 51'in puantajına yazar.
  */
 export function TimesheetsPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.HR_MANAGE);
   const { today } = useHotelToday();
@@ -65,7 +67,7 @@ export function TimesheetsPage() {
       setDraft({});
       setErrors({});
       setServerError(null);
-      toastSuccess(`${result.saved} gün kaydedildi`);
+      toastSuccess(t('hr.timesheets.saved', { count: result.saved }));
     },
     onError: setServerError,
   });
@@ -102,51 +104,51 @@ export function TimesheetsPage() {
           canManage && (
             <>
               <Button type="button" variant="outline" icon="upload" onClick={() => setExporting(true)}>
-                Bordroya aktar
+                {t('hr.timesheets.export')}
               </Button>
               <Button type="button" icon="check" disabled={!changedKeys.length || save.isPending} onClick={submit}>
-                {save.isPending ? 'Kaydediliyor…' : changedKeys.length ? `${changedKeys.length} günü kaydet` : 'Kaydet'}
+                {save.isPending ? t('common.saving') : changedKeys.length ? t('hr.timesheets.saveDays', { count: changedKeys.length }) : t('common.save')}
               </Button>
             </>
           )
         }
       >
         <WeekPicker weekStart={weekStart} today={today} onChange={setWeekStart} />
-        <Select label="Departman" name="timesheet-department" options={[{ value: '', label: 'Hepsi' }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
-        <Input label="Ara" name="timesheet-search" placeholder="Ad ya da sicil" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-48" />
+        <Select label={t('hr.common.department')} name="timesheet-department" options={[{ value: '', label: t('hr.common.all') }, ...(departments.data ?? []).map((row) => ({ value: row.id, label: row.name }))]} value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="w-full sm:w-44" />
+        <Input label={t('hr.common.search')} name="timesheet-search" placeholder={t('hr.common.nameOrCode')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-48" />
       </Toolbar>
       {serverError && (
-        <Alert tone="danger" title={ERROR_TITLES[serverError.code] ?? 'Kaydedilmedi'}>
+        <Alert tone="danger" title={ERROR_TITLE_KEYS[serverError.code] ? t(ERROR_TITLE_KEYS[serverError.code]) : t('common.notSaved')}>
           {serverError.message}
           {serverError.code === 'TIMESHEET_ON_LEAVE' && (
             <>
               {' '}
               <Link to="/ik/izinler" className="font-semibold hover:underline">
-                İzinler →
+                {t('hr.layout.leaves')} →
               </Link>
             </>
           )}
         </Alert>
       )}
-      {changedKeys.length > 0 && <p className="text-xs text-ink-muted">Kaydedilmemiş değişiklik var; hafta ya da süzgeç değişirse kaybolur.</p>}
+      {changedKeys.length > 0 && <p className="text-xs text-ink-muted">{t('hr.timesheets.unsaved')}</p>}
       {grid.isError && (
-        <Alert tone="danger" title="Puantaj yüklenemedi" action={<Button variant="outline" size="sm" icon="refresh" onClick={() => grid.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('hr.timesheets.loadFailed')} action={<Button variant="outline" size="sm" icon="refresh" onClick={() => grid.refetch()}>{t('common.retry')}</Button>}>
           {grid.error.message}
         </Alert>
       )}
       <div className={`overflow-hidden rounded-card bg-surface shadow-card ${grid.isFetching && !grid.isPending ? 'opacity-60' : ''}`}>
         <div className="overflow-x-auto">
           {grid.isPending && <Spinner className="py-14" />}
-          {data && data.items.length === 0 && <p className="px-6 py-10 text-center text-sm text-ink-muted">Bu haftada çalışan personel yok.</p>}
+          {data && data.items.length === 0 && <p className="px-6 py-10 text-center text-sm text-ink-muted">{t('hr.common.noEmployeesThisWeek')}</p>}
           {data && data.items.length > 0 && (
             <table className="w-full min-w-[72rem] text-sm">
               <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-10 bg-surface-muted px-4 py-3 font-bold">Personel</th>
+                  <th scope="col" className="sticky left-0 z-10 bg-surface-muted px-4 py-3 font-bold">{t('hr.common.employee')}</th>
                   {days.map((date) => (
                     <DayHeader key={date} date={date} meta={dayMeta.get(date)} today={today} />
                   ))}
-                  <th scope="col" className="px-3 py-3 text-right font-bold">Hafta</th>
+                  <th scope="col" className="px-3 py-3 text-right font-bold">{t('hr.common.week')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -176,9 +178,9 @@ export function TimesheetsPage() {
                       })}
                       <td className="px-3 py-2 text-right align-top text-xs tabular-nums">
                         <span className="block font-semibold text-ink">{minutesText(summary.worked)}</span>
-                        {summary.overtime > 0 && <span className="block text-warning-ink">+{minutesText(summary.overtime)} mesai</span>}
+                        {summary.overtime > 0 && <span className="block text-warning-ink">{t('hr.timesheets.overtime', { time: minutesText(summary.overtime) })}</span>}
                         <span className="block text-ink-muted">
-                          {summary.present} geldi{summary.absent ? ` · ${summary.absent} gelmedi` : ''}
+                          {t('hr.timesheets.present', { count: summary.present })}{summary.absent ? ` · ${t('hr.timesheets.absent', { count: summary.absent })}` : ''}
                         </span>
                       </td>
                     </tr>
@@ -191,19 +193,19 @@ export function TimesheetsPage() {
         {data?.meta && data.meta.totalPages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3.5 text-xs">
             <span className="font-semibold text-ink-muted">
-              Toplam <span className="text-ink">{data.meta.total}</span> personel
+              {t('hr.timesheets.totalBefore')} <span className="text-ink">{data.meta.total}</span> {t('hr.timesheets.totalAfter')}
             </span>
             <span className="flex items-center gap-2">
-              <Button type="button" size="sm" variant="outline" icon="chevronLeft" aria-label="Önceki sayfa" disabled={page <= 1 || changedKeys.length > 0} onClick={() => setPage(page - 1)} />
+              <Button type="button" size="sm" variant="outline" icon="chevronLeft" aria-label={t('hr.timesheets.prevPage')} disabled={page <= 1 || changedKeys.length > 0} onClick={() => setPage(page - 1)} />
               <span className="font-semibold tabular-nums text-ink-soft">
                 {data.meta.page} / {data.meta.totalPages}
               </span>
-              <Button type="button" size="sm" variant="outline" icon="chevronRight" aria-label="Sonraki sayfa" disabled={page >= data.meta.totalPages || changedKeys.length > 0} onClick={() => setPage(page + 1)} />
+              <Button type="button" size="sm" variant="outline" icon="chevronRight" aria-label={t('hr.timesheets.nextPage')} disabled={page >= data.meta.totalPages || changedKeys.length > 0} onClick={() => setPage(page + 1)} />
             </span>
           </div>
         )}
       </div>
-      <p className="text-xs text-ink-muted">Günlük norm {minutesText(dailyWorkMinutes)}; üstü mesai. Hafta tatili ve resmî tatil kayıt yoksa varsayılan görünür, o gün "Geldi" seçilirse bayram / hafta tatili çalışması sayılır. İzinli günü izin kaydı belirler.</p>
+      <p className="text-xs text-ink-muted">{t('hr.timesheets.footnote', { norm: minutesText(dailyWorkMinutes) })}</p>
       {exporting && <PayrollExportDialog today={today} departments={departments.data ?? []} onClose={() => setExporting(false)} />}
     </div>
   );

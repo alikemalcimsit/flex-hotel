@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Icon } from '@hotelos/ui';
 import { api } from '../lib/api.js';
+import { formatPercent } from '../lib/format.js';
 import { PERMISSIONS, useCan } from '../lib/permissions.js';
 import { socket } from '../lib/socket.js';
 import { useHotelContext } from '../lib/useHotel.js';
 import { visibleSections } from '../layout/navigation.js';
+import { getIntlLocale } from '../i18n/current.js';
+import { useT } from '../i18n/index.jsx';
 import { useNavText } from '../i18n/useNavText.js';
 import { useAuthStore } from '../store/auth.js';
 import { DashboardOverview } from './dashboard/DashboardOverview.jsx';
@@ -26,19 +29,20 @@ const HEALTH_POLL_MS = 30_000;
  * hızlı erişimi görür.
  */
 
-/** Hızlı erişim kartlarının alt yazısı; menüde olmayan bilgi. */
-const SHORTCUT_HINTS = {
-  '/odalar/liste': 'Doluluk, kat hizmeti, arıza kayıtları',
-  '/odalar/musaitlik': 'Oda tipi bazında boş oda takvimi',
-  '/odalar/atama': 'Bekleyen rezervasyonlara oda ata',
-  '/ayarlar/otel': 'Ad, iletişim, giriş/çıkış saatleri',
-  '/ayarlar/oda-tipleri': 'Kapasite ve taban fiyatlar',
-  '/ayarlar/vergiler': 'KDV ve diğer vergiler',
-  '/ayarlar/sezonlar': 'Sezon tarihleri ve fiyat çarpanı',
-  '/ayarlar/genel': 'Pansiyon ve iptal politikası',
-};
+/** Hızlı erişim kartlarının alt yazısı (sözlük anahtarı `home.hint.<id>`); menüde olmayan bilgi. */
+const SHORTCUT_HINTS = Object.freeze({
+  '/odalar/liste': 'roomList',
+  '/odalar/musaitlik': 'availability',
+  '/odalar/atama': 'roomAssignment',
+  '/ayarlar/otel': 'hotel',
+  '/ayarlar/oda-tipleri': 'roomTypes',
+  '/ayarlar/vergiler': 'taxes',
+  '/ayarlar/sezonlar': 'seasons',
+  '/ayarlar/genel': 'general',
+});
 
 export function HomePage() {
+  const t = useT();
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
   const canDashboard = useCan()(PERMISSIONS.DASHBOARD_VIEW);
@@ -70,40 +74,40 @@ export function HomePage() {
     {
       key: 'backend',
       icon: 'server',
-      label: 'Sunucu',
+      label: t('home.status.server'),
       ...(health.isPending
-        ? { tone: 'neutral', text: 'Kontrol ediliyor' }
+        ? { tone: 'neutral', text: t('home.status.checking') }
         : health.isError
-          ? { tone: 'danger', text: 'Yanıt yok' }
-          : { tone: 'success', text: 'Çalışıyor' }),
-      detail: health.isError ? health.error.message : 'API ve sağlık kontrolü',
+          ? { tone: 'danger', text: t('home.status.noResponse') }
+          : { tone: 'success', text: t('home.status.running') }),
+      detail: health.isError ? health.error.message : t('home.status.serverDetail'),
     },
     {
       key: 'db',
       icon: 'database',
-      label: 'Veritabanı',
+      label: t('home.status.database'),
       ...(!health.data
-        ? { tone: 'neutral', text: 'Bilinmiyor' }
+        ? { tone: 'neutral', text: t('home.status.unknown') }
         : health.data.db === 'ok'
-          ? { tone: 'success', text: 'Bağlı' }
-          : { tone: 'danger', text: 'Bağlantı yok' }),
+          ? { tone: 'success', text: t('home.status.connected') }
+          : { tone: 'danger', text: t('home.status.noConnection') }),
       detail: 'PostgreSQL',
     },
     {
       key: 'socket',
       icon: 'zap',
-      label: 'Canlı bağlantı',
-      ...(socketConnected ? { tone: 'success', text: 'Bağlı' } : { tone: 'danger', text: 'Kopuk' }),
-      detail: 'Anlık güncellemeler (Socket.IO)',
+      label: t('home.status.live'),
+      ...(socketConnected ? { tone: 'success', text: t('home.status.connected') } : { tone: 'danger', text: t('home.status.disconnected') }),
+      detail: t('home.status.liveDetail'),
     },
     {
       key: 'cache',
       icon: 'layers',
-      label: 'Önbellek',
+      label: t('home.status.cache'),
       ...(cache
-        ? { tone: 'info', text: `%${Math.round(cache.hitRate * 100)} isabet` }
-        : { tone: 'neutral', text: 'Bilinmiyor' }),
-      detail: cache ? `${cache.entries} kayıt · ${cache.hits} isabet · ${cache.misses} ıska` : 'Sunucu yanıtı bekleniyor',
+        ? { tone: 'info', text: t('home.status.hitRate', { rate: formatPercent(Math.round(cache.hitRate * 100)) }) }
+        : { tone: 'neutral', text: t('home.status.unknown') }),
+      detail: cache ? t('home.status.cacheDetail', { entries: cache.entries, hits: cache.hits, misses: cache.misses }) : t('home.status.awaiting'),
     },
   ];
 
@@ -112,7 +116,7 @@ export function HomePage() {
     .flatMap((section) => section.items)
     .filter((item) => item.children?.length);
 
-  const today = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
+  const today = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(
     new Date(),
   );
 
@@ -124,13 +128,11 @@ export function HomePage() {
           <div>
             <p className="text-sm font-semibold capitalize text-white/60">{today}</p>
             <h1 className="mt-2 text-[1.9rem] font-bold leading-tight sm:text-[2.2rem]">
-              Hoş geldiniz{user?.name ? `, ${user.name}` : ''}
+              {user?.name ? t('home.welcomeName', { name: user.name }) : t('home.welcome')}
             </h1>
             <p className="mt-2 max-w-xl text-sm text-white/70">
-              {hotelQuery.data?.name ? `${hotelQuery.data.name} paneli. ` : ''}
-              {canDashboard
-                ? 'Günün durumu aşağıda; kartlardan ilgili ekrana geçebilirsiniz.'
-                : 'Sistem durumu aşağıda; bölümlere hızlı erişim kartlarından geçebilirsiniz.'}
+              {hotelQuery.data?.name ? `${t('home.hotelPanel', { name: hotelQuery.data.name })} ` : ''}
+              {canDashboard ? t('home.introDashboard') : t('home.introSystem')}
             </p>
           </div>
           <Link
@@ -138,7 +140,7 @@ export function HomePage() {
             className="inline-flex items-center gap-2 rounded-control bg-white px-5 py-2.5 text-sm font-bold text-ink transition-colors duration-200 hover:bg-white/90"
           >
             <Icon name="calendar" className="size-4" />
-            Müsaitliğe bak
+            {t('home.checkAvailability')}
           </Link>
         </div>
       </section>
@@ -148,11 +150,11 @@ export function HomePage() {
       <section aria-labelledby="system-status-title">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="system-status-title" className="text-lg font-bold text-ink">
-            Sistem durumu
+            {t('home.systemStatus')}
           </h2>
           {health.dataUpdatedAt > 0 && (
             <p className="text-xs font-semibold text-ink-muted">
-              Son kontrol {new Date(health.dataUpdatedAt).toLocaleTimeString('tr-TR')} · {HEALTH_POLL_MS / 1000} sn’de bir
+              {t('home.lastCheck', { time: new Date(health.dataUpdatedAt).toLocaleTimeString(getIntlLocale()), seconds: HEALTH_POLL_MS / 1000 })}
             </p>
           )}
         </div>
@@ -190,7 +192,7 @@ export function HomePage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold text-ink">{nav.child(child, group)}</span>
                     {SHORTCUT_HINTS[child.to] && (
-                      <span className="mt-0.5 block text-xs text-ink-muted">{SHORTCUT_HINTS[child.to]}</span>
+                      <span className="mt-0.5 block text-xs text-ink-muted">{t(`home.hint.${SHORTCUT_HINTS[child.to]}`)}</span>
                     )}
                   </span>
                   <Icon

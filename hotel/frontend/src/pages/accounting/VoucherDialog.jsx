@@ -2,12 +2,8 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   INSTRUMENT_KINDS,
-  INSTRUMENT_KIND_LABELS,
   MAX_VOUCHER_LINES,
-  TREASURY_KIND_LABELS,
   VOUCHER_LINE_KINDS_BY_TYPE,
-  VOUCHER_LINE_KIND_LABELS,
-  VOUCHER_TYPE_LABELS,
   fromCents,
   needsPaymentApproval,
   toCents,
@@ -15,6 +11,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys } from '../../lib/accounting.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -29,13 +26,6 @@ import { LedgerAccountField } from './LedgerAccountField.jsx';
 const CARI_TYPES = Object.freeze(['COLLECTION', 'PAYMENT']);
 /** Carisiz giriş / çıkış: karşı hesap (masraf / gelir) genel muhasebeden seçilebilir (modül 48). */
 const TREASURY_ONLY_TYPES = Object.freeze(['TREASURY_IN', 'TREASURY_OUT']);
-const TYPE_HINTS = Object.freeze({
-  COLLECTION: 'Cari alacaklanır (borcu düşer); para kasaya / bankaya girer ya da alınan çek / senet portföye girer.',
-  PAYMENT: 'Cari borçlanır (borcumuz düşer); para kasadan / bankadan çıkar, verilen çek "ödenecek" olur ya da portföydeki çek ciro edilir.',
-  TRANSFER: 'Kasa / banka arası aktarma (aynı para birimi). Döviz bozdurma çıkış + giriş fişiyle yapılır.',
-  TREASURY_IN: 'Carisiz giriş: banka faizi, diğer gelir…',
-  TREASURY_OUT: 'Carisiz çıkış: masraf, banka komisyonu… Kasa eksiye düşmez.',
-});
 
 let lineKey = 0;
 const emptyLine = (kind) => ({ key: ++lineKey, kind, amount: '', treasuryAccountId: '', instrumentId: '', instrumentKind: 'CHEQUE', number: '', bankName: '', branch: '', drawer: '', dueDate: '' });
@@ -63,6 +53,7 @@ function linesTotal(lines) {
  * }} props
  */
 export function VoucherDialog({ type: initialType, account = null, treasuryAccountId = null, onClose, onDone }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { today } = useHotelToday();
   const [requestId] = useState(newRequestId);
@@ -88,8 +79,8 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
   const currency = treasury.data?.currency ?? '';
   const accounts = treasury.data?.items ?? [];
   const accountOptions = (filter = () => true) => [
-    { value: '', label: 'Seçin' },
-    ...accounts.filter(filter).map((row) => ({ value: row.id, label: `${row.name} · ${TREASURY_KIND_LABELS[row.kind]} · ${formatMoney(row.balance, row.currency)}` })),
+    { value: '', label: t('accounting.common.choose') },
+    ...accounts.filter(filter).map((row) => ({ value: row.id, label: `${row.name} · ${t(`accounting.treasuryKind.${row.kind}`)} · ${formatMoney(row.balance, row.currency)}` })),
   ];
   const cari = CARI_TYPES.includes(type);
   const total = cari ? linesTotal(lines) : linesTotal([{ amount: header.amount }]);
@@ -100,9 +91,9 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
     mutationFn: (body) => apiPost('/accounting/vouchers', body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: accountingKeys.all });
-      if (!result.created) toastSuccess('Bu fiş zaten kaydedilmişti; ikinci kez yazılmadı');
-      else if (result.voucher.status === 'PENDING_APPROVAL') toastSuccess(`${result.voucher.number} onaya gönderildi; başka bir yetkili onaylayınca işlenir`);
-      else toastSuccess(`${result.voucher.number} işlendi`);
+      if (!result.created) toastSuccess(t('accounting.voucherDialog.alreadySaved'));
+      else if (result.voucher.status === 'PENDING_APPROVAL') toastSuccess(t('accounting.voucherDialog.sentForApproval', { number: result.voucher.number }));
+      else toastSuccess(t('accounting.voucherDialog.posted', { number: result.voucher.number }));
       onDone?.(result);
       onClose();
     },
@@ -166,29 +157,29 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
     <Modal
       open
       size="xl"
-      title={VOUCHER_TYPE_LABELS[type]}
+      title={t(`accounting.voucherType.${type}`)}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <span className="mr-auto text-sm tabular-nums text-ink-soft">
-            Toplam <strong className="text-ink">{formatMoney(total, cari ? currency : (accounts.find((row) => row.id === header.treasuryAccountId)?.currency ?? currency))}</strong>
+            {t('accounting.voucherDialog.total')} <strong className="text-ink">{formatMoney(total, cari ? currency : (accounts.find((row) => row.id === header.treasuryAccountId)?.currency ?? currency))}</strong>
           </span>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="voucher-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : approval ? 'Onaya gönder' : 'Fişi işle'}
+            {busy ? t('common.saving') : approval ? t('accounting.voucherDialog.sendForApproval') : t('accounting.voucherDialog.submit')}
           </Button>
         </>
       }
     >
       <form id="voucher-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="Fiş işlenmedi">
+          <Alert tone="danger" title={t('accounting.voucherDialog.failed')}>
             {serverError.message}
           </Alert>
         )}
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fiş türü">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('accounting.voucherDialog.typeGroup')}>
           {['COLLECTION', 'PAYMENT', 'TRANSFER', 'TREASURY_IN', 'TREASURY_OUT'].map((value) => (
             <button
               key={value}
@@ -198,16 +189,16 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
               onClick={() => changeType(value)}
               className={`rounded-full border px-3 py-1 text-sm font-semibold transition-colors ${type === value ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-ink'}`}
             >
-              {VOUCHER_TYPE_LABELS[value]}
+              {t(`accounting.voucherType.${value}`)}
             </button>
           ))}
         </div>
-        <p className="-mt-2 text-xs text-ink-muted">{TYPE_HINTS[type]}</p>
+        <p className="-mt-2 text-xs text-ink-muted">{t(`accounting.voucherDialog.hint.${type}`)}</p>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Input label="Fiş tarihi" type="date" name="voucher-date" value={date} max={today} min={settings.data?.settings.startDate} onChange={(event) => setDate(event.target.value)} error={errors.date} disabled={busy} />
-          <Input label="Açıklama" name="voucher-description" value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} className="sm:col-span-2" />
-          <Input label="Belge no (isteğe bağlı)" name="voucher-reference" value={reference} onChange={(event) => setReference(event.target.value)} error={errors.reference} disabled={busy} />
+          <Input label={t('accounting.voucherDialog.date')} type="date" name="voucher-date" value={date} max={today} min={settings.data?.settings.startDate} onChange={(event) => setDate(event.target.value)} error={errors.date} disabled={busy} />
+          <Input label={t('accounting.common.description')} name="voucher-description" value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} className="sm:col-span-2" />
+          <Input label={t('accounting.voucherDialog.reference')} name="voucher-reference" value={reference} onChange={(event) => setReference(event.target.value)} error={errors.reference} disabled={busy} />
           {cari && (
             <div className="sm:col-span-2">
               <LedgerAccountField value={ledgerAccount} onChange={setLedgerAccount} currency={currency} error={errors.ledgerAccountId} disabled={busy} />
@@ -220,26 +211,26 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
             {lines.map((line, index) => (
               <div key={line.key} className="grid grid-cols-1 gap-3 rounded-item border border-line bg-surface-muted p-3 sm:grid-cols-6">
                 <Select
-                  label={`Satır ${index + 1}`}
+                  label={t('accounting.voucherDialog.lineN', { n: index + 1 })}
                   value={line.kind}
                   onChange={(event) => setLine(line.key, { kind: event.target.value, instrumentId: '', amount: event.target.value === 'ENDORSE' ? '' : line.amount })}
-                  options={kinds.map((value) => ({ value, label: VOUCHER_LINE_KIND_LABELS[value] }))}
+                  options={kinds.map((value) => ({ value, label: t(`accounting.voucherLineKind.${value}`) }))}
                   disabled={busy}
                   className="sm:col-span-2"
                 />
                 {line.kind === 'ENDORSE' ? (
                   <Select
-                    label="Portföydeki çek / senet"
+                    label={t('accounting.voucherDialog.portfolioInstrument')}
                     value={line.instrumentId}
                     onChange={(event) => {
                       const picked = portfolio.data?.items.find((row) => row.id === event.target.value);
                       setLine(line.key, { instrumentId: event.target.value, amount: picked?.amount ?? '' });
                     }}
                     options={[
-                      { value: '', label: portfolio.isPending ? 'Yükleniyor…' : portfolio.data?.items.length ? 'Seçin' : 'Portföyde çek / senet yok' },
+                      { value: '', label: portfolio.isPending ? t('common.loading') : portfolio.data?.items.length ? t('accounting.common.choose') : t('accounting.voucherDialog.portfolioEmpty') },
                       ...(portfolio.data?.items ?? [])
                         .filter((row) => row.id === line.instrumentId || !usedCheques.has(row.id))
-                        .map((row) => ({ value: row.id, label: `${INSTRUMENT_KIND_LABELS[row.kind]} ${row.number}${row.bankName ? ` · ${row.bankName}` : ''} · vade ${formatDate(row.dueDate)} · ${formatMoney(row.amount, row.currency)} · ${row.account.name}` })),
+                        .map((row) => ({ value: row.id, label: `${t(`accounting.instrumentKind.${row.kind}`)} ${row.number}${row.bankName ? ` · ${row.bankName}` : ''} · ${t('accounting.common.dueOn', { date: formatDate(row.dueDate) })} · ${formatMoney(row.amount, row.currency)} · ${row.account.name}` })),
                     ]}
                     error={errors[`lines.${index}.instrumentId`]}
                     disabled={busy}
@@ -247,7 +238,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
                   />
                 ) : line.kind === 'TREASURY' ? (
                   <Select
-                    label="Kasa / banka"
+                    label={t('accounting.common.treasury')}
                     value={line.treasuryAccountId}
                     onChange={(event) => setLine(line.key, { treasuryAccountId: event.target.value })}
                     options={accountOptions((row) => row.currency === currency)}
@@ -257,25 +248,25 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
                   />
                 ) : (
                   <Select
-                    label="Tür"
+                    label={t('accounting.common.type')}
                     value={line.instrumentKind}
                     onChange={(event) => setLine(line.key, { instrumentKind: event.target.value })}
-                    options={INSTRUMENT_KINDS.map((value) => ({ value, label: INSTRUMENT_KIND_LABELS[value] }))}
+                    options={INSTRUMENT_KINDS.map((value) => ({ value, label: t(`accounting.instrumentKind.${value}`) }))}
                     disabled={busy}
                     className="sm:col-span-1"
                   />
                 )}
                 {(line.kind === 'CHEQUE_IN' || line.kind === 'CHEQUE_OUT') && (
                   <>
-                    <Input label="Numara" value={line.number} onChange={(event) => setLine(line.key, { number: event.target.value })} error={errors[`lines.${index}.number`]} disabled={busy} className="sm:col-span-2" />
-                    <Input label="Vade" type="date" value={line.dueDate} onChange={(event) => setLine(line.key, { dueDate: event.target.value })} error={errors[`lines.${index}.dueDate`]} disabled={busy} />
-                    <Input label="Banka" value={line.bankName} onChange={(event) => setLine(line.key, { bankName: event.target.value })} error={errors[`lines.${index}.bankName`]} disabled={busy} className="sm:col-span-2" />
-                    <Input label="Şube" value={line.branch} onChange={(event) => setLine(line.key, { branch: event.target.value })} disabled={busy} />
+                    <Input label={t('accounting.voucherDialog.number')} value={line.number} onChange={(event) => setLine(line.key, { number: event.target.value })} error={errors[`lines.${index}.number`]} disabled={busy} className="sm:col-span-2" />
+                    <Input label={t('accounting.common.due')} type="date" value={line.dueDate} onChange={(event) => setLine(line.key, { dueDate: event.target.value })} error={errors[`lines.${index}.dueDate`]} disabled={busy} />
+                    <Input label={t('accounting.common.bank')} value={line.bankName} onChange={(event) => setLine(line.key, { bankName: event.target.value })} error={errors[`lines.${index}.bankName`]} disabled={busy} className="sm:col-span-2" />
+                    <Input label={t('accounting.common.branch')} value={line.branch} onChange={(event) => setLine(line.key, { branch: event.target.value })} disabled={busy} />
                     {line.kind === 'CHEQUE_IN' ? (
-                      <Input label="Keşideci / borçlu" value={line.drawer} onChange={(event) => setLine(line.key, { drawer: event.target.value })} disabled={busy} className="sm:col-span-3" />
+                      <Input label={t('accounting.voucherDialog.drawer')} value={line.drawer} onChange={(event) => setLine(line.key, { drawer: event.target.value })} disabled={busy} className="sm:col-span-3" />
                     ) : (
                       <Select
-                        label="Ödeneceği banka hesabı"
+                        label={t('accounting.voucherDialog.payingBank')}
                         value={line.treasuryAccountId}
                         onChange={(event) => setLine(line.key, { treasuryAccountId: event.target.value })}
                         options={accountOptions((row) => row.kind === 'BANK' && row.currency === currency)}
@@ -287,7 +278,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
                   </>
                 )}
                 <Input
-                  label="Tutar"
+                  label={t('accounting.common.amount')}
                   inputMode="decimal"
                   value={line.amount}
                   onChange={(event) => setLine(line.key, { amount: event.target.value })}
@@ -297,7 +288,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
                 />
                 <div className="flex items-end justify-end sm:col-span-1">
                   <Button type="button" size="sm" variant="ghost" icon="trash" onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))} disabled={busy || lines.length === 1}>
-                    Sil
+                    {t('accounting.voucherDialog.remove')}
                   </Button>
                 </div>
               </div>
@@ -306,20 +297,20 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
             <div className="flex flex-wrap gap-2">
               {kinds.map((value) => (
                 <Button key={value} type="button" size="sm" variant="outline" icon="plus" onClick={() => setLines((current) => [...current, emptyLine(value)])} disabled={busy || lines.length >= MAX_VOUCHER_LINES}>
-                  {VOUCHER_LINE_KIND_LABELS[value]}
+                  {t(`accounting.voucherLineKind.${value}`)}
                 </Button>
               ))}
             </div>
             {approval && (
-              <Alert tone="warning" title="Onaya gidecek">
-                Toplam onay eşiğine ({formatMoney(settings.data.settings.paymentApprovalAmount, currency)}) eşit ya da üstünde: başka bir yetkili onaylayınca işlenir; kasa yeterliliğine onay anında bakılır.
+              <Alert tone="warning" title={t('accounting.voucherDialog.approvalTitle')}>
+                {t('accounting.voucherDialog.approvalBody', { amount: formatMoney(settings.data.settings.paymentApprovalAmount, currency) })}
               </Alert>
             )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Select
-              label={type === 'TRANSFER' ? 'Kaynak hesap' : 'Kasa / banka'}
+              label={type === 'TRANSFER' ? t('accounting.voucherDialog.source') : t('accounting.common.treasury')}
               value={header.treasuryAccountId}
               onChange={(event) => setHeader((current) => ({ ...current, treasuryAccountId: event.target.value }))}
               options={accountOptions()}
@@ -328,7 +319,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
             />
             {type === 'TRANSFER' && (
               <Select
-                label="Hedef hesap"
+                label={t('accounting.voucherDialog.target')}
                 value={header.targetTreasuryAccountId}
                 onChange={(event) => setHeader((current) => ({ ...current, targetTreasuryAccountId: event.target.value }))}
                 options={accountOptions((row) => row.id !== header.treasuryAccountId)}
@@ -336,14 +327,14 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
                 disabled={busy}
               />
             )}
-            <Input label="Tutar" inputMode="decimal" value={header.amount} onChange={(event) => setHeader((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} disabled={busy} />
+            <Input label={t('accounting.common.amount')} inputMode="decimal" value={header.amount} onChange={(event) => setHeader((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} disabled={busy} />
             {TREASURY_ONLY_TYPES.includes(type) && (
               <div className="sm:col-span-3">
                 <GlAccountField
-                  label="Karşı hesap (masraf / gelir, isteğe bağlı)"
+                  label={t('accounting.voucherDialog.glAccount')}
                   value={glAccount}
                   onChange={setGlAccount}
-                  hint="Boş bırakılırsa genel muhasebe kuralındaki hesap kullanılır."
+                  hint={t('accounting.voucherDialog.glAccountHint')}
                   error={errors.glAccountId}
                   disabled={busy}
                 />

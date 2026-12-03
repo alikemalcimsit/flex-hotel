@@ -1,2 +1,52 @@
+import { PRICE_SUGGESTION_SOURCE_LABELS, PRICE_SUGGESTION_STATUS_LABELS } from '@hotelos/hotel-contracts';
+import { fromLabels } from '../keys.js';
+
 /** Ekran: pages/pricing (modül 60 çevirisi). Anahtarlar `pricing.` ile başlar. */
-export default Object.freeze({});
+export default Object.freeze({
+  ...fromLabels('pricing.source.', PRICE_SUGGESTION_SOURCE_LABELS),
+  ...fromLabels('pricing.status.', PRICE_SUGGESTION_STATUS_LABELS),
+  'pricing.pctUp': '+%{pct}',
+  'pricing.pctDown': '−%{pct}',
+  'pricing.pct': '%{pct}',
+
+  'pricing.history.range30': 'Son 30 gün + 30 gün ileri',
+  'pricing.history.range60': 'Son 60 gün + 30 gün ileri',
+  'pricing.history.range90': 'Son 90 gün + 30 gün ileri',
+  'pricing.history.title': 'Fiyat geçmişi',
+  'pricing.history.description': 'Onaylanıp uygulanan gece çarpanları. Çarpanı olmayan gecelerde taban (plan / sezon) fiyat geçerlidir.',
+  'pricing.history.roomType': 'Oda tipi',
+  'pricing.history.allTypes': 'Tüm tipler',
+  'pricing.history.period': 'Dönem',
+  'pricing.history.loading': 'Fiyat geçmişi yükleniyor…',
+  'pricing.history.loadFailed': 'Fiyat geçmişi yüklenemedi',
+  'pricing.history.empty': 'Bu dönemde uygulanmış dinamik fiyat ayarı yok.',
+
+  'pricing.suggestions.title': 'Fiyat önerileri',
+  'pricing.suggestions.description': 'Yield kuralının ve fiyat ajanının önerileri. Hiçbir fiyat kendiliğinden değişmez: onaylanan öneri geceye işlenir ve kanallara gider.',
+  'pricing.suggestions.all': 'Tümü',
+  'pricing.suggestions.roomType': 'Oda tipi',
+  'pricing.suggestions.period': 'Dönem',
+  'pricing.suggestions.price': 'Mevcut → Önerilen',
+  'pricing.suggestions.source': 'Kaynak',
+  'pricing.suggestions.status': 'Durum',
+  'pricing.suggestions.emptyPending': 'Bekleyen öneri yok',
+  'pricing.suggestions.empty': 'Öneri yok',
+  'pricing.suggestions.emptyHint': 'Öneriler günlük değerlendirmede üretilir; eşikler Ayarlar → Dinamik fiyat sekmesinde.',
+  'pricing.suggestions.detail': 'Detay',
+  'pricing.suggestions.approve': 'Onayla',
+  'pricing.suggestions.reject': 'Reddet',
+
+  'pricing.detail.multiplierUpdated': 'Çarpan güncellendi; artık bu değerle onaylanır',
+  'pricing.detail.multiplierInvalid': 'Çarpan geçersiz',
+  'pricing.detail.decided': 'Karar: {name} · {date}',
+  'pricing.detail.reason': 'Gerekçe',
+  'pricing.detail.price': 'Fiyat',
+  'pricing.detail.multiplier': 'Çarpan (0.5 – 3)',
+  'pricing.detail.changeMultiplier': 'Çarpanı değiştir',
+  'pricing.detail.inputs': 'Değerlendirmenin girdileri',
+  'pricing.detail.day': 'Gün',
+  'pricing.detail.occupancy': 'Doluluk',
+  'pricing.detail.soldSellable': 'Satılan / Satılabilir',
+  'pricing.detail.daysOut': 'Kalan gün',
+  'pricing.detail.lastYear': 'Geçen yıl',
+});

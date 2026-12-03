@@ -4,6 +4,7 @@ import {
   DORM_PRESENCE_LABELS,
   DORM_ROLL_CALL_STATUS_LABELS,
 } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { DORMITORY_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 
@@ -40,10 +41,13 @@ export const ENROLLMENT_STATE_TONES = Object.freeze({ UPCOMING: 'info', IN_HOUSE
 export const PRESENCE_TONES = Object.freeze({ IN: 'success', OUT: 'warning', UNKNOWN: 'neutral' });
 export const ROLL_CALL_TONES = Object.freeze({ MISSING: 'danger', ON_LEAVE: 'info', IN: 'success' });
 
-export const installmentLabel = (status) => DORM_INSTALLMENT_STATUS_LABELS[status] ?? status;
-export const enrollmentStateLabel = (state) => DORM_ENROLLMENT_STATE_LABELS[state] ?? state;
-export const presenceLabel = (presence) => DORM_PRESENCE_LABELS[presence] ?? presence;
-export const rollCallLabel = (status) => DORM_ROLL_CALL_STATUS_LABELS[status] ?? status;
+/** Sözleşme tablosundaki kodu etkin dilde yazar (`dormitory.<tablo>.<KOD>`); bilinmeyen kod olduğu gibi döner. */
+const labelOf = (table, labels, code) => (code in labels ? tNow(`dormitory.${table}.${code}`) : code);
+
+export const installmentLabel = (status) => labelOf('installment', DORM_INSTALLMENT_STATUS_LABELS, status);
+export const enrollmentStateLabel = (state) => labelOf('enrollmentState', DORM_ENROLLMENT_STATE_LABELS, state);
+export const presenceLabel = (presence) => labelOf('presence', DORM_PRESENCE_LABELS, presence);
+export const rollCallLabel = (status) => labelOf('rollCall', DORM_ROLL_CALL_STATUS_LABELS, status);
 
 /** Gün, tarih-saat ve istek kimliği yardımcıları dikey paketlerin ortak dosyasından (`lib/vertical.js`). */
 export { formatClock, formatDay, formatStamp, newRequestId } from './vertical.js';

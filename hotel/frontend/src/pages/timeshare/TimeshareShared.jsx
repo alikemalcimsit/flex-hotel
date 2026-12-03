@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { useTimeshareLive } from '../../lib/timeshare.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 
@@ -12,19 +14,20 @@ import { useHotelContext } from '../../lib/useHotel.js';
  * @param {{ children: React.ReactNode }} props
  */
 export function TimeshareGuard({ children }) {
+  const t = useT();
   const hotel = useHotelContext();
-  if (hotel.isPending) return <Spinner label="Tesis bilgisi yükleniyor…" className="py-16" />;
+  if (hotel.isPending) return <Spinner label={t('timeshare.guard.loading')} className="py-16" />;
   if (hotel.isError) {
     return (
-      <Alert tone="danger" title="Tesis bilgisi alınamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={t('timeshare.guard.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => hotel.refetch()}>{t('timeshare.common.retry')}</Button>}>
         {hotel.error.message}
       </Alert>
     );
   }
   if (hotel.data.vertical !== 'TIMESHARE') {
     return (
-      <Alert tone="info" title="Bu tesis devremülk değil">
-        Devremülk ekranları yalnız türü "Devremülk" olan tesiste açılır. Tür, Ayarlar → Otel bilgileri → Tesis türü alanından değiştirilir.
+      <Alert tone="info" title={t('timeshare.guard.notTimeshareTitle')}>
+        {t('timeshare.guard.notTimeshareBody')}
       </Alert>
     );
   }
@@ -51,12 +54,12 @@ export function Tag({ tone, children }) {
   return <Badge tone={tone}>{children}</Badge>;
 }
 
-/** Bir sorgunun yükleniyor / hata hâli; ikisi de değilse null. @param {{ query: any, label: string, errorTitle: string }} props */
+/** Bir sorgunun yükleniyor / hata hâli; ikisi de değilse null (bileşen değil, düz çağrılır: `tNow`). @param {{ query: any, label: string, errorTitle: string }} props */
 export function QueryState({ query, label, errorTitle }) {
   if (query.isPending) return <Spinner label={label} className="py-12" />;
   if (query.isError) {
     return (
-      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+      <Alert tone="danger" title={errorTitle} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>{tNow('timeshare.common.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );

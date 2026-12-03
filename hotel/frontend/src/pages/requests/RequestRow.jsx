@@ -1,13 +1,8 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  GUEST_REQUEST_CATEGORY_LABELS,
-  GUEST_REQUEST_PRIORITY_LABELS,
-  GUEST_REQUEST_SOURCE_LABELS,
-  GUEST_REQUEST_STATUS_LABELS,
-  guestRequestTransitionError,
-} from '@hotelos/hotel-contracts';
+import { guestRequestTransitionError } from '@hotelos/hotel-contracts';
 import { Badge, Button, Icon, Select } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { useNow } from '../../lib/useNow.js';
 import { formatClock, formatDateTime } from '../../lib/timeFormat.js';
 import { CATEGORY_ICONS, PRIORITY_STYLES, STATUS_TONES, requestTimingLabel } from './requestTheme.js';
@@ -67,6 +62,7 @@ export const RequestRow = memo(function RequestRow({
   onAssign,
   showConversationLink = true,
 }) {
+  const t = useT();
   const priority = PRIORITY_STYLES[request.priority] ?? PRIORITY_STYLES.NORMAL;
   const can = (status) => guestRequestTransitionError(request.status, status) === null && request.status !== status;
   const active = request.status === 'OPEN' || request.status === 'IN_PROGRESS';
@@ -74,7 +70,7 @@ export const RequestRow = memo(function RequestRow({
 
   return (
     <article
-      aria-label={`${request.title}${request.room ? `, oda ${request.room.number}` : ''}`}
+      aria-label={request.room ? t('requests.row.ariaRoom', { title: request.title, room: request.room.number }) : request.title}
       className={`relative flex flex-wrap gap-3 overflow-hidden rounded-panel border border-line bg-surface py-3.5 pl-5 pr-4 transition-opacity ${
         busy ? 'opacity-60' : ''
       } ${active ? '' : 'bg-surface-muted'}`}
@@ -99,10 +95,10 @@ export const RequestRow = memo(function RequestRow({
           >
             {request.title}
           </button>
-          <Badge tone={STATUS_TONES[request.status]}>{GUEST_REQUEST_STATUS_LABELS[request.status]}</Badge>
+          <Badge tone={STATUS_TONES[request.status]}>{t(`requests.status.${request.status}`)}</Badge>
           {showPriority && active && (
             <Badge tone={priority.tone} dot={false}>
-              {GUEST_REQUEST_PRIORITY_LABELS[request.priority]}
+              {t(`requests.priority.${request.priority}`)}
             </Badge>
           )}
           <RequestTimingBadge request={request} timeZone={timeZone} />
@@ -110,16 +106,16 @@ export const RequestRow = memo(function RequestRow({
 
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-muted">
           {request.room ? (
-            <span className="font-bold text-ink-soft">Oda {request.room.number}</span>
+            <span className="font-bold text-ink-soft">{t('requests.common.roomNumber', { number: request.room.number })}</span>
           ) : (
-            <span className="font-semibold text-warning-ink">Odasız</span>
+            <span className="font-semibold text-warning-ink">{t('requests.row.noRoom')}</span>
           )}
           {request.guest && <span>· {request.guest.name}</span>}
           {compact && active && request.assignedTo && <span>· {request.assignedTo.name}</span>}
-          <span>· {GUEST_REQUEST_CATEGORY_LABELS[request.category]}</span>
+          <span>· {t(`requests.category.${request.category}`)}</span>
           {!compact && (
             <span>
-              · {GUEST_REQUEST_SOURCE_LABELS[request.source]}, {formatClock(request.createdAt, timeZone)}
+              · {t(`requests.source.${request.source}`)}, {formatClock(request.createdAt, timeZone)}
             </span>
           )}
           {showConversationLink && request.conversation && (
@@ -127,7 +123,7 @@ export const RequestRow = memo(function RequestRow({
               to={`/mesajlar/${request.conversation.id}`}
               className="inline-flex items-center gap-1 font-semibold text-info-ink underline-offset-2 hover:underline"
             >
-              · <Icon name="message" className="size-3.5" /> Konuşma
+              · <Icon name="message" className="size-3.5" /> {t('requests.row.conversation')}
             </Link>
           )}
         </p>
@@ -144,7 +140,7 @@ export const RequestRow = memo(function RequestRow({
           </p>
         )}
         {request.status === 'CANCELLED' && request.cancelledReason && (
-          <p className="mt-1.5 text-xs text-ink-muted">İptal sebebi: {request.cancelledReason}</p>
+          <p className="mt-1.5 text-xs text-ink-muted">{t('requests.row.cancelReason', { reason: request.cancelledReason })}</p>
         )}
       </div>
 
@@ -157,16 +153,16 @@ export const RequestRow = memo(function RequestRow({
           canManage && onAssign ? (
             <Select
               compact
-              aria-label={`${request.title} — atanan personel`}
+              aria-label={t('requests.row.assigneeAria', { title: request.title })}
               name={`assignee-${request.id}`}
               value={request.assignedTo?.id ?? UNASSIGNED}
               disabled={busy}
               onChange={(event) => onAssign(request, event.target.value || null)}
-              options={[{ value: UNASSIGNED, label: 'Atanmamış' }, ...assigneeOptions]}
+              options={[{ value: UNASSIGNED, label: t('requests.common.unassigned') }, ...assigneeOptions]}
               className="w-full sm:w-56"
             />
           ) : (
-            <span className="text-xs font-semibold text-ink-muted">{request.assignedTo?.name ?? 'Atanmamış'}</span>
+            <span className="text-xs font-semibold text-ink-muted">{request.assignedTo?.name ?? t('requests.common.unassigned')}</span>
           )
         )}
 
@@ -174,27 +170,27 @@ export const RequestRow = memo(function RequestRow({
           <div className={`flex flex-wrap gap-1.5 ${compact ? '' : 'sm:flex-nowrap sm:justify-end'}`}>
             {can('IN_PROGRESS') && (
               <Button size="sm" variant="outline" icon="play" disabled={busy} onClick={() => onStatus(request, 'IN_PROGRESS')}>
-                Başlat
+                {t('requests.common.start')}
               </Button>
             )}
             {can('DONE') && (
               <Button size="sm" icon="check" disabled={busy} onClick={() => onStatus(request, 'DONE')}>
-                Tamamla
+                {t('requests.common.complete')}
               </Button>
             )}
             {request.status === 'IN_PROGRESS' && !compact && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => onStatus(request, 'OPEN')}>
-                Beklemeye al
+                {t('requests.common.putOnHold')}
               </Button>
             )}
             {can('CANCELLED') && !compact && (
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => onStatus(request, 'CANCELLED')}>
-                İptal
+                {t('requests.row.cancel')}
               </Button>
             )}
             {!active && can('OPEN') && (
               <Button size="sm" variant="outline" icon="rotateCcw" disabled={busy} onClick={() => onStatus(request, 'OPEN')}>
-                Yeniden aç
+                {t('requests.common.reopen')}
               </Button>
             )}
           </div>

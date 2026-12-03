@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { loyaltyKeys } from '../../lib/loyalty.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
@@ -15,6 +16,7 @@ import { toastSuccess } from '../../store/toast.js';
  * }} props
  */
 export function LoyaltyFormDialog({ title, formId, busy, onClose, submitLabel, submitIcon = 'check', serverError, submitDisabled = false, children }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -23,16 +25,16 @@ export function LoyaltyFormDialog({ title, formId, busy, onClose, submitLabel, s
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('loyalty.dialog.cancel')}
           </Button>
           <Button type="submit" form={formId} icon={submitIcon} disabled={busy || submitDisabled}>
-            {busy ? 'Kaydediliyor…' : submitLabel}
+            {busy ? t('loyalty.dialog.saving') : submitLabel}
           </Button>
         </>
       }
     >
       {serverError && (
-        <Alert tone="danger" title="Yapılmadı" className="mb-4">
+        <Alert tone="danger" title={t('loyalty.dialog.failed')} className="mb-4">
           {serverError.message}
         </Alert>
       )}

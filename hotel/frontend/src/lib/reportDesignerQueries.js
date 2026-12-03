@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiDelete, apiPatch, apiPost, withQuery } from './api.js';
 import { reportDesignerKeys } from './reportDesigner.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError, toastSuccess } from '../store/toast.js';
 
 /**
@@ -38,7 +39,7 @@ export function useSaveDefinition({ onDone } = {}) {
     mutationFn: (body) => apiPost('/report-designer/definitions', body),
     onSuccess: (definition) => {
       invalidate();
-      toastSuccess(`"${definition.title}" kaydedildi`);
+      toastSuccess(tNow('reportDesigner.saved', { title: definition.title }));
       onDone?.(definition);
     },
   });
@@ -67,7 +68,7 @@ export function useDeleteDefinition({ onDone } = {}) {
     mutationFn: (id) => apiDelete(`/report-designer/definitions/${id}`),
     onSuccess: () => {
       invalidate();
-      toastSuccess('Rapor silindi');
+      toastSuccess(tNow('reportDesigner.deleted'));
       onDone?.();
     },
   });

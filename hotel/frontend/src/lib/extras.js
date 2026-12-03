@@ -1,3 +1,4 @@
+import { tNow } from '../i18n/translate.js';
 import {
   LAUNDRY_SERVICE_LABELS,
   LAUNDRY_STATUS_LABELS,
@@ -42,10 +43,10 @@ export const LAUNDRY_STATUS_TONES = Object.freeze({
 
 /** Folyoya gidişin durumu (fiş, teslim edilen sipariş). */
 export const POSTING_LABELS = Object.freeze({
-  POSTED: 'Folyoya işlendi',
-  PENDING: 'İşleniyor',
-  MANUAL: 'Personele düştü',
-  LOSS: 'Kayıp',
+  get POSTED() { return tNow('common.posting.POSTED'); },
+  get PENDING() { return tNow('common.posting.PENDING'); },
+  get MANUAL() { return tNow('common.posting.MANUAL'); },
+  get LOSS() { return tNow('common.posting.LOSS'); },
 });
 
 export const POSTING_TONES = Object.freeze({ POSTED: 'success', PENDING: 'info', MANUAL: 'warning', LOSS: 'neutral' });

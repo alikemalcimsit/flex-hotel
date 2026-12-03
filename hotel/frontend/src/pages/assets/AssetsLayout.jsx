@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { ASSETS_PATH, ASSET_COUNTS_PATH, ASSET_DEFINITIONS_PATH, ASSET_DEPRECIATION_PATH, ASSET_WARRANTY_PATH } from '../../lib/assets.js';
 import { useAssetsLive } from '../../lib/assetQueries.js';
 import { useAssetAccess } from './AssetFields.jsx';
@@ -10,22 +11,23 @@ import { useAssetAccess } from './AssetFields.jsx';
  * Yalnız sayım yetkilisi (etiket okutan personel) sayım sekmesini görür.
  */
 export function AssetsLayout() {
+  const t = useT();
   useAssetsLive();
   const access = useAssetAccess();
   const tabs = [
-    access.view && { to: ASSETS_PATH, label: 'Demirbaşlar', icon: 'package', end: true },
-    access.count && { to: ASSET_COUNTS_PATH, label: 'Sayım', icon: 'clipboard' },
-    access.view && { to: ASSET_DEPRECIATION_PATH, label: 'Amortisman', icon: 'chart' },
-    access.view && { to: ASSET_WARRANTY_PATH, label: 'Garanti', icon: 'alarm' },
-    access.view && { to: ASSET_DEFINITIONS_PATH, label: 'Tanımlar', icon: 'settings' },
+    access.view && { to: ASSETS_PATH, label: t('assets.tabs.list'), icon: 'package', end: true },
+    access.count && { to: ASSET_COUNTS_PATH, label: t('assets.tabs.counts'), icon: 'clipboard' },
+    access.view && { to: ASSET_DEPRECIATION_PATH, label: t('assets.tabs.depreciation'), icon: 'chart' },
+    access.view && { to: ASSET_WARRANTY_PATH, label: t('assets.tabs.warranty'), icon: 'alarm' },
+    access.view && { to: ASSET_DEFINITIONS_PATH, label: t('assets.tabs.definitions'), icon: 'settings' },
   ].filter(Boolean);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Demirbaş"
-        description="Otelin sabit kıymetleri: QR etiketli kart, konum ve zimmet, barkodla sayım, VUK usulü yıllık amortisman ve garantisi bitecekler."
+        title={t('assets.page.title')}
+        description={t('assets.page.description')}
       />
-      <TabNav label="Demirbaş sayfaları" tabs={tabs} />
+      <TabNav label={t('assets.page.tabs')} tabs={tabs} />
       <Outlet />
     </div>
   );

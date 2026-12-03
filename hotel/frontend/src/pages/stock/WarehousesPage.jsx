@@ -5,6 +5,7 @@ import { Badge, Button, Checkbox, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost, apiPut } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { stockKeys, useWarehouses } from '../../lib/kitchen.js';
@@ -20,6 +21,7 @@ import { OutletWarehousesCard } from './OutletWarehousesCard.jsx';
  * `stock.manage`; en fazla `MAX_WAREHOUSES` depo. Altta satış noktası → depo eşlemesi (modül 44).
  */
 export function WarehousesPage() {
+  const t = useT();
   const can = useCan();
   const canManage = can(PERMISSIONS.STOCK_MANAGE);
   const { data: hotel } = useHotelContext();
@@ -29,7 +31,7 @@ export function WarehousesPage() {
   const columns = [
     {
       key: 'name',
-      header: 'Depo',
+      header: t('stock.manual.warehouse'),
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{row.name}</span>
@@ -37,15 +39,15 @@ export function WarehousesPage() {
         </span>
       ),
     },
-    { key: 'items', header: 'Stoklu malzeme', className: 'text-right tabular-nums', render: (row) => row.items },
-    { key: 'value', header: 'Değer', className: 'text-right tabular-nums', render: (row) => formatMoney(row.value, hotel?.currency) },
+    { key: 'items', header: t('stock.warehouses.items'), className: 'text-right tabular-nums', render: (row) => row.items },
+    { key: 'value', header: t('stock.levels.value'), className: 'text-right tabular-nums', render: (row) => formatMoney(row.value, hotel?.currency) },
     {
       key: 'status',
-      header: 'Durum',
+      header: t('kitchen.common.status'),
       render: (row) => (
         <span className="flex flex-wrap gap-1">
-          {row.isDefault && <Badge tone="info">varsayılan</Badge>}
-          <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Etkin' : 'Pasif'}</Badge>
+          {row.isDefault && <Badge tone="info">{t('stock.warehouses.default')}</Badge>}
+          <Badge tone={row.isActive ? 'success' : 'neutral'}>{row.isActive ? t('stock.warehouses.active') : t('kitchen.common.passive')}</Badge>
         </span>
       ),
     },
@@ -58,12 +60,12 @@ export function WarehousesPage() {
         actions={
           canManage && (
             <Button type="button" icon="plus" onClick={() => setEditing('new')} disabled={rows.length >= MAX_WAREHOUSES}>
-              Depo ekle
+              {t('stock.warehouses.add')}
             </Button>
           )
         }
       >
-        <p className="text-sm text-ink-soft">Ana depo, soğuk oda, bar deposu… Mal kabulde depo seçilir; varsayılan depo önce gelir.</p>
+        <p className="text-sm text-ink-soft">{t('stock.warehouses.intro')}</p>
       </Toolbar>
       <DataTable
         columns={columns}
@@ -72,13 +74,13 @@ export function WarehousesPage() {
         isFetching={list.isFetching}
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
-        emptyTitle="Depo yok"
-        emptyHint={canManage ? 'İlk depo kendiliğinden varsayılan olur; mal kabul için en az bir depo gerekir.' : undefined}
+        emptyTitle={t('stock.warehouses.empty')}
+        emptyHint={canManage ? t('stock.warehouses.emptyHint') : undefined}
         rowActions={
           canManage
             ? (row) => (
                 <Button type="button" size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(row)}>
-                  Düzenle
+                  {t('kitchen.common.edit')}
                 </Button>
               )
             : undefined
@@ -92,6 +94,7 @@ export function WarehousesPage() {
 
 /** @param {{ warehouse: any | null, first: boolean, onClose: () => void }} props */
 function WarehouseDialog({ warehouse, first, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [values, setValues] = useState(() => ({ code: warehouse?.code ?? '', name: warehouse?.name ?? '', isDefault: warehouse?.isDefault ?? first, isActive: warehouse?.isActive ?? true }));
   const [errors, setErrors] = useState({});
@@ -99,13 +102,13 @@ function WarehouseDialog({ warehouse, first, onClose }) {
     mutationFn: (body) => (warehouse ? apiPut(`/stock/warehouses/${warehouse.id}`, body) : apiPost('/stock/warehouses', body)),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastSuccess(warehouse ? `${result.name} güncellendi` : `${result.name} eklendi`);
+      toastSuccess(warehouse ? t('stock.warehouses.updated', { name: result.name }) : t('stock.warehouses.added', { name: result.name }));
       onClose();
     },
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
       if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastError(error.code === 'STALE_WRITE' ? 'Depo bu arada değişti; liste yenilendi, tekrar açın.' : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('stock.warehouses.stale') : error.message);
     },
   });
   function submit(event) {
@@ -113,8 +116,8 @@ function WarehouseDialog({ warehouse, first, onClose }) {
     const body = warehouse ? { ...values, expectedUpdatedAt: warehouse.updatedAt } : { code: values.code, name: values.name, isDefault: values.isDefault };
     const checked = validateWith(warehouse ? updateWarehouseSchema : createWarehouseSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (warehouse?.isDefault && !values.isDefault) return setErrors({ isDefault: 'Varsayılanı başka bir depoyu varsayılan yaparak taşıyın' });
-    if (values.isDefault && !values.isActive) return setErrors({ isActive: 'Varsayılan depo pasif olamaz' });
+    if (warehouse?.isDefault && !values.isDefault) return setErrors({ isDefault: t('stock.warehouses.moveDefault') });
+    if (values.isDefault && !values.isActive) return setErrors({ isActive: t('stock.warehouses.defaultActive') });
     setErrors({});
     save.mutate(body);
   }
@@ -123,25 +126,25 @@ function WarehouseDialog({ warehouse, first, onClose }) {
     <Modal
       open
       size="sm"
-      title={warehouse ? warehouse.name : 'Yeni depo'}
+      title={warehouse ? warehouse.name : t('stock.warehouses.newTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="warehouse-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="warehouse-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input label="Kod" name="warehouse-code" value={values.code} onChange={(event) => setValues((current) => ({ ...current, code: event.target.value }))} error={errors.code} required disabled={busy} />
-        <Input label="Ad" name="warehouse-name" value={values.name} onChange={(event) => setValues((current) => ({ ...current, name: event.target.value }))} error={errors.name} required disabled={busy} />
+        <Input label={t('stock.warehouses.code')} name="warehouse-code" value={values.code} onChange={(event) => setValues((current) => ({ ...current, code: event.target.value }))} error={errors.code} required disabled={busy} />
+        <Input label={t('kitchen.stockItems.name')} name="warehouse-name" value={values.name} onChange={(event) => setValues((current) => ({ ...current, name: event.target.value }))} error={errors.name} required disabled={busy} />
         <Checkbox
-          label="Varsayılan depo"
-          hint={first ? 'İlk depo kendiliğinden varsayılan olur.' : 'Mal kabulde önce seçili gelir; eski varsayılan düşer.'}
+          label={t('stock.warehouses.defaultLabel')}
+          hint={first ? t('stock.warehouses.firstHint') : t('stock.warehouses.defaultHint')}
           checked={values.isDefault}
           onChange={(event) => setValues((current) => ({ ...current, isDefault: event.target.checked }))}
           disabled={busy || first || warehouse?.isDefault}
@@ -149,8 +152,8 @@ function WarehouseDialog({ warehouse, first, onClose }) {
         {errors.isDefault && <p className="text-xs text-sec-strong">{errors.isDefault}</p>}
         {warehouse && (
           <Checkbox
-            label="Etkin"
-            hint={warehouse.items > 0 ? `Depoda ${warehouse.items} malzemenin stoğu var; pasife almak için stok başka depoya aktarılmalı.` : 'Pasif depoya mal kabul yapılmaz.'}
+            label={t('stock.warehouses.active')}
+            hint={warehouse.items > 0 ? t('stock.warehouses.hasStock', { count: warehouse.items }) : t('stock.warehouses.inactiveHint')}
             checked={values.isActive}
             onChange={(event) => setValues((current) => ({ ...current, isActive: event.target.checked }))}
             disabled={busy || warehouse.isDefault}

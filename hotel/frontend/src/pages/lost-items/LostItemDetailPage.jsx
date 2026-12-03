@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LOST_ITEM_CONTACT_CHANNELS, LOST_ITEM_OPEN_STATUSES, lostItemContactSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Icon, Select, Spinner, Textarea } from '@hotelos/ui';
 import { api, apiPost } from '../../lib/api.js';
-import { formatDate, formatMoney } from '../../lib/format.js';
+import { useT } from '../../i18n/index.jsx';
+import { formatDate, formatDateTime, formatMoney } from '../../lib/format.js';
 import {
   STATUS_TONES,
   categoryLabel,
@@ -26,9 +27,7 @@ import { LostItemFormDialog } from './LostItemFormDialog.jsx';
 import { LostItemGallery } from './LostItemPhotos.jsx';
 
 const LIVE_MIN_INTERVAL_MS = 1000;
-const timeFormatter = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const formatTime = (value) => (value ? timeFormatter.format(new Date(value)) : '—');
-const CHANNEL_OPTIONS = LOST_ITEM_CONTACT_CHANNELS.map((value) => ({ value, label: channelLabel(value) }));
+const formatTime = formatDateTime;
 
 /**
  * Kayıp eşya ekranı (modül 21): etiket no, fotoğraflar, bilgiler, sahibi
@@ -36,6 +35,7 @@ const CHANNEL_OPTIONS = LOST_ITEM_CONTACT_CHANNELS.map((value) => ({ value, labe
  * düzeltme yetkiye ve duruma göre. Canlı: başkası değiştirince tazelenir.
  */
 export function LostItemDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -55,8 +55,8 @@ export function LostItemDetailPage() {
         <BackLink />
         <Alert
           tone="danger"
-          title={detail.error.status === 404 ? 'Kayıt bulunamadı' : 'Eşya yüklenemedi'}
-          action={detail.error.status === 404 ? null : <Button size="sm" variant="outline" icon="refresh" onClick={() => detail.refetch()}>Tekrar dene</Button>}
+          title={detail.error.status === 404 ? t('lostItems.detail.notFound') : t('lostItems.detail.loadFailed')}
+          action={detail.error.status === 404 ? null : <Button size="sm" variant="outline" icon="refresh" onClick={() => detail.refetch()}>{t('common.retry')}</Button>}
         >
           {detail.error.message}
         </Alert>
@@ -79,40 +79,40 @@ export function LostItemDetailPage() {
           <h1 className="mt-1 text-lg font-bold text-ink">{item.description}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-2">
             <Badge tone={STATUS_TONES[item.status]}>{statusLabel(item.status)}</Badge>
-            {item.valuable && <Badge tone="violet">Değerli</Badge>}
-            {item.expired && <Badge tone="danger">Saklama süresi doldu</Badge>}
+            {item.valuable && <Badge tone="violet">{t('lostItems.valuable')}</Badge>}
+            {item.expired && <Badge tone="danger">{t('lostItems.detail.retentionExpired')}</Badge>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canRecord && <Button variant="outline" icon="pencil" onClick={() => setDialog('edit')}>Düzelt</Button>}
+          {canRecord && <Button variant="outline" icon="pencil" onClick={() => setDialog('edit')}>{t('lostItems.detail.edit')}</Button>}
           {canRelease && open && (
-            <Button variant="outline" icon="users" onClick={() => setDialog('match')}>{item.guest ? 'Başka misafir' : 'Sahibini bul'}</Button>
+            <Button variant="outline" icon="users" onClick={() => setDialog('match')}>{item.guest ? t('lostItems.detail.otherGuest') : t('lostItems.detail.findOwner')}</Button>
           )}
-          {canRelease && open && <Button icon="checkCheck" onClick={() => setDialog('return')}>Teslim et</Button>}
-          {canManage && <Button variant="dangerSoft" icon="lock" onClick={() => setDialog('dispose')}>Kapat</Button>}
+          {canRelease && open && <Button icon="checkCheck" onClick={() => setDialog('return')}>{t('lostItems.detail.return')}</Button>}
+          {canManage && <Button variant="dangerSoft" icon="lock" onClick={() => setDialog('dispose')}>{t('lostItems.detail.dispose')}</Button>}
         </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex flex-col gap-6">
-          <Card title="Fotoğraflar">
+          <Card title={t('lostItems.photos')}>
             <LostItemGallery item={item} canEdit={can(PERMISSIONS.LOST_ITEMS_RECORD) && open} onChanged={refresh} />
           </Card>
           <Notes item={item} canWrite={canRelease} />
         </div>
         <div className="flex flex-col gap-6">
-          <Card title="Bilgiler">
+          <Card title={t('lostItems.detail.info')}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <Field label="Kategori">{categoryLabel(item.category)}</Field>
-              <Field label="Bulunduğu yer">{placeText(item)}</Field>
-              <Field label="Bulunma">{formatTime(item.foundAt)}</Field>
-              <Field label="Bulan">{item.foundByName}</Field>
-              <Field label="Saklandığı yer">{item.storageLocation}</Field>
-              <Field label="Kaydeden">{item.recordedBy}</Field>
+              <Field label={t('lostItems.category')}>{categoryLabel(item.category)}</Field>
+              <Field label={t('lostItems.foundPlace')}>{placeText(item)}</Field>
+              <Field label={t('lostItems.detail.found')}>{formatTime(item.foundAt)}</Field>
+              <Field label={t('lostItems.foundBy')}>{item.foundByName}</Field>
+              <Field label={t('lostItems.storageLocation')}>{item.storageLocation}</Field>
+              <Field label={t('lostItems.detail.recordedBy')}>{item.recordedBy}</Field>
               {open && (
-                <Field label="Saklama">
-                  {formatDate(item.retainUntil)} tarihine kadar
-                  {item.expired ? <span className="ml-1 font-semibold text-danger-ink">(doldu)</span> : null}
+                <Field label={t('lostItems.detail.retention')}>
+                  {t('lostItems.detail.retainUntil', { date: formatDate(item.retainUntil) })}
+                  {item.expired ? <span className="ml-1 font-semibold text-danger-ink">{t('lostItems.detail.expiredMark')}</span> : null}
                 </Field>
               )}
             </dl>
@@ -132,9 +132,10 @@ export function LostItemDetailPage() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/kayip-esya" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-      <Icon name="arrowLeft" className="size-4" /> Kayıp eşya
+      <Icon name="arrowLeft" className="size-4" /> {t('lostItems.list.title')}
     </Link>
   );
 }
@@ -154,22 +155,23 @@ function Field({ label, children }) {
  * @param {{ item: any, canRelease: boolean, onUnmatch: () => void }} props
  */
 function Owner({ item, canRelease, onUnmatch }) {
+  const t = useT();
   if (!item.guest) {
     return (
-      <Card title="Sahibi">
+      <Card title={t('lostItems.detail.owner')}>
         <p className="text-sm text-ink-muted">
-          {LOST_ITEM_OPEN_STATUSES.includes(item.status) ? 'Henüz bir misafirle eşleşmedi.' : 'Misafirle eşleşmeden kapandı.'}
+          {LOST_ITEM_OPEN_STATUSES.includes(item.status) ? t('lostItems.detail.notMatchedYet') : t('lostItems.detail.closedUnmatched')}
         </p>
       </Card>
     );
   }
   return (
-    <Card title="Sahibi">
+    <Card title={t('lostItems.detail.owner')}>
       <div className="flex flex-col gap-2 text-sm">
         <p className="text-base font-bold">{item.guest.name}</p>
         {item.stay && (
           <p className="text-ink-soft">
-            <span className="font-mono text-xs">{item.stay.confirmationCode}</span> · oda {item.stay.roomNumber ?? '—'} · {formatDate(item.stay.checkIn)} – {formatDate(item.stay.checkOut)}
+            <span className="font-mono text-xs">{item.stay.confirmationCode}</span> · {t('lostItems.detail.stayRoom', { room: item.stay.roomNumber ?? '—' })} · {formatDate(item.stay.checkIn)} – {formatDate(item.stay.checkOut)}
           </p>
         )}
         {canRelease && (
@@ -184,13 +186,13 @@ function Owner({ item, canRelease, onUnmatch }) {
                 <Icon name="mail" className="size-4" /> {item.guest.email}
               </a>
             ) : null}
-            {!item.guest.phone && !item.guest.email && <span className="text-ink-muted">Kayıtlı iletişim bilgisi yok.</span>}
+            {!item.guest.phone && !item.guest.email && <span className="text-ink-muted">{t('lostItems.detail.noContact')}</span>}
           </p>
         )}
-        <p className="text-xs text-ink-muted">Eşleştiren {item.matchedBy} · {formatTime(item.matchedAt)}</p>
+        <p className="text-xs text-ink-muted">{t('lostItems.detail.matchedBy', { name: item.matchedBy, time: formatTime(item.matchedAt) })}</p>
         {canRelease && item.status === 'MATCHED' && (
           <div>
-            <Button size="sm" variant="ghost" icon="close" onClick={onUnmatch}>Eşleşmeyi kaldır</Button>
+            <Button size="sm" variant="ghost" icon="close" onClick={onUnmatch}>{t('lostItems.unmatch.submit')}</Button>
           </div>
         )}
       </div>
@@ -200,33 +202,34 @@ function Owner({ item, canRelease, onUnmatch }) {
 
 /** @param {{ item: any }} props */
 function Outcome({ item }) {
+  const t = useT();
   if (item.returned) {
     const shipped = item.returned.method === 'SHIPPED';
     return (
       <Card title={returnMethodLabel(item.returned.method)}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <Field label={shipped ? 'Alıcı' : 'Teslim alan'}>{item.returned.receiverName ?? '—'}</Field>
-          {!shipped && <Field label="Kimlik">{item.returned.receiverIdChecked ? 'Görüldü' : 'Görülmedi'}</Field>}
-          {shipped && <Field label="Kargo">{item.returned.carrier} · {item.returned.trackingNumber}</Field>}
-          {shipped && item.returned.shippingAddress !== undefined && <Field label="Adres">{item.returned.shippingAddress}</Field>}
+          <Field label={shipped ? t('lostItems.return.recipient') : t('lostItems.return.receiver')}>{item.returned.receiverName ?? '—'}</Field>
+          {!shipped && <Field label={t('lostItems.detail.id')}>{item.returned.receiverIdChecked ? t('lostItems.detail.idSeen') : t('lostItems.detail.idNotSeen')}</Field>}
+          {shipped && <Field label={t('lostItems.detail.carrier')}>{item.returned.carrier} · {item.returned.trackingNumber}</Field>}
+          {shipped && item.returned.shippingAddress !== undefined && <Field label={t('lostItems.detail.address')}>{item.returned.shippingAddress}</Field>}
           {shipped && (
-            <Field label="Ücret">
+            <Field label={t('lostItems.detail.fee')}>
               {shippingPayerLabel(item.returned.shippingPayer)}
               {item.returned.shippingCost ? ` · ${formatMoney(item.returned.shippingCost)}` : ''}
             </Field>
           )}
-          {item.returned.note && <Field label="Not">{item.returned.note}</Field>}
-          <Field label="Tarih">{formatTime(item.closedAt)} · {item.closedBy}</Field>
+          {item.returned.note && <Field label={t('lostItems.note')}>{item.returned.note}</Field>}
+          <Field label={t('lostItems.detail.date')}>{formatTime(item.closedAt)} · {item.closedBy}</Field>
         </dl>
       </Card>
     );
   }
   if (item.disposal) {
     return (
-      <Card title={`Kapatıldı: ${disposalLabel(item.disposal.method)}`}>
+      <Card title={t('lostItems.detail.closedAs', { method: disposalLabel(item.disposal.method) })}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <Field label="Gerekçe">{item.disposal.reason}</Field>
-          <Field label="Tarih">{formatTime(item.closedAt)} · {item.closedBy}</Field>
+          <Field label={t('lostItems.reason')}>{item.disposal.reason}</Field>
+          <Field label={t('lostItems.detail.date')}>{formatTime(item.closedAt)} · {item.closedBy}</Field>
         </dl>
       </Card>
     );
@@ -239,6 +242,8 @@ function Outcome({ item }) {
  * @param {{ item: any, canWrite: boolean }} props
  */
 function Notes({ item, canWrite }) {
+  const t = useT();
+  const channelOptions = LOST_ITEM_CONTACT_CHANNELS.map((value) => ({ value, label: channelLabel(value) }));
   const queryClient = useQueryClient();
   const [channel, setChannel] = useState('PHONE');
   const [text, setText] = useState('');
@@ -246,7 +251,7 @@ function Notes({ item, canWrite }) {
   const mutation = useMutation({
     mutationFn: (body) => apiPost(`/lost-items/${item.id}/notes`, body),
     onSuccess: () => {
-      toastSuccess('Not eklendi');
+      toastSuccess(t('lostItems.notes.added'));
       setText('');
       queryClient.invalidateQueries({ queryKey: lostItemKeys.detail(item.id) });
     },
@@ -259,22 +264,22 @@ function Notes({ item, canWrite }) {
     mutation.mutate(checked.data);
   }
   return (
-    <Card title="İletişim notları">
+    <Card title={t('lostItems.notes.title')}>
       <div className="flex flex-col gap-4">
         {canWrite && (
           <form className="flex flex-col gap-2" onSubmit={submit} noValidate>
-            {mutation.error && <Alert tone="danger" title="Not eklenemedi">{mutation.error.message}</Alert>}
+            {mutation.error && <Alert tone="danger" title={t('lostItems.notes.addFailed')}>{mutation.error.message}</Alert>}
             <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-              <Select label="Kanal" value={channel} onChange={(event) => setChannel(event.target.value)} options={CHANNEL_OPTIONS} />
-              <Textarea label="Not" rows={2} placeholder="Ör. misafiri aradım, kargo adresini WhatsApp'tan gönderecek" value={text} onChange={(event) => setText(event.target.value)} error={errors.text} />
+              <Select label={t('lostItems.notes.channel')} value={channel} onChange={(event) => setChannel(event.target.value)} options={channelOptions} />
+              <Textarea label={t('lostItems.note')} rows={2} placeholder={t('lostItems.notes.placeholder')} value={text} onChange={(event) => setText(event.target.value)} error={errors.text} />
             </div>
             <div className="flex justify-end">
-              <Button type="submit" size="sm" icon="plus" disabled={mutation.isPending}>Not ekle</Button>
+              <Button type="submit" size="sm" icon="plus" disabled={mutation.isPending}>{t('lostItems.notes.add')}</Button>
             </div>
           </form>
         )}
         {item.notes.length === 0 ? (
-          <EmptyState icon="message" title="Not yok" description={canWrite ? 'Misafirle her iletişimi buraya yazın.' : ''} />
+          <EmptyState icon="message" title={t('lostItems.notes.empty')} description={canWrite ? t('lostItems.notes.emptyHint') : ''} />
         ) : (
           <ul className="flex flex-col gap-3">
             {item.notes.map((note) => (

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BOARD_TYPE_LABELS } from '@hotelos/hotel-contracts';
+import { useT } from '../../i18n/index.jsx';
 import { useHotelContext } from '../../lib/useHotel.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
 
@@ -8,6 +8,7 @@ import { useRoomTypes } from '../rooms/useRoomTypes.js';
  * adı, pansiyon adı ve otelin para birimi (bkz. `describeRule`).
  */
 export function usePromotionContext() {
+  const t = useT();
   const { roomTypes } = useRoomTypes();
   const hotel = useHotelContext();
   return useMemo(() => {
@@ -15,8 +16,8 @@ export function usePromotionContext() {
     return {
       roomTypes,
       currency: hotel.data?.currency ?? '',
-      roomTypeName: (id) => names.get(id) ?? 'Silinmiş oda tipi',
-      boardLabel: (board) => BOARD_TYPE_LABELS[board]?.split(' — ')[1] ?? board,
+      roomTypeName: (id) => names.get(id) ?? t('promotions.deletedRoomType'),
+      boardLabel: (board) => t(`reservations.board.${board}`, board).split(' — ')[1] ?? board,
     };
-  }, [roomTypes, hotel.data?.currency]);
+  }, [roomTypes, hotel.data?.currency, t]);
 }

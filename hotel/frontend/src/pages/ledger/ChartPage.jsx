@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GL_ACCOUNT_CLASS_LABELS, GL_DEPARTMENT_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Icon, Input, Spinner } from '@hotelos/ui';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { ledgerKeys } from '../../lib/ledger.js';
@@ -22,6 +22,7 @@ const INDENT_REM = 1.1;
  * eksik seed hesaplarını ve varsayılan kuralları yükler. Hesap adı ekstreye gider.
  */
 export function ChartPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const can = useCan();
   const canSetup = can(PERMISSIONS.LEDGER_SETUP);
@@ -39,7 +40,7 @@ export function ChartPage() {
     mutationFn: () => apiPost('/ledger/chart/seed', {}),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
-      toastSuccess(`${result.created} hesap ve ${result.rules} kural eklendi`);
+      toastSuccess(t('ledger.common.seeded', { created: result.created, rules: result.rules }));
     },
     onError: (error) => toastError(error.message),
   });
@@ -51,20 +52,20 @@ export function ChartPage() {
           canSetup && (
             <div className="flex flex-wrap gap-2">
               <Button type="button" icon="plus" onClick={() => setDialog({ account: null })}>
-                Hesap ekle
+                {t('ledger.chart.addAccount')}
               </Button>
               <Button type="button" variant="outline" icon="download" onClick={() => seed.mutate()} disabled={seed.isPending}>
-                {seed.isPending ? 'Yükleniyor…' : "Tek Düzen'i tamamla"}
+                {seed.isPending ? t('common.loading') : t('ledger.common.seedChart')}
               </Button>
             </div>
           )
         }
       >
-        <Input label="Ara" name="chart-search" placeholder="Hesap kodu ya da adı" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
-        <Checkbox label="Yalnız etkin hesaplar" name="chart-only-active" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className="pb-2.5" />
+        <Input label={t('ledger.common.search')} name="chart-search" placeholder={t('ledger.common.accountSearch')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="w-full sm:w-64" />
+        <Checkbox label={t('ledger.chart.onlyActive')} name="chart-only-active" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className="pb-2.5" />
         {query.data && (
           <p className="pb-2.5 text-xs text-ink-muted">
-            {accounts.length} hesap{query.data.seededAt ? ` · Tek Düzen ${formatDate(query.data.seededAt)} yüklendi` : ' · Tek Düzen henüz yüklenmedi'}
+            {query.data.seededAt ? t('ledger.chart.countSeeded', { count: accounts.length, date: formatDate(query.data.seededAt) }) : t('ledger.chart.countNotSeeded', { count: accounts.length })}
           </p>
         )}
       </Toolbar>
@@ -72,7 +73,7 @@ export function ChartPage() {
       {query.isPending ? (
         <Spinner className="py-8" />
       ) : query.isError ? (
-        <Alert tone="danger" title="Hesap planı yüklenemedi" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('ledger.chart.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
           {query.error.message}
         </Alert>
       ) : (
@@ -81,18 +82,18 @@ export function ChartPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="whitespace-nowrap px-5 py-3.5 font-bold">Kod</th>
-                  <th className="px-5 py-3.5 font-bold">Hesap</th>
-                  <th className="px-5 py-3.5 font-bold">Sınıf</th>
-                  <th className="px-5 py-3.5 font-bold">Departman</th>
-                  {canSetup && <th className="px-5 py-3.5 text-right font-bold">İşlem</th>}
+                  <th className="whitespace-nowrap px-5 py-3.5 font-bold">{t('ledger.common.code')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('ledger.common.account')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('ledger.chart.class')}</th>
+                  <th className="px-5 py-3.5 font-bold">{t('ledger.common.department')}</th>
+                  {canSetup && <th className="px-5 py-3.5 text-right font-bold">{t('ledger.chart.actions')}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={canSetup ? 5 : 4} className="px-5 py-10 text-center text-ink-muted">
-                      {search ? 'Eşleşen hesap yok.' : "Hesap planı boş. \"Tek Düzen'i tamamla\" ile standart hesapları yükleyin."}
+                      {search ? t('ledger.chart.noMatch') : t('ledger.chart.empty')}
                     </td>
                   </tr>
                 )}
@@ -101,7 +102,7 @@ export function ChartPage() {
                     <td className="whitespace-nowrap px-5 py-2.5 tabular-nums">
                       <span className="inline-flex items-center gap-1" style={{ paddingLeft: search ? 0 : `${row.depth * INDENT_REM}rem` }}>
                         {!search && parents.has(row.id) ? (
-                          <button type="button" aria-label={collapsed.has(row.id) ? 'Genişlet' : 'Daralt'} aria-expanded={!collapsed.has(row.id)} onClick={() => setCollapsed((current) => toggleCollapsed(current, row.id))} className="grid size-5 place-items-center rounded text-ink-muted hover:bg-black/[0.06] hover:text-ink">
+                          <button type="button" aria-label={collapsed.has(row.id) ? t('ledger.common.expand') : t('ledger.common.collapse')} aria-expanded={!collapsed.has(row.id)} onClick={() => setCollapsed((current) => toggleCollapsed(current, row.id))} className="grid size-5 place-items-center rounded text-ink-muted hover:bg-black/[0.06] hover:text-ink">
                             <Icon name={collapsed.has(row.id) ? 'chevronRight' : 'chevronDown'} className="size-3.5" />
                           </button>
                         ) : (
@@ -115,23 +116,23 @@ export function ChartPage() {
                         <Link to={`/genel-muhasebe/hesaplar/${row.id}`} className="hover:underline">
                           {row.name}
                         </Link>
-                        {row.isSystem && <Icon name="lock" className="size-3.5 text-ink-muted" aria-label="Sistem hesabı" />}
-                        {!row.isActive && <Badge tone="neutral">Pasif</Badge>}
-                        {row.hasLines && <span className="text-xs font-normal text-ink-muted">hareketli</span>}
+                        {row.isSystem && <Icon name="lock" className="size-3.5 text-ink-muted" aria-label={t('ledger.chart.systemAccount')} />}
+                        {!row.isActive && <Badge tone="neutral">{t('ledger.chart.inactive')}</Badge>}
+                        {row.hasLines && <span className="text-xs font-normal text-ink-muted">{t('ledger.chart.hasLines')}</span>}
                       </span>
                     </td>
                     <td className="px-5 py-2.5">
-                      <Badge tone={CLASS_TONES[row.class] ?? 'neutral'}>{GL_ACCOUNT_CLASS_LABELS[row.class] ?? row.class}</Badge>
+                      <Badge tone={CLASS_TONES[row.class] ?? 'neutral'}>{t(`ledger.accountClass.${row.class}`, row.class)}</Badge>
                     </td>
-                    <td className="px-5 py-2.5 text-ink-soft">{row.department ? GL_DEPARTMENT_LABELS[row.department] : ''}</td>
+                    <td className="px-5 py-2.5 text-ink-soft">{row.department ? t(`ledger.department.${row.department}`) : ''}</td>
                     {canSetup && (
                       <td className="whitespace-nowrap px-5 py-2.5 text-right">
                         <Button type="button" size="sm" variant="ghost" icon="pencil" onClick={() => setDialog({ account: row })}>
-                          Düzenle
+                          {t('ledger.common.edit')}
                         </Button>
                         {!row.hasLines && (
                           <Button type="button" size="sm" variant="ghost" icon="plus" onClick={() => setDialog({ account: null, parentCode: row.code })}>
-                            Alt hesap
+                            {t('ledger.chart.subAccount')}
                           </Button>
                         )}
                       </td>

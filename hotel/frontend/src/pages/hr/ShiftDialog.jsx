@@ -3,20 +3,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { shiftInputSchema, shiftMinutes } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPut } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
 import { employeeName, hrKeys, minutesText } from '../../lib/hr.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 
-/** Vardiya kaydının toplu uç cevabındaki uyarıları kısa metne çevirir. @param {any} warnings @param {string} employeeId */
-function warningText(warnings, employeeId) {
+/** Vardiya kaydının toplu uç cevabındaki uyarıları kısa metne çevirir. @param {Function} t @param {any} warnings @param {string} employeeId */
+function warningText(t, warnings, employeeId) {
   const found = warnings?.[employeeId];
   if (!found) return '';
   const parts = [];
-  if (found.shortRests?.length) parts.push('iki vardiya arası 11 saatten az dinlenme');
-  if (found.weekOverload?.length) parts.push(`haftalık norm aşımı (${found.weekOverload.map((week) => minutesText(week.minutes)).join(', ')})`);
-  return parts.length ? ` — uyarı: ${parts.join('; ')}` : '';
+  if (found.shortRests?.length) parts.push(t('hr.shiftDialog.shortRest'));
+  if (found.weekOverload?.length) parts.push(t('hr.shiftDialog.weekOverload', { hours: found.weekOverload.map((week) => minutesText(week.minutes)).join(', ') }));
+  return parts.length ? ` — ${t('hr.shiftDialog.warning', { warnings: parts.join('; ') })}` : '';
 }
 
 /**
@@ -33,6 +34,7 @@ function warningText(warnings, employeeId) {
  * }} props
  */
 export function ShiftDialog({ employee, date, departments, shift = null, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [values, setValues] = useState({
     departmentId: shift?.departmentId ?? employee.department?.id ?? departments[0]?.id ?? '',
@@ -50,7 +52,7 @@ export function ShiftDialog({ employee, date, departments, shift = null, onClose
     mutationFn: (body) => apiPut('/hr/shifts', body),
     onSuccess: (result, body) => {
       queryClient.invalidateQueries({ queryKey: hrKeys.all });
-      toastSuccess(body.deletes.length ? 'Vardiya silindi' : `Vardiya kaydedildi${warningText(result.warnings, employee.id)}`);
+      toastSuccess(body.deletes.length ? t('hr.shiftDialog.deleted') : `${t('hr.shiftDialog.saved')}${warningText(t, result.warnings, employee.id)}`);
       onClose();
     },
     onError: (error) => {
@@ -77,31 +79,31 @@ export function ShiftDialog({ employee, date, departments, shift = null, onClose
     <Modal
       open
       size="sm"
-      title={shift ? 'Vardiyayı düzenle' : 'Vardiya ekle'}
+      title={shift ? t('hr.shiftDialog.editTitle') : t('hr.shiftDialog.addTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           {shift && !confirmDelete && (
             <Button type="button" variant="dangerSoft" icon="trash" onClick={() => setConfirmDelete(true)} disabled={busy} className="mr-auto">
-              Sil
+              {t('hr.common.delete')}
             </Button>
           )}
           {shift && confirmDelete && (
             <Button type="button" variant="danger" icon="trash" onClick={() => save.mutate({ upserts: [], deletes: [shift.id] })} disabled={busy} className="mr-auto">
-              {busy ? 'Siliniyor…' : 'Evet, sil'}
+              {busy ? t('hr.common.deleting') : t('hr.common.confirmDelete')}
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="shift-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       {serverError && (
-        <Alert tone="danger" title={serverError.code === 'SHIFT_OVERLAP' ? 'Vardiya çakışıyor' : 'Kaydedilmedi'} className="mb-4">
+        <Alert tone="danger" title={serverError.code === 'SHIFT_OVERLAP' ? t('hr.shiftDialog.overlap') : t('common.notSaved')} className="mb-4">
           {serverError.message}
         </Alert>
       )}
@@ -109,14 +111,14 @@ export function ShiftDialog({ employee, date, departments, shift = null, onClose
         <p className="text-sm text-ink-soft sm:col-span-2">
           <span className="font-semibold text-ink">{employeeName(employee)}</span> · {formatDate(date)}
         </p>
-        <Select label="Departman" name="shift-department" options={departments.map((row) => ({ value: row.id, label: row.name }))} value={values.departmentId} onChange={set('departmentId')} error={errors.departmentId} className="sm:col-span-2" />
-        <Input label="Başlangıç" name="shift-start" type="time" step={300} value={values.startTime} onChange={set('startTime')} error={errors.startTime} />
-        <Input label="Bitiş" name="shift-end" type="time" step={300} value={values.endTime} onChange={set('endTime')} error={errors.endTime} />
-        <Input label="Mola (dakika)" name="shift-break" inputMode="numeric" value={values.breakMinutes} onChange={set('breakMinutes')} error={errors.breakMinutes} />
-        <Input label="Not" name="shift-note" value={values.note} onChange={set('note')} error={errors.note} />
+        <Select label={t('hr.common.department')} name="shift-department" options={departments.map((row) => ({ value: row.id, label: row.name }))} value={values.departmentId} onChange={set('departmentId')} error={errors.departmentId} className="sm:col-span-2" />
+        <Input label={t('hr.leaveDialog.start')} name="shift-start" type="time" step={300} value={values.startTime} onChange={set('startTime')} error={errors.startTime} />
+        <Input label={t('hr.leaveDialog.end')} name="shift-end" type="time" step={300} value={values.endTime} onChange={set('endTime')} error={errors.endTime} />
+        <Input label={t('hr.shiftDialog.break')} name="shift-break" inputMode="numeric" value={values.breakMinutes} onChange={set('breakMinutes')} error={errors.breakMinutes} />
+        <Input label={t('hr.common.note')} name="shift-note" value={values.note} onChange={set('note')} error={errors.note} />
         <p className="text-xs text-ink-muted sm:col-span-2">
-          Çalışma {minutesText(preview)}
-          {overnight ? ' · gece vardiyası, ertesi güne taşar' : ''}. Aynı personelde çakışma kaydedilmez; 11 saatten az dinlenme ve haftalık 45 saat üstü uyarıdır.
+          {t('hr.shiftDialog.work', { time: minutesText(preview) })}
+          {overnight ? ` · ${t('hr.shiftDialog.overnight')}` : ''}. {t('hr.shiftDialog.rules')}
         </p>
       </form>
     </Modal>

@@ -1,11 +1,13 @@
-import { BOARD_TYPES, BOARD_TYPE_LABELS, inclusiveDays } from '@hotelos/hotel-contracts';
+import { BOARD_TYPES, inclusiveDays } from '@hotelos/hotel-contracts';
 import { Button, Card, EmptyState, Icon, Input } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { BLOCKS_EXPANDED_UP_TO, filledCells, newBlock, rateCellKey } from '../../lib/rateBlocks.js';
 import { cellText, parseCell } from '../../lib/moneyInput.js';
 import { addDaysIso } from '../../lib/reservations.js';
 
 /** Pansiyonun kısa kodu: "BB — Oda + kahvaltı" → "BB". @param {string} board */
-const boardCode = (board) => BOARD_TYPE_LABELS[board]?.split(' — ')[0] ?? board;
+const boardCode = (board) => tNow(`reservations.board.${board}`, board).split(' — ')[0];
 
 /**
  * Yeni dönemin varsayılan tarihleri: son dönemin ertesi günü kontrat bitişine
@@ -41,6 +43,7 @@ export function nextBlockDates(blocks, contract) {
  * }} props
  */
 export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, blockErrors, cellErrors, readOnly = false }) {
+  const t = useT();
   const update = (key, patch) => onChange(blocks.map((block) => (block.key === key ? { ...block, ...patch } : block)));
 
   const addBlock = () => onChange([...blocks, newBlock({ ...nextBlockDates(blocks, contract), boards: [defaultBoard] })]);
@@ -80,16 +83,16 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
       {blocks.length === 0 && (
         <EmptyState
           icon="banknote"
-          title="Henüz fiyat dönemi yok"
-          description={readOnly ? undefined : 'Bir dönem ekleyin; oda tipi × pansiyon için gecelik fiyatları girin. Boş bırakılan hücre satılmaz.'}
+          title={t('agencies.grid.empty')}
+          description={readOnly ? undefined : t('agencies.grid.emptyHint')}
         />
       )}
 
       {blocks.length > BLOCKS_EXPANDED_UP_TO && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <span>{blocks.length} dönem</span>
-          <Button variant="outline" size="sm" onClick={() => setAllCollapsed(false)}>Hepsini aç</Button>
-          <Button variant="outline" size="sm" onClick={() => setAllCollapsed(true)}>Hepsini kapat</Button>
+          <span>{t('agencies.grid.periodCount', { count: blocks.length })}</span>
+          <Button variant="outline" size="sm" onClick={() => setAllCollapsed(false)}>{t('agencies.grid.expandAll')}</Button>
+          <Button variant="outline" size="sm" onClick={() => setAllCollapsed(true)}>{t('agencies.grid.collapseAll')}</Button>
         </div>
       )}
 
@@ -105,7 +108,7 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
                 <button
                   type="button"
                   aria-expanded={open}
-                  aria-label={`${index + 1}. dönemi ${open ? 'kapat' : 'aç'}`}
+                  aria-label={open ? t('agencies.grid.collapseBlock', { index: index + 1 }) : t('agencies.grid.expandBlock', { index: index + 1 })}
                   onClick={() => update(block.key, { collapsed: open })}
                   className="grid h-10 min-w-10 place-items-center rounded-item bg-black/[0.05] px-2 text-sm font-bold text-ink-soft hover:bg-black/[0.09]"
                 >
@@ -114,13 +117,13 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
                     {index + 1}
                   </span>
                 </button>
-                <Input label="Başlangıç" name={`${block.key}-start`} type="date" value={block.startDate} min={contract.startDate} max={contract.endDate} onChange={(event) => update(block.key, { startDate: event.target.value })} disabled={readOnly} className="w-full sm:w-44" />
-                <Input label="Bitiş (dahil)" name={`${block.key}-end`} type="date" value={block.endDate} min={block.startDate || contract.startDate} max={contract.endDate} onChange={(event) => update(block.key, { endDate: event.target.value })} disabled={readOnly} className="w-full sm:w-44" />
-                {days !== null && <span className="pb-3 text-xs font-semibold text-ink-muted">{days} gün{!open ? ` · ${filledCells(block)} fiyat` : ''}</span>}
+                <Input label={t('agencies.grid.from')} name={`${block.key}-start`} type="date" value={block.startDate} min={contract.startDate} max={contract.endDate} onChange={(event) => update(block.key, { startDate: event.target.value })} disabled={readOnly} className="w-full sm:w-44" />
+                <Input label={t('agencies.grid.toInclusive')} name={`${block.key}-end`} type="date" value={block.endDate} min={block.startDate || contract.startDate} max={contract.endDate} onChange={(event) => update(block.key, { endDate: event.target.value })} disabled={readOnly} className="w-full sm:w-44" />
+                {days !== null && <span className="pb-3 text-xs font-semibold text-ink-muted">{t('agencies.grid.days', { count: days })}{!open ? t('agencies.grid.filled', { count: filledCells(block) }) : ''}</span>}
                 {!readOnly && (
                   <span className="ml-auto flex gap-2">
-                    <Button variant="outline" size="sm" icon="layers" onClick={() => copyBlock(block)}>Dönemi kopyala</Button>
-                    <Button variant="dangerSoft" size="sm" icon="trash" aria-label={`${index + 1}. dönemi sil`} onClick={() => removeBlock(block.key)} />
+                    <Button variant="outline" size="sm" icon="layers" onClick={() => copyBlock(block)}>{t('agencies.grid.copyBlock')}</Button>
+                    <Button variant="dangerSoft" size="sm" icon="trash" aria-label={t('agencies.grid.deleteBlock', { index: index + 1 })} onClick={() => removeBlock(block.key)} />
                   </span>
                 )}
               </div>
@@ -133,13 +136,13 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
 
               {open && (
               <>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pansiyonlar">
-                <span className="mr-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Pansiyon</span>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('agencies.grid.boards')}>
+                <span className="mr-1 text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('agencies.grid.board')}</span>
                 {BOARD_TYPES.map((board) => (
                   <button
                     key={board}
                     type="button"
-                    title={BOARD_TYPE_LABELS[board]}
+                    title={t(`reservations.board.${board}`)}
                     aria-pressed={block.boards.includes(board)}
                     disabled={readOnly}
                     onClick={() => toggleBoard(block, board)}
@@ -151,15 +154,15 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
               </div>
 
               {block.boards.length === 0 ? (
-                <p className="text-sm text-ink-muted">Fiyat girmek için en az bir pansiyon seçin.</p>
+                <p className="text-sm text-ink-muted">{t('agencies.grid.selectBoard')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-max text-sm">
                     <thead>
                       <tr className="text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
-                        <th scope="col" className="py-2 pr-4 font-bold">Oda tipi</th>
+                        <th scope="col" className="py-2 pr-4 font-bold">{t('agencies.grid.roomType')}</th>
                         {block.boards.map((board) => (
-                          <th key={board} scope="col" title={BOARD_TYPE_LABELS[board]} className="px-1.5 py-2 text-right font-bold">{boardCode(board)}</th>
+                          <th key={board} scope="col" title={t(`reservations.board.${board}`)} className="px-1.5 py-2 text-right font-bold">{boardCode(board)}</th>
                         ))}
                       </tr>
                     </thead>
@@ -178,7 +181,7 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
                                   type="text"
                                   inputMode="decimal"
                                   autoComplete="off"
-                                  aria-label={`${type.name} ${boardCode(board)} gecelik fiyat`}
+                                  aria-label={t('agencies.grid.cellLabel', { roomType: type.name, board: boardCode(board) })}
                                   aria-invalid={error ? true : undefined}
                                   title={error}
                                   placeholder="—"
@@ -209,7 +212,7 @@ export function RateGrid({ blocks, onChange, roomTypes, contract, defaultBoard, 
 
       {!readOnly && (
         <div>
-          <Button variant="outline" icon="plus" onClick={addBlock}>Fiyat dönemi ekle</Button>
+          <Button variant="outline" icon="plus" onClick={addBlock}>{t('agencies.grid.addBlock')}</Button>
         </div>
       )}
     </div>

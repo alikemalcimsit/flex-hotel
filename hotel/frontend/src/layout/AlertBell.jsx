@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { STAFF_ALERT_KIND_LABELS, STAFF_ALERT_KINDS, STAFF_ALERT_PAGE_SIZE } from '@hotelos/hotel-contracts';
+import { STAFF_ALERT_KINDS, STAFF_ALERT_PAGE_SIZE } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Icon, Spinner } from '@hotelos/ui';
 import { api, apiPost, apiPut, withQuery } from '../lib/api.js';
 import { staffAlertKeys, useStaffAlertBell } from '../lib/notifications.js';
 import { formatElapsed } from '../lib/timeFormat.js';
 import { useNow } from '../lib/useNow.js';
+import { useT } from '../i18n/index.jsx';
 import { useAuthStore } from '../store/auth.js';
 import { toastError } from '../store/toast.js';
 
@@ -43,7 +44,7 @@ const SEVERITY_TONES = Object.freeze({
   CRITICAL: 'bg-danger-soft text-sec-strong',
 });
 
-const SEVERITY_LABELS = Object.freeze({ INFO: '', WARNING: 'Uyarı', CRITICAL: 'Acil' });
+const SEVERITY_KEYS = Object.freeze({ WARNING: 'layout.alertBell.severity.WARNING', CRITICAL: 'layout.alertBell.severity.CRITICAL' });
 
 /**
  * Üst bardaki zil — personele düşen uyarılar (modül 9).
@@ -58,6 +59,7 @@ const SEVERITY_LABELS = Object.freeze({ INFO: '', WARNING: 'Uyarı', CRITICAL: '
  * verir; dışarı tıklamak kapatır.
  */
 export function AlertBell() {
+  const t = useT();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const bell = useStaffAlertBell();
@@ -155,7 +157,7 @@ export function AlertBell() {
   }
 
   const badgeText = capped ? '99+' : String(unseenCount);
-  const buttonLabel = hasUnseen ? `Uyarılar, ${capped ? '99’dan fazla' : unseenCount} yeni` : 'Uyarılar';
+  const buttonLabel = hasUnseen ? (capped ? t('layout.alertBell.buttonUnseenMany') : t('layout.alertBell.buttonUnseen', { count: unseenCount })) : t('layout.alertBell.title');
   const items = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const mutedKinds = summary?.mutedKinds ?? [];
 
@@ -168,7 +170,7 @@ export function AlertBell() {
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         aria-label={buttonLabel}
-        title="Uyarılar"
+        title={t('layout.alertBell.title')}
         onClick={() => {
           setIsOpen((open) => !open);
           setShowPreferences(false);
@@ -186,7 +188,7 @@ export function AlertBell() {
         )}
       </button>
       <span className="sr-only" aria-live="polite">
-        {hasUnseen ? `${badgeText} yeni uyarı` : ''}
+        {hasUnseen ? (capped ? t('layout.alertBell.unseenLiveMany') : t('layout.alertBell.unseenLive', { count: unseenCount })) : ''}
       </span>
 
       {isOpen && (
@@ -200,7 +202,7 @@ export function AlertBell() {
         >
           <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 id={headingId} className="text-sm font-bold text-ink">
-              {showPreferences ? 'Hangi uyarılar gelsin?' : 'Uyarılar'}
+              {showPreferences ? t('layout.alertBell.preferencesTitle') : t('layout.alertBell.title')}
             </h2>
             <div className="flex items-center gap-1">
               {!showPreferences && items.some((item) => !item.read) && (
@@ -211,7 +213,7 @@ export function AlertBell() {
                   disabled={readAllMutation.isPending}
                   onClick={() => readAllMutation.mutate()}
                 >
-                  Tümünü okundu say
+                  {t('layout.alertBell.markAllRead')}
                 </Button>
               )}
               {staffKnown && (
@@ -219,8 +221,8 @@ export function AlertBell() {
                   type="button"
                   aria-pressed={showPreferences}
                   onClick={() => setShowPreferences((open) => !open)}
-                  title={showPreferences ? 'Uyarılara dön' : 'Uyarı tercihleri'}
-                  aria-label={showPreferences ? 'Uyarılara dön' : 'Uyarı tercihleri'}
+                  title={showPreferences ? t('layout.alertBell.backToAlerts') : t('layout.alertBell.preferences')}
+                  aria-label={showPreferences ? t('layout.alertBell.backToAlerts') : t('layout.alertBell.preferences')}
                   className="grid size-8 place-items-center rounded-item text-ink-muted transition-colors hover:bg-black/[0.05] hover:text-ink"
                 >
                   <Icon name={showPreferences ? 'arrowLeft' : 'sliders'} className="size-4" />
@@ -231,24 +233,23 @@ export function AlertBell() {
 
           {!staffKnown && (
             <div className="p-4">
-              <Alert tone="warning" title="Personel kaydınız bulunamadı">
-                Uyarılar kişiye ve yetkiye göre gelir. Giriş yaptığınız e-posta otelin personel listesinde yok.
+              <Alert tone="warning" title={t('layout.alertBell.noStaffTitle')}>
+                {t('layout.alertBell.noStaffBody')}
               </Alert>
             </div>
           )}
 
           {staffKnown && showPreferences && (
             <fieldset className="flex flex-col gap-3 overflow-y-auto px-4 py-4">
-              <legend className="sr-only">Uyarı türleri</legend>
+              <legend className="sr-only">{t('layout.alertBell.kindsLegend')}</legend>
               <p className="text-xs text-ink-muted">
-                Kapattığınız türler zilde görünmez ve rozeti artırmaz. Ekranların kendi sayaçları (gelen kutusu,
-                istekler) etkilenmez.
+                {t('layout.alertBell.kindsHelp')}
               </p>
               {STAFF_ALERT_KINDS.map((kind) => (
                 <Checkbox
                   key={kind}
                   id={`alert-kind-${kind}`}
-                  label={STAFF_ALERT_KIND_LABELS[kind]}
+                  label={t(`layout.alertKind.${kind}`)}
                   checked={!mutedKinds.includes(kind)}
                   disabled={preferencesMutation.isPending}
                   onChange={(event) =>
@@ -284,18 +285,19 @@ export function AlertBell() {
  * }} props
  */
 function AlertList({ query, items, onOpen, mutedCount }) {
+  const t = useT();
   const now = useNow(CLOCK_TICK_MS);
 
-  if (query.isPending) return <Spinner className="py-10" label="Uyarılar yükleniyor…" />;
+  if (query.isPending) return <Spinner className="py-10" label={t('layout.alertBell.loading')} />;
   if (query.isError) {
     return (
       <div className="p-4">
         <Alert
           tone="danger"
-          title="Uyarılar yüklenemedi"
+          title={t('layout.alertBell.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>
-              Tekrar dene
+              {t('layout.alertBell.retry')}
             </Button>
           }
         >
@@ -310,10 +312,10 @@ function AlertList({ query, items, onOpen, mutedCount }) {
         <span className="grid size-11 place-items-center rounded-panel bg-black/[0.04] text-ink-muted">
           <Icon name="bell" className="size-5" />
         </span>
-        <p className="text-sm font-bold text-ink">Uyarı yok</p>
+        <p className="text-sm font-bold text-ink">{t('layout.alertBell.emptyTitle')}</p>
         <p className="text-xs text-ink-muted">
-          Misafir yazınca, acil ya da geciken istek olunca burada görünür.
-          {mutedCount > 0 ? ` ${mutedCount} tür susturulmuş.` : ''}
+          {t('layout.alertBell.emptyBody')}
+          {mutedCount > 0 ? t('layout.alertBell.mutedCount', { count: mutedCount }) : ''}
         </p>
       </div>
     );
@@ -340,8 +342,8 @@ function AlertList({ query, items, onOpen, mutedCount }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-start justify-between gap-2">
                   <span className={`line-clamp-2 text-sm leading-snug text-ink ${alert.read ? 'font-medium' : 'font-bold'}`}>
-                    {SEVERITY_LABELS[alert.severity] && (
-                      <span className="sr-only">{SEVERITY_LABELS[alert.severity]}: </span>
+                    {SEVERITY_KEYS[alert.severity] && (
+                      <span className="sr-only">{t(SEVERITY_KEYS[alert.severity])}: </span>
                     )}
                     {alert.title}
                   </span>
@@ -351,14 +353,14 @@ function AlertList({ query, items, onOpen, mutedCount }) {
                 </span>
                 {alert.body && <span className="mt-0.5 line-clamp-2 block text-xs text-ink-muted">{alert.body}</span>}
                 <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.7rem] font-semibold text-ink-muted">
-                  <span>{STAFF_ALERT_KIND_LABELS[alert.kind]}</span>
-                  {alert.count > 1 && <span className="tabular-nums">· {alert.count} kez</span>}
-                  {alert.personal && <span>· size atanmış</span>}
+                  <span>{t(`layout.alertKind.${alert.kind}`)}</span>
+                  {alert.count > 1 && <span className="tabular-nums">{t('layout.alertBell.times', { count: alert.count })}</span>}
+                  {alert.personal && <span>{t('layout.alertBell.assignedToYou')}</span>}
                 </span>
               </span>
               {!alert.read && (
                 <span className="mt-2 size-2 shrink-0 rounded-full bg-sec-strong">
-                  <span className="sr-only">Okunmadı</span>
+                  <span className="sr-only">{t('layout.alertBell.unread')}</span>
                 </span>
               )}
             </button>
@@ -373,7 +375,7 @@ function AlertList({ query, items, onOpen, mutedCount }) {
             disabled={query.isFetchingNextPage}
             onClick={() => query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? 'Yükleniyor…' : 'Daha eski uyarılar'}
+            {query.isFetchingNextPage ? t('layout.alertBell.loadingMore') : t('layout.alertBell.older')}
           </Button>
         </div>
       )}

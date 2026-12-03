@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ACTIVITY_PAGE_SIZE, CORRELATION_ID_PATTERN } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, Checkbox, EmptyState, Input, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { activityKeys, actorKindLabel, actorLabel, dayRange, formatClockSeconds } from '../../lib/activity.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
@@ -17,6 +18,7 @@ const FILTER_PARAMS = Object.freeze({ name: 'olay', unpublished: 'bekleyen', cor
  * Olay gövdesindeki telefon, e-posta, kimlik gibi alanlar sunucuda maskelenir.
  */
 export function EventsTab() {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const filters = useUrlFilters(FILTER_PARAMS);
   const { name, unpublished, correlationId, from, to } = filters.values;
@@ -41,13 +43,13 @@ export function EventsTab() {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
-  const eventOptions = [{ value: '', label: 'Tüm olaylar' }, ...(options.data?.events ?? []).map((value) => ({ value, label: value }))];
+  const eventOptions = [{ value: '', label: t('activity.common.allEvents') }, ...(options.data?.events ?? []).map((value) => ({ value, label: value }))];
 
   function applyChain(event) {
     event.preventDefault();
     const value = chainDraft.trim();
     if (value && !CORRELATION_ID_PATTERN.test(value)) {
-      setChainError('Zincir kimliği 8-128 karakter; harf, rakam, nokta, tire, iki nokta');
+      setChainError(t('activity.events.chainError'));
       return;
     }
     setChainError(null);
@@ -58,13 +60,13 @@ export function EventsTab() {
     <div className="flex flex-col gap-5">
       <Card>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem_10rem]">
-          <Select label="Olay" name="events-name" value={name} options={eventOptions} onChange={(event) => filters.set('name', event.target.value)} />
+          <Select label={t('activity.common.event')} name="events-name" value={name} options={eventOptions} onChange={(event) => filters.set('name', event.target.value)} />
           <form onSubmit={applyChain} className="flex items-end gap-2">
             <Input
-              label="Zincir kimliği"
+              label={t('activity.events.chainId')}
               name="events-chain"
               value={chainDraft}
-              placeholder="Yapıştırıp Enter"
+              placeholder={t('activity.events.chainPlaceholder')}
               error={chainError ?? undefined}
               onChange={(event) => setChainDraft(event.target.value)}
               className="min-w-0 flex-1"
@@ -75,8 +77,8 @@ export function EventsTab() {
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <Checkbox
             id="events-unpublished"
-            label="Yalnızca dağıtılmamış olaylar"
-            hint="Kaydedilmiş ama dinleyicilere ulaştırılamamış (outbox'ta bekleyen) olaylar."
+            label={t('activity.events.unpublished')}
+            hint={t('activity.events.unpublishedHint')}
             checked={Boolean(unpublished)}
             onChange={(event) => filters.set('unpublished', event.target.checked ? '1' : '')}
           />
@@ -91,25 +93,25 @@ export function EventsTab() {
                 filters.clear();
               }}
             >
-              Süzgeçleri temizle
+              {t('activity.common.clearFilters')}
             </Button>
           )}
           <Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()} disabled={query.isFetching}>
-            Yenile
+            {t('activity.common.refresh')}
           </Button>
         </div>
       </Card>
 
       {query.isPending ? (
-        <Spinner label="Olaylar yükleniyor…" className="py-10" />
+        <Spinner label={t('activity.events.loading')} className="py-10" />
       ) : query.isError ? (
-        <QueryError query={query} title="Olaylar yüklenemedi" />
+        <QueryError query={query} title={t('activity.events.loadFailed')} />
       ) : (
         <div className="overflow-hidden rounded-card bg-surface shadow-card">
           {rows.length === 0 ? (
             <EmptyState
               icon={unpublished ? 'checkCircle' : 'zap'}
-              title={unpublished ? 'Dağıtılmayı bekleyen olay yok' : filters.active ? 'Bu süzgeçle olay yok' : 'Henüz olay yok'}
+              title={unpublished ? t('activity.events.emptyUnpublished') : filters.active ? t('activity.events.emptyFiltered') : t('activity.events.empty')}
             />
           ) : (
             <ol className="divide-y divide-line">
@@ -130,22 +132,22 @@ export function EventsTab() {
                       <span className="truncate text-ink-soft" title={row.actor}>
                         {actorLabel(row.actor)} <span className="text-xs text-ink-muted">· {actorKindLabel(row.actor)}</span>
                       </span>
-                      <span className="text-xs text-ink-muted" title="Zincirdeki derinlik">
-                        adım {row.hop}
+                      <span className="text-xs text-ink-muted" title={t('activity.events.hopTitle')}>
+                        {t('activity.events.hop', { hop: row.hop })}
                       </span>
                       <span>
-                        <Badge tone={row.publishedAt ? 'success' : 'warning'}>{row.publishedAt ? 'Dağıtıldı' : 'Bekliyor'}</Badge>
+                        <Badge tone={row.publishedAt ? 'success' : 'warning'}>{row.publishedAt ? t('activity.events.published') : t('activity.events.pending')}</Badge>
                       </span>
                     </button>
                     {open && (
                       <div className="flex flex-col gap-3 border-t border-line bg-surface-muted/40 px-5 py-4">
                         <div className="flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-                          <span>Kimlik: {row.id}</span>
-                          {row.causationId && <span>Sebep olay: {row.causationId}</span>}
-                          <span>Dağıtım: {row.publishedAt ? formatDateTime(row.publishedAt, timeZone) : 'henüz yok'}</span>
+                          <span>{t('activity.events.id', { id: row.id })}</span>
+                          {row.causationId && <span>{t('activity.events.causation', { id: row.causationId })}</span>}
+                          <span>{t('activity.events.publishedAt', { time: row.publishedAt ? formatDateTime(row.publishedAt, timeZone) : t('activity.events.notYet') })}</span>
                           <ChainLink correlationId={row.correlationId} />
                         </div>
-                        <JsonBlock label="Gövde (kişisel veri maskeli)" value={row.payload} />
+                        <JsonBlock label={t('activity.common.payload')} value={row.payload} />
                       </div>
                     )}
                   </li>

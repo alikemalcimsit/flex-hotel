@@ -3,14 +3,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   channelConfigSchema,
   MAX_SMS_HEADER_LENGTH,
-  NOTIFICATION_CHANNEL_LABELS,
   SMS_PROVIDER_LABELS,
   SMS_PROVIDERS,
-  SMTP_SECURITY_LABELS,
   SMTP_SECURITY_MODES,
 } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Checkbox, Icon, Input, Select } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { notificationKeys } from '../../lib/notifications.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
@@ -19,7 +18,6 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ChannelTestDialog } from './ChannelTestDialog.jsx';
 
-const SECURITY_OPTIONS = SMTP_SECURITY_MODES.map((value) => ({ value, label: SMTP_SECURITY_LABELS[value] }));
 const PROVIDER_OPTIONS = SMS_PROVIDERS.map((value) => ({ value, label: SMS_PROVIDER_LABELS[value] }));
 
 /** Güvenlik seçilince önerilen port (kullanıcı portu elle değiştirmediyse). */
@@ -35,13 +33,14 @@ const DEFAULT_PORTS = Object.freeze({ TLS: 465, STARTTLS: 587, NONE: 25 });
  * - Son gönderim hatası (ör. parola değişmiş) kanalın üstünde görünür.
  */
 export function ChannelsTab() {
+  const t = useT();
   const query = useQuery({
     queryKey: notificationKeys.channels,
     queryFn: () => api('/notifications/channels'),
   });
   const [testChannel, setTestChannel] = useState(null);
 
-  if (!query.data) return <QueryFallback query={query} errorTitle="Kanal ayarları yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('notifications.channels.loadFailed')} />;
 
   const { items, secretKeyConfigured } = query.data;
   const byChannel = Object.fromEntries(items.map((item) => [item.channel, item]));
@@ -49,10 +48,11 @@ export function ChannelsTab() {
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       {!secretKeyConfigured && (
-        <Alert tone="danger" title="Sunucuda şifreleme anahtarı tanımlı değil">
-          Parolalar şifrelenmeden saklanmaz; bu yüzden kanal parolası kaydedilemiyor. Sunucu yöneticisi ortam dosyasına
+        <Alert tone="danger" title={t('notifications.secretKey.title')}>
+          {t('notifications.secretKey.channelsBefore')}
           <code className="mx-1 rounded bg-black/[0.06] px-1">SETTINGS_SECRET_KEY</code>
-          eklemeli (üretme komutu <code className="rounded bg-black/[0.06] px-1">.env.example</code> içinde).
+          {t('notifications.secretKey.channelsAfter')} <code className="rounded bg-black/[0.06] px-1">.env.example</code>{' '}
+          {t('notifications.secretKey.channelsEnd')}
         </Alert>
       )}
 
@@ -73,6 +73,7 @@ export function ChannelsTab() {
  * @param {object} initial
  */
 function useChannelForm(item, initial) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -86,7 +87,7 @@ function useChannelForm(item, initial) {
           : current,
       );
       queryClient.invalidateQueries({ queryKey: notificationKeys.templates });
-      toastSuccess(`${NOTIFICATION_CHANNEL_LABELS[item.channel]} ayarı kaydedildi`);
+      toastSuccess(t('notifications.channels.saved', { channel: t(`notifications.channel.${item.channel}`) }));
     },
     onError: (error) => {
       toastError(error.message);
@@ -134,19 +135,20 @@ function useChannelForm(item, initial) {
  * }} props
  */
 function ChannelCard({ item, title, description, children, footer }) {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const failureCurrent = failureStillRelevant(item);
   return (
     <Card
       title={title}
       description={description}
-      actions={<Badge tone={item.enabled ? 'success' : 'neutral'}>{item.enabled ? 'Açık' : 'Kapalı'}</Badge>}
+      actions={<Badge tone={item.enabled ? 'success' : 'neutral'}>{item.enabled ? t('notifications.channels.on') : t('notifications.channels.off')}</Badge>}
     >
       <div className="flex flex-col gap-5">
         {(item.lastTestAt || failureCurrent) && (
           <div className="flex flex-col gap-2">
             {failureCurrent && (
-              <Alert tone="danger" title={`Son gönderim hatası · ${formatDateTime(item.lastFailureAt, timeZone)}`}>
+              <Alert tone="danger" title={t('notifications.channels.lastFailure', { time: formatDateTime(item.lastFailureAt, timeZone) })}>
                 {item.lastFailureError}
               </Alert>
             )}
@@ -157,8 +159,12 @@ function ChannelCard({ item, title, description, children, footer }) {
                 }`}
               >
                 <Icon name={item.lastTestOk ? 'checkCircle' : 'alertCircle'} className="size-4" />
-                Son test {formatDateTime(item.lastTestAt, timeZone)}:{' '}
-                {item.lastTestOk ? 'başarılı' : `başarısız — ${item.lastTestError ?? 'bilinmeyen hata'}`}
+                {item.lastTestOk
+                  ? t('notifications.channels.lastTestOk', { time: formatDateTime(item.lastTestAt, timeZone) })
+                  : t('notifications.channels.lastTestFailed', {
+                      time: formatDateTime(item.lastTestAt, timeZone),
+                      error: item.lastTestError ?? t('notifications.channels.unknownError'),
+                    })}
               </p>
             )}
           </div>
@@ -188,6 +194,7 @@ function failureStillRelevant(item) {
  * @param {{ name: string, label: string, hasSecret: boolean, secretUpdatedAt: string | null, value: string, error?: string, onChange: Function }} props
  */
 function SecretInput({ name, label, hasSecret, secretUpdatedAt, value, error, onChange }) {
+  const t = useT();
   const { timeZone } = useHotelToday();
   const [visible, setVisible] = useState(false);
   return (
@@ -197,7 +204,7 @@ function SecretInput({ name, label, hasSecret, secretUpdatedAt, value, error, on
         name={name}
         type={visible ? 'text' : 'password'}
         autoComplete="new-password"
-        placeholder={hasSecret ? 'Kayıtlı — değiştirmek için yazın' : ''}
+        placeholder={hasSecret ? t('notifications.channels.secretPlaceholder') : ''}
         value={value}
         error={error}
         onChange={onChange}
@@ -205,7 +212,7 @@ function SecretInput({ name, label, hasSecret, secretUpdatedAt, value, error, on
           <button
             type="button"
             onClick={() => setVisible((shown) => !shown)}
-            aria-label={visible ? 'Parolayı gizle' : 'Parolayı göster'}
+            aria-label={visible ? t('notifications.channels.hidePassword') : t('notifications.channels.showPassword')}
             aria-pressed={visible}
             className="grid size-9 place-items-center rounded-item text-ink-muted transition-colors duration-200 hover:bg-black/[0.05] hover:text-ink"
           >
@@ -215,37 +222,47 @@ function SecretInput({ name, label, hasSecret, secretUpdatedAt, value, error, on
       />
       <span className="flex items-center gap-1.5 text-xs text-ink-muted">
         <Icon name="lock" className="size-3.5" />
-        {hasSecret
-          ? `Parola şifreli kayıtlı${secretUpdatedAt ? ` (${formatDateTime(secretUpdatedAt, timeZone)})` : ''}. Boş bırakırsanız değişmez.`
-          : 'Henüz parola kaydedilmedi.'}
+        {!hasSecret
+          ? t('notifications.channels.noSecret')
+          : secretUpdatedAt
+            ? t('notifications.channels.secretSavedAt', { time: formatDateTime(secretUpdatedAt, timeZone) })
+            : t('notifications.channels.secretSaved')}
       </span>
     </div>
   );
 }
 
 function TestButton({ item, dirty, onTest }) {
-  const blocked = !item.updatedAt ? 'Önce ayarı kaydedin' : dirty ? 'Kaydedilmemiş değişiklik var; test kayıtlı ayarla yapılır' : null;
+  const t = useT();
+  const blocked = !item.updatedAt
+    ? t('notifications.channels.saveFirst')
+    : dirty
+      ? t('notifications.channels.unsavedTest')
+      : null;
   return (
     <>
       {blocked && <span className="text-xs text-ink-muted">{blocked}</span>}
       <Button type="button" variant="outline" icon="send" disabled={Boolean(blocked)} onClick={() => onTest(item.channel)}>
-        Test gönder
+        {t('notifications.channels.sendTest')}
       </Button>
     </>
   );
 }
 
 function SaveButton({ mutation, dirty }) {
+  const t = useT();
   return (
     <Button type="submit" icon="check" disabled={mutation.isPending || !dirty}>
-      {mutation.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+      {mutation.isPending ? t('common.saving') : t('common.save')}
     </Button>
   );
 }
 
 /** @param {{ item: object, onTest: (channel: string) => void }} props */
 function EmailChannelCard({ item, onTest }) {
+  const t = useT();
   const { settings } = item;
+  const securityOptions = SMTP_SECURITY_MODES.map((value) => ({ value, label: t(`notifications.smtpSecurity.${value}`) }));
   const { form, setForm, errors, setField, dirty, save, mutation } = useChannelForm(item, {
     enabled: item.enabled,
     host: settings.host,
@@ -267,8 +284,8 @@ function EmailChannelCard({ item, onTest }) {
     >
       <ChannelCard
         item={item}
-        title="E-posta (SMTP)"
-        description="Otelin kendi e-posta hesabı. Sunucu bilgileri e-posta sağlayıcınızın (Google Workspace, Yandex, hosting firması) SMTP ayarlarındadır."
+        title={t('notifications.channels.emailTitle')}
+        description={t('notifications.channels.emailDescription')}
         footer={
           <>
             <TestButton item={item} dirty={dirty} onTest={onTest} />
@@ -278,19 +295,19 @@ function EmailChannelCard({ item, onTest }) {
       >
         <Checkbox
           id="email-enabled"
-          label="E-posta bildirimleri gönderilsin"
-          hint="Kapalıyken sıraya e-posta girmez; test yine yapılabilir."
+          label={t('notifications.channels.emailEnabled')}
+          hint={t('notifications.channels.emailEnabledHint')}
           checked={form.enabled}
           onChange={setField('enabled')}
         />
         <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)]">
-          <Input label="SMTP sunucusu" name="email-host" placeholder="smtp.alanadiniz.com" value={form.host} error={errors.host} onChange={setField('host')} />
-          <Input label="Port" name="email-port" inputMode="numeric" value={form.port} error={errors.port} onChange={setField('port')} />
+          <Input label={t('notifications.channels.smtpHost')} name="email-host" placeholder={t('notifications.channels.smtpHostPlaceholder')} value={form.host} error={errors.host} onChange={setField('host')} />
+          <Input label={t('notifications.channels.port')} name="email-port" inputMode="numeric" value={form.port} error={errors.port} onChange={setField('port')} />
           <Select
-            label="Bağlantı güvenliği"
+            label={t('notifications.channels.security')}
             name="email-security"
             value={form.security}
-            options={SECURITY_OPTIONS}
+            options={securityOptions}
             error={errors.security}
             onChange={(event) => {
               const security = event.target.value;
@@ -305,17 +322,17 @@ function EmailChannelCard({ item, onTest }) {
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
-            label="Kullanıcı adı"
+            label={t('notifications.channels.username')}
             name="email-username"
             autoComplete="off"
-            placeholder="bildirim@alanadiniz.com"
+            placeholder={t('notifications.channels.usernamePlaceholder')}
             value={form.username}
             error={errors.username}
             onChange={setField('username')}
           />
           <SecretInput
             name="email-password"
-            label="Parola"
+            label={t('notifications.channels.password')}
             hasSecret={item.hasSecret}
             secretUpdatedAt={item.secretUpdatedAt}
             value={form.password}
@@ -324,9 +341,12 @@ function EmailChannelCard({ item, onTest }) {
           />
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Input label="Gönderen adı" name="email-from-name" placeholder="Otelin adı" value={form.fromName} error={errors.fromName} onChange={setField('fromName')} />
           <Input
-            label="Gönderen adresi"
+            label={t('notifications.channels.fromName')}
+            name="email-from-name"
+            placeholder={t('notifications.channels.fromNamePlaceholder')} value={form.fromName} error={errors.fromName} onChange={setField('fromName')} />
+          <Input
+            label={t('notifications.channels.fromAddress')}
             name="email-from-address"
             type="email"
             value={form.fromAddress}
@@ -334,10 +354,10 @@ function EmailChannelCard({ item, onTest }) {
             onChange={setField('fromAddress')}
           />
           <Input
-            label="Yanıt adresi (isteğe bağlı)"
+            label={t('notifications.channels.replyTo')}
             name="email-reply-to"
             type="email"
-            placeholder="rezervasyon@alanadiniz.com"
+            placeholder={t('notifications.channels.replyToPlaceholder')}
             value={form.replyTo}
             error={errors.replyTo}
             onChange={setField('replyTo')}
@@ -350,6 +370,7 @@ function EmailChannelCard({ item, onTest }) {
 
 /** @param {{ item: object, onTest: (channel: string) => void }} props */
 function SmsChannelCard({ item, onTest }) {
+  const t = useT();
   const { settings } = item;
   const { form, errors, setField, dirty, save, mutation } = useChannelForm(item, {
     enabled: item.enabled,
@@ -370,8 +391,8 @@ function SmsChannelCard({ item, onTest }) {
     >
       <ChannelCard
         item={item}
-        title="SMS"
-        description="Otelin SMS sağlayıcı hesabı. Gönderici başlığı sağlayıcıda onaylı olmalıdır; bildirimler bilgilendirme amaçlıdır (ticari ileti izni gerekmez)."
+        title={t('notifications.channels.smsTitle')}
+        description={t('notifications.channels.smsDescription')}
         footer={
           <>
             <TestButton item={item} dirty={dirty} onTest={onTest} />
@@ -381,14 +402,14 @@ function SmsChannelCard({ item, onTest }) {
       >
         <Checkbox
           id="sms-enabled"
-          label="SMS bildirimleri gönderilsin"
-          hint="Kapalıyken sıraya SMS girmez; test yine yapılabilir."
+          label={t('notifications.channels.smsEnabled')}
+          hint={t('notifications.channels.smsEnabledHint')}
           checked={form.enabled}
           onChange={setField('enabled')}
         />
         <div className="grid gap-5 sm:grid-cols-2">
           <Select
-            label="Sağlayıcı"
+            label={t('notifications.channels.provider')}
             name="sms-provider"
             value={form.provider}
             options={PROVIDER_OPTIONS}
@@ -396,16 +417,16 @@ function SmsChannelCard({ item, onTest }) {
             onChange={setField('provider')}
           />
           <Input
-            label="Gönderici başlığı"
+            label={t('notifications.channels.sender')}
             name="sms-sender"
             maxLength={MAX_SMS_HEADER_LENGTH}
-            placeholder="OTELADI"
+            placeholder={t('notifications.channels.senderPlaceholder')}
             value={form.sender}
             error={errors.sender}
             onChange={setField('sender')}
           />
           <Input
-            label="Kullanıcı kodu"
+            label={t('notifications.channels.userCode')}
             name="sms-username"
             autoComplete="off"
             placeholder="850XXXXXXX"
@@ -415,7 +436,7 @@ function SmsChannelCard({ item, onTest }) {
           />
           <SecretInput
             name="sms-password"
-            label="API parolası"
+            label={t('notifications.channels.apiPassword')}
             hasSecret={item.hasSecret}
             secretUpdatedAt={item.secretUpdatedAt}
             value={form.password}
@@ -424,14 +445,11 @@ function SmsChannelCard({ item, onTest }) {
           />
         </div>
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-sm font-bold text-ink">Sessiz saatler (isteğe bağlı)</legend>
-          <p className="text-xs text-ink-muted">
-            Bu saatler arasında sıraya giren SMS, bitiş saatinde gönderilir (otel saatiyle). Gece geç saatte oda
-            atanan misafir uyandırılmaz. Boş bırakılırsa her saatte gönderilir.
-          </p>
+          <legend className="mb-1 text-sm font-bold text-ink">{t('notifications.channels.quietHours')}</legend>
+          <p className="text-xs text-ink-muted">{t('notifications.channels.quietHoursHint')}</p>
           <div className="grid max-w-md gap-5 sm:grid-cols-2">
             <Input
-              label="Başlangıç"
+              label={t('notifications.channels.quietStart')}
               name="sms-quiet-start"
               type="time"
               value={form.quietHoursStart}
@@ -439,7 +457,7 @@ function SmsChannelCard({ item, onTest }) {
               onChange={setField('quietHoursStart')}
             />
             <Input
-              label="Bitiş"
+              label={t('notifications.channels.quietEnd')}
               name="sms-quiet-end"
               type="time"
               value={form.quietHoursEnd}
@@ -455,6 +473,7 @@ function SmsChannelCard({ item, onTest }) {
 
 /** @param {{ item: object }} props */
 function WhatsAppChannelCard({ item }) {
+  const t = useT();
   const { form, setField, dirty, save, mutation } = useChannelForm(item, { enabled: item.enabled });
 
   return (
@@ -466,23 +485,21 @@ function WhatsAppChannelCard({ item }) {
     >
       <ChannelCard
         item={item}
-        title="WhatsApp"
-        description="Otelin WhatsApp Business hattı üzerinden bildirim."
+        title={t('notifications.channels.whatsappTitle')}
+        description={t('notifications.channels.whatsappDescription')}
         footer={item.available ? <SaveButton mutation={mutation} dirty={dirty} /> : undefined}
       >
         {item.available ? (
           <Checkbox
             id="whatsapp-enabled"
-            label="WhatsApp bildirimleri gönderilsin"
-            hint="Metinler Şablonlar sekmesinde; Meta onayı geçit tarafında yürür."
+            label={t('notifications.channels.whatsappEnabled')}
+            hint={t('notifications.channels.whatsappEnabledHint')}
             checked={form.enabled}
             onChange={setField('enabled')}
           />
         ) : (
-          <Alert tone="info" title="WhatsApp bildirimleri henüz yok">
-            WhatsApp hattı misafirle mesajlaşma için bağlanır (Ayarlar → Mesaj kanalları). Otelin başlattığı bildirim
-            (rezervasyon onayı, hatırlatma) WhatsApp kuralı gereği Meta onaylı şablon ister; şablon gönderimi eklenene
-            kadar bildirimler e-posta ve SMS ile gider.
+          <Alert tone="info" title={t('notifications.channels.whatsappUnavailable')}>
+            {t('notifications.channels.whatsappUnavailableBody')}
           </Alert>
         )}
       </ChannelCard>

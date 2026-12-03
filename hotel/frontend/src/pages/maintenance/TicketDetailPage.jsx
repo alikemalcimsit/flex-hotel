@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Spinner, Textarea } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatDateTime } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useAuthStore } from '../../store/auth.js';
@@ -15,6 +16,7 @@ const OPEN = ['PENDING', 'IN_PROGRESS'];
 
 /** Arıza bileti ayrıntısı (modül 20): bilgi, fotoğraflar ve yetkiye göre işlemler. */
 export function TicketDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const navigate = useNavigate();
   const can = useCan();
@@ -27,7 +29,7 @@ export function TicketDetailPage() {
   const [reason, setReason] = useState('');
 
   if (query.isPending) return <Spinner className="py-10" />;
-  if (query.error) return <Alert tone="danger" title="Bilet açılamadı">{query.error.message}</Alert>;
+  if (query.error) return <Alert tone="danger" title={t('maintenance.detail.loadFailed')}>{query.error.message}</Alert>;
 
   const ticket = query.data;
   const isOpen = OPEN.includes(ticket.status);
@@ -35,34 +37,34 @@ export function TicketDetailPage() {
   const canManage = can(PERMISSIONS.MAINTENANCE_MANAGE);
 
   const info = [
-    ['Konum', placeText(ticket)],
-    ['Kategori', categoryLabel(ticket.category)],
-    ['Öncelik', priorityLabel(ticket.priority)],
-    ['Açan', ticket.reportedBy],
-    ['Atanan', ticket.assignedTo ?? '—'],
-    ['Açılış', formatDateTime(ticket.createdAt)],
-    ['Başlama', ticket.startedAt ? formatDateTime(ticket.startedAt) : '—'],
-    ['Çözüm', ticket.resolvedAt ? formatDateTime(ticket.resolvedAt) : '—'],
+    [t('maintenance.detail.location'), placeText(ticket)],
+    [t('maintenance.col.category'), categoryLabel(ticket.category)],
+    [t('maintenance.col.priority'), priorityLabel(ticket.priority)],
+    [t('maintenance.detail.reportedBy'), ticket.reportedBy],
+    [t('maintenance.detail.assignedTo'), ticket.assignedTo ?? '—'],
+    [t('maintenance.col.createdAt'), formatDateTime(ticket.createdAt)],
+    [t('maintenance.detail.startedAt'), ticket.startedAt ? formatDateTime(ticket.startedAt) : '—'],
+    [t('maintenance.detail.resolvedAt'), ticket.resolvedAt ? formatDateTime(ticket.resolvedAt) : '—'],
   ];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={ticket.title}
-        description={ticket.roomBlockId ? 'Oda arızaya alındı; bilet çözülünce açılır.' : undefined}
-        actions={<Button variant="ghost" icon="arrowLeft" onClick={() => navigate('/teknik-servis')}>Listeye dön</Button>}
+        description={ticket.roomBlockId ? t('maintenance.detail.roomBlocked') : undefined}
+        actions={<Button variant="ghost" icon="arrowLeft" onClick={() => navigate('/teknik-servis')}>{t('maintenance.detail.backToList')}</Button>}
       />
 
       <div className="rounded-card bg-surface p-6 shadow-card">
         <div className="mb-4 flex items-center gap-3">
           <Badge tone={statusTone(ticket.status)}>{statusLabel(ticket.status)}</Badge>
-          {ticket.source === 'housekeeping' && <span className="text-xs text-ink-muted">Kat görevlisi bildirdi</span>}
-          {ticket.source === 'plan' && <span className="text-xs text-ink-muted">Periyodik bakım</span>}
-          {ticket.guestRequestId && <span className="text-xs text-ink-muted">Misafir isteğine bağlı</span>}
+          {ticket.source === 'housekeeping' && <span className="text-xs text-ink-muted">{t('maintenance.detail.sourceHousekeeping')}</span>}
+          {ticket.source === 'plan' && <span className="text-xs text-ink-muted">{t('maintenance.detail.sourcePlan')}</span>}
+          {ticket.guestRequestId && <span className="text-xs text-ink-muted">{t('maintenance.detail.sourceGuestRequest')}</span>}
         </div>
         <p className="whitespace-pre-wrap text-ink">{ticket.description}</p>
-        {ticket.resolutionNote && <p className="mt-3 rounded-item bg-success-soft p-3 text-sm text-success-ink"><strong>Çözüm:</strong> {ticket.resolutionNote}</p>}
-        {ticket.cancelReason && <p className="mt-3 rounded-item bg-black/[0.03] p-3 text-sm text-ink-soft"><strong>İptal:</strong> {ticket.cancelReason}</p>}
+        {ticket.resolutionNote && <p className="mt-3 rounded-item bg-success-soft p-3 text-sm text-success-ink"><strong>{t('maintenance.detail.resolutionPrefix')}</strong> {ticket.resolutionNote}</p>}
+        {ticket.cancelReason && <p className="mt-3 rounded-item bg-black/[0.03] p-3 text-sm text-ink-soft"><strong>{t('maintenance.detail.cancelPrefix')}</strong> {ticket.cancelReason}</p>}
 
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
           {info.map(([label, value]) => (
@@ -75,7 +77,7 @@ export function TicketDetailPage() {
       </div>
 
       <div className="rounded-card bg-surface p-6 shadow-card">
-        <h2 className="mb-3 text-sm font-bold text-ink">Fotoğraflar</h2>
+        <h2 className="mb-3 text-sm font-bold text-ink">{t('maintenance.detail.photos')}</h2>
         <TicketGallery
           ticket={ticket}
           canEdit={canOperate && isOpen}
@@ -88,34 +90,34 @@ export function TicketDetailPage() {
       {isOpen && (
         <div className="flex flex-wrap gap-3">
           {canOperate && ticket.status === 'PENDING' && (
-            <Button icon="play" disabled={actions.start.isPending} onClick={() => actions.start.mutate(undefined, { onSuccess: () => toastSuccess('Başlandı') })}>Başla</Button>
+            <Button icon="play" disabled={actions.start.isPending} onClick={() => actions.start.mutate(undefined, { onSuccess: () => toastSuccess(t('maintenance.detail.started')) })}>{t('maintenance.actions.start')}</Button>
           )}
-          {canOperate && <Button icon="check" variant="primary" onClick={() => setResolving(true)}>Çözüldü</Button>}
+          {canOperate && <Button icon="check" variant="primary" onClick={() => setResolving(true)}>{t('maintenance.detail.resolved')}</Button>}
           {canManage && meId && (
             ticket.assignedTo === meId
-              ? <Button variant="outline" onClick={() => actions.assign.mutate({ assignedTo: null }, { onSuccess: () => toastSuccess('Atama kaldırıldı') })}>Atamayı kaldır</Button>
-              : <Button variant="outline" icon="user" onClick={() => actions.assign.mutate({ assignedTo: meId }, { onSuccess: () => toastSuccess('Bana atandı') })}>Bana ata</Button>
+              ? <Button variant="outline" onClick={() => actions.assign.mutate({ assignedTo: null }, { onSuccess: () => toastSuccess(t('maintenance.detail.unassigned')) })}>{t('maintenance.detail.unassign')}</Button>
+              : <Button variant="outline" icon="user" onClick={() => actions.assign.mutate({ assignedTo: meId }, { onSuccess: () => toastSuccess(t('maintenance.detail.assignedToMe')) })}>{t('maintenance.detail.assignToMe')}</Button>
           )}
-          {canManage && <Button variant="ghost" icon="close" onClick={() => setCancelling(true)}>İptal et</Button>}
+          {canManage && <Button variant="ghost" icon="close" onClick={() => setCancelling(true)}>{t('maintenance.detail.cancel')}</Button>}
         </div>
       )}
 
-      <Modal open={resolving} title="Arızayı çöz" onClose={() => setResolving(false)}
+      <Modal open={resolving} title={t('maintenance.detail.resolveTitle')} onClose={() => setResolving(false)}
         footer={<>
-          <Button variant="ghost" onClick={() => setResolving(false)}>Vazgeç</Button>
-          <Button icon="check" disabled={actions.resolve.isPending} onClick={() => actions.resolve.mutate({ resolutionNote: note.trim() || undefined }, { onSuccess: () => { toastSuccess('Çözüldü'); setResolving(false); setNote(''); } })}>Çözüldü olarak kapat</Button>
+          <Button variant="ghost" onClick={() => setResolving(false)}>{t('common.cancel')}</Button>
+          <Button icon="check" disabled={actions.resolve.isPending} onClick={() => actions.resolve.mutate({ resolutionNote: note.trim() || undefined }, { onSuccess: () => { toastSuccess(t('maintenance.detail.resolved')); setResolving(false); setNote(''); } })}>{t('maintenance.detail.resolveSubmit')}</Button>
         </>}>
-        <Textarea label="Çözüm notu (opsiyonel)" value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
-        {ticket.roomBlockId && <p className="mt-2 text-sm text-ink-muted">Bilet çözülünce odanın arıza kaydı kaldırılır.</p>}
+        <Textarea label={t('maintenance.detail.resolutionNote')} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+        {ticket.roomBlockId && <p className="mt-2 text-sm text-ink-muted">{t('maintenance.detail.resolveHint')}</p>}
       </Modal>
 
       <ConfirmDialog
         open={cancelling}
-        title="Bilet iptal edilsin mi?"
-        message={<Textarea label="İptal sebebi" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />}
-        confirmLabel="İptal et"
+        title={t('maintenance.detail.cancelTitle')}
+        message={<Textarea label={t('maintenance.detail.cancelReason')} value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />}
+        confirmLabel={t('maintenance.detail.cancel')}
         confirmIcon="close"
-        onConfirm={() => actions.cancel.mutate({ reason: reason.trim() }, { onSuccess: () => { toastSuccess('İptal edildi'); setCancelling(false); setReason(''); } })}
+        onConfirm={() => actions.cancel.mutate({ reason: reason.trim() }, { onSuccess: () => { toastSuccess(t('maintenance.detail.cancelled')); setCancelling(false); setReason(''); } })}
         onClose={() => setCancelling(false)}
         isPending={actions.cancel.isPending}
       />

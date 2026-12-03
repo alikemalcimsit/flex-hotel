@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { REVIEW_DEPARTMENT_LABELS, REVIEW_DEPARTMENTS, SURVEY_SENTIMENT_LABELS, SURVEY_SENTIMENTS, SURVEY_TOPIC_LABELS, SURVEY_TOPICS, reviewTagSchema } from '@hotelos/hotel-contracts';
+import { REVIEW_DEPARTMENTS, SURVEY_SENTIMENTS, SURVEY_TOPICS, reviewTagSchema } from '@hotelos/hotel-contracts';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { MultiChips } from '../../components/MultiChips.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPut } from '../../lib/api.js';
 import { toastSuccess } from '../../store/toast.js';
 import { ReviewDialog, useReviewSubmit } from './ReviewDialog.jsx';
 
-const SENTIMENT_OPTIONS = SURVEY_SENTIMENTS.map((value) => ({ value, label: SURVEY_SENTIMENT_LABELS[value] }));
-const TOPIC_OPTIONS = SURVEY_TOPICS.map((value) => ({ value, label: SURVEY_TOPIC_LABELS[value] }));
-const DEPARTMENT_OPTIONS = REVIEW_DEPARTMENTS.map((value) => ({ value, label: REVIEW_DEPARTMENT_LABELS[value] }));
 const FORM_ID = 'review-tag-form';
 
 /**
@@ -17,6 +15,10 @@ const FORM_ID = 'review-tag-form';
  * @param {{ review: any, onClose: () => void }} props
  */
 export function TagDialog({ review, onClose }) {
+  const t = useT();
+  const sentimentOptions = SURVEY_SENTIMENTS.map((value) => ({ value, label: t(`reviews.sentiment.${value}`) }));
+  const topicOptions = SURVEY_TOPICS.map((value) => ({ value, label: t(`reviews.topic.${value}`) }));
+  const departmentOptions = REVIEW_DEPARTMENTS.map((value) => ({ value, label: t(`reviews.department.${value}`) }));
   const [sentiment, setSentiment] = useState(review.analysis.sentiment ?? '');
   const [topics, setTopics] = useState(/** @type {string[]} */ (review.analysis.topics ?? []));
   const [departments, setDepartments] = useState(/** @type {string[]} */ (review.analysis.departments ?? []));
@@ -24,12 +26,12 @@ export function TagDialog({ review, onClose }) {
     schema: reviewTagSchema,
     request: (body) => apiPut(`/reviews/${review.id}/tags`, body),
     onSuccess: () => {
-      toastSuccess('Etiket kaydedildi');
+      toastSuccess(t('reviews.tag.saved'));
       onClose();
     },
   });
   return (
-    <ReviewDialog title="Etiketi düzelt" formId={FORM_ID} busy={busy} onClose={onClose} submitLabel="Kaydet" serverError={serverError}>
+    <ReviewDialog title={t('reviews.tag.title')} formId={FORM_ID} busy={busy} onClose={onClose} submitLabel={t('reviews.tag.save')} serverError={serverError}>
       <form
         id={FORM_ID}
         noValidate
@@ -39,10 +41,10 @@ export function TagDialog({ review, onClose }) {
           submit({ sentiment: sentiment || undefined, topics, departments });
         }}
       >
-        <ChoiceChips label="Duygu" options={SENTIMENT_OPTIONS} value={sentiment} onChange={(value) => value && setSentiment(value)} />
+        <ChoiceChips label={t('reviews.tag.sentiment')} options={sentimentOptions} value={sentiment} onChange={(value) => value && setSentiment(value)} />
         {errors.sentiment && <p className="-mt-3 text-xs font-semibold text-sec-strong">{errors.sentiment}</p>}
-        <MultiChips label="Konular (en çok 5)" options={TOPIC_OPTIONS} values={topics} onChange={setTopics} disabled={busy} error={errors.topics} />
-        <MultiChips label="Departmanlar (en çok 4)" options={DEPARTMENT_OPTIONS} values={departments} onChange={setDepartments} disabled={busy} error={errors.departments} />
+        <MultiChips label={t('reviews.tag.topics')} options={topicOptions} values={topics} onChange={setTopics} disabled={busy} error={errors.topics} />
+        <MultiChips label={t('reviews.tag.departments')} options={departmentOptions} values={departments} onChange={setDepartments} disabled={busy} error={errors.departments} />
       </form>
     </ReviewDialog>
   );

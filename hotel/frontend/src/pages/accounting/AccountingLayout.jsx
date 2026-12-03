@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useAccountingLive } from '../../lib/accounting.js';
 
 /**
@@ -8,22 +9,23 @@ import { useAccountingLive } from '../../lib/accounting.js';
  * Hepsi `accounting.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
  */
 export function AccountingLayout() {
+  const t = useT();
   useAccountingLive();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Ön muhasebe"
-        description="Acente, tedarikçi ve şirket carileri; kasa, banka, çek ve senet tek yerde. Ön büro, etkinlik ve restoran tahsilatları, mal kabuller ve primler kendiliğinden işlenir."
+        title={t('accounting.layout.title')}
+        description={t('accounting.layout.description')}
       />
       <TabNav
-        label="Muhasebe sayfaları"
+        label={t('accounting.layout.tabs')}
         tabs={[
-          { to: '/muhasebe/cariler', label: 'Cariler', icon: 'users' },
-          { to: '/muhasebe/yaslandirma', label: 'Yaşlandırma', icon: 'clock' },
-          { to: '/muhasebe/kasa-banka', label: 'Kasa / banka', icon: 'wallet' },
-          { to: '/muhasebe/cek-senet', label: 'Çek / senet', icon: 'fileText' },
-          { to: '/muhasebe/fisler', label: 'Fişler', icon: 'clipboard' },
-          { to: '/muhasebe/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/muhasebe/cariler', label: t('accounting.layout.tabAccounts'), icon: 'users' },
+          { to: '/muhasebe/yaslandirma', label: t('accounting.layout.tabAging'), icon: 'clock' },
+          { to: '/muhasebe/kasa-banka', label: t('accounting.layout.tabTreasury'), icon: 'wallet' },
+          { to: '/muhasebe/cek-senet', label: t('accounting.layout.tabInstruments'), icon: 'fileText' },
+          { to: '/muhasebe/fisler', label: t('accounting.layout.tabVouchers'), icon: 'clipboard' },
+          { to: '/muhasebe/ayarlar', label: t('accounting.layout.tabSettings'), icon: 'settings' },
         ]}
       />
       <Outlet />

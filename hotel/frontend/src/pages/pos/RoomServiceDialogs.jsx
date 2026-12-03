@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   MAX_DOOR_PAYMENTS,
   MAX_ROOM_SERVICE_LINES,
-  PAYMENT_REFERENCE_LABELS,
   POS_PAYMENT_METHODS,
   acceptRoomServiceOrderSchema,
   cancelRoomServiceOrderSchema,
@@ -14,6 +13,7 @@ import {
 import { Alert, Button, Checkbox, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Switch } from '../../components/Switch.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { methodLabel } from '../../lib/payments.js';
@@ -32,9 +32,9 @@ import { MenuPicker } from './MenuPicker.jsx';
  * şemasıyla önceden doğrulanır; sunucu hatası alanın altına ve bildirime düşer.
  */
 
-const REJECT_REASONS = Object.freeze(['Mutfak kapalı', 'Ürün tükendi', 'Misafire ulaşılamadı', 'Yanlış sipariş']);
-const CANCEL_REASONS = Object.freeze(['Misafir vazgeçti', 'Yanlış oda', 'Misafir odada değil', 'Hazırlanamadı']);
-const METHOD_OPTIONS = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
+/** Hazır sebepler sözlükte: `pos.rsDialogs.rejectReason.<anahtar>` / `pos.rsDialogs.cancelReason.<anahtar>` (seçilen metin sebep alanına yazılır). */
+const REJECT_REASONS = Object.freeze(['kitchenClosed', 'soldOut', 'unreachable', 'wrongOrder']);
+const CANCEL_REASONS = Object.freeze(['changedMind', 'wrongRoom', 'notInRoom', 'notPrepared']);
 
 /** @param {(errors: Record<string, string>) => void} setErrors */
 const fieldErrors = (setErrors) => (error) => setErrors(error.fields ?? {});
@@ -48,6 +48,7 @@ const fieldErrors = (setErrors) => (error) => setErrors(error.fields ?? {});
  * @param {{ order: any, terminal: any | null, mode: 'accept' | 'release', onClose: () => void, onDone: (order: any) => void }} props
  */
 export function LinesConfirmDialog({ order, terminal, mode, onClose, onDone }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [cart, setCart] = useState(() => cartFromItems(order.items));
   const [error, setError] = useState(null);
@@ -62,7 +63,7 @@ export function LinesConfirmDialog({ order, terminal, mode, onClose, onDone }) {
     if (!checked.ok) return setError(Object.values(checked.errors)[0]);
     setError(null);
     action.mutate(
-      { orderId: order.id, path: accept ? 'accept' : 'release', body: checked.data, message: (updated) => (updated.status === 'SCHEDULED' ? `${updated.number} kabul edildi; zamanı gelince mutfağa düşer` : `${updated.number} mutfağa düştü`) },
+      { orderId: order.id, path: accept ? 'accept' : 'release', body: checked.data, message: (updated) => (updated.status === 'SCHEDULED' ? t('pos.rsDialogs.acceptedScheduled', { number: updated.number }) : t('pos.deliveryForm.sent', { number: updated.number })) },
       { onError: (failure) => setError(failure.message) },
     );
   }
@@ -71,10 +72,10 @@ export function LinesConfirmDialog({ order, terminal, mode, onClose, onDone }) {
   return (
     <FormDialog
       id={`rs-${mode}`}
-      title={accept ? `Misafir siparişi · oda ${order.roomNumber}` : `Şimdi mutfağa gönder · oda ${order.roomNumber}`}
+      title={accept ? t('pos.rsDialogs.guestOrderTitle', { room: order.roomNumber }) : t('pos.rsDialogs.releaseTitle', { room: order.roomNumber })}
       busy={busy}
       onClose={onClose}
-      submitLabel={accept ? (scheduled ? 'Kabul et (planla)' : 'Kabul et, mutfağa gönder') : 'Mutfağa gönder'}
+      submitLabel={accept ? (scheduled ? t('pos.rsDialogs.acceptSchedule') : t('pos.rsDialogs.acceptSend')) : t('pos.deliveryForm.send')}
       icon={accept ? 'check' : 'send'}
       onSubmit={submit}
       size={editing ? 'md' : 'sm'}
@@ -89,17 +90,17 @@ export function LinesConfirmDialog({ order, terminal, mode, onClose, onDone }) {
           ))}
         </ul>
       )}
-      {order.note && <p className="text-sm italic text-ink-soft">Misafirin notu: “{order.note}”</p>}
-      {accept && <p className="text-sm text-ink-soft">{scheduled ? 'İleri saatli: teslimden hazırlık payı kadar önce mutfağa düşer.' : 'Kabul edince vardiyanızda adisyon açılır ve sipariş mutfağa düşer.'}</p>}
+      {order.note && <p className="text-sm italic text-ink-soft">{t('pos.rsDialogs.guestNote', { note: order.note })}</p>}
+      {accept && <p className="text-sm text-ink-soft">{scheduled ? t('pos.rsDialogs.scheduledHint') : t('pos.rsDialogs.acceptHint')}</p>}
       {terminal &&
         (editing ? (
           <MenuPicker terminal={terminal} outletId={order.outletId} cart={cart} onCart={setCart} maxLines={MAX_ROOM_SERVICE_LINES} busy={busy} />
         ) : (
           <Button type="button" variant="outline" size="sm" icon="pencil" onClick={() => setEditing(true)} disabled={busy}>
-            Kalemleri değiştir (tükenen / misafirle konuşuldu)
+            {t('pos.rsDialogs.editLines')}
           </Button>
         ))}
-      {error && <Alert tone="danger" title="Gönderilemedi">{error}</Alert>}
+      {error && <Alert tone="danger" title={t('pos.rsDialogs.sendFailed')}>{error}</Alert>}
     </FormDialog>
   );
 }
@@ -108,6 +109,7 @@ export function LinesConfirmDialog({ order, terminal, mode, onClose, onDone }) {
 
 /** Misafir siparişini ret: sebep misafirin sayfasında görünür. @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props */
 export function RejectDialog({ order, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const action = useRoomServiceAction({ onDone });
@@ -117,15 +119,15 @@ export function RejectDialog({ order, onClose, onDone }) {
     const checked = validateWith(rejectRoomServiceOrderSchema, { expectedUpdatedAt: order.updatedAt, reason });
     if (!checked.ok) return setErrors(checked.errors);
     setErrors({});
-    action.mutate({ orderId: order.id, path: 'reject', body: checked.data, message: `${order.number} reddedildi` }, { onError: fieldErrors(setErrors) });
+    action.mutate({ orderId: order.id, path: 'reject', body: checked.data, message: t('pos.rsDialogs.rejected', { number: order.number }) }, { onError: fieldErrors(setErrors) });
   }
 
   const busy = action.isPending;
   return (
-    <FormDialog id="rs-reject" title={`Misafir siparişini reddet · oda ${order.roomNumber}`} busy={busy} onClose={onClose} submitLabel="Reddet" icon="close" variant="danger" onSubmit={submit}>
-      <p className="text-sm text-ink-soft">Sebep misafirin sipariş sayfasında görünür; misafire telefonla da haber verin.</p>
-      <ChoiceChips label="Hazır sebepler" options={REJECT_REASONS.map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
-      <Textarea label="Sebep" name="rs-reject-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
+    <FormDialog id="rs-reject" title={t('pos.rsDialogs.rejectTitle', { room: order.roomNumber })} busy={busy} onClose={onClose} submitLabel={t('pos.onlineOrder.reject')} icon="close" variant="danger" onSubmit={submit}>
+      <p className="text-sm text-ink-soft">{t('pos.rsDialogs.rejectHint')}</p>
+      <ChoiceChips label={t('pos.onlineOrder.presetReasons')} options={REJECT_REASONS.map((key) => t(`pos.rsDialogs.rejectReason.${key}`)).map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
+      <Textarea label={t('stock.count.reason')} name="rs-reject-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
     </FormDialog>
   );
 }
@@ -137,6 +139,7 @@ export function RejectDialog({ order, onClose, onDone }) {
  * @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props
  */
 export function DispatchDialog({ order, onClose, onDone }) {
+  const t = useT();
   const me = useAuthStore((state) => state.user?.email ?? '');
   const waiters = useQuery({ queryKey: posKeys.openWaiters, queryFn: () => api('/pos/shifts/open-waiters') });
   const [runner, setRunner] = useState('');
@@ -145,24 +148,24 @@ export function DispatchDialog({ order, onClose, onDone }) {
 
   function submit(event) {
     event.preventDefault();
-    action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status: 'ON_THE_WAY', runnerEmail: runner || null }, message: `${order.number} yolda` });
+    action.mutate({ orderId: order.id, path: 'advance', body: { expectedUpdatedAt: order.updatedAt, status: 'ON_THE_WAY', runnerEmail: runner || null }, message: t('pos.deliveryDialogs.onTheWay', { number: order.number }) });
   }
 
   const busy = action.isPending;
   return (
-    <FormDialog id="rs-dispatch" title={`Yola çıkar · oda ${order.roomNumber}`} busy={busy} onClose={onClose} submitLabel="Yola çıktı" icon="arrowRight" onSubmit={submit}>
+    <FormDialog id="rs-dispatch" title={t('pos.rsDialogs.dispatchTitle', { room: order.roomNumber })} busy={busy} onClose={onClose} submitLabel={t('pos.deliveryDialogs.dispatched')} icon="arrowRight" onSubmit={submit}>
       {waiters.isPending && <Spinner className="py-3" />}
-      {waiters.isError && <Alert tone="danger" title="Personel okunamadı">{waiters.error.message}</Alert>}
+      {waiters.isError && <Alert tone="danger" title={t('pos.deliveryDialogs.staffFailed')}>{waiters.error.message}</Alert>}
       {waiters.isSuccess && (
         <Select
-          label="Götüren"
+          label={t('pos.rsDialogs.runner')}
           value={runner}
           onChange={(event) => setRunner(event.target.value)}
-          options={[{ value: '', label: `Ben (${me})` }, ...options.filter((waiter) => waiter.waiterEmail !== me).map((waiter) => ({ value: waiter.waiterEmail, label: `${waiter.name}${waiter.outletName ? ` · ${waiter.outletName}` : ''}` }))]}
+          options={[{ value: '', label: t('pos.rsDialogs.me', { email: me }) }, ...options.filter((waiter) => waiter.waiterEmail !== me).map((waiter) => ({ value: waiter.waiterEmail, label: `${waiter.name}${waiter.outletName ? ` · ${waiter.outletName}` : ''}` }))]}
           disabled={busy}
         />
       )}
-      <p className="text-xs text-ink-muted">Kapıda ödeme alınacaksa götürenin açık vardiyası olmalı (para onun kasasına girer).</p>
+      <p className="text-xs text-ink-muted">{t('pos.rsDialogs.dispatchHint')}</p>
     </FormDialog>
   );
 }
@@ -176,6 +179,8 @@ export function DispatchDialog({ order, onClose, onDone }) {
  * @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props
  */
 export function DeliverDialog({ order: card, onClose, onDone }) {
+  const t = useT();
+  const methodOptions = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
   const query = useRoomServiceOrder(card.id);
   const [requestId] = useState(() => crypto.randomUUID());
   const [payments, setPayments] = useState([]);
@@ -188,9 +193,9 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
 
   if (!order) {
     return (
-      <FormDialog id="rs-deliver" title={`Teslim · oda ${card.roomNumber}`} busy={false} onClose={onClose} submitLabel="Teslim edildi" icon="checkCheck" onSubmit={(event) => event.preventDefault()}>
-        {query.isPending && <Spinner className="py-6" label="Hesap okunuyor…" />}
-        {query.isError && <Alert tone="danger" title="Sipariş okunamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>Tekrar dene</Button>}>{query.error.message}</Alert>}
+      <FormDialog id="rs-deliver" title={t('pos.rsDialogs.deliverTitle', { room: card.roomNumber })} busy={false} onClose={onClose} submitLabel={t('pos.deliveryStatus.DELIVERED')} icon="checkCheck" onSubmit={(event) => event.preventDefault()}>
+        {query.isPending && <Spinner className="py-6" label={t('pos.deliveryDialogs.loadingBill')} />}
+        {query.isError && <Alert tone="danger" title={t('pos.deliveryDialogs.orderFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>{query.error.message}</Alert>}
       </FormDialog>
     );
   }
@@ -208,7 +213,7 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
     const checked = validateWith(deliverRoomServiceOrderSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
     if (preview.error) return setErrors({ payments: preview.error });
-    if (cash && tendered && change === null) return setErrors({ tendered: 'Verilen para nakit tutarını karşılamıyor' });
+    if (cash && tendered && change === null) return setErrors({ tendered: t('pos.deliveryDialogs.tenderedShort') });
     setErrors({});
     action.mutate(
       {
@@ -216,31 +221,31 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
         path: 'deliver',
         body: checked.data,
         message: (updated) =>
-          `${updated.number} teslim edildi${Number(preview.remainder) > 0 ? ` · ${formatMoney(preview.remainder, order.currency)} odaya yazıldı` : ''}${change && Number(change) > 0 ? ` · para üstü ${formatMoney(change, order.currency)}` : ''}`,
+          `${t('pos.deliveryDialogs.delivered', { number: updated.number })}${Number(preview.remainder) > 0 ? t('pos.rsDialogs.chargedToRoom', { amount: formatMoney(preview.remainder, order.currency) }) : ''}${change && Number(change) > 0 ? t('pos.check.changeGiven', { amount: formatMoney(change, order.currency) }) : ''}`,
       },
       { onError: fieldErrors(setErrors) },
     );
   }
 
   return (
-    <FormDialog id="rs-deliver" title={`Teslim · oda ${order.movedTo ?? order.roomNumber} · ${order.number}`} busy={busy} onClose={onClose} submitLabel="Teslim edildi" icon="checkCheck" onSubmit={submit} size="md">
+    <FormDialog id="rs-deliver" title={t('pos.rsDialogs.deliverTitleFull', { room: order.movedTo ?? order.roomNumber, number: order.number })} busy={busy} onClose={onClose} submitLabel={t('pos.deliveryStatus.DELIVERED')} icon="checkCheck" onSubmit={submit} size="md">
       <p className="text-sm text-ink-soft">
-        Hesap <strong className="tabular-nums text-ink">{formatMoney(order.check?.grandTotal ?? '0', order.currency)}</strong>
-        {Number(order.check?.paidTotal ?? 0) + Number(order.check?.roomChargeTotal ?? 0) > 0 && <> · alınan {formatMoney((Number(order.check.paidTotal) + Number(order.check.roomChargeTotal)).toFixed(2), order.currency)}</>} · kalan{' '}
+        {t('pos.print.bill')} <strong className="tabular-nums text-ink">{formatMoney(order.check?.grandTotal ?? '0', order.currency)}</strong>
+        {Number(order.check?.paidTotal ?? 0) + Number(order.check?.roomChargeTotal ?? 0) > 0 && <> · {t('pos.rsDialogs.taken', { amount: formatMoney((Number(order.check.paidTotal) + Number(order.check.roomChargeTotal)).toFixed(2), order.currency) })}</>} · {t('pos.deliveryDialogs.remaining')}{' '}
         <strong className="tabular-nums text-ink">{formatMoney(balance, order.currency)}</strong>
       </p>
-      {!order.stayActive && <Alert tone="warning" title="Misafirin konaklaması bitti">Odaya yazılamaz; kalanı kapıda alın.</Alert>}
-      {payments.length === 0 && Number(balance) > 0 && <p className="text-sm">Kapıda ödeme yoksa tutarın tamamı misafirin folyosuna yazılır.</p>}
+      {!order.stayActive && <Alert tone="warning" title={t('pos.rsDialogs.stayEnded')}>{t('pos.rsDialogs.stayEndedHint')}</Alert>}
+      {payments.length === 0 && Number(balance) > 0 && <p className="text-sm">{t('pos.rsDialogs.allToFolio')}</p>}
       {payments.map((payment, index) => (
         <div key={payment.key} className="grid grid-cols-1 gap-2 rounded-item border border-line p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
-          <ChoiceChips label={`${index + 1}. ödeme`} required options={METHOD_OPTIONS} value={payment.method} onChange={(method) => setPayments((current) => current.map((row, at) => (at === index ? { ...row, method } : row)))} disabled={busy} />
-          <Input label={`Tutar (${order.currency})`} name={`rs-pay-amount-${index}`} inputMode="decimal" value={payment.amount} onChange={set(index, 'amount')} error={errors[`payments.${index}.amount`]} required disabled={busy} />
+          <ChoiceChips label={t('pos.deliveryDialogs.paymentNo', { number: index + 1 })} required options={methodOptions} value={payment.method} onChange={(method) => setPayments((current) => current.map((row, at) => (at === index ? { ...row, method } : row)))} disabled={busy} />
+          <Input label={t('banquet.payments.amountLabel', { currency: order.currency })} name={`rs-pay-amount-${index}`} inputMode="decimal" value={payment.amount} onChange={set(index, 'amount')} error={errors[`payments.${index}.amount`]} required disabled={busy} />
           {payment.method === 'CARD' ? (
-            <Input label={PAYMENT_REFERENCE_LABELS.CARD} name={`rs-pay-ref-${index}`} value={payment.reference} onChange={set(index, 'reference')} error={errors[`payments.${index}.reference`]} required disabled={busy} placeholder="Slip / provizyon no" />
+            <Input label={t('folio.paymentReference.CARD')} name={`rs-pay-ref-${index}`} value={payment.reference} onChange={set(index, 'reference')} error={errors[`payments.${index}.reference`]} required disabled={busy} placeholder={t('pos.deliveryDialogs.slip')} />
           ) : (
             <span />
           )}
-          <Button type="button" variant="ghost" size="sm" icon="trash" aria-label={`${index + 1}. ödemeyi kaldır`} onClick={() => setPayments((current) => current.filter((_, at) => at !== index))} disabled={busy} />
+          <Button type="button" variant="ghost" size="sm" icon="trash" aria-label={t('pos.deliveryDialogs.removePayment', { number: index + 1 })} onClick={() => setPayments((current) => current.filter((_, at) => at !== index))} disabled={busy} />
         </div>
       ))}
       {payments.length < MAX_DOOR_PAYMENTS && Number(balance) > 0 && (
@@ -252,18 +257,18 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
           onClick={() => setPayments((current) => [...current, { key: crypto.randomUUID(), method: 'CASH', amount: deliveryPreview({ balance, payments: current, chargeRemainder: true }).remainder, reference: '' }])}
           disabled={busy || Number(preview.remainder) === 0}
         >
-          Kapıda ödeme ekle (nakit / kart)
+          {t('pos.rsDialogs.addDoorPayment')}
         </Button>
       )}
-      {cash && <Input label="Verilen nakit (para üstü için, isteğe bağlı)" name="rs-pay-tendered" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} error={errors.tendered} disabled={busy} />}
-      {change !== null && <p className="rounded-item bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink">Para üstü: {formatMoney(change, order.currency)}</p>}
+      {cash && <Input label={t('pos.checkDialogs.tendered')} name="rs-pay-tendered" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} error={errors.tendered} disabled={busy} />}
+      {change !== null && <p className="rounded-item bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink">{t('pos.checkDialogs.change')} {formatMoney(change, order.currency)}</p>}
       {Number(preview.remainder) > 0 && order.stayActive && (
-        <Switch label={`Kalan ${formatMoney(preview.remainder, order.currency)} odaya yazılsın`} showLabel checked={chargeRemainder} onChange={setChargeRemainder} disabled={busy} />
+        <Switch label={t('pos.rsDialogs.chargeRemainder', { amount: formatMoney(preview.remainder, order.currency) })} showLabel checked={chargeRemainder} onChange={setChargeRemainder} disabled={busy} />
       )}
       <div className="rounded-item bg-surface-muted p-3 text-sm">
-        Kapıda <strong className="tabular-nums">{formatMoney(preview.paid, order.currency)}</strong> · odaya <strong className="tabular-nums">{formatMoney(canCharge ? preview.remainder : '0', order.currency)}</strong>
+        {t('pos.door.atDoor')} <strong className="tabular-nums">{formatMoney(preview.paid, order.currency)}</strong> · {t('pos.rsDialogs.toRoom')} <strong className="tabular-nums">{formatMoney(canCharge ? preview.remainder : '0', order.currency)}</strong>
       </div>
-      {(preview.error || errors.payments || errors.chargeRemainder) && <Alert tone="danger" title="Teslim edilemez">{errors.payments ?? errors.chargeRemainder ?? preview.error}</Alert>}
+      {(preview.error || errors.payments || errors.chargeRemainder) && <Alert tone="danger" title={t('pos.deliveryDialogs.cannotDeliver')}>{errors.payments ?? errors.chargeRemainder ?? preview.error}</Alert>}
     </FormDialog>
   );
 }
@@ -275,6 +280,7 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
  * @param {{ order: any, onClose: () => void, onDone: (order: any) => void }} props
  */
 export function CancelDialog({ order, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [waste, setWaste] = useState(true);
   const [errors, setErrors] = useState({});
@@ -286,18 +292,18 @@ export function CancelDialog({ order, onClose, onDone }) {
     const checked = validateWith(cancelRoomServiceOrderSchema, { expectedUpdatedAt: order.updatedAt, reason, waste: started && waste });
     if (!checked.ok) return setErrors(checked.errors);
     setErrors({});
-    action.mutate({ orderId: order.id, path: 'cancel', body: checked.data, message: `${order.number} iptal edildi` }, { onError: fieldErrors(setErrors) });
+    action.mutate({ orderId: order.id, path: 'cancel', body: checked.data, message: t('stock.count.cancelled', { number: order.number }) }, { onError: fieldErrors(setErrors) });
   }
 
   const busy = action.isPending;
   return (
-    <FormDialog id="rs-cancel" title={`Siparişi iptal et · ${order.number}`} busy={busy} onClose={onClose} submitLabel="İptal et" icon="close" variant="danger" onSubmit={submit}>
+    <FormDialog id="rs-cancel" title={t('pos.rsDialogs.cancelTitle', { number: order.number })} busy={busy} onClose={onClose} submitLabel={t('stock.count.cancel')} icon="close" variant="danger" onSubmit={submit}>
       <p className="text-sm text-ink-soft">
-        {order.status === 'SCHEDULED' ? 'Planlı sipariş henüz mutfağa düşmedi; adisyon açılmamış.' : 'Kalemler iptal edilir, adisyon sıfır tutarla kapanır.'}
+        {order.status === 'SCHEDULED' ? t('pos.rsDialogs.cancelScheduledHint') : t('pos.rsDialogs.cancelHint')}
       </p>
-      <ChoiceChips label="Hazır sebepler" options={CANCEL_REASONS.map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
-      <Textarea label="Sebep" name="rs-cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
-      {started && <Checkbox label="Hazırlanan ürünler zayi (stoktan düşülür)" checked={waste} onChange={(event) => setWaste(event.target.checked)} disabled={busy} />}
+      <ChoiceChips label={t('pos.onlineOrder.presetReasons')} options={CANCEL_REASONS.map((key) => t(`pos.rsDialogs.cancelReason.${key}`)).map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
+      <Textarea label={t('stock.count.reason')} name="rs-cancel-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
+      {started && <Checkbox label={t('pos.onlineOrder.waste')} checked={waste} onChange={(event) => setWaste(event.target.checked)} disabled={busy} />}
     </FormDialog>
   );
 }

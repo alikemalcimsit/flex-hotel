@@ -4,6 +4,7 @@ import { HOUSEKEEPING_MANUAL_TYPES, HOUSEKEEPING_PRIORITIES } from '@hotelos/hot
 import { Button, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { priorityLabel, taskTypeLabel } from '../../lib/housekeeping.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -14,6 +15,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * isteği görevi elle açılmaz — istekten doğar (modül 7).
  */
 export function NewTaskDialog({ onClose, onDone }) {
+  const t = useT();
   const [roomId, setRoomId] = useState('');
   const [type, setType] = useState('STAYOVER');
   const [priority, setPriority] = useState('3');
@@ -35,7 +37,7 @@ export function NewTaskDialog({ onClose, onDone }) {
         notes: notes.trim() || null,
       }),
     onSuccess: (task) => {
-      toastSuccess(`${task.room?.number ?? ''} için görev açıldı`);
+      toastSuccess(t('housekeeping.newTask.created', { room: task.room?.number ?? '' }));
       onDone();
       onClose();
     },
@@ -45,50 +47,50 @@ export function NewTaskDialog({ onClose, onDone }) {
   return (
     <Modal
       open
-      title="Yeni temizlik görevi"
+      title={t('housekeeping.newTask.title')}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button icon="plus" disabled={mutation.isPending || !roomId} onClick={() => mutation.mutate()}>
-            {mutation.isPending ? 'Açılıyor…' : 'Görevi aç'}
+            {mutation.isPending ? t('housekeeping.newTask.creating') : t('housekeeping.newTask.submit')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <RoomPicker label="Oda" value={roomId} onChange={setRoomId} />
+        <RoomPicker label={t('housekeeping.room')} value={roomId} onChange={setRoomId} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="İş tipi"
+            label={t('housekeeping.newTask.type')}
             value={type}
             onChange={(event) => setType(event.target.value)}
             options={HOUSEKEEPING_MANUAL_TYPES.map((value) => ({ value, label: taskTypeLabel(value) }))}
           />
           <Select
-            label="Öncelik"
+            label={t('housekeeping.priorityLabel')}
             value={priority}
             onChange={(event) => setPriority(event.target.value)}
             options={HOUSEKEEPING_PRIORITIES.map((value) => ({ value: String(value), label: priorityLabel(value) }))}
           />
         </div>
         <Select
-          label="Görevli (isteğe bağlı)"
+          label={t('housekeeping.newTask.staffOptional')}
           value={assignedToId}
           onChange={(event) => setAssignedToId(event.target.value)}
           options={[
-            { value: '', label: 'Sonra atanacak' },
+            { value: '', label: t('housekeeping.newTask.assignLater') },
             ...(staff.data ?? []).map((user) => ({
               value: user.id,
-              label: `${user.name} (${user.openTasks} açık görev)`,
+              label: t('housekeeping.staffOption', { name: user.name, count: user.openTasks }),
             })),
           ]}
         />
         <Textarea
-          label="Not (isteğe bağlı)"
-          placeholder="Örn. misafir 14:00'te dönecek, önce banyo"
+          label={t('housekeeping.newTask.noteOptional')}
+          placeholder={t('housekeeping.newTask.notePlaceholder')}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
         />

@@ -7,6 +7,7 @@ import {
   MAINTENANCE_THUMB_MAX_BYTES,
 } from '@hotelos/hotel-contracts';
 import { api, apiDelete, apiPatch, apiPost, withQuery } from './api.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError } from '../store/toast.js';
 
 /**
@@ -22,17 +23,13 @@ export const maintenanceKeys = Object.freeze({
   plans: (filters) => ['maintenance', 'plans', filters],
 });
 
-export const categoryLabel = (value) => MAINTENANCE_CATEGORY_LABELS[value] ?? value;
-export const statusLabel = (value) => MAINTENANCE_STATUS_LABELS[value] ?? value;
+export const categoryLabel = (value) => tNow(`maintenance.category.${value}`, MAINTENANCE_CATEGORY_LABELS[value] ?? value);
+export const statusLabel = (value) => tNow(`maintenance.status.${value}`, MAINTENANCE_STATUS_LABELS[value] ?? value);
 export const statusTone = (value) => MAINTENANCE_STATUS_TONES[value] ?? 'neutral';
 
-export const PRIORITY_OPTIONS = Object.freeze([
-  { value: 1, label: '1 — Acil' },
-  { value: 2, label: '2 — Yüksek' },
-  { value: 3, label: '3 — Normal' },
-  { value: 4, label: '4 — Düşük' },
-  { value: 5, label: '5 — En düşük' },
-]);
+/** Etiket okunduğu anda etkin dilde (getter): dil değişince seçenekler de değişir. */
+const priorityOption = (value) => Object.freeze({ value, get label() { return tNow(`maintenance.priority.${value}`); } });
+export const PRIORITY_OPTIONS = Object.freeze([1, 2, 3, 4, 5].map(priorityOption));
 export const priorityLabel = (value) => PRIORITY_OPTIONS.find((o) => o.value === Number(value))?.label ?? String(value);
 
 /** Biletin ekran yolu (personel uyarısı da buraya bağlanır). */
@@ -40,7 +37,7 @@ export const ticketPath = (id) => `/teknik-servis/${id}`;
 /** Yetki isteyen fotoğrafın API yolu. */
 export const photoPath = (ticketId, photoId, size = 'full') => `/maintenance/tickets/${ticketId}/photos/${photoId}?size=${size}`;
 /** Konum metni: "Oda 203" ya da yazılı yer. */
-export const placeText = (t) => (t.roomNumber ? `Oda ${t.roomNumber}` : t.locationText ?? '—');
+export const placeText = (t) => (t.roomNumber ? tNow('maintenance.roomNumber', { room: t.roomNumber }) : t.locationText ?? '—');
 
 /* ─────────────── Sorgular ─────────────── */
 
@@ -63,8 +60,9 @@ export function useRoomOptions() {
     queryFn: async () => {
       const data = await api(withQuery('/rooms', { pageSize: 500 }));
       const rows = Array.isArray(data) ? data : data.items ?? [];
-      return rows.map((r) => ({ value: r.id, label: `Oda ${r.number}` }));
+      return rows.map((r) => ({ value: r.id, number: r.number }));
     },
+    select: (rooms) => rooms.map((r) => ({ value: r.value, label: tNow('maintenance.roomNumber', { room: r.number }) })),
     staleTime: 60_000,
   });
 }
@@ -143,7 +141,7 @@ function encode(source, maxEdge, quality) {
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Fotoğraf işlenemedi'))), 'image/jpeg', quality);
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(tNow('maintenance.photo.encodeFailed')))), 'image/jpeg', quality);
   });
 }
 
@@ -154,14 +152,14 @@ async function encodeWithin(source, maxEdge, maxBytes, qualities) {
       if (blob.size <= maxBytes) return blob;
     }
   }
-  throw new Error('Fotoğraf yeterince küçültülemedi');
+  throw new Error(tNow('maintenance.photo.tooLargeAfterShrink'));
 }
 
 function toBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(new Error('Fotoğraf okunamadı'));
+    reader.onerror = () => reject(new Error(tNow('maintenance.photo.readFailed')));
     reader.readAsDataURL(blob);
   });
 }
@@ -172,13 +170,13 @@ function toBase64(blob) {
  * @returns {Promise<{ contentType: 'image/jpeg', image: string, thumbnail: string }>}
  */
 export async function preparePhoto(file) {
-  if (!file.type.startsWith('image/')) throw new Error('Seçilen dosya bir fotoğraf değil');
-  if (file.size > MAX_SOURCE_BYTES) throw new Error('Fotoğraf dosyası çok büyük');
+  if (!file.type.startsWith('image/')) throw new Error(tNow('maintenance.photo.notImage'));
+  if (file.size > MAX_SOURCE_BYTES) throw new Error(tNow('maintenance.photo.fileTooLarge'));
   let source;
   try {
     source = await loadImage(file);
   } catch {
-    throw new Error('Bu fotoğraf biçimi açılamadı; JPEG ya da PNG deneyin');
+    throw new Error(tNow('maintenance.photo.unsupported'));
   }
   try {
     const [image, thumbnail] = await Promise.all([

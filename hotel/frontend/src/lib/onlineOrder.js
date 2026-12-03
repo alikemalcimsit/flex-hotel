@@ -1,4 +1,5 @@
 import { ONLINE_ORDER_SLOT_MINUTES } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 
 /**
  * Online paket sipariş sayfasının (modül 42'nin public sayfası) personel ekranları: sorgu anahtarları, yollar ve saf
@@ -27,9 +28,10 @@ export const ONLINE_ORDER_STATUS_TONES = Object.freeze({
   CANCELLED: 'neutral',
 });
 
-export const WEEKDAY_LABELS = Object.freeze({ 1: 'Pazartesi', 2: 'Salı', 3: 'Çarşamba', 4: 'Perşembe', 5: 'Cuma', 6: 'Cumartesi', 7: 'Pazar' });
-export const WEEKDAY_SHORT = Object.freeze({ 1: 'Pzt', 2: 'Sal', 3: 'Çar', 4: 'Per', 5: 'Cum', 6: 'Cmt', 7: 'Paz' });
-export const SLOT_OPTIONS = ONLINE_ORDER_SLOT_MINUTES.map((value) => ({ value: String(value), label: `${value} dakika` }));
+/** Gün adları sözlükte: `pos.weekday.<1-7>`, kısası `pos.weekdayShort.<1-7>`. @param {number} day */
+export const weekdayShort = (day) => tNow(`pos.weekdayShort.${day}`);
+/** Zaman dilimi seçenekleri (etkin dilde). */
+export const slotOptions = () => ONLINE_ORDER_SLOT_MINUTES.map((value) => ({ value: String(value), label: tNow('pos.slotMinutes', { minutes: value }) }));
 
 /**
  * Bekleyen online siparişin panodaki işlemleri (sunucu kuralının karşılığı; sunucu yine denetler): kapıda ödemeli
@@ -63,13 +65,13 @@ export function minutesLeft(expiresAt, now) {
  * @param {Array<{ day: number, from: string, to: string }>} hours
  */
 export function hoursSummary(hours) {
-  if (!hours?.length) return 'Açık vardiya varken her zaman';
+  if (!hours?.length) return tNow('pos.hoursAlways');
   const byRange = new Map();
   for (const range of [...hours].sort((a, b) => a.day - b.day || a.from.localeCompare(b.from))) {
     const key = `${range.from}–${range.to}`;
     byRange.set(key, [...(byRange.get(key) ?? []), range.day]);
   }
-  const short = (day) => WEEKDAY_SHORT[day];
+  const short = weekdayShort;
   return [...byRange.entries()]
     .map(([range, days]) => {
       const consecutive = days.every((day, index) => index === 0 || day === days[index - 1] + 1);

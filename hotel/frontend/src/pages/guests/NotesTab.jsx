@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Button, Textarea } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { formatDateTime } from '../../lib/format.js';
 
 /**
  * Misafir notları sekmesi (modül 22): tarihli, yazarlı; sabitlenen üstte.
  */
 export function NotesTab({ notes, actions, canManage }) {
+  const t = useT();
   const [body, setBody] = useState('');
 
   const add = () => {
@@ -17,13 +19,13 @@ export function NotesTab({ notes, actions, canManage }) {
     <div className="space-y-5">
       {canManage && (
         <div className="space-y-2 rounded-card border border-line bg-canvas p-4">
-          <Textarea label="Yeni not" value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder="Köşe oda sever; erken giriş istedi…" />
-          <Button icon="plus" onClick={add} disabled={!body.trim() || actions.addNote.isPending}>Not ekle</Button>
+          <Textarea label={t('guests.notes.newNote')} value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder={t('guests.notes.placeholder')} />
+          <Button icon="plus" onClick={add} disabled={!body.trim() || actions.addNote.isPending}>{t('guests.notes.add')}</Button>
         </div>
       )}
 
       {notes.length === 0 ? (
-        <p className="text-sm text-ink-muted">Henüz not yok.</p>
+        <p className="text-sm text-ink-muted">{t('guests.notes.empty')}</p>
       ) : (
         <ul className="space-y-3">
           {notes.map((note) => (
@@ -34,9 +36,9 @@ export function NotesTab({ notes, actions, canManage }) {
                 {canManage && (
                   <span className="flex items-center gap-1">
                     <Button variant="ghost" size="sm" icon={note.pinned ? 'bellOff' : 'bell'} onClick={() => actions.updateNote.mutate({ noteId: note.id, body: { pinned: !note.pinned } })}>
-                      {note.pinned ? 'Sabiti kaldır' : 'Sabitle'}
+                      {note.pinned ? t('guests.notes.unpin') : t('guests.notes.pin')}
                     </Button>
-                    <Button variant="ghost" size="sm" icon="trash" onClick={() => actions.deleteNote.mutate(note.id)} aria-label="Sil" />
+                    <Button variant="ghost" size="sm" icon="trash" onClick={() => actions.deleteNote.mutate(note.id)} aria-label={t('guests.delete')} />
                   </span>
                 )}
               </div>

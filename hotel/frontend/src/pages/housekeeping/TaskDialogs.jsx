@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPatch } from '../../lib/api.js';
 import { taskActions } from '../../lib/housekeeping.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -15,6 +16,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 
 /** @param {{ task: object, onDone: () => void, onCancel: () => void }} props */
 export function TaskRowActions({ task, onDone, onCancel }) {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const [issueOpen, setIssueOpen] = useState(false);
@@ -23,7 +25,7 @@ export function TaskRowActions({ task, onDone, onCancel }) {
   const mutation = useMutation({
     mutationFn: ({ action }) => apiPatch(`/housekeeping/tasks/${task.id}/${action}`, { expectedUpdatedAt: task.updatedAt }),
     onSuccess: (_, { label }) => {
-      toastSuccess(`${task.room?.number ?? ''} ${label}`);
+      toastSuccess(label);
       onDone();
     },
     onError: (error) => {
@@ -41,28 +43,28 @@ export function TaskRowActions({ task, onDone, onCancel }) {
           size="sm"
           variant="outline"
           disabled={mutation.isPending}
-          onClick={() => mutation.mutate({ action: 'start', label: 'görevi başlatıldı' })}
+          onClick={() => mutation.mutate({ action: 'start', label: t('housekeeping.actions.started', { room: task.room?.number ?? '' }) })}
         >
-          Başlat
+          {t('housekeeping.actions.start')}
         </Button>
       )}
       {can(PERMISSIONS.HOUSEKEEPING_OPERATE) && actions.canComplete && (
         <Button
           size="sm"
           disabled={mutation.isPending}
-          onClick={() => mutation.mutate({ action: 'complete', label: 'görevi tamamlandı' })}
+          onClick={() => mutation.mutate({ action: 'complete', label: t('housekeeping.actions.completed', { room: task.room?.number ?? '' }) })}
         >
-          Bitir
+          {t('housekeeping.actions.complete')}
         </Button>
       )}
       {can(PERMISSIONS.HOUSEKEEPING_OPERATE) && actions.canReportIssue && (
         <Button size="sm" variant="outline" icon="alertTriangle" onClick={() => setIssueOpen(true)}>
-          Sorun
+          {t('housekeeping.actions.issue')}
         </Button>
       )}
       {can(PERMISSIONS.HOUSEKEEPING_MANAGE) && actions.canCancel && (
         <Button size="sm" variant="outline" icon="trash" onClick={onCancel}>
-          İptal
+          {t('housekeeping.actions.cancel')}
         </Button>
       )}
       {issueOpen && (
@@ -81,12 +83,13 @@ export function TaskRowActions({ task, onDone, onCancel }) {
 
 /** @param {{ task: object, onClose: () => void, onDone: () => void }} props */
 export function ReportIssueDialog({ task, onClose, onDone }) {
+  const t = useT();
   const [note, setNote] = useState('');
 
   const mutation = useMutation({
     mutationFn: () => apiPatch(`/housekeeping/tasks/${task.id}/issue`, { expectedUpdatedAt: task.updatedAt, note: note.trim() }),
     onSuccess: () => {
-      toastSuccess('Sorun bildirildi; teknik servise görev düştü');
+      toastSuccess(t('housekeeping.issue.reported'));
       onDone();
     },
     onError: (error) => toastError(error.message),
@@ -95,31 +98,30 @@ export function ReportIssueDialog({ task, onClose, onDone }) {
   return (
     <Modal
       open
-      title={`${task.room?.number ?? ''} — sorun bildir`}
+      title={t('housekeeping.issue.title', { room: task.room?.number ?? '' })}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button
             icon="alertTriangle"
             disabled={mutation.isPending || note.trim().length === 0}
             onClick={() => mutation.mutate()}
           >
-            {mutation.isPending ? 'Gönderiliyor…' : 'Bildir'}
+            {mutation.isPending ? t('housekeeping.issue.sending') : t('housekeeping.issue.submit')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-ink-muted">
-          Görev açık kalır; bildirim arıza kaydı açabilen personelin önüne düşer. Oda satış dışı kalacaksa arıza
-          kaydını onlar açar.
+          {t('housekeeping.issue.hint')}
         </p>
         <Textarea
-          label="Sorun nedir?"
-          placeholder="Örn. duş başlığı kırık, klima soğutmuyor"
+          label={t('housekeeping.issue.label')}
+          placeholder={t('housekeeping.issue.placeholder')}
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
@@ -130,12 +132,13 @@ export function ReportIssueDialog({ task, onClose, onDone }) {
 
 /** @param {{ task: object, onClose: () => void, onDone: () => void }} props */
 export function CancelTaskDialog({ task, onClose, onDone }) {
+  const t = useT();
   const [reason, setReason] = useState('');
 
   const mutation = useMutation({
     mutationFn: () => apiPatch(`/housekeeping/tasks/${task.id}/cancel`, { expectedUpdatedAt: task.updatedAt, reason: reason.trim() }),
     onSuccess: () => {
-      toastSuccess('Görev iptal edildi');
+      toastSuccess(t('housekeeping.cancel.done'));
       onDone();
     },
     onError: (error) => toastError(error.message),
@@ -144,22 +147,22 @@ export function CancelTaskDialog({ task, onClose, onDone }) {
   return (
     <Modal
       open
-      title={`${task.room?.number ?? ''} görevini iptal et`}
+      title={t('housekeeping.cancel.title', { room: task.room?.number ?? '' })}
       onClose={onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button icon="trash" disabled={mutation.isPending || reason.trim().length === 0} onClick={() => mutation.mutate()}>
-            {mutation.isPending ? 'İptal ediliyor…' : 'Görevi iptal et'}
+            {mutation.isPending ? t('housekeeping.cancel.cancelling') : t('housekeeping.cancel.submit')}
           </Button>
         </>
       }
     >
       <Textarea
-        label="Sebep"
-        placeholder="Örn. oda satış dışı alındı"
+        label={t('housekeeping.cancel.reason')}
+        placeholder={t('housekeeping.cancel.placeholder')}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />

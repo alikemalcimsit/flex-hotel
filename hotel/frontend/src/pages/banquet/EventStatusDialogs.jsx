@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { MAX_EVENT_PAX, MAX_EVENT_REASON_LENGTH, cancelEventSchema, completeEventSchema, tentativeEventSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Input, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { dayText, shiftDay, useBanquetSettings } from '../../lib/banquet.js';
+import { getIntlLocale } from '../../i18n/current.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 
@@ -14,6 +16,7 @@ import { validateWith } from '../../lib/validate.js';
 
 /** @param {{ title: string, busy: boolean, formId: string, confirmLabel: string, confirmIcon?: string, confirmVariant?: string, onClose: () => void, children: React.ReactNode }} props */
 function DialogFrame({ title, busy, formId, confirmLabel, confirmIcon = 'check', confirmVariant = 'primary', onClose, children }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -23,10 +26,10 @@ function DialogFrame({ title, busy, formId, confirmLabel, confirmIcon = 'check',
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={formId} variant={confirmVariant} icon={confirmIcon} disabled={busy}>
-            {busy ? 'İşleniyor…' : confirmLabel}
+            {busy ? t('purchasing.common.processing') : confirmLabel}
           </Button>
         </>
       }
@@ -42,6 +45,7 @@ function DialogFrame({ title, busy, formId, confirmLabel, confirmIcon = 'check',
  * @param {{ event: any, busy: boolean, onConfirm: (body: { optionUntil: string }) => void, onClose: () => void }} props
  */
 export function TentativeDialog({ event, busy, onConfirm, onClose }) {
+  const t = useT();
   const { today } = useHotelToday();
   const settings = useBanquetSettings();
   const firstDay = event.firstStartLocal?.slice(0, 10) ?? null;
@@ -56,30 +60,30 @@ export function TentativeDialog({ event, busy, onConfirm, onClose }) {
   function submit(submitEvent) {
     submitEvent.preventDefault();
     const checked = validateWith(tentativeEventSchema, { expectedUpdatedAt: event.updatedAt, optionUntil });
-    if (!checked.ok) return setError(checked.errors.optionUntil ?? 'Tarih geçersiz');
-    if (optionUntil < today) return setError('Opsiyon tarihi geçmiş olamaz');
-    if (firstDay && optionUntil > firstDay) return setError(`Opsiyon en geç ilk oturum günü (${dayText(firstDay)}) olabilir`);
+    if (!checked.ok) return setError(checked.errors.optionUntil ?? t('banquet.status.invalidDate'));
+    if (optionUntil < today) return setError(t('banquet.status.optionPast'));
+    if (firstDay && optionUntil > firstDay) return setError(t('banquet.status.optionMax', { date: dayText(firstDay) }));
     setError(null);
     onConfirm({ optionUntil });
   }
 
   return (
-    <DialogFrame title={extending ? 'Opsiyonu uzat' : 'Opsiyonla'} busy={busy} formId="event-tentative-form" confirmLabel={extending ? 'Uzat' : 'Opsiyonla'} confirmIcon="clock" onClose={onClose}>
+    <DialogFrame title={extending ? t('banquet.status.extendTitle') : t('banquet.status.tentative')} busy={busy} formId="event-tentative-form" confirmLabel={extending ? t('banquet.status.extend') : t('banquet.status.tentative')} confirmIcon="clock" onClose={onClose}>
       <form id="event-tentative-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {!event.sessions.length ? (
-          <Alert tone="warning" title="Program boş">
-            Opsiyon salon tutar: önce programa salon ve saat ekleyin.
+          <Alert tone="warning" title={t('banquet.status.emptyProgram')}>
+            {t('banquet.status.emptyProgramHint')}
           </Alert>
         ) : (
           <p className="text-sm text-ink-soft">
             {extending
-              ? 'Opsiyonun son günü değişir; sıradaki yeriniz korunur.'
-              : 'Programdaki salonlar opsiyonla tutulur. Aynı saatte önce opsiyon alan varsa sıraya girersiniz (1. opsiyon kesinleştirebilir).'}{' '}
-            Son gün geçince opsiyon kendiliğinden düşer.
+              ? t('banquet.status.extendHint')
+              : t('banquet.status.tentativeHint')}{' '}
+            {t('banquet.status.lapse')}
           </p>
         )}
         <Input
-          label="Opsiyonun son günü"
+          label={t('banquet.status.optionUntil')}
           name="option-until"
           type="date"
           value={optionUntil}
@@ -100,20 +104,21 @@ export function TentativeDialog({ event, busy, onConfirm, onClose }) {
  * @param {{ event: any, busy: boolean, onConfirm: () => void, onClose: () => void }} props
  */
 export function ConfirmEventDialog({ event, busy, onConfirm, onClose }) {
+  const t = useT();
   const checks = [
-    { ok: event.sessions.length > 0, text: 'Programda en az bir oturum (salon ve saat)' },
-    { ok: event.items.length > 0, text: 'Fiyat kalemleri girildi' },
-    ...(event.requireSignedContract ? [{ ok: event.contractSigned, text: 'Güncel sözleşme imzalı (banket politikası)' }] : []),
-    { ok: event.status !== 'TENTATIVE' || event.optionRank === 1, text: event.status === 'TENTATIVE' ? `Salonda 1. opsiyon (şu an ${event.optionRank}.)` : 'Salonda önde kimse yok (kilit altında denetlenir)' },
-    { ok: event.equipmentShortages.length === 0, text: 'Ekipman stoğu yetiyor' },
+    { ok: event.sessions.length > 0, text: t('banquet.status.checkSession') },
+    { ok: event.items.length > 0, text: t('banquet.status.checkItems') },
+    ...(event.requireSignedContract ? [{ ok: event.contractSigned, text: t('banquet.status.checkContract') }] : []),
+    { ok: event.status !== 'TENTATIVE' || event.optionRank === 1, text: event.status === 'TENTATIVE' ? t('banquet.status.checkRank', { rank: event.optionRank }) : t('banquet.status.checkNoneAhead') },
+    { ok: event.equipmentShortages.length === 0, text: t('banquet.status.checkEquipment') },
   ];
   const blocked = checks.some((check) => !check.ok);
   return (
     <DialogFrame
-      title="Etkinliği kesinleştir"
+      title={t('banquet.status.confirmTitle')}
       busy={busy}
       formId="event-confirm-form"
-      confirmLabel="Kesinleştir"
+      confirmLabel={t('banquet.status.confirm')}
       confirmIcon="checkCircle"
       onClose={onClose}
     >
@@ -134,12 +139,12 @@ export function ConfirmEventDialog({ event, busy, onConfirm, onClose }) {
           ))}
         </ul>
         {blocked ? (
-          <Alert tone="warning" title="Kesinleşemez">
-            Eksik koşulları tamamlayın.
+          <Alert tone="warning" title={t('banquet.status.blocked')}>
+            {t('banquet.status.blockedHint')}
           </Alert>
         ) : (
           <p className="text-sm text-ink-soft">
-            Salonlar kesin olarak tutulur (aynı saate ikinci kesin olamaz), iptal kademeleri dosyaya kopyalanır; aynı saatte opsiyonu olanlara haber gider.
+            {t('banquet.status.confirmHint')}
           </p>
         )}
       </form>
@@ -152,6 +157,7 @@ export function ConfirmEventDialog({ event, busy, onConfirm, onClose }) {
  * @param {{ event: any, busy: boolean, onConfirm: (body: { actualPax: string }) => void, onClose: () => void }} props
  */
 export function CompleteDialog({ event, busy, onConfirm, onClose }) {
+  const t = useT();
   const [actualPax, setActualPax] = useState(String(event.guaranteedPax ?? event.expectedPax));
   const [error, setError] = useState(null);
   const billable = Math.max(event.guaranteedPax ?? 0, Number(actualPax) || 0);
@@ -159,18 +165,18 @@ export function CompleteDialog({ event, busy, onConfirm, onClose }) {
   function submit(submitEvent) {
     submitEvent.preventDefault();
     const checked = validateWith(completeEventSchema, { expectedUpdatedAt: event.updatedAt, actualPax });
-    if (!checked.ok) return setError(checked.errors.actualPax ?? 'Kişi sayısı geçersiz');
+    if (!checked.ok) return setError(checked.errors.actualPax ?? t('banquet.status.invalidPax'));
     setError(null);
     onConfirm({ actualPax });
   }
 
   return (
-    <DialogFrame title="Etkinlik gerçekleşti" busy={busy} formId="event-complete-form" confirmLabel="Gerçekleşti" confirmIcon="checkCheck" onClose={onClose}>
+    <DialogFrame title={t('banquet.status.completeTitle')} busy={busy} formId="event-complete-form" confirmLabel={t('banquet.eventStatus.COMPLETED')} confirmIcon="checkCheck" onClose={onClose}>
       <form id="event-complete-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Input label="Gerçekleşen kişi" name="actual-pax" type="number" min={0} max={MAX_EVENT_PAX} value={actualPax} onChange={(changeEvent) => setActualPax(changeEvent.target.value)} error={error ?? undefined} disabled={busy} required />
+        <Input label={t('banquet.status.actualPax')} name="actual-pax" type="number" min={0} max={MAX_EVENT_PAX} value={actualPax} onChange={(changeEvent) => setActualPax(changeEvent.target.value)} error={error ?? undefined} disabled={busy} required />
         <p className="text-sm text-ink-soft">
-          Faturalanacak kişi: <strong>{billable.toLocaleString('tr-TR')}</strong>
-          {event.guaranteedPax ? ` (garanti ${event.guaranteedPax} altına düşülmez)` : ''}. Toplam yeniden hesaplanır; dosya faturaya hazır olur, proforma üretilebilir.
+          {t('banquet.status.billable')} <strong>{billable.toLocaleString(getIntlLocale())}</strong>
+          {event.guaranteedPax ? t('banquet.status.guaranteeFloor', { pax: event.guaranteedPax }) : ''}. {t('banquet.status.completeHint')}
         </p>
       </form>
     </DialogFrame>
@@ -182,6 +188,7 @@ export function CompleteDialog({ event, busy, onConfirm, onClose }) {
  * @param {{ title: string, intro: React.ReactNode, label: string, confirmLabel: string, busy: boolean, onConfirm: (body: { reason: string }) => void, onClose: () => void }} props
  */
 export function EventReasonDialog({ title, intro, label, confirmLabel, busy, onConfirm, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [error, setError] = useState(null);
   const formId = `event-reason-${title.replace(/\W+/g, '-')}`;
@@ -189,7 +196,7 @@ export function EventReasonDialog({ title, intro, label, confirmLabel, busy, onC
   function submit(submitEvent) {
     submitEvent.preventDefault();
     const checked = validateWith(cancelEventSchema, { expectedUpdatedAt: new Date().toISOString(), reason });
-    if (!checked.ok) return setError(checked.errors.reason ?? 'Gerekçe geçersiz');
+    if (!checked.ok) return setError(checked.errors.reason ?? t('purchasing.reason.invalid'));
     setError(null);
     onConfirm({ reason });
   }

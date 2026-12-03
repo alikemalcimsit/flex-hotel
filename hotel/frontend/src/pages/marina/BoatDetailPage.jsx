@@ -5,10 +5,10 @@ import { Alert, Button, Card, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete } from '../../lib/api.js';
 import {
   CONTRACT_STATE_TONES,
-  INSURANCE_LABELS,
   INSURANCE_TONES,
   ORDER_STATUS_TONES,
   boatTypeLabel,
@@ -16,6 +16,7 @@ import {
   contractStateLabel,
   formatDay,
   formatMeters,
+  insuranceLabel,
   marinaKeys,
   orderStatusLabel,
 } from '../../lib/marina.js';
@@ -30,6 +31,7 @@ import { ContractLink, MarinaGuard, Tag } from './MarinaShared.jsx';
  * Sahibin adı / iletişimi / kimliği misafir kartında (CRM) düzenlenir.
  */
 export function BoatDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const can = useCan();
   const navigate = useNavigate();
@@ -42,16 +44,16 @@ export function BoatDetailPage() {
     mutationFn: () => apiDelete(`/marina/boats/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: marinaKeys.all });
-      toastSuccess('Tekne kartı silindi');
+      toastSuccess(t('marina.boat.deleted'));
       navigate('/marina/tekneler');
     },
   });
 
-  if (boat.isPending) return <MarinaGuard><Spinner label="Tekne yükleniyor…" className="py-16" /></MarinaGuard>;
+  if (boat.isPending) return <MarinaGuard><Spinner label={t('marina.boat.loading')} className="py-16" /></MarinaGuard>;
   if (boat.isError) {
     return (
       <MarinaGuard>
-        <Alert tone="danger" title="Tekne açılamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => boat.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('marina.boat.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => boat.refetch()}>{t('common.retry')}</Button>}>
           {boat.error.message}
         </Alert>
       </MarinaGuard>
@@ -66,64 +68,64 @@ export function BoatDetailPage() {
       <div className="flex flex-col gap-6">
         <PageHeader
           title={data.name}
-          description={`${boatTypeLabel(data.type)} · ${data.flag} bayraklı · sahibi ${data.ownerName}`}
+          description={t('marina.boat.subtitle', { type: boatTypeLabel(data.type), flag: data.flag, owner: data.ownerName })}
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/marina/tekneler')}>Tekneler</Button>
-              {can(PERMISSIONS.MARINA_MANAGE) && <Button variant="dangerSoft" icon="trash" onClick={() => setDeleting(true)}>Sil</Button>}
-              {canContract && <Button icon="plus" onClick={() => setContracting(true)}>Bağlama sözleşmesi</Button>}
+              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/marina/tekneler')}>{t('marina.boats.title')}</Button>
+              {can(PERMISSIONS.MARINA_MANAGE) && <Button variant="dangerSoft" icon="trash" onClick={() => setDeleting(true)}>{t('marina.common.delete')}</Button>}
+              {canContract && <Button icon="plus" onClick={() => setContracting(true)}>{t('marina.boat.newContract')}</Button>}
             </div>
           }
         />
 
         <div className="grid gap-6 xl:grid-cols-3">
-          <Card title="Tekne kartı" actions={canContract ? <Button size="sm" variant="outline" icon="pencil" onClick={() => setEditing(true)}>Düzenle</Button> : null}>
+          <Card title={t('marina.boat.cardTitle')} actions={canContract ? <Button size="sm" variant="outline" icon="pencil" onClick={() => setEditing(true)}>{t('marina.common.edit')}</Button> : null}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Boy (LOA)</dt><dd className="tabular-nums">{formatMeters(data.length)}</dd>
-              <dt className="text-ink-muted">En</dt><dd className="tabular-nums">{formatMeters(data.beam)}</dd>
-              <dt className="text-ink-muted">Su çekimi</dt><dd className="tabular-nums">{formatMeters(data.draft)}</dd>
-              <dt className="text-ink-muted">Ruhsat / sicil</dt><dd>{data.registrationNo ?? '—'}</dd>
-              <dt className="text-ink-muted">Bağlama limanı</dt><dd>{data.homePort ?? '—'}</dd>
-              <dt className="text-ink-muted">Kaptan</dt><dd>{data.captainName ? `${data.captainName}${data.captainPhone ? ` · ${data.captainPhone}` : ''}` : '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.length')}</dt><dd className="tabular-nums">{formatMeters(data.length)}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.beam')}</dt><dd className="tabular-nums">{formatMeters(data.beam)}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.draft')}</dt><dd className="tabular-nums">{formatMeters(data.draft)}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.registration')}</dt><dd>{data.registrationNo ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.homePort')}</dt><dd>{data.homePort ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.captain')}</dt><dd>{data.captainName ? `${data.captainName}${data.captainPhone ? ` · ${data.captainPhone}` : ''}` : '—'}</dd>
             </dl>
             {data.notes && <p className="mt-4 whitespace-pre-line text-sm text-ink-muted">{data.notes}</p>}
           </Card>
 
-          <Card title="Sahip">
+          <Card title={t('marina.boat.owner')}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Ad</dt><dd className="font-semibold">{data.owner.name}</dd>
-              <dt className="text-ink-muted">Telefon</dt><dd>{data.owner.phone ? <a href={`tel:${data.owner.phone.replace(/[^\d+]/g, '')}`} className="hover:underline">{data.owner.phone}</a> : '—'}</dd>
-              <dt className="text-ink-muted">E-posta</dt><dd className="truncate">{data.owner.email ?? '—'}</dd>
-              <dt className="text-ink-muted">Uyruk</dt><dd>{data.owner.nationality ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.ownerName')}</dt><dd className="font-semibold">{data.owner.name}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.phone')}</dt><dd>{data.owner.phone ? <a href={`tel:${data.owner.phone.replace(/[^\d+]/g, '')}`} className="hover:underline">{data.owner.phone}</a> : '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.email')}</dt><dd className="truncate">{data.owner.email ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.nationality')}</dt><dd>{data.owner.nationality ?? '—'}</dd>
             </dl>
             {can(PERMISSIONS.GUESTS_VIEW) && (
-              <Link to={`/misafirler/${data.owner.id}`} className="mt-4 inline-block text-sm font-semibold hover:underline">Misafir kartında iletişim ve kimlik →</Link>
+              <Link to={`/misafirler/${data.owner.id}`} className="mt-4 inline-block text-sm font-semibold hover:underline">{t('marina.boat.guestCardLink')}</Link>
             )}
           </Card>
 
-          <Card title="Sigorta">
-            <p className="mb-3"><Tag tone={INSURANCE_TONES[data.insurance]}>{INSURANCE_LABELS[data.insurance]}</Tag></p>
+          <Card title={t('marina.boat.insurance')}>
+            <p className="mb-3"><Tag tone={INSURANCE_TONES[data.insurance]}>{insuranceLabel(data.insurance)}</Tag></p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Şirket</dt><dd>{data.insuranceCompany ?? '—'}</dd>
-              <dt className="text-ink-muted">Poliçe</dt><dd>{data.insurancePolicyNo ?? '—'}</dd>
-              <dt className="text-ink-muted">Bitiş</dt><dd>{formatDay(data.insuranceExpiresOn)}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.insuranceCompany')}</dt><dd>{data.insuranceCompany ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.policy')}</dt><dd>{data.insurancePolicyNo ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.expires')}</dt><dd>{formatDay(data.insuranceExpiresOn)}</dd>
             </dl>
           </Card>
         </div>
 
-        <Card title="Bağlama sözleşmeleri" description={live ? `Şu an: ${live.berth ?? 'yer atanmamış'} · ${contractKindLabel(live.kind)} · ${formatDay(live.endDate)} ayrılış` : 'Süren ya da başlayacak sözleşmesi yok.'}>
+        <Card title={t('marina.boat.contracts')} description={live ? t('marina.boat.currentContract', { berth: live.berth ?? t('marina.boat.noBerthLower'), kind: contractKindLabel(live.kind), date: formatDay(live.endDate) }) : t('marina.boat.noLiveContract')}>
           {data.contracts.length === 0 ? (
-            <p className="text-sm text-ink-muted">Henüz sözleşme yok.</p>
+            <p className="text-sm text-ink-muted">{t('marina.boat.noContracts')}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs uppercase tracking-[0.06em] text-ink-muted">
-                  <tr><th className="py-2 pr-4">Yer</th><th className="py-2 pr-4">Tür</th><th className="py-2 pr-4">Tarih</th><th className="py-2 pr-4">Durum</th><th className="py-2 pr-4 text-right">Boy</th><th className="py-2 text-right">Tutar</th></tr>
+                  <tr><th className="py-2 pr-4">{t('marina.boats.colPlace')}</th><th className="py-2 pr-4">{t('marina.common.type')}</th><th className="py-2 pr-4">{t('marina.common.date')}</th><th className="py-2 pr-4">{t('marina.common.status')}</th><th className="py-2 pr-4 text-right">{t('marina.common.length')}</th><th className="py-2 text-right">{t('marina.common.amount')}</th></tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {data.contracts.map((row) => (
                     <tr key={row.id}>
-                      <td className="py-2.5 pr-4"><ContractLink id={row.id}>{row.berth ?? 'Yer atanmamış'}</ContractLink></td>
+                      <td className="py-2.5 pr-4"><ContractLink id={row.id}>{row.berth ?? t('marina.common.noBerth')}</ContractLink></td>
                       <td className="py-2.5 pr-4">{contractKindLabel(row.kind)}<span className="block text-xs text-ink-muted">{row.tariffName}</span></td>
                       <td className="whitespace-nowrap py-2.5 pr-4">{formatDay(row.startDate)} – {formatDay(row.endDate)}</td>
                       <td className="py-2.5 pr-4"><Tag tone={CONTRACT_STATE_TONES[row.state]}>{contractStateLabel(row.state)}</Tag></td>
@@ -137,9 +139,9 @@ export function BoatDetailPage() {
           )}
         </Card>
 
-        <Card title="Kara hizmetleri" description="Son 20 sipariş.">
+        <Card title={t('marina.boat.landServices')} description={t('marina.boat.lastOrders')}>
           {data.orders.length === 0 ? (
-            <p className="text-sm text-ink-muted">Kara hizmeti yok.</p>
+            <p className="text-sm text-ink-muted">{t('marina.boat.noLandServices')}</p>
           ) : (
             <ul className="divide-y divide-line text-sm">
               {data.orders.map((row) => (
@@ -163,9 +165,9 @@ export function BoatDetailPage() {
       {contracting && <ContractDialog boat={data} onClose={() => setContracting(false)} onCreated={(contract) => navigate(`/marina/sozlesmeler/${contract.id}`)} />}
       <ConfirmDialog
         open={deleting}
-        title={`${data.name} silinsin mi?`}
-        message="Tekne kartı silinir; geçmiş sözleşmeler ve okumalar durur. Süren / gelecek sözleşmesi ya da planlanmış kara hizmeti olan tekne silinmez."
-        confirmLabel="Sil"
+        title={t('marina.boat.deleteTitle', { name: data.name })}
+        message={t('marina.boat.deleteMessage')}
+        confirmLabel={t('marina.common.delete')}
         isPending={remove.isPending}
         error={remove.error}
         onConfirm={() => remove.mutate()}

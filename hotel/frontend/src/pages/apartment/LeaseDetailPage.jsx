@@ -4,6 +4,8 @@ import { Alert, Button, Card } from '@hotelos/ui';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { tNow } from '../../i18n/translate.js';
 import { api, apiPost } from '../../lib/api.js';
 import {
   LEASE_STATE_TONES,
@@ -23,19 +25,19 @@ import { useHotelContext } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ApartmentGuard, QueryState, Tag } from './ApartmentShared.jsx';
 
-const FOLIO_STATUS_LABELS = Object.freeze({ OPEN: 'açık', CLOSED: 'kapalı' });
+const FOLIO_STATUS_KEYS = Object.freeze({ OPEN: 'apartment.lease.folioOpen', CLOSED: 'apartment.lease.folioClosed' });
 
 /** Döngü sonucunun bildirimi. @param {{ done: string[], failed: string | null }} result */
 function announceBilling(result) {
   if (result.failed) {
-    toastError(`Dönem kapanamadı: ${result.failed}`);
+    toastError(tNow('apartment.lease.billingFailed', { message: result.failed }));
     return;
   }
   if (result.done.length === 0) {
-    toastSuccess('Vadesi gelmiş dönem yok (dönem, son gecesinin gün kapanışından sonra kapanır)');
+    toastSuccess(tNow('apartment.lease.billingNothingDue'));
     return;
   }
-  toastSuccess(`${result.done.map(formatPeriod).join(', ')} dönemi kapandı; bakiye kiracının carisine aktarıldı`);
+  toastSuccess(tNow('apartment.lease.billingDone', { periods: result.done.map(formatPeriod).join(', ') }));
 }
 
 /**
@@ -44,6 +46,7 @@ function announceBilling(result) {
  * dahil), iptal ve ödeme ön büroda (rezervasyon ekranı); tarih / tip / fiyat orada değişmez (`LEASE_MANAGED`), uzatma yeni sözleşmeyle.
  */
 export function LeaseDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const can = useCan();
   const navigate = useNavigate();
@@ -60,7 +63,7 @@ export function LeaseDetailPage() {
     onError: (error) => toastError(error.message),
   });
 
-  const pending = QueryState({ query: lease, label: 'Sözleşme yükleniyor…', errorTitle: 'Sözleşme açılamadı' });
+  const pending = QueryState({ query: lease, label: t('apartment.lease.loading'), errorTitle: t('apartment.lease.loadFailed') });
   if (pending) return <ApartmentGuard>{pending}</ApartmentGuard>;
 
   const data = lease.data;
@@ -73,42 +76,42 @@ export function LeaseDetailPage() {
     <ApartmentGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title={`${data.unit ?? 'Daire yok'} · ${data.tenant}`}
-          description={`Kira sözleşmesi · ${formatDay(data.startDate)} – ${formatDay(data.endDate)}${data.confirmationCode ? ` · ${data.confirmationCode}` : ''}`}
+          title={`${data.unit ?? t('apartment.lease.noUnit')} · ${data.tenant}`}
+          description={`${t('apartment.lease.subtitle', { from: formatDay(data.startDate), to: formatDay(data.endDate) })}${data.confirmationCode ? ` · ${data.confirmationCode}` : ''}`}
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/apart/sozlesmeler')}>Sözleşmeler</Button>
-              {can(PERMISSIONS.RESERVATIONS_VIEW) && <Button variant="outline" icon="calendar" onClick={() => navigate(`/rezervasyonlar/${data.reservationId}`)}>Ön büroda aç</Button>}
+              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/apart/sozlesmeler')}>{t('apartment.lease.back')}</Button>
+              {can(PERMISSIONS.RESERVATIONS_VIEW) && <Button variant="outline" icon="calendar" onClick={() => navigate(`/rezervasyonlar/${data.reservationId}`)}>{t('apartment.lease.openFrontDesk')}</Button>}
               {can(PERMISSIONS.APARTMENT_MANAGE) && (
-                <Button icon="refresh" disabled={billing.isPending} onClick={() => billing.mutate()}>{billing.isPending ? 'Çalışıyor…' : 'Döngüyü şimdi çalıştır'}</Button>
+                <Button icon="refresh" disabled={billing.isPending} onClick={() => billing.mutate()}>{billing.isPending ? t('apartment.lease.running') : t('apartment.lease.runBilling')}</Button>
               )}
             </div>
           }
         />
 
         {failed && (
-          <Alert tone="danger" title={`${formatPeriod(failed.period)} dönemi kapanamadı — elle bakılmalı`}>
-            {failed.message} Folyoyu düzelttikten sonra döngü bir sonraki çalışmada (30 dakikada bir) ya da "Döngüyü şimdi çalıştır" ile yeniden dener; sonraki dönemler bu dönemi bekler.
+          <Alert tone="danger" title={t('apartment.lease.failedTitle', { period: formatPeriod(failed.period) })}>
+            {failed.message} {t('apartment.lease.failedBody')}
           </Alert>
         )}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <SummaryTile label="Durum" value={leaseStateLabel(data.state)} hint={data.state === 'UPCOMING' ? 'Kiracı gelince ön büroda giriş yapılır' : data.state === 'ACTIVE' ? `${formatDay(data.endDate)} çıkış` : ' '} icon="building" />
-          <SummaryTile label={`Aylık kira (${currency ?? ''})`} value={<MoneyText value={data.monthlyRent} />} hint={`Aidat ${Number(data.monthlyDues) > 0 ? data.monthlyDues : '—'} · depozito ${Number(data.depositAmount) > 0 ? data.depositAmount : '—'} · toplam kira ${data.total}`} icon="wallet" />
-          <SummaryTile label={`Cari bakiye (${currency ?? ''})`} value={<MoneyText value={data.ledgerAccount.balance} />} hint={balance > 0 ? 'Kiracının borcu (kapanmış dönemler)' : balance < 0 ? 'Kiracının alacağı (fazla / ön ödeme)' : 'Borç yok'} icon="coins" tone={balance > 0 ? 'warning' : 'neutral'} />
+          <SummaryTile label={t('apartment.lease.state')} value={leaseStateLabel(data.state)} hint={data.state === 'UPCOMING' ? t('apartment.lease.upcomingHint') : data.state === 'ACTIVE' ? t('apartment.lease.checkOutHint', { date: formatDay(data.endDate) }) : ' '} icon="building" />
+          <SummaryTile label={t('apartment.lease.monthlyRentTile', { currency: currency ?? '' })} value={<MoneyText value={data.monthlyRent} />} hint={t('apartment.lease.rentHint', { dues: Number(data.monthlyDues) > 0 ? data.monthlyDues : '—', deposit: Number(data.depositAmount) > 0 ? data.depositAmount : '—', total: data.total })} icon="wallet" />
+          <SummaryTile label={t('apartment.lease.balanceTile', { currency: currency ?? '' })} value={<MoneyText value={data.ledgerAccount.balance} />} hint={balance > 0 ? t('apartment.lease.balanceDebt') : balance < 0 ? t('apartment.lease.balanceCredit') : t('apartment.lease.balanceZero')} icon="coins" tone={balance > 0 ? 'warning' : 'neutral'} />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-3">
           <TenantCard data={data} />
-          <Card title="Sözleşme">
+          <Card title={t('apartment.lease.contract')}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Daire</dt><dd className="font-semibold">{data.unit ?? '—'}</dd>
-              <dt className="text-ink-muted">Tarih</dt><dd>{formatDay(data.startDate)} – {formatDay(data.endDate)}</dd>
-              <dt className="text-ink-muted">Aylık kira</dt><dd><MoneyText value={data.monthlyRent} currency={currency} /></dd>
-              <dt className="text-ink-muted">Aylık aidat</dt><dd><MoneyText value={data.monthlyDues} currency={currency} /></dd>
-              <dt className="text-ink-muted">Depozito</dt><dd><MoneyText value={data.depositAmount} currency={currency} /> <span className="text-xs text-ink-muted">(folyoya alınmaz)</span></dd>
-              <dt className="text-ink-muted">Toplam kira</dt><dd><MoneyText value={data.total} currency={currency} /></dd>
-              <dt className="text-ink-muted">Dönem</dt><dd>{billed} / {data.periods.length} kapandı</dd>
+              <dt className="text-ink-muted">{t('apartment.lease.unit')}</dt><dd className="font-semibold">{data.unit ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('apartment.lease.dates')}</dt><dd>{formatDay(data.startDate)} – {formatDay(data.endDate)}</dd>
+              <dt className="text-ink-muted">{t('apartment.lease.monthlyRent')}</dt><dd><MoneyText value={data.monthlyRent} currency={currency} /></dd>
+              <dt className="text-ink-muted">{t('apartment.lease.monthlyDues')}</dt><dd><MoneyText value={data.monthlyDues} currency={currency} /></dd>
+              <dt className="text-ink-muted">{t('apartment.lease.deposit')}</dt><dd><MoneyText value={data.depositAmount} currency={currency} /> <span className="text-xs text-ink-muted">{t('apartment.lease.depositNote')}</span></dd>
+              <dt className="text-ink-muted">{t('apartment.lease.totalRent')}</dt><dd><MoneyText value={data.total} currency={currency} /></dd>
+              <dt className="text-ink-muted">{t('apartment.lease.period')}</dt><dd>{t('apartment.lease.periodsClosed', { billed, count: data.periods.length })}</dd>
             </dl>
             {data.notes && <p className="mt-4 whitespace-pre-line text-sm text-ink-muted">{data.notes}</p>}
           </Card>
@@ -124,65 +127,68 @@ export function LeaseDetailPage() {
 
 /** @param {{ data: any }} props */
 function TenantCard({ data }) {
+  const t = useT();
   const can = useCan();
   return (
-    <Card title="Kiracı">
+    <Card title={t('apartment.lease.tenant')}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-ink-muted">Ad</dt><dd className="font-semibold">{data.tenant}</dd>
-        <dt className="text-ink-muted">Telefon</dt><dd>{data.phone ? <a href={`tel:${data.phone.replace(/[^\d+]/g, '')}`} className="hover:underline">{data.phone}</a> : '—'}</dd>
-        <dt className="text-ink-muted">E-posta</dt><dd className="truncate">{data.email ?? '—'}</dd>
-        <dt className="text-ink-muted">Cari kodu</dt>
+        <dt className="text-ink-muted">{t('apartment.lease.name')}</dt><dd className="font-semibold">{data.tenant}</dd>
+        <dt className="text-ink-muted">{t('apartment.lease.phone')}</dt><dd>{data.phone ? <a href={`tel:${data.phone.replace(/[^\d+]/g, '')}`} className="hover:underline">{data.phone}</a> : '—'}</dd>
+        <dt className="text-ink-muted">{t('apartment.lease.email')}</dt><dd className="truncate">{data.email ?? '—'}</dd>
+        <dt className="text-ink-muted">{t('apartment.lease.ledgerCode')}</dt>
         <dd>{can(PERMISSIONS.ACCOUNTING_VIEW) ? <Link to={`/muhasebe/cariler/${data.ledgerAccount.id}`} className="font-semibold hover:underline">{data.ledgerAccount.code}</Link> : data.ledgerAccount.code}</dd>
       </dl>
-      {can(PERMISSIONS.GUESTS_VIEW) && <Link to={`/misafirler/${data.tenantId}`} className="mt-4 inline-block text-sm font-semibold hover:underline">Misafir kartında iletişim ve kimlik →</Link>}
+      {can(PERMISSIONS.GUESTS_VIEW) && <Link to={`/misafirler/${data.tenantId}`} className="mt-4 inline-block text-sm font-semibold hover:underline">{t('apartment.lease.guestCard')}</Link>}
     </Card>
   );
 }
 
 /** @param {{ data: any, currency?: string }} props */
 function FoliosCard({ data, currency }) {
+  const t = useT();
   const can = useCan();
   return (
-    <Card title="Folyolar" description="Her ay bir folyo: dönem kapanınca bakiye cariye aktarılır ve folyo kapanır.">
+    <Card title={t('apartment.lease.folios')} description={t('apartment.lease.foliosDescription')}>
       {data.folios.length === 0 ? (
-        <p className="text-sm text-ink-muted">Henüz folyo yok (ilk kalemde açılır).</p>
+        <p className="text-sm text-ink-muted">{t('apartment.lease.noFolios')}</p>
       ) : (
         <ul className="flex flex-col gap-2 text-sm">
           {data.folios.map((folio) => (
             <li key={folio.id} className="flex items-center justify-between rounded-control border border-line px-3 py-2">
-              <span>Folyo {folio.window} <span className="text-xs text-ink-muted">· {FOLIO_STATUS_LABELS[folio.status] ?? folio.status}</span></span>
+              <span>{t('apartment.lease.folio', { window: folio.window })} <span className="text-xs text-ink-muted">· {FOLIO_STATUS_KEYS[folio.status] ? t(FOLIO_STATUS_KEYS[folio.status]) : folio.status}</span></span>
               <span className="text-right">
                 <MoneyText value={folio.balance} currency={currency} />
-                <span className="block text-xs text-ink-muted">borç <MoneyText value={folio.chargesTotal} /> · ödenen <MoneyText value={folio.paymentsTotal} /></span>
+                <span className="block text-xs text-ink-muted">{t('apartment.lease.folioCharges')} <MoneyText value={folio.chargesTotal} /> · {t('apartment.lease.folioPaid')} <MoneyText value={folio.paymentsTotal} /></span>
               </span>
             </li>
           ))}
         </ul>
       )}
-      {can(PERMISSIONS.FOLIO_VIEW) && <Link to={`/folyolar/${data.reservationId}`} className="mt-4 inline-block text-sm font-semibold hover:underline">Folyo ekranında aç →</Link>}
+      {can(PERMISSIONS.FOLIO_VIEW) && <Link to={`/folyolar/${data.reservationId}`} className="mt-4 inline-block text-sm font-semibold hover:underline">{t('apartment.lease.openFolio')}</Link>}
     </Card>
   );
 }
 
 /** @param {{ periods: any[], currency?: string }} props */
 function PeriodsCard({ periods, currency }) {
+  const t = useT();
   const can = useCan();
   const canInvoices = can(PERMISSIONS.INVOICES_VIEW);
   return (
-    <Card title="Aylık dönemler" description="Dönem = takvim ayı ∩ sözleşme. Dönemin son gecesinin gün kapanışından sonra aidat yazılır, bakiye kiracının carisine aktarılır, folyo kapanır ve fatura taslağı açılır.">
+    <Card title={t('apartment.lease.periods')} description={t('apartment.lease.periodsDescription')}>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-xs uppercase tracking-[0.06em] text-ink-muted">
             <tr>
-              <th className="py-2 pr-4">Dönem</th><th className="py-2 pr-4">Tarih</th><th className="py-2 pr-4">Durum</th>
-              <th className="py-2 pr-4 text-right">Aidat</th><th className="py-2 pr-4 text-right">Dönem toplamı</th><th className="py-2 pr-4 text-right">Cariye aktarılan</th><th className="py-2">Fatura</th>
+              <th className="py-2 pr-4">{t('apartment.lease.colPeriod')}</th><th className="py-2 pr-4">{t('apartment.lease.colDates')}</th><th className="py-2 pr-4">{t('apartment.lease.colState')}</th>
+              <th className="py-2 pr-4 text-right">{t('apartment.lease.colDues')}</th><th className="py-2 pr-4 text-right">{t('apartment.lease.colTotal')}</th><th className="py-2 pr-4 text-right">{t('apartment.lease.colTransferred')}</th><th className="py-2">{t('apartment.lease.colInvoice')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {periods.map((period) => (
               <tr key={period.period} className="align-top">
                 <td className="py-2.5 pr-4 font-semibold">{formatPeriod(period.period)}</td>
-                <td className="whitespace-nowrap py-2.5 pr-4 text-ink-muted">{formatDay(period.from)} – {formatDay(period.to)} <span className="text-xs">({period.days} gün)</span></td>
+                <td className="whitespace-nowrap py-2.5 pr-4 text-ink-muted">{formatDay(period.from)} – {formatDay(period.to)} <span className="text-xs">{t('apartment.lease.days', { days: period.days })}</span></td>
                 <td className="py-2.5 pr-4">
                   <Tag tone={PERIOD_STATUS_TONES[period.status]}>{periodStatusLabel(period.status)}</Tag>
                   {period.message && <span className={`mt-1 block max-w-xs text-xs ${period.status === 'FAILED' ? 'text-danger-ink' : 'text-ink-muted'}`}>{period.message}</span>}
@@ -192,9 +198,9 @@ function PeriodsCard({ periods, currency }) {
                 <td className="py-2.5 pr-4 text-right">{period.transferred ? <MoneyText value={period.transferred} currency={currency} /> : '—'}</td>
                 <td className="py-2.5">
                   {period.invoice ? (
-                    canInvoices ? <Link to={`/faturalar/${period.invoice.id}`} className="font-semibold hover:underline">{period.invoice.number ?? 'Taslak'}</Link> : (period.invoice.number ?? 'Taslak')
+                    canInvoices ? <Link to={`/faturalar/${period.invoice.id}`} className="font-semibold hover:underline">{period.invoice.number ?? t('apartment.lease.draft')}</Link> : (period.invoice.number ?? t('apartment.lease.draft'))
                   ) : (
-                    <span className="text-xs text-ink-muted">{period.status === 'DONE' ? 'Taslak bekleniyor' : '—'}</span>
+                    <span className="text-xs text-ink-muted">{period.status === 'DONE' ? t('apartment.lease.draftPending') : '—'}</span>
                   )}
                 </td>
               </tr>
@@ -208,10 +214,11 @@ function PeriodsCard({ periods, currency }) {
 
 /** @param {{ readings: any[], currency?: string }} props */
 function ReadingsCard({ readings, currency }) {
+  const t = useT();
   return (
-    <Card title="Sayaç okumaları" description="Bu sözleşmenin folyosuna yazılan okumalar (son 24).">
+    <Card title={t('apartment.lease.readings')} description={t('apartment.lease.readingsDescription')}>
       {readings.length === 0 ? (
-        <p className="text-sm text-ink-muted">Okuma yok.</p>
+        <p className="text-sm text-ink-muted">{t('apartment.lease.noReadings')}</p>
       ) : (
         <ul className="divide-y divide-line text-sm">
           {readings.map((row) => (

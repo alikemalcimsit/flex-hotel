@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MAX_JOURNAL_LINES, journalBalance, journalCreateSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { ledgerKeys } from '../../lib/ledger.js';
@@ -25,6 +26,7 @@ const normalizeAmount = (value) => String(value ?? '').trim().replace(',', '.');
  * @param {{ onClose: () => void }} props
  */
 export function JournalDialog({ onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { today } = useHotelToday();
@@ -45,7 +47,7 @@ export function JournalDialog({ onClose }) {
     mutationFn: (body) => apiPost('/ledger/journals', body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
-      toastSuccess(result.created ? `${result.entry.number} işlendi` : 'Bu fiş zaten kaydedilmişti; ikinci kez yazılmadı');
+      toastSuccess(result.created ? t('ledger.journalDialog.posted', { number: result.entry.number }) : t('ledger.journalDialog.duplicate'));
       onClose();
       navigate(`/genel-muhasebe/yevmiye/${result.entry.id}`);
     },
@@ -82,61 +84,61 @@ export function JournalDialog({ onClose }) {
     <Modal
       open
       size="xl"
-      title="Yevmiye fişi gir"
+      title={t('ledger.journalDialog.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <dl className="mr-auto grid grid-cols-3 gap-x-5 text-sm tabular-nums">
-            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">Borç</dt>
-            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">Alacak</dt>
-            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">Fark</dt>
+            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">{t('ledger.common.debit')}</dt>
+            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">{t('ledger.common.credit')}</dt>
+            <dt className="text-xs uppercase tracking-[0.06em] text-ink-muted">{t('ledger.journalDialog.difference')}</dt>
             <dd className="font-semibold text-ink">{formatMoney(balance.debit, currency)}</dd>
             <dd className="font-semibold text-ink">{formatMoney(balance.credit, currency)}</dd>
-            <dd className={`font-semibold ${balance.balanced ? 'text-success-ink' : 'text-sec-strong'}`}>{balance.balanced ? 'Dengeli' : formatMoney(balance.difference, currency)}</dd>
+            <dd className={`font-semibold ${balance.balanced ? 'text-success-ink' : 'text-sec-strong'}`}>{balance.balanced ? t('ledger.journalDialog.balanced') : formatMoney(balance.difference, currency)}</dd>
           </dl>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="journal-form" icon="check" disabled={!canSubmit}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="journal-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         {serverError && (
-          <Alert tone="danger" title="Fiş işlenmedi">
+          <Alert tone="danger" title={t('ledger.journalDialog.failed')}>
             {serverError.message}
           </Alert>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <Input label="Fiş günü" type="date" name="journal-date" value={date} max={today} onChange={(event) => setDate(event.target.value)} error={errors.date} disabled={busy} />
-          <Input label="Açıklama" name="journal-description" value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} className="sm:col-span-2" />
-          <Input label="Belge no (isteğe bağlı)" name="journal-reference" value={reference} onChange={(event) => setReference(event.target.value)} error={errors.reference} disabled={busy} />
+          <Input label={t('ledger.journalDialog.date')} type="date" name="journal-date" value={date} max={today} onChange={(event) => setDate(event.target.value)} error={errors.date} disabled={busy} />
+          <Input label={t('ledger.common.description')} name="journal-description" value={description} onChange={(event) => setDescription(event.target.value)} error={errors.description} disabled={busy} className="sm:col-span-2" />
+          <Input label={t('ledger.journalDialog.reference')} name="journal-reference" value={reference} onChange={(event) => setReference(event.target.value)} error={errors.reference} disabled={busy} />
         </div>
 
         <div className="flex flex-col gap-3">
           {lines.map((line, index) => (
             <div key={line.key} className="grid grid-cols-1 gap-3 rounded-item border border-line bg-surface-muted p-3 sm:grid-cols-12">
               <div className="sm:col-span-5">
-                <GlAccountField label={`Satır ${index + 1} · hesap`} value={line.account} onChange={(account) => setLine(line.key, { account })} error={errors[`lines.${index}.accountId`]} disabled={busy} />
+                <GlAccountField label={t('ledger.journalDialog.lineAccount', { number: index + 1 })} value={line.account} onChange={(account) => setLine(line.key, { account })} error={errors[`lines.${index}.accountId`]} disabled={busy} />
               </div>
-              <Input label="Borç" inputMode="decimal" value={line.debit} onChange={(event) => setLine(line.key, { debit: event.target.value, credit: event.target.value ? '' : line.credit })} error={errors[`lines.${index}.debit`]} disabled={busy} className="sm:col-span-2" />
-              <Input label="Alacak" inputMode="decimal" value={line.credit} onChange={(event) => setLine(line.key, { credit: event.target.value, debit: event.target.value ? '' : line.debit })} error={errors[`lines.${index}.credit`]} disabled={busy} className="sm:col-span-2" />
-              <Input label="Satır açıklaması" value={line.description} onChange={(event) => setLine(line.key, { description: event.target.value })} error={errors[`lines.${index}.description`]} disabled={busy} className="sm:col-span-2" />
+              <Input label={t('ledger.common.debit')} inputMode="decimal" value={line.debit} onChange={(event) => setLine(line.key, { debit: event.target.value, credit: event.target.value ? '' : line.credit })} error={errors[`lines.${index}.debit`]} disabled={busy} className="sm:col-span-2" />
+              <Input label={t('ledger.common.credit')} inputMode="decimal" value={line.credit} onChange={(event) => setLine(line.key, { credit: event.target.value, debit: event.target.value ? '' : line.debit })} error={errors[`lines.${index}.credit`]} disabled={busy} className="sm:col-span-2" />
+              <Input label={t('ledger.journalDialog.lineDescription')} value={line.description} onChange={(event) => setLine(line.key, { description: event.target.value })} error={errors[`lines.${index}.description`]} disabled={busy} className="sm:col-span-2" />
               <div className="flex items-end justify-end sm:col-span-1">
-                <Button type="button" size="sm" variant="ghost" icon="trash" aria-label={`Satır ${index + 1} sil`} onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))} disabled={busy || lines.length <= 2} />
+                <Button type="button" size="sm" variant="ghost" icon="trash" aria-label={t('ledger.journalDialog.removeLine', { number: index + 1 })} onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))} disabled={busy || lines.length <= 2} />
               </div>
             </div>
           ))}
           {errors.lines && <p className="text-xs font-semibold text-sec-strong">{errors.lines}</p>}
           <div>
             <Button type="button" size="sm" variant="outline" icon="plus" onClick={() => setLines((current) => [...current, emptyLine()])} disabled={busy || lines.length >= MAX_JOURNAL_LINES}>
-              Satır ekle
+              {t('ledger.journalDialog.addLine')}
             </Button>
           </div>
         </div>
-        <p className="text-xs text-ink-muted">Her satırda borç ya da alacaktan yalnız biri dolu olur. Dönem kilidi öncesine fiş girilemez; fiş silinmez, gerekirse iptal edilip ters fişi yazılır.</p>
+        <p className="text-xs text-ink-muted">{t('ledger.journalDialog.hint')}</p>
       </form>
     </Modal>
   );

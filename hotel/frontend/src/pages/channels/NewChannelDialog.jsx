@@ -3,29 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CHANNEX_ENVIRONMENTS,
-  CHANNEX_ENVIRONMENT_LABELS,
   CHANNEX_HORIZON_DAYS,
-  CHANNEL_TYPE_LABELS,
   DEFAULT_ICAL_HORIZON_DAYS,
   ICAL_PROVIDERS,
-  ICAL_PROVIDER_LABELS,
   MAX_CHANNEL_NAME_LENGTH,
   createChannelSchema,
 } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { channelKeys } from '../../lib/channelManager.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-const TYPE_OPTIONS = [
-  { value: 'CHANNEX', label: CHANNEL_TYPE_LABELS.CHANNEX },
-  { value: 'ICAL', label: CHANNEL_TYPE_LABELS.ICAL },
-];
-const ENVIRONMENT_OPTIONS = CHANNEX_ENVIRONMENTS.map((value) => ({ value, label: CHANNEX_ENVIRONMENT_LABELS[value] }));
-const PROVIDER_OPTIONS = ICAL_PROVIDERS.map((value) => ({ value, label: ICAL_PROVIDER_LABELS[value] }));
 
 /**
  * Yeni kanal (modül 33). Channex'te bağlantı kaydederken denetlenir (anahtar,
@@ -34,6 +26,14 @@ const PROVIDER_OPTIONS = ICAL_PROVIDERS.map((value) => ({ value, label: ICAL_PRO
  * @param {{ onClose: () => void }} props
  */
 export function NewChannelDialog({ onClose }) {
+  const t = useT();
+  const providerLabel = (provider) => t(`channels.provider.${provider}`);
+  const typeOptions = [
+    { value: 'CHANNEX', label: t('channels.type.CHANNEX') },
+    { value: 'ICAL', label: t('channels.type.ICAL') },
+  ];
+  const environmentOptions = CHANNEX_ENVIRONMENTS.map((value) => ({ value, label: t(`channels.environment.${value}`) }));
+  const providerOptions = ICAL_PROVIDERS.map((value) => ({ value, label: providerLabel(value) }));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [values, setValues] = useState({ type: 'CHANNEX', name: 'Channex', environment: 'STAGING', propertyId: '', apiKey: '', priceMarkupPercent: '0', provider: 'AIRBNB' });
@@ -43,7 +43,7 @@ export function NewChannelDialog({ onClose }) {
   const create = useMutation({
     mutationFn: (payload) => apiPost('/channel-manager', payload),
     onSuccess: (channel) => {
-      toastSuccess(channel.type === 'CHANNEX' ? `Channex bağlandı: ${channel.externalName ?? channel.name}` : 'Takvim kanalı açıldı');
+      toastSuccess(channel.type === 'CHANNEX' ? t('channels.new.connected', { name: channel.externalName ?? channel.name }) : t('channels.new.calendarCreated'));
       queryClient.invalidateQueries({ queryKey: channelKeys.all });
       navigate(`/kanallar/${channel.id}/eslestirme`);
     },
@@ -76,37 +76,37 @@ export function NewChannelDialog({ onClose }) {
   return (
     <Modal
       open
-      title="Yeni kanal"
+      title={t('channels.new.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           <Button type="submit" form="channel-form" icon="check" disabled={busy}>
-            {busy ? (values.type === 'CHANNEX' ? 'Bağlantı denetleniyor…' : 'Açılıyor…') : 'Kanalı aç'}
+            {busy ? (values.type === 'CHANNEX' ? t('channels.new.checking') : t('channels.new.opening')) : t('channels.new.submit')}
           </Button>
         </>
       }
     >
       <form id="channel-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <ChoiceChips
-          label="Kanal türü"
-          options={TYPE_OPTIONS}
+          label={t('channels.new.type')}
+          options={typeOptions}
           value={values.type}
-          onChange={(type) => setValues((current) => ({ ...current, type, name: type === 'CHANNEX' ? 'Channex' : ICAL_PROVIDER_LABELS[current.provider] }))}
+          onChange={(type) => setValues((current) => ({ ...current, type, name: type === 'CHANNEX' ? 'Channex' : providerLabel(current.provider) }))}
           disabled={busy}
           required
         />
         <p className="text-xs text-ink-soft">
           {values.type === 'CHANNEX'
-            ? 'Booking.com, Expedia, Airbnb, Agoda ve diğer OTA\'lar Channex üzerinden bağlanır. Müsaitlik, fiyat ve stop-sale otomatik gider; OTA rezervasyonları onaylı olarak, OTA\'nın tutarıyla açılır.'
-            : 'Takvim senkronu: kanal bizim takvimimizi okur (satılamayan günler dolu görünür), biz kanalın takvimini okuruz (rezervasyon olarak açılır). Fiyat gitmez.'}
+            ? t('channels.new.channexHint')
+            : t('channels.new.icalHint')}
         </p>
-        <Input label="Kanal adı" name="channel-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={MAX_CHANNEL_NAME_LENGTH} disabled={busy} required />
+        <Input label={t('channels.field.name')} name="channel-name" value={values.name} onChange={set('name')} error={errors.name} maxLength={MAX_CHANNEL_NAME_LENGTH} disabled={busy} required />
         {values.type === 'CHANNEX' ? (
           <>
-            <Select label="Ortam" name="channel-environment" value={values.environment} onChange={set('environment')} options={ENVIRONMENT_OPTIONS} error={errors.environment} disabled={busy} />
+            <Select label={t('channels.field.environment')} name="channel-environment" value={values.environment} onChange={set('environment')} options={environmentOptions} error={errors.environment} disabled={busy} />
             <Input
-              label="Channex mülk kimliği"
+              label={t('channels.field.propertyId')}
               name="channel-property"
               value={values.propertyId}
               onChange={set('propertyId')}
@@ -117,7 +117,7 @@ export function NewChannelDialog({ onClose }) {
               required
             />
             <Input
-              label="Channex API anahtarı"
+              label={t('channels.field.apiKey')}
               name="channel-api-key"
               type="password"
               value={values.apiKey}
@@ -128,7 +128,7 @@ export function NewChannelDialog({ onClose }) {
               required
             />
             <Input
-              label="Kanal fiyat farkı (%)"
+              label={t('channels.field.markup')}
               name="channel-markup"
               inputMode="decimal"
               value={values.priceMarkupPercent}
@@ -137,20 +137,20 @@ export function NewChannelDialog({ onClose }) {
               disabled={busy}
               className="w-40"
             />
-            <p className="-mt-2 text-xs text-ink-muted">Kanala giden fiyat = sistem fiyatı + bu yüzde (komisyonu karşılamak için; eksi değer kanalda daha ucuz).</p>
+            <p className="-mt-2 text-xs text-ink-muted">{t('channels.field.markupHint')}</p>
           </>
         ) : (
           <Select
-            label="Takvimin geldiği yer"
+            label={t('channels.field.provider')}
             name="channel-provider"
             value={values.provider}
-            onChange={(event) => setValues((current) => ({ ...current, provider: event.target.value, name: current.name === ICAL_PROVIDER_LABELS[current.provider] ? ICAL_PROVIDER_LABELS[event.target.value] : current.name }))}
-            options={PROVIDER_OPTIONS}
+            onChange={(event) => setValues((current) => ({ ...current, provider: event.target.value, name: current.name === providerLabel(current.provider) ? providerLabel(event.target.value) : current.name }))}
+            options={providerOptions}
             error={errors.provider}
             disabled={busy}
           />
         )}
-        {errors.type && <Alert tone="danger" title="Açılamadı">{errors.type}</Alert>}
+        {errors.type && <Alert tone="danger" title={t('channels.new.failed')}>{errors.type}</Alert>}
       </form>
     </Modal>
   );

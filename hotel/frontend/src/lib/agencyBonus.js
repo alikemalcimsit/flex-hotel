@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api.js';
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
 import { formatMoney } from './format.js';
 import { AGENCY_BONUS_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
@@ -65,13 +67,13 @@ export const SETTLEMENT_STATUS_TONES = Object.freeze({ DRAFT: 'warning', PENDING
  */
 export function formatQuantity(metric, value, currency) {
   if (value === null || value === undefined || value === '') return '—';
-  return metric === 'NIGHTS' ? `${Number(value).toLocaleString('tr-TR')} gece` : formatMoney(value, currency);
+  return metric === 'NIGHTS' ? tNow('agencyBonus.nights', { count: Number(value).toLocaleString(getIntlLocale()) }) : formatMoney(value, currency);
 }
 
 /** "%12,50" — yüzde metni (sunucudan iki ondalıklı gelir). @param {string | number | null | undefined} value */
 export function formatScore(value) {
   if (value === null || value === undefined) return '—';
-  return `%${Number(value).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}`;
+  return tNow('agencyBonus.pct', { value: Number(value).toLocaleString(getIntlLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 1 }) });
 }
 
 /** İlerleme çubuğu genişliği (0–100; yüzü aşan puan dolu görünür). @param {string | number} score */
@@ -80,5 +82,5 @@ export const barWidth = (score) => `${Math.max(0, Math.min(100, Number(score) ||
 /** "2027-06" → "Haz 2027". @param {string} month */
 export function monthLabel(month) {
   const [year, number] = month.split('-').map(Number);
-  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('tr-TR', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString(getIntlLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
 }

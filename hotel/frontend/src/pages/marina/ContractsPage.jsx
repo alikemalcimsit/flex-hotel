@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { MARINA_CONTRACT_FILTER_LABELS, MARINA_CONTRACT_FILTERS, MARINA_CONTRACT_KINDS, MARINA_CONTRACT_KIND_LABELS } from '@hotelos/hotel-contracts';
+import { MARINA_CONTRACT_FILTERS, MARINA_CONTRACT_KINDS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Input, Select, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import {
   CONTRACT_STATE_TONES,
@@ -30,15 +31,17 @@ import { ContractDialog } from './ContractDialog.jsx';
 import { BoatLink, ContractLink, MarinaGuard, MoreButton, Tag } from './MarinaShared.jsx';
 
 const PAGE_SIZE = 50;
-const FILTER_OPTIONS = [...Object.keys(MARINA_CONTRACT_FILTERS), 'ALL'].map((value) => ({ value, label: MARINA_CONTRACT_FILTER_LABELS[value] }));
-const KIND_OPTIONS = [{ value: '', label: 'Tüm türler' }, ...MARINA_CONTRACT_KINDS.map((value) => ({ value, label: MARINA_CONTRACT_KIND_LABELS[value] }))];
+const FILTER_VALUES = [...Object.keys(MARINA_CONTRACT_FILTERS), 'ALL'];
 
 /**
  * Bağlama sözleşmeleri (modül 67): süren / başlayacak / bağlı / ayrılmış / iptal süzgeci, tür ve iskele, arama
  * (tekne, sahip, yer). Bakiye folyolardan (ödeme ön büroda / kasada alınır).
  */
 export function ContractsPage() {
+  const t = useT();
   const can = useCan();
+  const filterOptions = FILTER_VALUES.map((value) => ({ value, label: t(`marina.contractFilter.${value}`) }));
+  const kindOptions = [{ value: '', label: t('marina.contracts.allKinds') }, ...MARINA_CONTRACT_KINDS.map((value) => ({ value, label: t(`marina.contractKind.${value}`) }))];
   const navigate = useNavigate();
   const [filter, setFilter] = useState('ACTIVE');
   const [kind, setKind] = useState('');
@@ -68,7 +71,7 @@ export function ContractsPage() {
   const columns = [
     {
       key: 'boat',
-      header: 'Tekne',
+      header: t('marina.boats.colBoat'),
       render: (row) => (
         <div className="min-w-0">
           <BoatLink id={row.boatId} name={row.boatName} />
@@ -76,10 +79,10 @@ export function ContractsPage() {
         </div>
       ),
     },
-    { key: 'berth', header: 'Yer', className: 'whitespace-nowrap', render: (row) => <ContractLink id={row.id}>{row.berth ?? 'Yer atanmamış'}</ContractLink> },
+    { key: 'berth', header: t('marina.boats.colPlace'), className: 'whitespace-nowrap', render: (row) => <ContractLink id={row.id}>{row.berth ?? t('marina.common.noBerth')}</ContractLink> },
     {
       key: 'kind',
-      header: 'Tür',
+      header: t('marina.common.type'),
       render: (row) => (
         <div>
           {contractKindLabel(row.kind)}
@@ -87,12 +90,12 @@ export function ContractsPage() {
         </div>
       ),
     },
-    { key: 'dates', header: 'Tarih', render: (row) => <span className="whitespace-nowrap">{formatDay(row.startDate)} – {formatDay(row.endDate)}</span> },
-    { key: 'state', header: 'Durum', render: (row) => <Tag tone={CONTRACT_STATE_TONES[row.state]}>{contractStateLabel(row.state)}</Tag> },
-    { key: 'total', header: 'Tutar', className: 'text-right', render: (row) => <MoneyText value={row.total} currency={currency} /> },
+    { key: 'dates', header: t('marina.common.date'), render: (row) => <span className="whitespace-nowrap">{formatDay(row.startDate)} – {formatDay(row.endDate)}</span> },
+    { key: 'state', header: t('marina.common.status'), render: (row) => <Tag tone={CONTRACT_STATE_TONES[row.state]}>{contractStateLabel(row.state)}</Tag> },
+    { key: 'total', header: t('marina.common.amount'), className: 'text-right', render: (row) => <MoneyText value={row.total} currency={currency} /> },
     {
       key: 'balance',
-      header: 'Bakiye',
+      header: t('marina.contracts.balance'),
       className: 'text-right',
       render: (row) => <span className={Number(row.balance) > 0 ? 'font-semibold text-danger-ink' : ''}><MoneyText value={row.balance} currency={currency} /></span>,
     },
@@ -102,22 +105,22 @@ export function ContractsPage() {
     <MarinaGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Bağlama sözleşmeleri"
-          description="Sözleşme = rezervasyon: bağlandı / ayrıldı / iptal, ödeme ve folyo ön büroda. Sayaç ve kara hizmetleri sözleşmenin folyosuna yazılır."
-          actions={can(PERMISSIONS.MARINA_CONTRACT) ? <Button icon="plus" onClick={() => setCreating(true)}>Yeni sözleşme</Button> : null}
+          title={t('marina.boat.contracts')}
+          description={t('marina.contracts.description')}
+          actions={can(PERMISSIONS.MARINA_CONTRACT) ? <Button icon="plus" onClick={() => setCreating(true)}>{t('marina.contracts.newContract')}</Button> : null}
         />
         <div className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-card xl:flex-row xl:items-end xl:justify-between">
-          <ChoiceChips label="Göster" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
+          <ChoiceChips label={t('marina.common.show')} options={filterOptions} value={filter} onChange={setFilter} />
           <div className="flex flex-wrap items-end gap-3">
-            <Select label="Tür" value={kind} onChange={(event) => setKind(event.target.value)} options={KIND_OPTIONS} className="w-40" />
+            <Select label={t('marina.common.type')} value={kind} onChange={(event) => setKind(event.target.value)} options={kindOptions} className="w-40" />
             <Select
-              label="İskele"
+              label={t('marina.contractDialog.pier')}
               value={pierId}
               onChange={(event) => setPierId(event.target.value)}
-              options={[{ value: '', label: 'Tüm iskeleler' }, ...(piers.data ?? []).map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))]}
+              options={[{ value: '', label: t('marina.contracts.allPiers') }, ...(piers.data ?? []).map((row) => ({ value: row.id, label: `${row.code} — ${row.name}` }))]}
               className="w-48"
             />
-            <Input label="Ara" type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Tekne, sahip ya da yer" className="w-64" />
+            <Input label={t('marina.common.search')} type="search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder={t('marina.contracts.searchPlaceholder')} className="w-64" />
           </div>
         </div>
         <DataTable
@@ -127,8 +130,8 @@ export function ContractsPage() {
           isFetching={list.isFetching}
           error={list.error}
           onRetry={() => list.refetch()}
-          emptyTitle={search ? 'Aramaya uyan sözleşme yok' : 'Bu süzgeçte sözleşme yok'}
-          emptyHint={can(PERMISSIONS.MARINA_CONTRACT) ? 'Yeni sözleşme tekneye uygun boş yerleri önerir.' : undefined}
+          emptyTitle={search ? t('marina.contracts.emptySearch') : t('marina.contracts.emptyFilter')}
+          emptyHint={can(PERMISSIONS.MARINA_CONTRACT) ? t('marina.contracts.emptyHint') : undefined}
         />
         <MoreButton query={list} />
       </div>
@@ -142,17 +145,18 @@ export function ContractsPage() {
  * kara hizmetleri. Bağlandı / ayrıldı / iptal ve ödeme ön büroda (rezervasyon ekranı).
  */
 export function ContractDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const can = useCan();
   const navigate = useNavigate();
   const hotel = useHotelContext();
   const contract = useQuery({ queryKey: marinaKeys.contract(id), queryFn: () => api(`/marina/contracts/${id}`) });
 
-  if (contract.isPending) return <MarinaGuard><Spinner label="Sözleşme yükleniyor…" className="py-16" /></MarinaGuard>;
+  if (contract.isPending) return <MarinaGuard><Spinner label={t('marina.contract.loading')} className="py-16" /></MarinaGuard>;
   if (contract.isError) {
     return (
       <MarinaGuard>
-        <Alert tone="danger" title="Sözleşme açılamadı" action={<Button size="sm" variant="outline" icon="refresh" onClick={() => contract.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" title={t('marina.contract.loadFailed')} action={<Button size="sm" variant="outline" icon="refresh" onClick={() => contract.refetch()}>{t('common.retry')}</Button>}>
           {contract.error.message}
         </Alert>
       </MarinaGuard>
@@ -160,60 +164,60 @@ export function ContractDetailPage() {
   }
   const data = contract.data;
   const tz = hotel.data?.timezone;
-  const unitLabel = data.kind === 'DAILY' ? 'gün' : data.kind === 'MONTHLY' ? 'ay' : 'sezon';
+  const unitLabel = t(`marina.periodUnit.${data.kind}`);
   const balance = data.folios.reduce((sum, folio) => sum + Number(folio.balance), 0);
 
   return (
     <MarinaGuard>
       <div className="flex flex-col gap-6">
         <PageHeader
-          title={`${data.boat.name} · ${data.berth ?? 'yer atanmamış'}`}
-          description={`${contractKindLabel(data.kind)} bağlama · ${formatDay(data.startDate)} – ${formatDay(data.endDate)}${data.confirmationCode ? ` · ${data.confirmationCode}` : ''}`}
+          title={`${data.boat.name} · ${data.berth ?? t('marina.boat.noBerthLower')}`}
+          description={`${t('marina.contract.subtitle', { kind: contractKindLabel(data.kind), start: formatDay(data.startDate), end: formatDay(data.endDate) })}${data.confirmationCode ? ` · ${data.confirmationCode}` : ''}`}
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/marina/sozlesmeler')}>Sözleşmeler</Button>
-              {can(PERMISSIONS.RESERVATIONS_VIEW) && <Button variant="outline" icon="calendar" onClick={() => navigate(`/rezervasyonlar/${data.reservationId}`)}>Ön büroda aç</Button>}
+              <Button variant="outline" icon="arrowLeft" onClick={() => navigate('/marina/sozlesmeler')}>{t('marina.contract.contracts')}</Button>
+              {can(PERMISSIONS.RESERVATIONS_VIEW) && <Button variant="outline" icon="calendar" onClick={() => navigate(`/rezervasyonlar/${data.reservationId}`)}>{t('marina.contract.openFrontDesk')}</Button>}
             </div>
           }
         />
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <SummaryTile label="Durum" value={contractStateLabel(data.state)} hint={data.state === 'UPCOMING' ? 'Bağlanınca ön büroda giriş yapılır' : data.state === 'BERTHED' ? `${formatDay(data.endDate)} ayrılış` : ' '} icon="anchor" />
-          <SummaryTile label={`Sözleşme tutarı (${data.currency})`} value={<MoneyText value={data.total} />} hint={Number(data.discount) > 0 ? `Liste ${formatMoney(data.listTotal)} − indirim ${formatMoney(data.discount)}` : 'İndirimsiz'} icon="wallet" />
-          <SummaryTile label={`Folyo bakiyesi (${data.currency})`} value={<MoneyText value={balance.toFixed(2)} />} hint="Sayaç ve kara hizmetleri dahil" icon="coins" tone={balance > 0 ? 'warning' : 'neutral'} />
+          <SummaryTile label={t('marina.common.status')} value={contractStateLabel(data.state)} hint={data.state === 'UPCOMING' ? t('marina.contract.upcomingHint') : data.state === 'BERTHED' ? t('marina.contract.departs', { date: formatDay(data.endDate) }) : ' '} icon="anchor" />
+          <SummaryTile label={t('marina.contract.totalTile', { currency: data.currency })} value={<MoneyText value={data.total} />} hint={Number(data.discount) > 0 ? t('marina.contract.discountHint', { list: formatMoney(data.listTotal), discount: formatMoney(data.discount) }) : t('marina.contract.noDiscount')} icon="wallet" />
+          <SummaryTile label={t('marina.contract.balanceTile', { currency: data.currency })} value={<MoneyText value={balance.toFixed(2)} />} hint={t('marina.contract.balanceHint')} icon="coins" tone={balance > 0 ? 'warning' : 'neutral'} />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-3">
-          <Card title="Tekne ve sahip">
+          <Card title={t('marina.contract.boatAndOwner')}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Tekne</dt><dd><BoatLink id={data.boat.id} name={data.boat.name} /> <span className="text-xs text-ink-muted">{boatTypeLabel(data.boat.type)} · {data.boat.flag}</span></dd>
-              <dt className="text-ink-muted">Ölçüler</dt><dd className="tabular-nums">{formatMeters(data.boat.length)} × {formatMeters(data.boat.beam)}{data.boat.draft ? ` · ${formatMeters(data.boat.draft)}` : ''}</dd>
-              <dt className="text-ink-muted">Sahip</dt><dd className="font-semibold">{data.owner.name}</dd>
-              <dt className="text-ink-muted">Telefon</dt><dd>{data.owner.phone ?? '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.boatPicker.label')}</dt><dd><BoatLink id={data.boat.id} name={data.boat.name} /> <span className="text-xs text-ink-muted">{boatTypeLabel(data.boat.type)} · {data.boat.flag}</span></dd>
+              <dt className="text-ink-muted">{t('marina.contract.dimensions')}</dt><dd className="tabular-nums">{formatMeters(data.boat.length)} × {formatMeters(data.boat.beam)}{data.boat.draft ? ` · ${formatMeters(data.boat.draft)}` : ''}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.owner')}</dt><dd className="font-semibold">{data.owner.name}</dd>
+              <dt className="text-ink-muted">{t('marina.boat.phone')}</dt><dd>{data.owner.phone ?? '—'}</dd>
             </dl>
           </Card>
-          <Card title="Fiyat dökümü">
+          <Card title={t('marina.contract.priceBreakdown')}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-ink-muted">Tarife</dt><dd>{data.tariff.name}</dd>
-              <dt className="text-ink-muted">Metre fiyatı</dt><dd><MoneyText value={data.ratePerMeter} currency={data.currency} /> / {unitLabel}</dd>
-              <dt className="text-ink-muted">Faturalanan boy</dt><dd className="tabular-nums">{formatMeters(data.billedLength)}</dd>
-              <dt className="text-ink-muted">Birim</dt><dd>{data.units} {unitLabel}</dd>
-              <dt className="text-ink-muted">Liste tutarı</dt><dd><MoneyText value={data.listTotal} currency={data.currency} /></dd>
-              <dt className="text-ink-muted">İndirim</dt><dd>{Number(data.discount) > 0 ? <><MoneyText value={data.discount} currency={data.currency} /> · {data.discountReason}</> : '—'}</dd>
+              <dt className="text-ink-muted">{t('marina.contractDialog.tariff')}</dt><dd>{data.tariff.name}</dd>
+              <dt className="text-ink-muted">{t('marina.contract.ratePerMeter')}</dt><dd><MoneyText value={data.ratePerMeter} currency={data.currency} /> / {unitLabel}</dd>
+              <dt className="text-ink-muted">{t('marina.contract.billedLength')}</dt><dd className="tabular-nums">{formatMeters(data.billedLength)}</dd>
+              <dt className="text-ink-muted">{t('marina.contract.units')}</dt><dd>{data.units} {unitLabel}</dd>
+              <dt className="text-ink-muted">{t('marina.contract.listTotal')}</dt><dd><MoneyText value={data.listTotal} currency={data.currency} /></dd>
+              <dt className="text-ink-muted">{t('marina.contractDialog.discount')}</dt><dd>{Number(data.discount) > 0 ? <><MoneyText value={data.discount} currency={data.currency} /> · {data.discountReason}</> : '—'}</dd>
             </dl>
             {data.notes && <p className="mt-4 whitespace-pre-line text-sm text-ink-muted">{data.notes}</p>}
           </Card>
-          <Card title="Folyolar" description="Ödeme ve fatura ön büroda / kasada.">
+          <Card title={t('marina.contract.folios')} description={t('marina.contract.foliosHint')}>
             {data.folios.length === 0 ? (
-              <p className="text-sm text-ink-muted">Henüz folyo yok (ilk kalemde açılır).</p>
+              <p className="text-sm text-ink-muted">{t('marina.contract.noFolios')}</p>
             ) : (
               <ul className="flex flex-col gap-2 text-sm">
                 {data.folios.map((folio) => (
                   <li key={folio.id} className="flex items-center justify-between rounded-control border border-line px-3 py-2">
-                    <span>Folyo {folio.window} <span className="text-xs text-ink-muted">· {folio.status === 'OPEN' ? 'açık' : 'kapalı'}</span></span>
+                    <span>{t('marina.contract.folio', { window: folio.window })} <span className="text-xs text-ink-muted">· {folio.status === 'OPEN' ? t('marina.contract.folioOpen') : t('marina.contract.folioClosed')}</span></span>
                     <span className="text-right">
                       <MoneyText value={folio.balance} currency={data.currency} />
-                      <span className="block text-xs text-ink-muted">borç <MoneyText value={folio.charges} /> · ödenen <MoneyText value={folio.payments} /></span>
+                      <span className="block text-xs text-ink-muted">{t('marina.contract.charges')} <MoneyText value={folio.charges} /> · {t('marina.contract.paid')} <MoneyText value={folio.payments} /></span>
                     </span>
                   </li>
                 ))}
@@ -223,9 +227,9 @@ export function ContractDetailPage() {
         </div>
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <Card title="Sayaç okumaları" description="Son 12 okuma (bu sözleşmenin folyosuna yazılanlar).">
+          <Card title={t('marina.contract.readings')} description={t('marina.contract.readingsHint')}>
             {data.readings.length === 0 ? (
-              <p className="text-sm text-ink-muted">Okuma yok.</p>
+              <p className="text-sm text-ink-muted">{t('marina.contract.noReadings')}</p>
             ) : (
               <ul className="divide-y divide-line text-sm">
                 {data.readings.map((row) => (
@@ -240,9 +244,9 @@ export function ContractDetailPage() {
               </ul>
             )}
           </Card>
-          <Card title="Kara hizmetleri" description="Bu sözleşmenin folyosuna yazılan siparişler.">
+          <Card title={t('marina.boat.landServices')} description={t('marina.contract.ordersHint')}>
             {data.orders.length === 0 ? (
-              <p className="text-sm text-ink-muted">Kara hizmeti yok.</p>
+              <p className="text-sm text-ink-muted">{t('marina.boat.noLandServices')}</p>
             ) : (
               <ul className="divide-y divide-line text-sm">
                 {data.orders.map((row) => (

@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import {
-  APPROVAL_DECIDED_STATUSES,
-  APPROVAL_PAGE_SIZE,
-  APPROVAL_STATUS_LABELS,
-  APPROVAL_TYPE_LABELS,
-  APPROVAL_TYPES,
-} from '@hotelos/hotel-contracts';
+import { APPROVAL_DECIDED_STATUSES, APPROVAL_PAGE_SIZE, APPROVAL_TYPES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, EmptyState, Input, Select, Spinner } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { approvalKeys } from '../../lib/approvals.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -30,15 +25,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 const ALL = '';
 
-const TYPE_OPTIONS = [
-  { value: ALL, label: 'Tüm türler' },
-  ...APPROVAL_TYPES.map((value) => ({ value, label: APPROVAL_TYPE_LABELS[value] })),
-];
-
-const STATUS_OPTIONS = [
-  { value: ALL, label: 'Tüm kararlar' },
-  ...APPROVAL_DECIDED_STATUSES.map((value) => ({ value, label: APPROVAL_STATUS_LABELS[value] })),
-];
 
 /**
  * @param {URLSearchParams} params
@@ -67,6 +53,9 @@ function readFilters(params, history) {
  * @param {{ view: 'PENDING' | 'HISTORY', children?: React.ReactNode }} props `children` üstteki özet kutuları
  */
 export function ApprovalList({ view, children }) {
+  const t = useT();
+  const typeOptions = [{ value: ALL, label: t('approvals.list.allTypes') }, ...APPROVAL_TYPES.map((value) => ({ value, label: t(`approvals.type.${value}`) }))];
+  const statusOptions = [{ value: ALL, label: t('approvals.list.allDecisions') }, ...APPROVAL_DECIDED_STATUSES.map((value) => ({ value, label: t(`approvals.status.${value}`) }))];
   const history = view === 'HISTORY';
   const can = useCan();
   const canDecide = can(PERMISSIONS.APPROVALS_DECIDE);
@@ -153,29 +142,29 @@ export function ApprovalList({ view, children }) {
 
       <div className="flex flex-wrap items-end gap-3 rounded-card bg-surface p-5 shadow-card">
         <Input
-          label="Ara"
+          label={t('approvals.list.search')}
           name="q"
           type="search"
-          placeholder="Özet, isteyen, kayıt kimliği…"
+          placeholder={t('approvals.list.searchPlaceholder')}
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
           className="w-full sm:w-72"
         />
         <Select
-          label="Tür"
+          label={t('approvals.list.type')}
           name="tur"
           value={filters.type}
           onChange={(event) => updateParams({ [FILTER_PARAMS.type]: event.target.value })}
-          options={TYPE_OPTIONS}
+          options={typeOptions}
           className="w-full sm:w-52"
         />
         {history && (
           <Select
-            label="Karar"
+            label={t('approvals.list.decision')}
             name="durum"
             value={filters.status}
             onChange={(event) => updateParams({ [FILTER_PARAMS.status]: event.target.value })}
-            options={STATUS_OPTIONS}
+            options={statusOptions}
             className="w-full sm:w-44"
           />
         )}
@@ -188,28 +177,28 @@ export function ApprovalList({ view, children }) {
               updateParams(Object.fromEntries([FILTER_PARAMS.type, FILTER_PARAMS.status, FILTER_PARAMS.search].map((key) => [key, null])));
             }}
           >
-            Filtreleri temizle
+            {t('approvals.list.clearFilters')}
           </Button>
         )}
         <span className="ml-auto flex items-center gap-2 self-center" aria-live="polite">
-          {listQuery.isFetching && !listQuery.isPending && <Spinner label="Yenileniyor…" />}
-          <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+          {listQuery.isFetching && !listQuery.isPending && <Spinner label={t('approvals.list.refreshing')} />}
+          <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
         </span>
       </div>
 
       {listQuery.isPending && (
         <Card>
-          <Spinner label="Onaylar yükleniyor…" className="py-10" />
+          <Spinner label={t('approvals.list.loading')} className="py-10" />
         </Card>
       )}
 
       {listQuery.isError && (
         <Alert
           tone="danger"
-          title="Onaylar yüklenemedi"
+          title={t('approvals.list.loadFailed')}
           action={
             <Button variant="outline" size="sm" icon="refresh" onClick={() => listQuery.refetch()}>
-              Tekrar dene
+              {t('common.retry')}
             </Button>
           }
         >
@@ -223,24 +212,24 @@ export function ApprovalList({ view, children }) {
             icon="checkCheck"
             title={
               filtersActive
-                ? 'Filtrelere uyan onay yok'
+                ? t('approvals.list.emptyFiltered')
                 : history
-                  ? 'Henüz karara bağlanmış onay yok'
-                  : 'Bekleyen onay yok'
+                  ? t('approvals.list.emptyHistory')
+                  : t('approvals.list.emptyPending')
             }
             description={
               filtersActive
-                ? 'Filtreleri temizleyip tekrar bakın.'
+                ? t('approvals.list.emptyFilteredHint')
                 : history
-                  ? 'Onaylanan, reddedilen ve süresi dolan işler burada listelenir.'
-                  : 'Para iadesi, büyük ödeme ya da toplu fiyat değişimi gibi bir iş karar beklediğinde burada görünür; zil de haber verir.'
+                  ? t('approvals.list.emptyHistoryHint')
+                  : t('approvals.list.emptyPendingHint')
             }
           />
         </Card>
       )}
 
       {items.length > 0 && (
-        <section aria-label="Onay listesi" aria-busy={listQuery.isFetching} className="flex flex-col gap-2">
+        <section aria-label={t('approvals.list.listLabel')} aria-busy={listQuery.isFetching} className="flex flex-col gap-2">
           {items.map((item) => (
             <ApprovalRow
               key={item.id}
@@ -262,7 +251,7 @@ export function ApprovalList({ view, children }) {
             disabled={listQuery.isFetchingNextPage}
             onClick={() => listQuery.fetchNextPage()}
           >
-            {listQuery.isFetchingNextPage ? 'Yükleniyor…' : history ? 'Daha eski kararlar' : 'Daha fazla'}
+            {listQuery.isFetchingNextPage ? t('common.loading') : history ? t('approvals.list.olderDecisions') : t('common.loadMore')}
           </Button>
         </div>
       )}

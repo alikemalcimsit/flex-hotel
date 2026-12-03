@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { ONLINE_ORDER_STATUS_LABELS, displayPhone, rejectOnlineOrderSchema } from '@hotelos/hotel-contracts';
+import { displayPhone, rejectOnlineOrderSchema } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, Icon, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { ONLINE_ORDER_STATUS_TONES, minutesLeft, onlineOrderActions } from '../../lib/onlineOrder.js';
 import { useOnlineOrderAction, usePendingOnlineOrders } from '../../lib/onlineOrderQueries.js';
 import { validateWith } from '../../lib/validate.js';
 import { FormDialog } from './CheckDialogs.jsx';
 
-const REJECT_REASONS = Object.freeze(['Müşteriye ulaşılamadı', 'Adres teslim alanı dışında', 'Ürün tükendi', 'Sahte sipariş']);
+/** Hazır sebepler sözlükte: `pos.onlineOrder.rejectReason.<anahtar>` (seçilen metin sebep alanına yazılır). */
+const REJECT_REASONS = Object.freeze(['unreachable', 'outOfArea', 'soldOut', 'fake']);
 
 /**
  * Paket panosunun üstündeki online sipariş şeridi (modül 42'nin public sayfası): müşterinin sayfasından gelen,
@@ -19,6 +21,7 @@ const REJECT_REASONS = Object.freeze(['Müşteriye ulaşılamadı', 'Adres tesli
  * @param {{ outletId: string, currency: string, canOperate: boolean, refetchInterval: number | false, now: number }} props
  */
 export function OnlineOrderStrip({ outletId, currency, canOperate, refetchInterval, now }) {
+  const t = useT();
   const pending = usePendingOnlineOrders({ outletId }, { refetchInterval });
   const [rejecting, setRejecting] = useState(null);
   const action = useOnlineOrderAction();
@@ -27,13 +30,13 @@ export function OnlineOrderStrip({ outletId, currency, canOperate, refetchInterv
 
   const run = (order, kind) => {
     if (kind === 'reject') return setRejecting(order);
-    action.mutate({ id: order.id, path: 'release', body: { expectedUpdatedAt: order.updatedAt }, message: `${order.number} mutfağa düştü` });
+    action.mutate({ id: order.id, path: 'release', body: { expectedUpdatedAt: order.updatedAt }, message: t('pos.deliveryForm.sent', { number: order.number }) });
   };
 
   return (
     <Card
-      title={`Online siparişler (${pending.data.total})`}
-      description="Müşterinin sipariş sayfasından gelen, mutfağa düşmemiş siparişler. Kapıda ödemelide müşteriyi arayıp onaylayın."
+      title={t('pos.onlineOrder.stripTitle', { count: pending.data.total })}
+      description={t('pos.onlineOrder.stripHint')}
     >
       <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
         {items.map((order) => {
@@ -49,7 +52,7 @@ export function OnlineOrderStrip({ outletId, currency, canOperate, refetchInterv
                     {order.zoneName && ` · ${order.zoneName}`}
                   </span>
                 </span>
-                <Badge tone={ONLINE_ORDER_STATUS_TONES[order.status]}>{ONLINE_ORDER_STATUS_LABELS[order.status]}</Badge>
+                <Badge tone={ONLINE_ORDER_STATUS_TONES[order.status]}>{t(`pos.onlineOrderStatus.${order.status}`)}</Badge>
               </div>
               <address className="mt-2 text-sm not-italic text-ink">
                 {order.address}
@@ -66,29 +69,29 @@ export function OnlineOrderStrip({ outletId, currency, canOperate, refetchInterv
                   </li>
                 ))}
               </ul>
-              {order.note && <p className="mt-1 text-xs italic text-ink-soft">Not: {order.note}</p>}
+              {order.note && <p className="mt-1 text-xs italic text-ink-soft">{t('kitchen.print.note', { note: order.note })}</p>}
               <p className="mt-1 text-xs text-ink-muted">
-                Toplam <strong className="text-ink">{formatMoney(order.grandTotal, currency)}</strong>
-                {order.changeFor && ` · ${formatMoney(order.changeFor, currency)} bozuk`}
-                {order.card && ` · ${order.card.brand ?? 'kart'} •••• ${order.card.last4}`}
-                {left !== null && order.status !== 'PAID' && <span className={left <= 5 ? 'font-bold text-danger-ink' : ''}> · {left} dk içinde {order.status === 'PENDING_PAYMENT' ? 'ödenmezse' : 'onaylanmazsa'} iptal</span>}
-                {order.linkStatus === 'PROCESSING' && ' · müşteri şu an ödüyor'}
+                {t('purchasing.openLines.total')} <strong className="text-ink">{formatMoney(order.grandTotal, currency)}</strong>
+                {order.changeFor && t('pos.door.change', { amount: formatMoney(order.changeFor, currency) })}
+                {order.card && ` · ${order.card.brand ?? t('pos.onlineOrder.card')} •••• ${order.card.last4}`}
+                {left !== null && order.status !== 'PAID' && <span className={left <= 5 ? 'font-bold text-danger-ink' : ''}> · {t(order.status === 'PENDING_PAYMENT' ? 'pos.onlineOrder.expiresUnpaid' : 'pos.onlineOrder.expiresUnconfirmed', { minutes: left })}</span>}
+                {order.linkStatus === 'PROCESSING' && t('pos.onlineOrder.paying')}
               </p>
               {actions.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {actions.includes('confirm') && (
                     <Button type="button" size="sm" icon="check" disabled={action.isPending} onClick={() => run(order, 'confirm')}>
-                      Onayla — mutfağa gönder
+                      {t('pos.onlineOrder.confirmSend')}
                     </Button>
                   )}
                   {actions.includes('send') && (
                     <Button type="button" size="sm" icon="utensils" disabled={action.isPending} onClick={() => run(order, 'send')}>
-                      Mutfağa gönder
+                      {t('pos.deliveryForm.send')}
                     </Button>
                   )}
                   {actions.includes('reject') && (
                     <Button type="button" size="sm" variant="dangerSoft" icon="close" disabled={action.isPending} onClick={() => run(order, 'reject')}>
-                      {order.status === 'PENDING_CONFIRMATION' ? 'Reddet' : 'İptal et'}
+                      {order.status === 'PENDING_CONFIRMATION' ? t('pos.onlineOrder.reject') : t('stock.count.cancel')}
                     </Button>
                   )}
                 </div>
@@ -104,6 +107,7 @@ export function OnlineOrderStrip({ outletId, currency, canOperate, refetchInterv
 
 /** Reddet / ödenmemiş siparişi iptal et (gerekçeli; müşteri takip sayfasında "restoran iptal etti" görür). @param {{ order: any, onClose: () => void }} props */
 function RejectDialog({ order, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   const action = useOnlineOrderAction({ onDone: onClose });
@@ -112,14 +116,14 @@ function RejectDialog({ order, onClose }) {
     const checked = validateWith(rejectOnlineOrderSchema, { expectedUpdatedAt: order.updatedAt, reason });
     if (!checked.ok) return setErrors(checked.errors);
     setErrors({});
-    action.mutate({ id: order.id, path: 'reject', body: checked.data, message: `${order.number} iptal edildi` }, { onError: (error) => setErrors(error.fields ?? {}) });
+    action.mutate({ id: order.id, path: 'reject', body: checked.data, message: t('stock.count.cancelled', { number: order.number }) }, { onError: (error) => setErrors(error.fields ?? {}) });
   };
   const busy = action.isPending;
   return (
-    <FormDialog id="online-reject" title={`Online siparişi ${order.status === 'PENDING_CONFIRMATION' ? 'reddet' : 'iptal et'} · ${order.number}`} busy={busy} onClose={onClose} submitLabel="İptal et" icon="close" variant="danger" onSubmit={submit}>
-      <p className="text-sm text-ink-soft">Sipariş mutfağa düşmez; müşteri takip sayfasında “restoran iptal etti” görür (gerekçe gösterilmez).</p>
-      <ChoiceChips label="Hazır sebepler" options={REJECT_REASONS.map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
-      <Textarea label="Sebep" name="online-reject-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
+    <FormDialog id="online-reject" title={t(order.status === 'PENDING_CONFIRMATION' ? 'pos.onlineOrder.rejectTitle' : 'pos.onlineOrder.cancelTitle', { number: order.number })} busy={busy} onClose={onClose} submitLabel={t('stock.count.cancel')} icon="close" variant="danger" onSubmit={submit}>
+      <p className="text-sm text-ink-soft">{t('pos.onlineOrder.rejectHint')}</p>
+      <ChoiceChips label={t('pos.onlineOrder.presetReasons')} options={REJECT_REASONS.map((key) => t(`pos.onlineOrder.rejectReason.${key}`)).map((value) => ({ value, label: value }))} value={reason} onChange={(value) => setReason(value || '')} disabled={busy} />
+      <Textarea label={t('stock.count.reason')} name="online-reject-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} required disabled={busy} />
     </FormDialog>
   );
 }

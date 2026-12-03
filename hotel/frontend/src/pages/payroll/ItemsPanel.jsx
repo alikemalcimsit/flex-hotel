@@ -4,7 +4,9 @@ import { PAYROLL_DEDUCTION_LINE_LABELS, payrollItemSchema } from '@hotelos/hotel
 import { Alert, Button, Card, Checkbox, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost, withQuery } from '../../lib/api.js';
+import { getIntlLocale } from '../../i18n/current.js';
 import { formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { payrollKeys } from '../../lib/payroll.js';
@@ -14,7 +16,6 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 
 /** Elle girilebilen sistem kalemleri (diğerleri ücretten, puantajdan, çıkıştan, servis payından gelir). */
 const MANUAL_SYSTEM = Object.freeze(['BONUS', 'MEAL', 'TRANSPORT', 'RETRO_PAY', 'OTHER_EARNING', 'OTHER_DEDUCTION']);
-const SOURCE_LABELS = Object.freeze({ MANUAL: 'Elle', SERVICE_CHARGE: 'Servis payı', TERMINATION: 'İşten çıkış' });
 const PAGE_SIZE = 20;
 
 /**
@@ -24,6 +25,7 @@ const PAGE_SIZE = 20;
  * @param {{ year: number, month: number, runId?: string | null, locked?: boolean }} props
  */
 export function ItemsPanel({ year, month, runId = null, locked = false }) {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
@@ -35,15 +37,15 @@ export function ItemsPanel({ year, month, runId = null, locked = false }) {
     mutationFn: (id) => apiDelete(`/payroll/items/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Kalem silindi');
+      toastSuccess(t('payroll.items.deleted'));
     },
     onError: (error) => toastError(error.message),
   });
   const canEdit = can(PERMISSIONS.PAYROLL_MANAGE) && !locked;
   const columns = [
-    { key: 'employee', header: 'Personel', render: (row) => row.employee },
-    { key: 'element', header: 'Kalem', render: (row) => <span>{row.element.name}<span className="block text-xs text-ink-muted">{SOURCE_LABELS[row.source]}{row.note ? ` · ${row.note}` : ''}</span></span> },
-    { key: 'amount', header: 'Tutar', className: 'text-right tabular-nums', render: (row) => `${row.element.kind === 'DEDUCTION' ? '− ' : ''}${formatMoney(row.amount)}${row.isNet && row.element.kind === 'EARNING' ? ' net' : ''}` },
+    { key: 'employee', header: t('payroll.common.employee'), render: (row) => row.employee },
+    { key: 'element', header: t('payroll.items.colElement'), render: (row) => <span>{row.element.name}<span className="block text-xs text-ink-muted">{t(`payroll.items.source.${row.source}`)}{row.note ? ` · ${row.note}` : ''}</span></span> },
+    { key: 'amount', header: t('payroll.common.amount'), className: 'text-right tabular-nums', render: (row) => `${row.element.kind === 'DEDUCTION' ? '− ' : ''}${formatMoney(row.amount)}${row.isNet && row.element.kind === 'EARNING' ? ` ${t('payroll.items.netSuffix')}` : ''}` },
     {
       key: 'action',
       header: '',
@@ -51,24 +53,24 @@ export function ItemsPanel({ year, month, runId = null, locked = false }) {
       render: (row) =>
         canEdit && row.source === 'MANUAL' ? (
           <Button type="button" size="sm" variant="ghost" icon="trash" disabled={remove.isPending} onClick={() => remove.mutate(row.id)}>
-            Sil
+            {t('payroll.common.delete')}
           </Button>
         ) : null,
     },
   ];
   return (
     <Card
-      title={runId ? 'Fark bordrosunun kalemleri' : 'Ek ödeme ve kesintiler'}
-      description={runId ? 'Onaylı aya sonradan eklenen ödeme / kesinti; ay bu kalemlerle baştan hesaplanır, fark ödenir.' : `Prim, yemek, yol, geçmiş dönem farkı, diğer ödeme / kesinti. Kesinti kalemleri ${Object.values(PAYROLL_DEDUCTION_LINE_LABELS).join(', ').toLocaleLowerCase('tr')} sonrası düşer.`}
+      title={runId ? t('payroll.items.supplementaryTitle') : t('payroll.items.title')}
+      description={runId ? t('payroll.items.supplementaryDescription') : t('payroll.items.description', { lines: Object.keys(PAYROLL_DEDUCTION_LINE_LABELS).map((code) => t(`payroll.deductionLine.${code}`)).join(', ').toLocaleLowerCase(getIntlLocale()) })}
       actions={
         canEdit && (
           <Button type="button" size="sm" icon="plus" onClick={() => setAdding(true)}>
-            Kalem ekle
+            {t('payroll.items.add')}
           </Button>
         )
       }
     >
-      <DataTable columns={columns} rows={items.data?.items} meta={items.data?.meta} isLoading={items.isPending} isFetching={items.isFetching} error={items.isError ? items.error : null} onRetry={() => items.refetch()} onPageChange={setPage} emptyTitle="Kalem yok" />
+      <DataTable columns={columns} rows={items.data?.items} meta={items.data?.meta} isLoading={items.isPending} isFetching={items.isFetching} error={items.isError ? items.error : null} onRetry={() => items.refetch()} onPageChange={setPage} emptyTitle={t('payroll.items.empty')} />
       {adding && <ItemDialog year={year} month={month} runId={runId} onClose={() => setAdding(false)} />}
     </Card>
   );
@@ -76,6 +78,7 @@ export function ItemsPanel({ year, month, runId = null, locked = false }) {
 
 /** @param {{ year: number, month: number, runId: string | null, onClose: () => void }} props */
 function ItemDialog({ year, month, runId, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [employeeText, setEmployeeText] = useState('');
   const search = useDebounced(employeeText);
@@ -90,7 +93,7 @@ function ItemDialog({ year, month, runId, onClose }) {
     mutationFn: (body) => apiPost('/payroll/items', body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Kalem eklendi');
+      toastSuccess(t('payroll.items.added'));
       onClose();
     },
     onError: (error) => {
@@ -108,28 +111,28 @@ function ItemDialog({ year, month, runId, onClose }) {
   return (
     <Modal
       open
-      title="Kalem ekle"
+      title={t('payroll.items.add')}
       onClose={save.isPending ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="item-form" icon="check" disabled={save.isPending}>
-            Ekle
+            {t('payroll.items.submit')}
           </Button>
         </>
       }
     >
       <form id="item-form" noValidate onSubmit={submit} className="flex flex-col gap-3">
         {serverError && <Alert tone="danger">{serverError.message}</Alert>}
-        <Input label="Personel ara" value={employeeText} onChange={(event) => setEmployeeText(event.target.value)} placeholder="Ad ya da sicil" />
-        <Select label="Personel" options={[{ value: '', label: 'Seçin' }, ...(people.data?.items ?? []).map((row) => ({ value: row.employeeId, label: `${row.code} · ${row.name} (${row.department})` }))]} value={values.employeeId} onChange={(event) => setValues((current) => ({ ...current, employeeId: event.target.value }))} error={errors.employeeId} />
-        <Select label="Kalem" options={[{ value: '', label: 'Seçin' }, ...usable.map((row) => ({ value: row.id, label: `${row.name}${row.kind === 'DEDUCTION' ? ' (kesinti)' : ''}` }))]} value={values.elementId} onChange={(event) => setValues((current) => ({ ...current, elementId: event.target.value }))} error={errors.elementId} />
-        <Input label="Tutar" inputMode="decimal" value={values.amount} onChange={(event) => setValues((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} />
-        {element?.kind === 'EARNING' && <Checkbox label="Net tutar (brüte çevrilsin)" checked={values.isNet} onChange={(event) => setValues((current) => ({ ...current, isNet: event.target.checked }))} />}
-        {element?.exemption === 'MEAL' && <p className="text-xs text-ink-muted">Yemek: çalışılan gün × günlük istisna kadarı gelir vergisinden ve SGK'dan istisnadır; aşan kısım vergilenir.</p>}
-        <Input label="Not" value={values.note} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} error={errors.note} />
+        <Input label={t('payroll.items.searchEmployee')} value={employeeText} onChange={(event) => setEmployeeText(event.target.value)} placeholder={t('payroll.common.nameOrCode')} />
+        <Select label={t('payroll.common.employee')} options={[{ value: '', label: t('payroll.common.choose') }, ...(people.data?.items ?? []).map((row) => ({ value: row.employeeId, label: `${row.code} · ${row.name} (${row.department})` }))]} value={values.employeeId} onChange={(event) => setValues((current) => ({ ...current, employeeId: event.target.value }))} error={errors.employeeId} />
+        <Select label={t('payroll.items.colElement')} options={[{ value: '', label: t('payroll.common.choose') }, ...usable.map((row) => ({ value: row.id, label: row.kind === 'DEDUCTION' ? t('payroll.items.deductionOption', { name: row.name }) : row.name }))]} value={values.elementId} onChange={(event) => setValues((current) => ({ ...current, elementId: event.target.value }))} error={errors.elementId} />
+        <Input label={t('payroll.common.amount')} inputMode="decimal" value={values.amount} onChange={(event) => setValues((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} />
+        {element?.kind === 'EARNING' && <Checkbox label={t('payroll.items.isNet')} checked={values.isNet} onChange={(event) => setValues((current) => ({ ...current, isNet: event.target.checked }))} />}
+        {element?.exemption === 'MEAL' && <p className="text-xs text-ink-muted">{t('payroll.items.mealHint')}</p>}
+        <Input label={t('payroll.common.note')} value={values.note} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} error={errors.note} />
       </form>
     </Modal>
   );

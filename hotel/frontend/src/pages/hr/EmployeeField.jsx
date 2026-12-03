@@ -1,5 +1,6 @@
 import { Button } from '@hotelos/ui';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { employeeName, employeePickerQuery } from '../../lib/hr.js';
 
 /**
@@ -16,7 +17,9 @@ import { employeeName, employeePickerQuery } from '../../lib/hr.js';
  *   className?: string,
  * }} props `compact` süzgeç şeridinde tek satır (etiket gizli değil, kutu kısa)
  */
-export function EmployeeField({ label = 'Personel', value, onChange, error, disabled = false, compact = false, className = '' }) {
+export function EmployeeField({ label: labelProp, value, onChange, error, disabled = false, compact = false, className = '' }) {
+  const t = useT();
+  const label = labelProp ?? t('hr.common.employee');
   if (value) {
     return (
       <div className={`flex flex-col gap-2 ${className}`}>
@@ -31,8 +34,8 @@ export function EmployeeField({ label = 'Personel', value, onChange, error, disa
               </span>
             )}
           </span>
-          <Button type="button" size="sm" variant="ghost" icon="close" aria-label="Personeli temizle" onClick={() => onChange(null)} disabled={disabled}>
-            {compact ? '' : 'Değiştir'}
+          <Button type="button" size="sm" variant="ghost" icon="close" aria-label={t('hr.employeeField.clear')} onClick={() => onChange(null)} disabled={disabled}>
+            {compact ? '' : t('hr.employeeField.change')}
           </Button>
         </div>
         {error && <p className="text-xs font-bold text-sec-strong">{error}</p>}
@@ -43,7 +46,7 @@ export function EmployeeField({ label = 'Personel', value, onChange, error, disa
     <div className={className}>
       <SearchPicker
         label={label}
-        placeholder="Ad, soyad ya da sicil"
+        placeholder={t('hr.employeeField.placeholder')}
         queryOf={employeePickerQuery}
         itemsOf={(data) => data?.items ?? []}
         renderItem={(item) => (
@@ -56,7 +59,7 @@ export function EmployeeField({ label = 'Personel', value, onChange, error, disa
           </span>
         )}
         onPick={onChange}
-        emptyText="Eşleşen personel yok"
+        emptyText={t('hr.employeeField.empty')}
         disabled={disabled}
         error={error}
       />

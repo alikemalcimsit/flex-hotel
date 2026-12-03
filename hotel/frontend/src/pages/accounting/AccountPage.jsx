@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { AGING_BUCKETS, INSTRUMENT_DIRECTION_LABELS, INSTRUMENT_STATUS_LABELS, LEDGER_ACCOUNT_TYPE_LABELS, LEDGER_SOURCE_LABELS } from '@hotelos/hotel-contracts';
+import { AGING_BUCKETS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { accountingKeys, balanceLabel, useAccountingLive, yearStart } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -22,6 +23,7 @@ const STATEMENT_PAGE = 100;
  * fişi buradan cari seçili açılır.
  */
 export function AccountPage() {
+  const t = useT();
   useAccountingLive();
   const { accountId } = useParams();
   const can = useCan();
@@ -39,7 +41,7 @@ export function AccountPage() {
     enabled: Boolean(period.from && period.to && period.from <= period.to),
   });
 
-  const fallback = <QueryFallback query={card} errorTitle="Cari yüklenemedi" />;
+  const fallback = <QueryFallback query={card} errorTitle={t('accounting.account.loadFailed')} />;
   if (!card.data) return fallback;
   const { account, currency, aging, openInstruments, opening } = card.data;
   const balance = balanceLabel(account.balance, currency);
@@ -50,111 +52,111 @@ export function AccountPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={account.name}
-        description={`${account.code} · ${LEDGER_ACCOUNT_TYPE_LABELS[account.type]}${account.taxNumber ? ` · VKN ${account.taxNumber}` : ''} · vade ${account.paymentTermDays ? `${account.paymentTermDays} gün` : 'peşin'}`}
+        description={`${account.code} · ${t(`accounting.accountType.${account.type}`)}${account.taxNumber ? ` · ${t('accounting.account.taxNo', { number: account.taxNumber })}` : ''} · ${t('accounting.account.termLine', { term: account.paymentTermDays ? t('accounting.common.days', { days: account.paymentTermDays }) : t('accounting.account.cashTerm') })}`}
         actions={
           <div className="flex flex-wrap gap-2">
             <Link to="/muhasebe/cariler" className="text-sm font-semibold text-ink-soft hover:underline">
-              ← Cariler
+              {t('accounting.account.back')}
             </Link>
             {canManage && account.isActive && (
               <>
                 <Button type="button" icon="wallet" onClick={() => setDialog('COLLECTION')}>
-                  Tahsilat
+                  {t('accounting.common.collection')}
                 </Button>
                 <Button type="button" variant="outline" icon="coins" onClick={() => setDialog('PAYMENT')}>
-                  Ödeme
+                  {t('accounting.common.payment')}
                 </Button>
               </>
             )}
             {canManage && (
               <Button type="button" variant="ghost" icon="pencil" onClick={() => setDialog('edit')}>
-                Düzenle
+                {t('accounting.common.edit')}
               </Button>
             )}
             {canSetup && !opening && (
               <Button type="button" variant="ghost" icon="layers" onClick={() => setDialog('opening')}>
-                Açılış bakiyesi
+                {t('accounting.account.openingBalance')}
               </Button>
             )}
           </div>
         }
       />
-      {!account.isActive && <Alert tone="warning" title="Kullanımdan kalkmış cari">Seçicide görünmez; geçmiş hareketleri ve ekstresi durur.</Alert>}
+      {!account.isActive && <Alert tone="warning" title={t('accounting.account.retiredTitle')}>{t('accounting.account.retiredBody')}</Alert>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card title="Bakiye" description="Borç − alacak: (B) cari bize borçlu, (A) biz cariye borçluyuz.">
+        <Card title={t('accounting.common.balance')} description={t('accounting.account.balanceHint')}>
           <p className={`text-3xl font-bold tabular-nums ${balance.side === 'CREDIT' ? 'text-warning-ink' : 'text-ink'}`}>{balance.text}</p>
           <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-ink-muted">Toplam borç</dt>
+            <dt className="text-ink-muted">{t('accounting.account.totalDebit')}</dt>
             <dd className="text-right tabular-nums">{formatMoney(account.debitTotal, currency)}</dd>
-            <dt className="text-ink-muted">Toplam alacak</dt>
+            <dt className="text-ink-muted">{t('accounting.account.totalCredit')}</dt>
             <dd className="text-right tabular-nums">{formatMoney(account.creditTotal, currency)}</dd>
-            <dt className="text-ink-muted">Son hareket</dt>
+            <dt className="text-ink-muted">{t('accounting.common.lastEntry')}</dt>
             <dd className="text-right">{account.lastEntryOn ? formatDate(account.lastEntryOn) : '—'}</dd>
             {opening && (
               <>
-                <dt className="text-ink-muted">Açılış</dt>
+                <dt className="text-ink-muted">{t('accounting.common.opening')}</dt>
                 <dd className="text-right tabular-nums">
                   <Link to={`/muhasebe/fisler/${opening.voucherId}`} className="hover:underline">
-                    {formatMoney(opening.amount, currency)} {opening.side === 'DEBIT' ? '(B)' : '(A)'}
+                    {formatMoney(opening.amount, currency)} {opening.side === 'DEBIT' ? t('accounting.balance.debitMark') : t('accounting.balance.creditMark')}
                   </Link>
                 </dd>
               </>
             )}
           </dl>
         </Card>
-        <Card title="Yaşlandırma" description={aging.side ? `${aging.side === 'DEBIT' ? 'Alacağımız' : 'Borcumuz'} vadesine göre (en eski borç önce kapanmış sayılır)` : 'Bakiye yok'}>
+        <Card title={t('accounting.account.aging')} description={aging.side ? (aging.side === 'DEBIT' ? t('accounting.account.agingReceivable') : t('accounting.account.agingPayable')) : t('accounting.account.noBalance')}>
           {aging.side ? (
             <div className="flex flex-col gap-1.5 text-sm">
               {AGING_BUCKETS.map((bucket) => (
                 <div key={bucket.key} className="flex items-center justify-between gap-3">
-                  <span className={bucket.key === 'NOT_DUE' ? 'text-ink-muted' : 'text-ink'}>{bucket.label}</span>
+                  <span className={bucket.key === 'NOT_DUE' ? 'text-ink-muted' : 'text-ink'}>{t(`accounting.agingBucket.${bucket.key}`)}</span>
                   <span className={`tabular-nums ${bucket.key !== 'NOT_DUE' && Number(aging.buckets[bucket.key]) > 0 ? 'font-semibold text-sec-strong' : ''}`}>{formatMoney(aging.buckets[bucket.key], currency)}</span>
                 </div>
               ))}
-              {aging.oldestDueDate && <p className="mt-1 text-xs text-ink-muted">En eski açık vade: {formatDate(aging.oldestDueDate)}</p>}
+              {aging.oldestDueDate && <p className="mt-1 text-xs text-ink-muted">{t('accounting.account.oldestDue', { date: formatDate(aging.oldestDueDate) })}</p>}
             </div>
           ) : (
-            <p className="text-sm text-ink-muted">Cari kapalı.</p>
+            <p className="text-sm text-ink-muted">{t('accounting.account.closed')}</p>
           )}
         </Card>
-        <Card title="Açık çek / senet" description="Portföyde, tahsilde ya da ödenecek.">
+        <Card title={t('accounting.account.openInstruments')} description={t('accounting.account.openInstrumentsHint')}>
           {openInstruments.length ? (
             <ul className="flex flex-col gap-1.5 text-sm">
               {openInstruments.map((group) => (
                 <li key={`${group.direction}-${group.status}`} className="flex justify-between gap-3">
                   <span>
-                    {INSTRUMENT_DIRECTION_LABELS[group.direction]} · {INSTRUMENT_STATUS_LABELS[group.status]} ({group.count})
+                    {t(`accounting.instrumentDirection.${group.direction}`)} · {t(`accounting.instrumentStatus.${group.status}`)} ({group.count})
                   </span>
                   <span className="tabular-nums">{formatMoney(group.amount, currency)}</span>
                 </li>
               ))}
               <li>
                 <Link to={`/muhasebe/cek-senet?ledgerAccountId=${account.id}`} className="text-xs font-semibold text-ink-soft hover:underline">
-                  Portföyde göster →
+                  {t('accounting.account.showInPortfolio')}
                 </Link>
               </li>
             </ul>
           ) : (
-            <p className="text-sm text-ink-muted">Açık çek / senet yok.</p>
+            <p className="text-sm text-ink-muted">{t('accounting.account.noOpenInstruments')}</p>
           )}
         </Card>
       </div>
 
       <Card
-        title="Ekstre"
-        description="Dönem başı devir, belge günü sırasıyla hareketler ve yürüyen bakiye."
+        title={t('accounting.account.statement')}
+        description={t('accounting.account.statementHint')}
         actions={
           <div className="flex flex-wrap items-end gap-2">
-            <Input label="Başlangıç" type="date" value={period.from} max={period.to} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} />
-            <Input label="Bitiş" type="date" value={period.to} min={period.from} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} />
+            <Input label={t('accounting.common.from')} type="date" value={period.from} max={period.to} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} />
+            <Input label={t('accounting.common.to')} type="date" value={period.to} min={period.from} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} />
           </div>
         }
       >
         {statement.isPending ? (
           <Spinner className="py-8" />
         ) : statement.isError ? (
-          <Alert tone="danger" title="Ekstre yüklenemedi" action={<Button size="sm" variant="outline" onClick={() => statement.refetch()}>Tekrar dene</Button>}>
+          <Alert tone="danger" title={t('accounting.account.statementFailed')} action={<Button size="sm" variant="outline" onClick={() => statement.refetch()}>{t('common.retry')}</Button>}>
             {statement.error.message}
           </Alert>
         ) : (
@@ -162,26 +164,26 @@ export function AccountPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th className="px-3 py-2">Tarih</th>
-                  <th className="px-3 py-2">Açıklama</th>
-                  <th className="px-3 py-2">Vade</th>
-                  <th className="px-3 py-2 text-right">Borç</th>
-                  <th className="px-3 py-2 text-right">Alacak</th>
-                  <th className="px-3 py-2 text-right">Bakiye</th>
+                  <th className="px-3 py-2">{t('accounting.common.date')}</th>
+                  <th className="px-3 py-2">{t('accounting.common.description')}</th>
+                  <th className="px-3 py-2">{t('accounting.common.due')}</th>
+                  <th className="px-3 py-2 text-right">{t('accounting.common.debit')}</th>
+                  <th className="px-3 py-2 text-right">{t('accounting.common.credit')}</th>
+                  <th className="px-3 py-2 text-right">{t('accounting.common.balance')}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-line bg-surface-muted">
                   <td className="px-3 py-2">{formatDate(first.from)}</td>
                   <td className="px-3 py-2 font-semibold" colSpan={4}>
-                    Devir
+                    {t('accounting.common.carryOver')}
                   </td>
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">{balanceLabel(first.opening, currency).text}</td>
                 </tr>
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-3 py-6 text-center text-ink-muted">
-                      Bu dönemde hareket yok.
+                      {t('accounting.common.noMovements')}
                     </td>
                   </tr>
                 )}
@@ -191,7 +193,7 @@ export function AccountPage() {
                     <td className="px-3 py-2">
                       <span className="block">{row.description}</span>
                       <span className="block text-xs text-ink-muted">
-                        {LEDGER_SOURCE_LABELS[row.sourceType]}
+                        {t(`accounting.ledgerSource.${row.sourceType}`)}
                         {row.voucherNumber && (
                           <>
                             {' · '}
@@ -201,7 +203,7 @@ export function AccountPage() {
                           </>
                         )}
                         {row.reference ? ` · ${row.reference}` : ''}
-                        {row.reversed && <Badge tone="neutral" className="ml-1">İptal edildi</Badge>}
+                        {row.reversed && <Badge tone="neutral" className="ml-1">{t('accounting.common.voided')}</Badge>}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">{row.dueDate ? formatDate(row.dueDate) : ''}</td>
@@ -214,7 +216,7 @@ export function AccountPage() {
               <tfoot className="border-t-2 border-line-strong font-semibold">
                 <tr>
                   <td className="px-3 py-2" colSpan={3}>
-                    Dönem toplamı ({first.totals.count} hareket)
+                    {t('accounting.account.periodTotal', { count: first.totals.count })}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(first.totals.debit)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(first.totals.credit)}</td>
@@ -225,7 +227,7 @@ export function AccountPage() {
             {statement.hasNextPage && (
               <div className="mt-3 flex justify-center">
                 <Button type="button" variant="outline" onClick={() => statement.fetchNextPage()} disabled={statement.isFetchingNextPage}>
-                  {statement.isFetchingNextPage ? 'Yükleniyor…' : 'Daha fazla göster'}
+                  {statement.isFetchingNextPage ? t('common.loading') : t('accounting.common.showMore')}
                 </Button>
               </div>
             )}

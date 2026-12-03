@@ -1,15 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiPatch, apiPost } from '../../lib/api.js';
 import { inboxKeys, requestKeys } from '../../lib/frontOffice.js';
+import { tNow } from '../../i18n/translate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-/** Durum değişikliğinden sonra kullanıcıya söylenen. */
-const STATUS_MESSAGES = Object.freeze({
-  IN_PROGRESS: (title) => `"${title}" üstlenildi`,
-  DONE: (title) => `"${title}" tamamlandı`,
-  CANCELLED: (title) => `"${title}" iptal edildi`,
-  OPEN: (title) => `"${title}" yeniden açıldı; süre baştan başladı`,
-});
+/** Durum değişikliğinden sonra kullanıcıya söylenen (`requests.toast.<durum>`). */
+const STATUSES_WITH_MESSAGE = new Set(['IN_PROGRESS', 'DONE', 'CANCELLED', 'OPEN']);
+const statusMessage = (status, title) =>
+  STATUSES_WITH_MESSAGE.has(status) ? tNow(`requests.toast.${status}`, { title }) : tNow('requests.toast.updated');
 
 /** Başkası değiştirdiyse ekranın tazelenmesi gereken hata kodları. */
 const REFRESH_ON_ERROR = new Set(['STALE_WRITE', 'INVALID_TRANSITION', 'NOT_FOUND']);
@@ -45,7 +43,7 @@ export function useRequestActions() {
         expectedUpdatedAt: request.updatedAt,
       }),
     onSuccess: (data, { status }) => {
-      toastSuccess(STATUS_MESSAGES[status]?.(data.title) ?? 'İstek güncellendi');
+      toastSuccess(statusMessage(status, data.title));
       refresh();
     },
     onError,

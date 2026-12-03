@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { JOURNAL_RULE_SOURCES, journalRulesSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { ledgerKeys } from '../../lib/ledger.js';
 import { buildRuleRows, ruleRowsToRequest } from '../../lib/ledgerRules.js';
@@ -17,6 +18,7 @@ import { RuleSourceCard } from './RuleSourceCard.jsx';
  * varsayılana döner. Tek "Kaydet" (`ledger.setup`) bütün satırları gönderir; `ledger.view` yalnız görür.
  */
 export function RulesPage() {
+  const t = useT();
   const queryClient = useQueryClient();
   const can = useCan();
   const canSetup = can(PERMISSIONS.LEDGER_SETUP);
@@ -39,7 +41,7 @@ export function RulesPage() {
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
       setDirty(false);
       setRows(buildRuleRows(result.rules, result));
-      toastSuccess('Kurallar kaydedildi; yeni fişler bu hesaplara yazılır');
+      toastSuccess(t('ledger.rules.saved'));
     },
     onError: (error) => {
       if (error.fields) setErrors(mapServerErrors(error.fields, rows));
@@ -69,7 +71,7 @@ export function RulesPage() {
     const checked = validateWith(journalRulesSchema, { rows: requestRows });
     if (!checked.ok) {
       setErrors(mapRequestErrors(checked.errors, requestRows));
-      return toastError('Kurallar kaydedilmedi; işaretli satırları düzeltin.');
+      return toastError(t('ledger.rules.invalid'));
     }
     setErrors({});
     save.mutate({ rows: requestRows });
@@ -84,22 +86,22 @@ export function RulesPage() {
     [rows],
   );
   const pendingKeys = rows.filter((row) => row.isCustomKey && !row.account).length;
-  if (!data) return <QueryFallback query={query} errorTitle="Kurallar yüklenemedi" />;
+  if (!data) return <QueryFallback query={query} errorTitle={t('ledger.rules.loadFailed')} />;
 
   return (
     <div className="flex flex-col gap-4">
       {canSetup && (
         <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface p-4 shadow-card">
           <p className="text-sm text-ink-soft">
-            {dirty ? 'Kaydedilmemiş değişiklik var.' : 'Kural değiştirince yalnız yeni fişler etkilenir; yazılmış fiş değişmez.'}
-            {pendingKeys > 0 ? ` Hesabı seçilmemiş ${pendingKeys} yeni satır gönderilmez.` : ''}
+            {dirty ? t('ledger.rules.dirty') : t('ledger.rules.clean')}
+            {pendingKeys > 0 ? ` ${t('ledger.rules.pending', { count: pendingKeys })}` : ''}
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={reset} disabled={!dirty || save.isPending}>
-              Geri al
+              {t('ledger.rules.reset')}
             </Button>
             <Button type="button" icon="check" onClick={submit} disabled={!dirty || save.isPending}>
-              {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+              {save.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </div>
         </div>

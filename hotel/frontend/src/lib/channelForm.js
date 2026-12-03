@@ -4,6 +4,8 @@
  * dışa aktarma adresi. React bilmez; `channelForm.test.js` sınar.
  */
 
+import { tNow } from '../i18n/translate.js';
+
 /**
  * Ayar formunun başlangıç değerleri. Anahtar hiçbir zaman gelmez: boş alan
  * "değiştirme" demektir.
@@ -173,18 +175,18 @@ export function mappingErrorsByRow(errors, rows) {
  */
 export function syncSummary(channel, formatTime) {
   const { sync } = channel;
-  if (channel.status === 'DRAFT') return { text: 'Henüz senkrona alınmadı', tone: 'neutral' };
-  if (channel.status === 'PAUSED') return { text: 'Durduruldu: kanala hiçbir şey gitmiyor', tone: 'neutral' };
+  if (channel.status === 'DRAFT') return { text: tNow('channels.sync.draft'), tone: 'neutral' };
+  if (channel.status === 'PAUSED') return { text: tNow('channels.sync.paused'), tone: 'neutral' };
   if (sync.pausedUntil) {
-    return { text: `${sync.lastError ?? 'Kanal hata verdi'} — ${formatTime(sync.pausedUntil)} sonrası yeniden denenecek`, tone: 'danger' };
+    return { text: tNow('channels.sync.retryAfter', { error: sync.lastError ?? tNow('channels.sync.channelError'), time: formatTime(sync.pausedUntil) }), tone: 'danger' };
   }
-  if (sync.lastSyncStatus === 'FAILED') return { text: sync.lastError ?? 'Son iş başarısız', tone: 'danger' };
-  if (sync.lastSyncStatus === 'PARTIAL') return { text: sync.lastError ?? 'Kanal bazı satırları reddetti', tone: 'warning' };
-  if (sync.pending) return { text: 'Gönderilecek değişiklik var; birkaç saniye içinde gider', tone: 'info' };
+  if (sync.lastSyncStatus === 'FAILED') return { text: sync.lastError ?? tNow('channels.sync.failed'), tone: 'danger' };
+  if (sync.lastSyncStatus === 'PARTIAL') return { text: sync.lastError ?? tNow('channels.sync.partial'), tone: 'warning' };
+  if (sync.pending) return { text: tNow('channels.sync.pending'), tone: 'info' };
   // iCal'de değişiklik olmayan okuma log yazmaz: son iş yoksa son okuma zamanı.
   const last = sync.lastSyncAt ?? (channel.type === 'ICAL' ? sync.lastIcalImportAt : null);
-  if (!last) return { text: channel.type === 'CHANNEX' ? 'İlk tam eşitleme bekleniyor' : 'Takvim henüz okunmadı', tone: 'info' };
-  return { text: `Güncel · son iş ${formatTime(last)}`, tone: 'success' };
+  if (!last) return { text: channel.type === 'CHANNEX' ? tNow('channels.sync.awaitingFull') : tNow('channels.sync.notRead'), tone: 'info' };
+  return { text: tNow('channels.sync.upToDate', { time: formatTime(last) }), tone: 'success' };
 }
 
 /**

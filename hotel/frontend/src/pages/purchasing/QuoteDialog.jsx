@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MAX_PURCHASE_NOTE_LENGTH, MAX_SUPPLIER_LEAD_DAYS, PURCHASE_TAX_RATES, savePurchaseQuoteSchema } from '@hotelos/hotel-contracts';
+import { MAX_PURCHASE_NOTE_LENGTH, MAX_SUPPLIER_LEAD_DAYS, PURCHASE_TAX_RATES, savePurchaseQuoteSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { dayText } from '../../lib/banquet.js';
-import { formatMoney } from '../../lib/format.js';
+import { formatMoney, formatPercent } from '../../lib/format.js';
 import { purchasingKeys } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const CELL = 'w-full rounded-item border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-ink disabled:opacity-60';
 const cellClass = (error) => `${CELL} ${error ? 'border-sec-strong' : 'border-line-strong'}`;
-const TAX_OPTIONS = PURCHASE_TAX_RATES.map((rate) => ({ value: rate, label: `%${rate}` }));
 
 /**
  * Tedarikçi teklifi (modül 45): tedarikçi (yeni teklifte seçici + gruba göre öneriler), termin,
@@ -26,6 +26,8 @@ const TAX_OPTIONS = PURCHASE_TAX_RATES.map((rate) => ({ value: rate, label: `%${
  * @param {{ round: any, quote: any | null, defaultTaxRatePct: string, onClose: () => void }} props
  */
 export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
+  const t = useT();
+  const taxOptions = PURCHASE_TAX_RATES.map((rate) => ({ value: rate, label: formatPercent(rate) }));
   const queryClient = useQueryClient();
   const { today } = useHotelToday();
   const [supplier, setSupplier] = useState(() => (quote ? { id: quote.supplierId, name: quote.supplierName, leadTimeDays: quote.deliveryDays } : null));
@@ -54,13 +56,13 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
     if (error.fields) setErrors(error.fields);
     if (error.code === 'STALE_WRITE' || error.code === 'ROUND_STATUS') {
       queryClient.invalidateQueries({ queryKey: purchasingKeys.round(round.id) });
-      toastError('Tur bu arada değişti (başka teklif ya da kazanan seçimi); ekran yenilendi, tekrar açın.');
+      toastError(t('purchasing.quote.stale'));
       return onClose();
     }
     toastError(error.message);
   };
-  const save = useMutation({ mutationFn: (body) => apiPut(`/purchasing/rounds/${round.id}/quotes/${supplier.id}`, body), onSuccess: done(`${supplier?.name} teklifi kaydedildi`), onError: fail });
-  const remove = useMutation({ mutationFn: () => apiPost(`/purchasing/rounds/${round.id}/quotes/${supplier.id}/remove`, { expectedUpdatedAt: round.updatedAt }), onSuccess: done('Teklif turdan çıkarıldı'), onError: fail });
+  const save = useMutation({ mutationFn: (body) => apiPut(`/purchasing/rounds/${round.id}/quotes/${supplier.id}`, body), onSuccess: done(t('purchasing.quote.saved', { name: supplier?.name })), onError: fail });
+  const remove = useMutation({ mutationFn: () => apiPost(`/purchasing/rounds/${round.id}/quotes/${supplier.id}/remove`, { expectedUpdatedAt: round.updatedAt }), onSuccess: done(t('purchasing.quote.removed')), onError: fail });
 
   function pick(entry) {
     setSupplier({ id: entry.id, name: entry.name, leadTimeDays: entry.leadTimeDays });
@@ -69,9 +71,9 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
 
   function submit(event) {
     event.preventDefault();
-    if (!supplier) return setErrors({ supplier: 'Tedarikçi seçin' });
+    if (!supplier) return setErrors({ supplier: t('purchasing.quote.pickSupplier') });
     // Boş alan sayıya çevrilince 0 olur; "aynı gün teslim" bilinçli girilmeli.
-    if (String(deliveryDays).trim() === '') return setErrors({ deliveryDays: 'Termin yazın (aynı gün teslimse 0)' });
+    if (String(deliveryDays).trim() === '') return setErrors({ deliveryDays: t('purchasing.quote.leadRequired') });
     const pending = round.lines.filter((line) => line.state === 'PENDING');
     const body = {
       expectedUpdatedAt: round.updatedAt,
@@ -82,7 +84,7 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
     };
     const checked = validateWith(savePurchaseQuoteSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
-    if (validUntil && today && validUntil < today) return setErrors({ validUntil: 'Geçerlilik bugünden önce olamaz' });
+    if (validUntil && today && validUntil < today) return setErrors({ validUntil: t('purchasing.quote.validPast') });
     setErrors({});
     save.mutate(body);
   }
@@ -100,20 +102,20 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
     <Modal
       open
       size="xl"
-      title={quote ? `${quote.supplierName} teklifi` : 'Teklif ekle'}
+      title={quote ? t('purchasing.quote.titleOf', { name: quote.supplierName }) : t('purchasing.quote.add')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           {quote && !awardedHere && (
             <Button type="button" variant="dangerSoft" icon="trash" onClick={() => remove.mutate()} disabled={busy} className="mr-auto">
-              Teklifi çıkar
+              {t('purchasing.quote.remove')}
             </Button>
           )}
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="quote-form" icon="check" disabled={busy || !supplier}>
-            {save.isPending ? 'Kaydediliyor…' : 'Teklifi kaydet'}
+            {save.isPending ? t('common.saving') : t('purchasing.quote.save')}
           </Button>
         </>
       }
@@ -124,16 +126,16 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
             {supplier ? (
               <div className="flex items-center justify-between gap-2 rounded-item border border-line bg-surface-muted px-3 py-2 text-sm">
                 <span>
-                  <span className="font-semibold text-ink">{supplier.name}</span> <span className="text-ink-muted">· olağan termin {supplier.leadTimeDays} gün</span>
+                  <span className="font-semibold text-ink">{supplier.name}</span> <span className="text-ink-muted">· {t('purchasing.quote.usualLead', { days: supplier.leadTimeDays })}</span>
                 </span>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setSupplier(null)} disabled={busy}>
-                  Değiştir
+                  {t('purchasing.quote.change')}
                 </Button>
               </div>
             ) : (
               <SearchPicker
-                label="Tedarikçi"
-                placeholder="Tedarikçi ara (ad / kod / vergi no)"
+                label={t('purchasing.common.supplier')}
+                placeholder={t('purchasing.quote.supplierSearch')}
                 queryOf={(search) => ({
                   queryKey: purchasingKeys.suppliers({ search, active: 'true', picker: true }),
                   queryFn: () => api(withQuery('/purchasing/suppliers', { search: search || undefined, active: 'true', page: 1, pageSize: 30 })),
@@ -141,19 +143,19 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
                 itemsOf={(data) => data?.items ?? []}
                 renderItem={(entry) => (
                   <span>
-                    <span className="font-semibold">{entry.name}</span> <span className="text-xs text-ink-muted">· termin {entry.leadTimeDays} gün · vade {entry.paymentTermDays} gün</span>
+                    <span className="font-semibold">{entry.name}</span> <span className="text-xs text-ink-muted">· {t('purchasing.quote.termsMeta', { lead: entry.leadTimeDays, term: entry.paymentTermDays })}</span>
                   </span>
                 )}
-                isDisabled={(entry) => (quoted.has(entry.id) ? 'teklifi var' : null)}
+                isDisabled={(entry) => (quoted.has(entry.id) ? t('purchasing.quote.hasQuote') : null)}
                 onPick={pick}
-                emptyText="Etkin tedarikçi bulunamadı"
+                emptyText={t('purchasing.quote.noSuppliers')}
                 error={errors.supplier}
                 disabled={busy}
               />
             )}
             {!supplier && suggestions.data?.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-ink-muted">Bu gruplara tedarik edenler:</span>
+                <span className="text-ink-muted">{t('purchasing.quote.suggested')}</span>
                 {suggestions.data.map((entry) => (
                   <button key={entry.id} type="button" className="rounded-full border border-line-strong px-2 py-0.5 font-semibold text-ink hover:bg-surface-muted" onClick={() => pick(entry)} disabled={busy}>
                     {entry.name} <span className="font-normal text-ink-muted">({entry.matchingGroups.join(', ')})</span>
@@ -164,10 +166,10 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
           </div>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Input label={`Termin (gün, en fazla ${MAX_SUPPLIER_LEAD_DAYS})`} name="quote-delivery" inputMode="numeric" value={deliveryDays} onChange={(event) => setDeliveryDays(event.target.value)} error={errors.deliveryDays} required disabled={busy} />
-          <Input label="Geçerlilik (isteğe bağlı)" name="quote-valid" type="date" min={today ?? undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} error={errors.validUntil} disabled={busy} />
+          <Input label={t('purchasing.quote.leadLabel', { max: MAX_SUPPLIER_LEAD_DAYS })} name="quote-delivery" inputMode="numeric" value={deliveryDays} onChange={(event) => setDeliveryDays(event.target.value)} error={errors.deliveryDays} required disabled={busy} />
+          <Input label={t('purchasing.quote.validUntil')} name="quote-valid" type="date" min={today ?? undefined} value={validUntil} onChange={(event) => setValidUntil(event.target.value)} error={errors.validUntil} disabled={busy} />
           <div className="self-end text-right text-sm">
-            Bekleyen satırlar toplamı (KDV dahil) <strong className="block text-lg tabular-nums">{formatMoney(previewTotal.toFixed(2), round.currency)}</strong>
+            {t('purchasing.quote.pendingTotal')} <strong className="block text-lg tabular-nums">{formatMoney(previewTotal.toFixed(2), round.currency)}</strong>
           </div>
         </div>
         {typeof errors.lines === 'string' && <Alert tone="danger">{errors.lines}</Alert>}
@@ -175,12 +177,12 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                <th className="py-2 pr-2">Malzeme</th>
-                <th className="py-2 pr-2 text-right">Miktar</th>
-                <th className="py-2 pr-2">İhtiyaç</th>
-                <th className="py-2 pr-2 text-right">Kart maliyeti</th>
-                <th className="w-40 py-2 pr-2">Birim fiyat (KDV hariç)</th>
-                <th className="w-24 py-2">KDV</th>
+                <th className="py-2 pr-2">{t('kitchen.stockItems.colItem')}</th>
+                <th className="py-2 pr-2 text-right">{t('kitchen.print.colQuantity')}</th>
+                <th className="py-2 pr-2">{t('kitchen.print.colNeed')}</th>
+                <th className="py-2 pr-2 text-right">{t('purchasing.quote.cardCost')}</th>
+                <th className="w-40 py-2 pr-2">{t('purchasing.quote.unitPriceExcl')}</th>
+                <th className="w-24 py-2">{t('purchasing.common.vat')}</th>
               </tr>
             </thead>
             <tbody>
@@ -194,20 +196,20 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
                       <span className="font-semibold text-ink">{line.name}</span>
                       {locked && (
                         <Badge tone="neutral" className="ml-1.5">
-                          {line.state === 'ORDERED' ? 'siparişte' : 'bırakıldı'}
+                          {line.state === 'ORDERED' ? t('purchasing.quote.ordered') : t('purchasing.quote.released')}
                         </Badge>
                       )}
                     </td>
                     <td className="py-2 pr-2 text-right tabular-nums">{quantityText(line.quantity, line.unit)}</td>
                     <td className="py-2 pr-2">{dayText(line.neededBy)}</td>
                     <td className="py-2 pr-2 text-right tabular-nums text-ink-muted">
-                      {formatMoney(line.currentCost, round.currency)} / {KITCHEN_UNIT_LABELS[line.unit]}
+                      {formatMoney(line.currentCost, round.currency)} / {unitText(line.unit)}
                     </td>
                     <td className="py-2 pr-2">
                       <input
-                        aria-label={`${line.name} birim fiyatı`}
+                        aria-label={t('purchasing.quote.unitPriceOf', { name: line.name })}
                         inputMode="decimal"
-                        placeholder="vermiyor"
+                        placeholder={t('purchasing.quote.noOffer')}
                         className={cellClass(error)}
                         value={prices[line.id].unitPrice}
                         onChange={(event) => setPrices((current) => ({ ...current, [line.id]: { ...current[line.id], unitPrice: event.target.value } }))}
@@ -217,14 +219,14 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
                     </td>
                     <td className="py-2">
                       <select
-                        aria-label={`${line.name} KDV oranı`}
+                        aria-label={t('purchasing.quote.vatOf', { name: line.name })}
                         className={cellClass(false)}
                         value={prices[line.id].taxRatePct}
                         onChange={(event) => setPrices((current) => ({ ...current, [line.id]: { ...current[line.id], taxRatePct: event.target.value } }))}
                         disabled={busy || locked}
                         data-index={index}
                       >
-                        {TAX_OPTIONS.map((option) => (
+                        {taxOptions.map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.label}
                           </option>
@@ -237,7 +239,7 @@ export function QuoteDialog({ round, quote, defaultTaxRatePct, onClose }) {
             </tbody>
           </table>
         </div>
-        <Textarea label="Not (isteğe bağlı)" name="quote-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
+        <Textarea label={t('purchasing.common.noteOptional')} name="quote-note" rows={2} maxLength={MAX_PURCHASE_NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );

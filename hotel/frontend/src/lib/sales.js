@@ -1,4 +1,5 @@
 import { apiBlob } from './api.js';
+import { tNow } from '../i18n/translate.js';
 import { toastError } from '../store/toast.js';
 
 /** Satış CRM (modül 36) sorgu anahtarları. */
@@ -24,7 +25,7 @@ export async function openQuotePdf(quoteId, code) {
     else {
       const link = window.document.createElement('a');
       link.href = url;
-      link.download = `teklif-${code}.pdf`;
+      link.download = tNow('agencies.sales.pdfFileName', { code });
       link.click();
     }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);

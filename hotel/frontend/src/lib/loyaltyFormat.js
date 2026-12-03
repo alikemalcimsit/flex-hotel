@@ -3,7 +3,10 @@
  * Sorgu / canlı kanal içermez; node testiyle denenir (`loyaltyFormat.test.js`).
  */
 
-const pointsFormatter = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+import { getIntlLocale } from '../i18n/current.js';
+import { tNow } from '../i18n/translate.js';
+
+const pointsFormatter = () => new Intl.NumberFormat(getIntlLocale(), { maximumFractionDigits: 0 });
 
 /** Rozet tonları seviye sırasına göre (en düşük seviye nötr). */
 const TIER_TONES = Object.freeze(['neutral', 'sky', 'warning', 'violet', 'success', 'info']);
@@ -11,10 +14,10 @@ const TIER_TONES = Object.freeze(['neutral', 'sky', 'warning', 'violet', 'succes
 const KNOWN_TIER_TONES = Object.freeze({ CLASSIC: 'neutral', MEMBER: 'neutral', SILVER: 'sky', GOLD: 'warning', PLATINUM: 'violet' });
 
 /** Puan sayısı: 1250 → "1.250". @param {number | string | null | undefined} points */
-export const pointsNumber = (points) => pointsFormatter.format(Math.trunc(Number(points ?? 0)) || 0);
+export const pointsNumber = (points) => pointsFormatter().format(Math.trunc(Number(points ?? 0)) || 0);
 
 /** Puan metni: 1250 → "1.250 puan". @param {number | string | null | undefined} points */
-export const pointsText = (points) => `${pointsNumber(points)} puan`;
+export const pointsText = (points) => tNow('loyalty.points', { count: pointsNumber(points) });
 
 /** İşaretli puan: 120 → "+120", -50 → "−50", 0 → "0". @param {number} points */
 export function signedPoints(points) {

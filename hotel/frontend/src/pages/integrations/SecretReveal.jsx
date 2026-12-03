@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 /**
@@ -10,6 +11,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * @param {{ title: string, label: string, value: string, hint: string, onClose: () => void }} props
  */
 export function SecretReveal({ title, label, value, hint, onClose }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const [warned, setWarned] = useState(false);
 
@@ -17,9 +19,9 @@ export function SecretReveal({ title, label, value, hint, onClose }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      toastSuccess('Kopyalandı');
+      toastSuccess(t('integrations.secret.copied'));
     } catch {
-      toastError('Kopyalanamadı; metni seçip elle kopyalayın.');
+      toastError(t('integrations.secret.copyFailed'));
     }
   }
 
@@ -39,16 +41,16 @@ export function SecretReveal({ title, label, value, hint, onClose }) {
       footer={
         <>
           <Button variant="outline" icon="clipboard" onClick={copy}>
-            {copied ? 'Yeniden kopyala' : 'Kopyala'}
+            {copied ? t('integrations.secret.copyAgain') : t('integrations.secret.copy')}
           </Button>
           <Button icon="check" onClick={close}>
-            {warned && !copied ? 'Kopyalamadan kapat' : 'Kaydettim, kapat'}
+            {warned && !copied ? t('integrations.secret.closeWithoutCopy') : t('integrations.secret.close')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Alert tone="warning" title="Yalnız şimdi görünür">
+        <Alert tone="warning" title={t('integrations.secret.onlyNow')}>
           {hint}
         </Alert>
         <div className="flex flex-col gap-1.5">
@@ -60,7 +62,7 @@ export function SecretReveal({ title, label, value, hint, onClose }) {
             {value}
           </code>
         </div>
-        {warned && !copied && <p className="text-sm font-semibold text-danger-ink">Kopyalamadınız: kapatınca bu değer bir daha gösterilmez, yenisini oluşturmanız gerekir.</p>}
+        {warned && !copied && <p className="text-sm font-semibold text-danger-ink">{t('integrations.secret.notCopied')}</p>}
       </div>
     </Modal>
   );

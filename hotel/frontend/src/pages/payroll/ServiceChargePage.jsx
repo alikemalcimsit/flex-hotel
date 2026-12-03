@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SERVICE_CHARGE_METHOD_LABELS, SERVICE_CHARGE_METHODS, serviceChargeSchema } from '@hotelos/hotel-contracts';
+import { SERVICE_CHARGE_METHODS, serviceChargeSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { MultiChips } from '../../components/MultiChips.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPut, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -18,6 +19,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
  * Ay onaydaysa / onaylıysa dağıtım değişmez.
  */
 export function ServiceChargePage() {
+  const t = useT();
   const can = useCan();
   const { today } = useHotelToday();
   const queryClient = useQueryClient();
@@ -38,7 +40,7 @@ export function ServiceChargePage() {
     mutationFn: (body) => apiPut('/payroll/service-charge', body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Servis payı dağıtıldı; ayın bordrosu yeniden hesaplanmalı');
+      toastSuccess(t('payroll.serviceCharge.distributed'));
     },
     onError: (error) => {
       if (error.details?.fields) setErrors(error.details.fields);
@@ -49,7 +51,7 @@ export function ServiceChargePage() {
     mutationFn: () => apiDelete(withQuery('/payroll/service-charge', { year, month })),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: payrollKeys.all });
-      toastSuccess('Dağıtım geri alındı');
+      toastSuccess(t('payroll.serviceCharge.undone'));
     },
     onError: (error) => toastError(error.message),
   });
@@ -64,35 +66,35 @@ export function ServiceChargePage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="max-w-xs">
-        <Select label="Dönem" options={periodOptions(today).map((row) => ({ value: row.value, label: row.label }))} value={period} onChange={(event) => setPeriod(event.target.value)} />
+        <Select label={t('payroll.common.period')} options={periodOptions(today).map((row) => ({ value: row.value, label: row.label }))} value={period} onChange={(event) => setPeriod(event.target.value)} />
       </div>
       {!pool.isSuccess ? (
-        <QueryFallback query={pool} errorTitle="Servis payı okunamadı" />
+        <QueryFallback query={pool} errorTitle={t('payroll.serviceCharge.loadFailed')} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr]">
-          <Card title="Havuz" description="Otelin bu ay topladığı ve personele dağıtacağı servis ücreti.">
+          <Card title={t('payroll.serviceCharge.pool')} description={t('payroll.serviceCharge.poolDescription')}>
             <form noValidate onSubmit={submit} className="flex flex-col gap-3">
-              <Input label="Dağıtılacak tutar" inputMode="decimal" value={values.amount} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} />
-              <Select label="Yöntem" options={SERVICE_CHARGE_METHODS.map((value) => ({ value, label: SERVICE_CHARGE_METHOD_LABELS[value] }))} value={values.method} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, method: event.target.value }))} />
-              <Checkbox label="Çalışılan güne göre ağırlıklandır" hint="Eksik günü olan payını gün oranında alır" checked={values.daysWeighted} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, daysWeighted: event.target.checked }))} />
-              <MultiChips label="Departmanlar" allLabel="Hepsi" options={(departments.data ?? []).filter((row) => row.isActive).map((row) => ({ value: row.id, label: row.name }))} values={values.departmentIds} onChange={(departmentIds) => setValues((current) => ({ ...current, departmentIds }))} disabled={!canEdit || busy} />
-              <Textarea label="Not" rows={2} value={values.note} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} />
-              {values.method === 'POINTS' && <p className="text-xs text-ink-muted">Puanlar personel kartındaki "Servis payı puanı"ndan; puanı sıfır olan pay almaz.</p>}
+              <Input label={t('payroll.serviceCharge.amount')} inputMode="decimal" value={values.amount} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, amount: event.target.value }))} error={errors.amount} />
+              <Select label={t('payroll.serviceCharge.method')} options={SERVICE_CHARGE_METHODS.map((value) => ({ value, label: t(`payroll.serviceChargeMethod.${value}`) }))} value={values.method} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, method: event.target.value }))} />
+              <Checkbox label={t('payroll.serviceCharge.daysWeighted')} hint={t('payroll.serviceCharge.daysWeightedHint')} checked={values.daysWeighted} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, daysWeighted: event.target.checked }))} />
+              <MultiChips label={t('payroll.serviceCharge.departments')} allLabel={t('payroll.common.all')} options={(departments.data ?? []).filter((row) => row.isActive).map((row) => ({ value: row.id, label: row.name }))} values={values.departmentIds} onChange={(departmentIds) => setValues((current) => ({ ...current, departmentIds }))} disabled={!canEdit || busy} />
+              <Textarea label={t('payroll.common.note')} rows={2} value={values.note} disabled={!canEdit || busy} onChange={(event) => setValues((current) => ({ ...current, note: event.target.value }))} />
+              {values.method === 'POINTS' && <p className="text-xs text-ink-muted">{t('payroll.serviceCharge.pointsHint')}</p>}
               {canEdit && (
                 <div className="flex flex-wrap gap-2">
                   <Button type="submit" icon="check" disabled={busy}>
-                    {pool.data?.status === 'DISTRIBUTED' ? 'Yeniden dağıt' : 'Dağıt'}
+                    {pool.data?.status === 'DISTRIBUTED' ? t('payroll.serviceCharge.redistribute') : t('payroll.serviceCharge.distribute')}
                   </Button>
                   {pool.data?.status === 'DISTRIBUTED' && (
                     <Button type="button" variant="outline" icon="rotateCcw" disabled={busy} onClick={() => undo.mutate()}>
-                      Geri al
+                      {t('payroll.serviceCharge.undo')}
                     </Button>
                   )}
                 </div>
               )}
             </form>
           </Card>
-          <Card title="Paylar" description={pool.data?.distributedAt ? `Dağıtım: ${formatDate(pool.data.distributedAt)}` : 'Henüz dağıtılmadı.'}>
+          <Card title={t('payroll.serviceCharge.shares')} description={pool.data?.distributedAt ? t('payroll.serviceCharge.distributedAt', { date: formatDate(pool.data.distributedAt) }) : t('payroll.serviceCharge.notDistributed')}>
             {pool.data?.shares?.length ? (
               <ul className="flex flex-col text-sm">
                 {pool.data.shares.map((share) => (
@@ -102,12 +104,12 @@ export function ServiceChargePage() {
                   </li>
                 ))}
                 <li className="flex justify-between gap-3 border-t border-line py-2 font-semibold">
-                  <span>Toplam ({pool.data.shares.length} kişi)</span>
+                  <span>{t('payroll.serviceCharge.total', { count: pool.data.shares.length })}</span>
                   <span className="tabular-nums">{formatMoney(pool.data.shares.reduce((sum, share) => sum + Number(share.amount), 0))}</span>
                 </li>
               </ul>
             ) : (
-              <Alert tone="info">Dağıtılınca her personelin payı burada görünür ve ayın bordrosuna "Servis payı" kalemiyle girer.</Alert>
+              <Alert tone="info">{t('payroll.serviceCharge.sharesHint')}</Alert>
             )}
           </Card>
         </div>

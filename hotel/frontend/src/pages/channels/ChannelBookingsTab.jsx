@@ -1,18 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  CHANNEL_BOOKING_STATES,
-  CHANNEL_BOOKING_STATE_LABELS,
-  CHANNEL_BOOKING_STATUS_LABELS,
-  MAX_CHANNEL_NOTE_LENGTH,
-  RESERVATION_STATUS_LABELS,
-  resolveChannelBookingSchema,
-} from '@hotelos/hotel-contracts';
+import { CHANNEL_BOOKING_STATES, MAX_CHANNEL_NOTE_LENGTH, resolveChannelBookingSchema } from '@hotelos/hotel-contracts';
 import { Badge, Button, Input, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { BOOKING_STATE_TONES, BOOKING_STATUS_TONES, channelKeys, useChannelTime } from '../../lib/channelManager.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -24,7 +18,6 @@ import { useChannelOutlet } from './ChannelPage.jsx';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
-const STATE_OPTIONS = CHANNEL_BOOKING_STATES.map((value) => ({ value, label: CHANNEL_BOOKING_STATE_LABELS[value] }));
 
 /**
  * Kanal rezervasyonları (modül 33): kanaldan gelen her rezervasyon (OTA ya da
@@ -34,6 +27,8 @@ const STATE_OPTIONS = CHANNEL_BOOKING_STATES.map((value) => ({ value, label: CHA
  * notla kapatılır.
  */
 export function ChannelBookingsTab() {
+  const t = useT();
+  const stateOptions = CHANNEL_BOOKING_STATES.map((value) => ({ value, label: t(`channels.bookingState.${value}`) }));
   const { channel } = useChannelOutlet();
   const can = useCan();
   const canManage = can(PERMISSIONS.CHANNEL_MANAGER_MANAGE);
@@ -63,7 +58,7 @@ export function ChannelBookingsTab() {
   const columns = [
     {
       key: 'code',
-      header: 'Kanal rezervasyonu',
+      header: t('channels.bookings.colCode'),
       render: (row) => (
         <span className="block text-xs">
           <span className="block font-mono font-bold text-ink">{row.externalCode ?? '—'}</span>
@@ -71,24 +66,24 @@ export function ChannelBookingsTab() {
         </span>
       ),
     },
-    { key: 'guest', header: 'Misafir', render: (row) => <span className="font-semibold">{row.guestName ?? '—'}</span> },
+    { key: 'guest', header: t('channels.bookings.colGuest'), render: (row) => <span className="font-semibold">{row.guestName ?? '—'}</span> },
     {
       key: 'stay',
-      header: 'Konaklama',
+      header: t('channels.bookings.colStay'),
       className: 'whitespace-nowrap text-xs',
       render: (row) => (
         <span className="block">
           <span className="block font-semibold text-ink">{formatDate(row.checkIn)} – {formatDate(row.checkOut)}</span>
-          <span className="block text-ink-muted">{row.roomCount} oda{row.amount ? ` · ${formatMoney(row.amount, row.currency ?? '')}` : ''}</span>
+          <span className="block text-ink-muted">{t('channels.bookings.rooms', { count: row.roomCount })}{row.amount ? ` · ${formatMoney(row.amount, row.currency ?? '')}` : ''}</span>
         </span>
       ),
     },
     {
       key: 'reservations',
-      header: 'Bizde',
+      header: t('channels.bookings.colOurs'),
       render: (row) =>
         row.reservations.length === 0 ? (
-          <span className="text-xs text-ink-muted">Açılmadı</span>
+          <span className="text-xs text-ink-muted">{t('channels.bookings.notCreated')}</span>
         ) : (
           <ul className="flex flex-col gap-1">
             {row.reservations.map((reservation) => (
@@ -98,7 +93,7 @@ export function ChannelBookingsTab() {
                 ) : (
                   <span className="font-mono text-xs font-bold">{reservation.confirmationCode}</span>
                 )}
-                <Badge tone={RESERVATION_STATUS_TONES[reservation.status]}>{RESERVATION_STATUS_LABELS[reservation.status]}</Badge>
+                <Badge tone={RESERVATION_STATUS_TONES[reservation.status]}>{t(`reservations.status.${reservation.status}`)}</Badge>
               </li>
             ))}
           </ul>
@@ -106,15 +101,15 @@ export function ChannelBookingsTab() {
     },
     {
       key: 'state',
-      header: 'Durum',
+      header: t('channels.bookings.colStatus'),
       render: (row) => (
         <span className="flex max-w-xs flex-col items-start gap-1">
           <span className="flex flex-wrap gap-1">
-            <Badge tone={BOOKING_STATE_TONES[row.state]}>{CHANNEL_BOOKING_STATE_LABELS[row.state]}</Badge>
-            {row.status === 'CANCELLED' && <Badge tone={BOOKING_STATUS_TONES.CANCELLED}>{CHANNEL_BOOKING_STATUS_LABELS.CANCELLED}</Badge>}
+            <Badge tone={BOOKING_STATE_TONES[row.state]}>{t(`channels.bookingState.${row.state}`)}</Badge>
+            {row.status === 'CANCELLED' && <Badge tone={BOOKING_STATUS_TONES.CANCELLED}>{t('channels.bookingStatus.CANCELLED')}</Badge>}
           </span>
           {row.stateReason && ['REVIEW', 'ATTENTION'].includes(row.state) && <span className="text-xs text-ink-soft">{row.stateReason}</span>}
-          {row.resolutionNote && <span className="text-xs text-ink-muted">Kapatıldı: {row.resolutionNote} ({row.resolvedBy})</span>}
+          {row.resolutionNote && <span className="text-xs text-ink-muted">{t('channels.bookings.resolved', { note: row.resolutionNote, by: row.resolvedBy })}</span>}
         </span>
       ),
     },
@@ -127,7 +122,7 @@ export function ChannelBookingsTab() {
             render: (row) =>
               ['REVIEW', 'ATTENTION'].includes(row.state) && (
                 <Button size="sm" variant="outline" icon="check" onClick={() => setResolving(row)}>
-                  Tamam
+                  {t('channels.bookings.resolve')}
                 </Button>
               ),
           },
@@ -139,8 +134,8 @@ export function ChannelBookingsTab() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <ChoiceChips label="Durum" options={STATE_OPTIONS} value={state} onChange={(value) => { setState(value); setPage(1); }} />
-        <Input label="Ara" name="channel-booking-search" placeholder="Kanal rezervasyon kodu ya da misafir adı" value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
+        <ChoiceChips label={t('channels.bookings.status')} options={stateOptions} value={state} onChange={(value) => { setState(value); setPage(1); }} />
+        <Input label={t('channels.bookings.search')} name="channel-booking-search" placeholder={t('channels.bookings.searchPlaceholder')} value={searchText} onChange={(event) => setSearchText(event.target.value)} className="sm:max-w-md" />
       </div>
       <DataTable
         columns={columns}
@@ -151,7 +146,7 @@ export function ChannelBookingsTab() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle={filtered ? 'Süzgece uyan kanal rezervasyonu yok' : 'Kanaldan henüz rezervasyon gelmedi'}
+        emptyTitle={filtered ? t('channels.bookings.emptyFiltered') : t('channels.bookings.empty')}
       />
       {resolving && <ResolveDialog channel={channel} booking={resolving} onClose={() => setResolving(null)} />}
     </div>
@@ -164,13 +159,14 @@ export function ChannelBookingsTab() {
  * @param {{ channel: { id: string }, booking: any, onClose: () => void }} props
  */
 function ResolveDialog({ channel, booking, onClose }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const [error, setError] = useState(null);
   const resolve = useMutation({
     mutationFn: (payload) => apiPost(`/channel-manager/${channel.id}/bookings/${booking.id}/resolve`, payload),
     onSuccess: () => {
-      toastSuccess('Kayıt kapatıldı');
+      toastSuccess(t('channels.bookings.resolvedToast'));
       queryClient.invalidateQueries({ queryKey: channelKeys.all });
       onClose();
     },
@@ -192,18 +188,18 @@ function ResolveDialog({ channel, booking, onClose }) {
   return (
     <Modal
       open
-      title={`${booking.externalCode ?? 'Kanal rezervasyonu'} — kapat`}
+      title={t('channels.bookings.resolveTitle', { code: booking.externalCode ?? t('channels.bookings.defaultCode') })}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={busy}>Vazgeç</Button>
-          <Button type="submit" form="resolve-form" icon="check" disabled={busy}>{busy ? 'Kaydediliyor…' : 'Kapat'}</Button>
+          <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
+          <Button type="submit" form="resolve-form" icon="check" disabled={busy}>{busy ? t('common.saving') : t('channels.bookings.close')}</Button>
         </>
       }
     >
       <form id="resolve-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
         <p className="text-sm text-ink-soft">{booking.stateReason}</p>
-        <Textarea label="Ne yapıldı" name="resolve-note" value={note} onChange={(event) => setNote(event.target.value)} error={error ?? undefined} maxLength={MAX_CHANNEL_NOTE_LENGTH} placeholder="Ör. tutar Airbnb ödemesiyle güncellendi" disabled={busy} />
+        <Textarea label={t('channels.bookings.note')} name="resolve-note" value={note} onChange={(event) => setNote(event.target.value)} error={error ?? undefined} maxLength={MAX_CHANNEL_NOTE_LENGTH} placeholder={t('channels.bookings.notePlaceholder')} disabled={busy} />
       </form>
     </Modal>
   );

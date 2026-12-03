@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icon, Spinner } from '@hotelos/ui';
+import { useT } from '../i18n/index.jsx';
 import { api, withQuery } from '../lib/api.js';
 import { agencyKeys } from '../lib/agencies.js';
 
@@ -23,7 +24,8 @@ const OPTIONS_STALE_MS = 15_000;
  *   required?: boolean,
  * }} props
  */
-export function AgencyPicker({ value, onChange, label = 'Acente', error, disabled = false, required = false }) {
+export function AgencyPicker({ value, onChange, label, error, disabled = false, required = false }) {
+  const t = useT();
   const inputId = useId();
   const listId = useId();
   const rootRef = useRef(null);
@@ -82,7 +84,7 @@ export function AgencyPicker({ value, onChange, label = 'Acente', error, disable
   return (
     <div ref={rootRef} className="flex flex-col gap-2">
       <label htmlFor={inputId} className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">
-        {label}
+        {label ?? t('components.agencyPicker.label')}
         {required && <span aria-hidden="true"> *</span>}
       </label>
 
@@ -94,7 +96,7 @@ export function AgencyPicker({ value, onChange, label = 'Acente', error, disable
             {value.code && <span className="shrink-0 font-mono text-xs text-ink-muted">{value.code}</span>}
           </span>
           {!disabled && (
-            <button type="button" aria-label="Acenteyi kaldır" onClick={() => onChange(null)} className="grid size-6 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-black/[0.06] hover:text-ink">
+            <button type="button" aria-label={t('components.agencyPicker.remove')} onClick={() => onChange(null)} className="grid size-6 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-black/[0.06] hover:text-ink">
               <Icon name="close" className="size-3.5" />
             </button>
           )}
@@ -111,7 +113,7 @@ export function AgencyPicker({ value, onChange, label = 'Acente', error, disable
             aria-invalid={error ? true : undefined}
             autoComplete="off"
             disabled={disabled}
-            placeholder="Acente adı ya da kodu yazın"
+            placeholder={t('components.agencyPicker.placeholder')}
             value={text}
             onChange={(event) => {
               setText(event.target.value);
@@ -123,22 +125,22 @@ export function AgencyPicker({ value, onChange, label = 'Acente', error, disable
             className={`w-full rounded-control border bg-surface px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink disabled:opacity-60 ${error ? 'border-sec-strong' : 'border-line-strong'}`}
           />
           {open && (
-            <ul id={listId} role="listbox" aria-label="Acenteler" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-control border border-line bg-surface py-1 shadow-card">
+            <ul id={listId} role="listbox" aria-label={t('components.agencyPicker.listLabel')} className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-control border border-line bg-surface py-1 shadow-card">
               {results.isPending && (
                 <li className="px-4 py-3">
-                  <Spinner label="Acenteler aranıyor…" />
+                  <Spinner label={t('components.agencyPicker.searching')} />
                 </li>
               )}
               {results.isError && (
                 <li className="px-4 py-3 text-sm text-sec-strong">
-                  Acenteler alınamadı.{' '}
+                  {t('components.agencyPicker.loadFailed')}{' '}
                   <button type="button" className="font-semibold underline" onClick={() => results.refetch()}>
-                    Tekrar dene
+                    {t('common.retry')}
                   </button>
                 </li>
               )}
               {results.isSuccess && items.length === 0 && (
-                <li className="px-4 py-3 text-sm text-ink-muted">{query ? 'Eşleşen aktif acente yok' : 'Kayıtlı aktif acente yok'}</li>
+                <li className="px-4 py-3 text-sm text-ink-muted">{query ? t('components.agencyPicker.noMatch') : t('components.agencyPicker.noAgencies')}</li>
               )}
               {items.map((agency, index) => (
                 <li key={agency.id} role="option" aria-selected={index === active}>

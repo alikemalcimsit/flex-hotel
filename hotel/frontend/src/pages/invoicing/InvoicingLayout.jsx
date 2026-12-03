@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useInvoicesLive } from '../../lib/invoicing.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 
@@ -9,21 +10,22 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
  * Hepsi `invoices.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
  */
 export function InvoicingLayout() {
+  const t = useT();
   useInvoicesLive();
   const can = useCan();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Faturalar"
-        description="Kapanan folyonun ve gerçekleşen etkinliğin faturası, cariye serbest fatura; e-Fatura / e-Arşiv olarak GİB'e gider, durumu buradan izlenir."
+        title={t('invoices.layout.title')}
+        description={t('invoices.layout.description')}
       />
       <TabNav
-        label="Fatura sayfaları"
+        label={t('invoices.layout.tabs')}
         tabs={[
-          { to: '/faturalar/faturalanacaklar', label: 'Faturalanacaklar', icon: 'inbox' },
-          { to: '/faturalar/taslaklar', label: 'Taslaklar', icon: 'pencil' },
-          { to: '/faturalar/liste', label: 'Kesilenler', icon: 'fileText' },
-          ...(can(PERMISSIONS.INVOICES_SETUP) ? [{ to: '/faturalar/ayarlar', label: 'Ayarlar', icon: 'settings' }] : []),
+          { to: '/faturalar/faturalanacaklar', label: t('invoices.layout.tabInvoiceables'), icon: 'inbox' },
+          { to: '/faturalar/taslaklar', label: t('invoices.layout.tabDrafts'), icon: 'pencil' },
+          { to: '/faturalar/liste', label: t('invoices.layout.tabIssued'), icon: 'fileText' },
+          ...(can(PERMISSIONS.INVOICES_SETUP) ? [{ to: '/faturalar/ayarlar', label: t('invoices.layout.tabSettings'), icon: 'settings' }] : []),
         ]}
       />
       <Outlet />

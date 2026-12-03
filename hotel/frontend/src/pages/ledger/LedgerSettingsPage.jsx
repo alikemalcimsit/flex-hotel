@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MAX_SYNC_DAYS, ledgerSettingsSchema, ledgerSyncSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Input } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { monthStart } from '../../lib/accounting.js';
 import { api, apiPost, apiPut } from '../../lib/api.js';
@@ -26,18 +27,19 @@ function yesterdayOf(today) {
  * hata listesi), hesap planı yükleme durumu ve "Tek Düzen'i tamamla".
  */
 export function LedgerSettingsPage() {
+  const t = useT();
   const can = useCan();
   const canSetup = can(PERMISSIONS.LEDGER_SETUP);
   const canManage = can(PERMISSIONS.LEDGER_MANAGE);
   const query = useQuery({ queryKey: ledgerKeys.settings, queryFn: () => api('/ledger/settings') });
-  if (!query.data) return <QueryFallback query={query} errorTitle="Ayarlar yüklenemedi" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('ledger.settings.loadFailed')} />;
   const data = query.data;
   return (
     <div className="flex flex-col gap-4">
       <LockCard data={data} canSetup={canSetup} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SummaryTile label="Fişlenmemiş cari hareketi" value={data.unposted.ledgerEntries} hint="Yevmiyeye yazılmayı bekleyen cari kaydı" icon="users" tone={data.unposted.ledgerEntries ? 'warning' : 'neutral'} />
-        <SummaryTile label="Fişlenmemiş kasa / banka hareketi" value={data.unposted.treasuryMovements} hint="Yevmiyeye yazılmayı bekleyen kasa / banka kaydı" icon="wallet" tone={data.unposted.treasuryMovements ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('ledger.settings.unpostedEntries')} value={data.unposted.ledgerEntries} hint={t('ledger.settings.unpostedEntriesHint')} icon="users" tone={data.unposted.ledgerEntries ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('ledger.settings.unpostedMovements')} value={data.unposted.treasuryMovements} hint={t('ledger.settings.unpostedMovementsHint')} icon="wallet" tone={data.unposted.treasuryMovements ? 'warning' : 'neutral'} />
       </div>
       {canManage && <SyncCard data={data} />}
       <ChartCard data={data} canSetup={canSetup} />
@@ -47,6 +49,7 @@ export function LedgerSettingsPage() {
 
 /** Dönem kilidi. @param {{ data: any, canSetup: boolean }} props */
 function LockCard({ data, canSetup }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [lockedThrough, setLockedThrough] = useState(data.settings.glLockedThrough ?? '');
@@ -57,7 +60,7 @@ function LockCard({ data, canSetup }) {
       queryClient.setQueryData(ledgerKeys.settings, result);
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
       setEditing(false);
-      toastSuccess(result.settings.glLockedThrough ? `Dönem ${formatDate(result.settings.glLockedThrough)} gününe kadar kilitlendi` : 'Dönem kilidi kaldırıldı');
+      toastSuccess(result.settings.glLockedThrough ? t('ledger.settings.locked', { date: formatDate(result.settings.glLockedThrough) }) : t('ledger.settings.unlocked'));
     },
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
@@ -75,35 +78,35 @@ function LockCard({ data, canSetup }) {
   }
   return (
     <Card
-      title="Dönem kilidi"
-      description="Kilit gününe (dahil) kadar elle fiş girilemez ve fiş iptal edilemez; otomatik fiş kilit sonrasındaki ilk güne düşer ve açıklamasında belirtilir. Boş bırakılırsa kilit yok."
+      title={t('ledger.settings.lockTitle')}
+      description={t('ledger.settings.lockDescription')}
       actions={
         canSetup &&
         !editing && (
           <Button type="button" size="sm" variant="outline" icon="pencil" onClick={() => setEditing(true)}>
-            Düzenle
+            {t('ledger.common.edit')}
           </Button>
         )
       }
     >
       {editing ? (
         <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-          <Input label="Kilit günü (dahil)" type="date" max={yesterdayOf(data.today)} min={data.settings.startDate} value={lockedThrough} onChange={(event) => setLockedThrough(event.target.value)} error={errors.glLockedThrough} disabled={save.isPending} />
+          <Input label={t('ledger.settings.lockDate')} type="date" max={yesterdayOf(data.today)} min={data.settings.startDate} value={lockedThrough} onChange={(event) => setLockedThrough(event.target.value)} error={errors.glLockedThrough} disabled={save.isPending} />
           <Button type="button" variant="ghost" onClick={() => setLockedThrough('')} disabled={save.isPending || !lockedThrough}>
-            Kilidi kaldır
+            {t('ledger.settings.removeLock')}
           </Button>
           <Button type="button" variant="outline" onClick={() => setEditing(false)} disabled={save.isPending}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" icon="lock" disabled={save.isPending}>
-            {save.isPending ? 'Kaydediliyor…' : 'Kaydet'}
+            {save.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </form>
       ) : (
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-          <dt className="text-ink-muted">Kilitli dönem</dt>
-          <dd className="font-semibold">{data.settings.glLockedThrough ? `${formatDate(data.settings.glLockedThrough)} gününe kadar` : 'Kilit yok'}</dd>
-          <dt className="text-ink-muted">Muhasebe başlangıcı</dt>
+          <dt className="text-ink-muted">{t('ledger.settings.lockedPeriod')}</dt>
+          <dd className="font-semibold">{data.settings.glLockedThrough ? t('ledger.common.lockedUntil', { date: formatDate(data.settings.glLockedThrough) }) : t('ledger.common.noLock')}</dd>
+          <dt className="text-ink-muted">{t('ledger.settings.startDate')}</dt>
           <dd className="font-semibold">{formatDate(data.settings.startDate)}</dd>
         </dl>
       )}
@@ -113,6 +116,7 @@ function LockCard({ data, canSetup }) {
 
 /** Fişlenmemiş hareketleri ve günlük gelir fişlerini dönem için işler. @param {{ data: any }} props */
 function SyncCard({ data }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const startDate = data.settings.startDate;
   const defaultFrom = monthStart(data.today) < startDate ? startDate : monthStart(data.today);
@@ -122,7 +126,7 @@ function SyncCard({ data }) {
     mutationFn: (body) => apiPost('/ledger/sync', body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
-      toastSuccess(`${result.posted} fiş yazıldı${result.failed ? `, ${result.failed} belge işlenemedi` : ''}${result.remaining ? `, ${result.remaining} belge kaldı` : ''}`);
+      toastSuccess(`${t('ledger.settings.syncPosted', { count: result.posted })}${result.failed ? `, ${t('ledger.settings.syncFailedPart', { count: result.failed })}` : ''}${result.remaining ? `, ${t('ledger.settings.syncRemainingPart', { count: result.remaining })}` : ''}`);
     },
     onError: (error) => toastError(error.message),
   });
@@ -134,14 +138,14 @@ function SyncCard({ data }) {
     run.mutate(period);
   }
   const report = run.data;
-  const cells = report ? [['İşlendi', report.posted], ['Atlandı', report.skipped], ['Hata', report.failed], ['Kalan', report.remaining]] : [];
+  const cells = report ? [['posted', report.posted], ['skipped', report.skipped], ['failed', report.failed], ['remaining', report.remaining]] : [];
   return (
-    <Card title="Eşitle" description={`Dönemdeki fişlenmemiş cari ve kasa / banka hareketlerini yevmiyeye yazar, günlerin gelir fişini (yeniden) hesaplar (en fazla ${MAX_SYNC_DAYS} gün). Fişlenmiş kayıt ikinci kez yazılmaz; kuralı eksik kaynak hata listesinde görünür.`}>
+    <Card title={t('ledger.settings.sync')} description={t('ledger.settings.syncDescription', { days: MAX_SYNC_DAYS })}>
       <form onSubmit={submit} noValidate className="flex flex-wrap items-end gap-3">
-        <Input label="Başlangıç" type="date" min={startDate} max={period.to} value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} error={errors.from} disabled={run.isPending} />
-        <Input label="Bitiş" type="date" min={period.from} max={data.today} value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} error={errors.to} disabled={run.isPending} />
+        <Input label={t('ledger.common.from')} type="date" min={startDate} max={period.to} value={period.from} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} error={errors.from} disabled={run.isPending} />
+        <Input label={t('ledger.common.to')} type="date" min={period.from} max={data.today} value={period.to} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} error={errors.to} disabled={run.isPending} />
         <Button type="submit" icon="refresh" disabled={run.isPending}>
-          {run.isPending ? 'Eşitleniyor…' : 'Eşitle'}
+          {run.isPending ? t('ledger.settings.syncing') : t('ledger.settings.sync')}
         </Button>
       </form>
       {report && (
@@ -149,17 +153,17 @@ function SyncCard({ data }) {
           <table className="w-full max-w-md text-sm">
             <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
               <tr>
-                {cells.map(([label]) => (
-                  <th key={label} className="py-2 pr-3">
-                    {label}
+                {cells.map(([key]) => (
+                  <th key={key} className="py-2 pr-3">
+                    {t(`ledger.settings.syncCell.${key}`)}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               <tr>
-                {cells.map(([label, value]) => (
-                  <td key={label} className={`py-2 pr-3 text-lg font-bold tabular-nums ${label === 'Hata' && value ? 'text-sec-strong' : ''}`}>
+                {cells.map(([key, value]) => (
+                  <td key={key} className={`py-2 pr-3 text-lg font-bold tabular-nums ${key === 'failed' && value ? 'text-sec-strong' : ''}`}>
                     {value}
                   </td>
                 ))}
@@ -168,25 +172,25 @@ function SyncCard({ data }) {
           </table>
           <p className="text-xs text-ink-muted">
             {formatDate(report.from)} – {formatDate(report.to)}
-            {report.remaining ? " · bu turda yetişmeyen belgeler için Eşitle'ye yeniden basın, kaldığı yerden sürer." : ''}
+            {report.remaining ? ` · ${t('ledger.settings.syncContinue')}` : ''}
           </p>
           {report.errors.length > 0 && (
-            <Alert tone="warning" title="İşlenemeyen belgeler">
+            <Alert tone="warning" title={t('ledger.settings.failedDocs')}>
               <ul className="list-disc pl-5 text-xs">
                 {report.errors.map((error, index) => (
                   <li key={`${error.source}-${error.id ?? index}`}>
                     {error.source ? `${error.source}: ` : ''}
                     {error.message}
-                    {error.count > 1 ? ` (${error.count} belge)` : ''}
+                    {error.count > 1 ? ` ${t('ledger.settings.docCount', { count: error.count })}` : ''}
                   </li>
                 ))}
               </ul>
               <p className="mt-2 text-xs">
-                Kuralı eksik kaynak için{' '}
+                {t('ledger.settings.missingRuleBefore')}{' '}
                 <Link to="/genel-muhasebe/kurallar" className="font-semibold hover:underline">
-                  Kurallar
+                  {t('ledger.tabs.rules')}
                 </Link>{' '}
-                sayfasından hesap seçip yeniden eşitleyin.
+                {t('ledger.settings.missingRuleAfter')}
               </p>
             </Alert>
           )}
@@ -198,38 +202,39 @@ function SyncCard({ data }) {
 
 /** Hesap planı durumu ve Tek Düzen yüklemesi. @param {{ data: any, canSetup: boolean }} props */
 function ChartCard({ data, canSetup }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const seed = useMutation({
     mutationFn: () => apiPost('/ledger/chart/seed', {}),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ledgerKeys.all });
-      toastSuccess(`${result.created} hesap ve ${result.rules} kural eklendi`);
+      toastSuccess(t('ledger.common.seeded', { created: result.created, rules: result.rules }));
     },
     onError: (error) => toastError(error.message),
   });
   const seededAt = data.settings.glChartSeededAt;
   return (
     <Card
-      title="Hesap planı"
-      description="Tek Düzen hesap planının standart hesapları ve varsayılan fiş kuralları. Yeniden çalıştırmak yalnız eksikleri tamamlar; otelin açtığı hesaplara ve değiştirdiği kurallara dokunmaz."
+      title={t('ledger.tabs.chart')}
+      description={t('ledger.settings.chartDescription')}
       actions={
         canSetup && (
           <Button type="button" size="sm" variant={seededAt ? 'outline' : 'primary'} icon="download" onClick={() => seed.mutate()} disabled={seed.isPending}>
-            {seed.isPending ? 'Yükleniyor…' : "Tek Düzen'i tamamla"}
+            {seed.isPending ? t('common.loading') : t('ledger.common.seedChart')}
           </Button>
         )
       }
     >
       {seededAt ? (
         <p className="text-sm text-ink-soft">
-          Tek Düzen hesapları {formatDateTime(seededAt)} yüklendi.{' '}
+          {t('ledger.settings.seededAt', { date: formatDateTime(seededAt) })}{' '}
           <Link to="/genel-muhasebe/hesap-plani" className="font-semibold hover:underline">
-            Hesap planına git →
+            {t('ledger.settings.goToChart')}
           </Link>
         </p>
       ) : (
-        <Alert tone="warning" title="Hesap planı yüklenmedi">
-          Otomatik fişler hesap planı olmadan yazılamaz. "Tek Düzen'i tamamla" standart hesapları ve varsayılan kuralları açar.
+        <Alert tone="warning" title={t('ledger.settings.notSeededTitle')}>
+          {t('ledger.settings.notSeededBody')}
         </Alert>
       )}
     </Card>

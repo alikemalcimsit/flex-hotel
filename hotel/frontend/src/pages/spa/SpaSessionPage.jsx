@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SPA_MAX_ENROLL_GUESTS, SPA_SESSION_STATUS_LABELS, SPA_SESSION_STATUS_TONES, spaEnrollSchema, spaSessionCancelSchema } from '@hotelos/hotel-contracts';
+import { SPA_MAX_ENROLL_GUESTS, SPA_SESSION_STATUS_TONES, spaEnrollSchema, spaSessionCancelSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Checkbox, EmptyState, Icon, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -21,6 +22,7 @@ import { AppointmentStatusBadge, CustomerField, customerPayload, emptyCustomer }
  * gelmedi, iptal) açar.
  */
 export function SpaSessionPage() {
+  const t = useT();
   const { sessionId } = useParams();
   const can = useCan();
   const queryClient = useQueryClient();
@@ -54,8 +56,8 @@ export function SpaSessionPage() {
     onSuccess: (data) => {
       applied()(data);
       setProgress(null);
-      if (data.failed.length) toastError(`${data.failed.length} kayıt tamamlanamadı: ${data.failed[0].message}`);
-      else toastSuccess(`Ders tamamlandı: ${data.completed} kayıt işlendi, ${data.charged} tanesi odaya yazıldı`);
+      if (data.failed.length) toastError(t('spa.session.completeFailed', { count: data.failed.length, message: data.failed[0].message }));
+      else toastSuccess(t('spa.session.completeDone', { completed: data.completed, charged: data.charged }));
     },
     onError: (error) => {
       setProgress(null);
@@ -63,7 +65,7 @@ export function SpaSessionPage() {
     },
   });
 
-  if (!query.data) return <QueryFallback query={query} errorTitle="Seans bulunamadı" />;
+  if (!query.data) return <QueryFallback query={query} errorTitle={t('spa.session.notFound')} />;
   const { session, enrollments, currency } = query.data;
   const money = (value) => formatMoney(value, currency);
   const scheduled = session.status === 'SCHEDULED';
@@ -77,15 +79,15 @@ export function SpaSessionPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Link to="/spa/dersler" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-            <Icon name="arrowLeft" className="size-4" /> Dersler
+            <Icon name="arrowLeft" className="size-4" /> {t('spa.layout.sessions')}
           </Link>
           <h2 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-bold text-ink">
             {session.serviceName}
-            <Badge tone={SPA_SESSION_STATUS_TONES[session.status]}>{SPA_SESSION_STATUS_LABELS[session.status]}</Badge>
+            <Badge tone={SPA_SESSION_STATUS_TONES[session.status]}>{t(`spa.sessionStatus.${session.status}`)}</Badge>
           </h2>
           <p className="text-sm text-ink-soft">
-            {dayLabel(session.day)} {session.time}–{session.endTime} · {session.instructor?.name ?? 'eğitmensiz'}
-            {session.room ? ` · ${session.room.name}` : ''} · kişi başı {money(session.priceTotal)}
+            {dayLabel(session.day)} {session.time}–{session.endTime} · {session.instructor?.name ?? t('spa.session.noInstructorLower')}
+            {session.room ? ` · ${session.room.name}` : ''} · {t('spa.session.perPersonPrice', { amount: money(session.priceTotal) })}
           </p>
           {session.note && <p className="text-sm text-ink-muted">{session.note}</p>}
         </div>
@@ -93,22 +95,22 @@ export function SpaSessionPage() {
           <div className="flex flex-wrap gap-2">
             {canBook && (
               <Button type="button" icon="plus" onClick={() => setDialog('enroll')}>
-                Kayıt ekle
+                {t('spa.session.enroll')}
               </Button>
             )}
             {canBook && (
-              <Button type="button" variant="outline" icon="checkCheck" onClick={() => complete.mutate(session.updatedAt)} disabled={!session.started || complete.isPending} title={session.started ? undefined : 'Dersin saati gelince tamamlanır'}>
-                {complete.isPending ? 'Tamamlanıyor…' : 'Dersi tamamla'}
+              <Button type="button" variant="outline" icon="checkCheck" onClick={() => complete.mutate(session.updatedAt)} disabled={!session.started || complete.isPending} title={session.started ? undefined : t('spa.session.completeLater')}>
+                {complete.isPending ? t('spa.session.completing') : t('spa.session.complete')}
               </Button>
             )}
             {canSetup && (
               <Button type="button" variant="outline" icon="pencil" onClick={() => setDialog('edit')}>
-                Düzenle
+                {t('spa.session.edit')}
               </Button>
             )}
             {canSetup && (
               <Button type="button" variant="outline" icon="close" onClick={() => setDialog('cancel')}>
-                Seansı iptal et
+                {t('spa.session.cancelTitle')}
               </Button>
             )}
           </div>
@@ -117,39 +119,39 @@ export function SpaSessionPage() {
 
       {progress && (
         <Alert tone="info">
-          Kayıtlar işleniyor: {progress.completed} tamamlandı{progress.pending ? `, ${progress.pending} sırada` : ''}…
+          {progress.pending ? t('spa.session.progressPending', { completed: progress.completed, pending: progress.pending }) : t('spa.session.progress', { completed: progress.completed })}
         </Alert>
       )}
       {session.status === 'CANCELLED' && (
-        <Alert tone="warning" title="Seans iptal edildi">
-          {session.cancelReason} ({session.cancelledBy}). Kayıtlar bedelsiz kapandı; ön ödemesi olanların iadesi kayıt sayfasından yapılır.
+        <Alert tone="warning" title={t('spa.session.cancelledTitle')}>
+          {session.cancelReason} ({session.cancelledBy}). {t('spa.session.cancelledBody')}
         </Alert>
       )}
       {session.status === 'COMPLETED' && enrollments.some((row) => row.status === 'BOOKED') && (
-        <Alert tone="warning" action={canBook && <Button type="button" size="sm" variant="outline" onClick={() => complete.mutate(session.updatedAt)} disabled={complete.isPending}>Kalanları işle</Button>}>
-          Ders yapıldı ama bazı kayıtların ücreti işlenmedi. Tek tek açıp tamamlayın ya da yeniden deneyin.
+        <Alert tone="warning" action={canBook && <Button type="button" size="sm" variant="outline" onClick={() => complete.mutate(session.updatedAt)} disabled={complete.isPending}>{t('spa.session.processRemaining')}</Button>}>
+          {t('spa.session.remainingBody')}
         </Alert>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <SummaryTile label="Asıl liste" value={session.bookedCount} hint={`Kontenjan ${session.capacity}`} icon="users" />
-        <SummaryTile label="Boş yer" value={session.free} hint={session.free ? 'Kayıt alınabilir' : 'Dolu'} icon="plus" />
-        <SummaryTile label="Yedek" value={session.waitlistCount} hint="Yer açılınca sırayla geçer" icon="clock" tone={session.waitlistCount ? 'warning' : 'neutral'} />
-        <SummaryTile label="Açık bakiye" value={openBalances} hint="Tahsil / iade edilecek kayıt" icon="wallet" tone={openBalances ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('spa.session.mainList')} value={session.bookedCount} hint={t('spa.session.capacityHint', { capacity: session.capacity })} icon="users" />
+        <SummaryTile label={t('spa.session.freePlaces')} value={session.free} hint={session.free ? t('spa.session.canEnroll') : t('spa.common.full')} icon="plus" />
+        <SummaryTile label={t('spa.session.waitlist')} value={session.waitlistCount} hint={t('spa.session.waitlistHint')} icon="clock" tone={session.waitlistCount ? 'warning' : 'neutral'} />
+        <SummaryTile label={t('spa.common.openBalance')} value={openBalances} hint={t('spa.session.openBalanceHint')} icon="wallet" tone={openBalances ? 'warning' : 'neutral'} />
       </div>
 
-      <Card title="Kayıtlar" description="Asıl liste, yedekler ve kapanan kayıtlar. Ödeme, gelmedi ve iptal kaydın sayfasından yapılır.">
+      <Card title={t('spa.session.enrollmentsTitle')} description={t('spa.session.enrollmentsDescription')}>
         {enrollments.length === 0 ? (
-          <EmptyState icon="users" title="Henüz kayıt yok" description={scheduled ? 'Misafirler portaldan kaydolabilir; siz de "Kayıt ekle" ile yazabilirsiniz.' : 'Bu seansa kayıt alınmadı.'} />
+          <EmptyState icon="users" title={t('spa.session.emptyTitle')} description={scheduled ? t('spa.session.emptyScheduled') : t('spa.session.emptyClosed')} />
         ) : (
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-line text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-bold">Misafir</th>
-                  <th scope="col" className="px-3 py-2 font-bold">Kişi</th>
-                  <th scope="col" className="px-3 py-2 font-bold">Durum</th>
-                  <th scope="col" className="px-3 py-2 text-right font-bold">Tutar</th>
+                  <th scope="col" className="px-3 py-2 font-bold">{t('spa.shared.guest')}</th>
+                  <th scope="col" className="px-3 py-2 font-bold">{t('spa.session.colGuests')}</th>
+                  <th scope="col" className="px-3 py-2 font-bold">{t('spa.common.status')}</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">{t('spa.common.amount')}</th>
                   <th scope="col" className="px-3 py-2" />
                 </tr>
               </thead>
@@ -165,8 +167,8 @@ export function SpaSessionPage() {
                         </Link>
                         <span className="block text-xs text-ink-muted">
                           {row.code}
-                          {row.roomNumber ? ` · oda ${row.roomNumber}` : row.reservationId ? '' : ' · dışarıdan'}
-                          {row.source === 'PORTAL' ? ' · portaldan' : ''}
+                          {row.roomNumber ? ` · ${t('spa.common.roomLower', { room: row.roomNumber })}` : row.reservationId ? '' : ` · ${t('spa.common.walkInLower')}`}
+                          {row.source === 'PORTAL' ? ` · ${t('spa.session.fromPortalLower')}` : ''}
                         </span>
                       </td>
                       <td className="px-3 py-2 tabular-nums">{row.guestCount}</td>
@@ -175,12 +177,12 @@ export function SpaSessionPage() {
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">
                         {money(closed ? row.totalDue : row.priceTotal)}
-                        {closed && balance !== 0 && <span className={`block text-xs ${balance > 0 ? 'text-warning-ink' : 'text-info-ink'}`}>{balance > 0 ? `${money(row.balance)} açık` : `${money(String(-balance))} iade`}</span>}
-                        {!closed && Number(row.paidTotal) > 0 && <span className="block text-xs text-ink-muted">{money(row.paidTotal)} ön ödeme</span>}
+                        {closed && balance !== 0 && <span className={`block text-xs ${balance > 0 ? 'text-warning-ink' : 'text-info-ink'}`}>{balance > 0 ? t('spa.common.balanceOpen', { amount: money(row.balance) }) : t('spa.common.balanceRefund', { amount: money(String(-balance)) })}</span>}
+                        {!closed && Number(row.paidTotal) > 0 && <span className="block text-xs text-ink-muted">{t('spa.common.prepaid', { amount: money(row.paidTotal) })}</span>}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <Link to={appointmentPath(row.id)} className="text-sm font-semibold text-info-ink hover:underline">
-                          Aç
+                          {t('spa.session.open')}
                         </Link>
                       </td>
                     </tr>
@@ -201,6 +203,7 @@ export function SpaSessionPage() {
 
 /** Kayıt ekleme: misafir, kişi sayısı; ders doluysa yedek listeye. */
 function EnrollDialog({ open, session, applied, failed, onClose }) {
+  const t = useT();
   const [form, setForm] = useState({ customer: emptyCustomer(), guestCount: '1', waitlist: false, note: '' });
   const [errors, setErrors] = useState({});
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -213,7 +216,7 @@ function EnrollDialog({ open, session, applied, failed, onClose }) {
   }, [open]);
   const enroll = useMutation({
     mutationFn: (body) => apiPost(`/spa/sessions/${session.id}/enroll`, body),
-    onSuccess: applied((data) => (data.waitlisted ? 'Yedek listeye yazıldı' : 'Kayıt alındı')),
+    onSuccess: applied((data) => (data.waitlisted ? t('spa.session.waitlisted') : t('spa.session.enrolled'))),
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
       // Ders doluysa yedek seçeneği işaretlenmiş olarak yeniden sorulur.
@@ -229,7 +232,7 @@ function EnrollDialog({ open, session, applied, failed, onClose }) {
     setErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
     if (full && !form.waitlist) {
-      setErrors({ guestCount: session.free ? `Derste ${session.free} kişilik yer var; yedek listeye yazmak için aşağıyı işaretleyin.` : 'Ders dolu; yedek listeye yazmak için aşağıyı işaretleyin.' });
+      setErrors({ guestCount: session.free ? t('spa.session.onlyFree', { count: session.free }) : t('spa.session.fullTick') });
       return;
     }
     enroll.mutate(body);
@@ -238,16 +241,16 @@ function EnrollDialog({ open, session, applied, failed, onClose }) {
   return (
     <Modal
       open={open}
-      title="Derse kayıt"
+      title={t('spa.session.enrollTitle')}
       onClose={busy ? () => {} : onClose}
       size="lg"
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="spa-enroll-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : full && form.waitlist ? 'Yedeğe yaz' : 'Kaydet'}
+            {busy ? t('common.saving') : full && form.waitlist ? t('spa.session.toWaitlist') : t('common.save')}
           </Button>
         </>
       }
@@ -255,15 +258,15 @@ function EnrollDialog({ open, session, applied, failed, onClose }) {
       <form id="spa-enroll-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <CustomerField value={form.customer} onChange={(customer) => setForm((current) => ({ ...current, customer }))} errors={errors} disabled={busy} />
         <Select
-          label="Kişi sayısı"
+          label={t('spa.session.guestCount')}
           value={form.guestCount}
           onChange={(event) => setForm((current) => ({ ...current, guestCount: event.target.value }))}
           error={errors.guestCount}
           disabled={busy}
-          options={Array.from({ length: SPA_MAX_ENROLL_GUESTS }, (_, index) => ({ value: String(index + 1), label: `${index + 1} kişi` }))}
+          options={Array.from({ length: SPA_MAX_ENROLL_GUESTS }, (_, index) => ({ value: String(index + 1), label: t('spa.common.guests', { count: index + 1 }) }))}
         />
-        {full && <Checkbox label="Yedek listeye yaz" hint="Yer açılınca sırayla asıla geçer; misafire onay bildirimi gider." checked={form.waitlist} onChange={(event) => setForm((current) => ({ ...current, waitlist: event.target.checked }))} disabled={busy} />}
-        <Textarea label="Not (isteğe bağlı)" rows={2} value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} error={errors.note} disabled={busy} />
+        {full && <Checkbox label={t('spa.session.waitlistTick')} hint={t('spa.session.waitlistTickHint')} checked={form.waitlist} onChange={(event) => setForm((current) => ({ ...current, waitlist: event.target.checked }))} disabled={busy} />}
+        <Textarea label={t('spa.common.noteOptional')} rows={2} value={form.note} onChange={(event) => setForm((current) => ({ ...current, note: event.target.value }))} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );
@@ -271,6 +274,7 @@ function EnrollDialog({ open, session, applied, failed, onClose }) {
 
 /** Seansı düzenle: gün ve saat, eğitmen, salon, kontenjan, not. */
 function EditDialog({ open, session, applied, failed, onClose }) {
+  const t = useT();
   const setup = useQuery({ queryKey: spaKeys.setup, queryFn: () => api('/spa/setup'), enabled: open });
   const initial = () => ({ day: session.day, time: session.time, therapistId: session.instructor?.id ?? '', roomId: session.room?.id ?? '', capacity: String(session.capacity), note: session.note ?? '' });
   const [form, setForm] = useState(initial);
@@ -284,7 +288,7 @@ function EditDialog({ open, session, applied, failed, onClose }) {
   }, [open, session.updatedAt]);
   const save = useMutation({
     mutationFn: (body) => apiPut(`/spa/sessions/${session.id}`, body),
-    onSuccess: applied('Seans güncellendi'),
+    onSuccess: applied(t('spa.session.updated')),
     onError: (error) => {
       if (error.fields) setErrors(error.fields);
       failed(error);
@@ -309,31 +313,31 @@ function EditDialog({ open, session, applied, failed, onClose }) {
   return (
     <Modal
       open={open}
-      title="Seansı düzenle"
+      title={t('spa.session.editTitle')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="spa-session-edit-form" icon="check" disabled={busy}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="spa-session-edit-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {session.bookedCount > 0 && <Alert tone="info">Saat değişirse {session.bookedCount} kayıtlı kişinin kaydı da taşınır ve iletişimi olan misafirlere yeni saatle onay gider.</Alert>}
+        {session.bookedCount > 0 && <Alert tone="info">{t('spa.session.moveNote', { count: session.bookedCount })}</Alert>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input label="Gün" type="date" value={form.day} onChange={set('day')} error={errors.startsAt} disabled={busy} />
-          <Input label="Saat" type="time" step={300} value={form.time} onChange={set('time')} disabled={busy} />
+          <Input label={t('spa.common.day')} type="date" value={form.day} onChange={set('day')} error={errors.startsAt} disabled={busy} />
+          <Input label={t('spa.common.time')} type="time" step={300} value={form.time} onChange={set('time')} disabled={busy} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {session.instructor && <Select label="Eğitmen" value={form.therapistId} onChange={set('therapistId')} error={errors.therapistId ?? errors.therapistIds} disabled={busy} options={pick(setup.data?.therapists, service?.therapistIds).map((item) => ({ value: item.id, label: item.name }))} />}
-          {session.room && <Select label="Salon" value={form.roomId} onChange={set('roomId')} error={errors.roomId} disabled={busy} options={pick(setup.data?.rooms, service?.roomIds).map((item) => ({ value: item.id, label: item.name }))} />}
+          {session.instructor && <Select label={t('spa.common.instructor')} value={form.therapistId} onChange={set('therapistId')} error={errors.therapistId ?? errors.therapistIds} disabled={busy} options={pick(setup.data?.therapists, service?.therapistIds).map((item) => ({ value: item.id, label: item.name }))} />}
+          {session.room && <Select label={t('spa.common.studio')} value={form.roomId} onChange={set('roomId')} error={errors.roomId} disabled={busy} options={pick(setup.data?.rooms, service?.roomIds).map((item) => ({ value: item.id, label: item.name }))} />}
         </div>
-        <Input label="Kontenjan" inputMode="numeric" value={form.capacity} onChange={set('capacity')} error={errors.capacity} disabled={busy} />
-        <Textarea label="Not" rows={2} value={form.note} onChange={set('note')} error={errors.note} disabled={busy} />
+        <Input label={t('spa.common.capacity')} inputMode="numeric" value={form.capacity} onChange={set('capacity')} error={errors.capacity} disabled={busy} />
+        <Textarea label={t('spa.common.note')} rows={2} value={form.note} onChange={set('note')} error={errors.note} disabled={busy} />
       </form>
     </Modal>
   );
@@ -341,6 +345,7 @@ function EditDialog({ open, session, applied, failed, onClose }) {
 
 /** Seans iptali: kayıtlar bedelsiz kapanır. */
 function CancelDialog({ open, session, enrolled, applied, failed, onClose }) {
+  const t = useT();
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState({});
   useEffect(() => {
@@ -351,7 +356,7 @@ function CancelDialog({ open, session, enrolled, applied, failed, onClose }) {
   }, [open]);
   const cancel = useMutation({
     mutationFn: (body) => apiPost(`/spa/sessions/${session.id}/cancel`, body),
-    onSuccess: applied((data) => `Seans iptal edildi: ${data.closed} kayıt bedelsiz kapandı${data.prepaid ? `, ${data.prepaid} kaydın ön ödemesi iade edilecek` : ''}`),
+    onSuccess: applied((data) => (data.prepaid ? t('spa.session.cancelledPrepaid', { closed: data.closed, prepaid: data.prepaid }) : t('spa.session.cancelledToast', { closed: data.closed }))),
     onError: failed,
   });
   function submit(event) {
@@ -365,25 +370,25 @@ function CancelDialog({ open, session, enrolled, applied, failed, onClose }) {
   return (
     <Modal
       open={open}
-      title="Seansı iptal et"
+      title={t('spa.session.cancelTitle')}
       onClose={busy ? () => {} : onClose}
       size="sm"
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="spa-session-cancel-form" variant="danger" icon="close" disabled={busy}>
-            {busy ? 'İptal ediliyor…' : 'Seansı iptal et'}
+            {busy ? t('spa.session.cancelling') : t('spa.session.cancelTitle')}
           </Button>
         </>
       }
     >
       <form id="spa-session-cancel-form" onSubmit={submit} noValidate className="flex flex-col gap-3">
         <Alert tone="warning">
-          {enrolled ? `${enrolled} kayıt bedelsiz kapanacak; misafirlere haber vermeniz gerekir (otomatik iptal bildirimi gitmez).` : 'Bu seansta kayıt yok.'} Eğitmen ve salon o saatte boşalır. Geri alınamaz.
+          {enrolled ? t('spa.session.cancelEnrolled', { count: enrolled }) : t('spa.session.cancelNoEnrolled')} {t('spa.session.cancelNote')}
         </Alert>
-        <Textarea label="İptal gerekçesi" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
+        <Textarea label={t('spa.common.cancelReason')} rows={2} value={reason} onChange={(event) => setReason(event.target.value)} error={errors.reason} disabled={busy} />
       </form>
     </Modal>
   );

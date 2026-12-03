@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useLedgerLive } from '../../lib/ledger.js';
 
 /**
@@ -8,22 +9,23 @@ import { useLedgerLive } from '../../lib/ledger.js';
  * Hepsi `ledger.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
  */
 export function LedgerLayout() {
+  const t = useT();
   useLedgerLive();
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Genel muhasebe"
-        description="Tek Düzen hesap planı, yevmiye fişleri ve mizan. Ön muhasebenin cari ve kasa / banka hareketleri ile gün kapanışındaki gelir kendiliğinden fişlenir; elle fiş girilir, dönem kilitlenir."
+        title={t('ledger.page.title')}
+        description={t('ledger.page.description')}
       />
       <TabNav
-        label="Genel muhasebe sayfaları"
+        label={t('ledger.page.tabs')}
         tabs={[
-          { to: '/genel-muhasebe/mizan', label: 'Mizan', icon: 'chart' },
-          { to: '/genel-muhasebe/yevmiye', label: 'Yevmiye', icon: 'clipboard' },
-          { to: '/genel-muhasebe/hesap-plani', label: 'Hesap planı', icon: 'list' },
-          { to: '/genel-muhasebe/kurallar', label: 'Kurallar', icon: 'sliders' },
-          { to: '/genel-muhasebe/e-defter', label: 'e-Defter', icon: 'fileText' },
-          { to: '/genel-muhasebe/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/genel-muhasebe/mizan', label: t('ledger.tabs.trialBalance'), icon: 'chart' },
+          { to: '/genel-muhasebe/yevmiye', label: t('ledger.tabs.journals'), icon: 'clipboard' },
+          { to: '/genel-muhasebe/hesap-plani', label: t('ledger.tabs.chart'), icon: 'list' },
+          { to: '/genel-muhasebe/kurallar', label: t('ledger.tabs.rules'), icon: 'sliders' },
+          { to: '/genel-muhasebe/e-defter', label: t('ledger.tabs.edefter'), icon: 'fileText' },
+          { to: '/genel-muhasebe/ayarlar', label: t('ledger.tabs.settings'), icon: 'settings' },
         ]}
       />
       <Outlet />

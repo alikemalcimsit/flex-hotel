@@ -1,21 +1,22 @@
+import { getIntlLocale } from '../i18n/current.js';
+
 /**
  * Dikey paketlerin (yurt — modül 65, marina — modül 67) ön yüz ortak yardımcıları: gün ve saat metni, istek kimliği.
  */
 
 /** "2026-11-27" → "27 Kas 2026" (gün, saat dilimsiz). */
-const dayFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-export const formatDay = (isoDay) => (isoDay ? dayFormatter.format(new Date(`${isoDay}T00:00:00Z`)) : '—');
+export const formatDay = (isoDay) => (isoDay ? new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${isoDay}T00:00:00Z`)) : '—');
 
 /** Otelin saat diliminde tarih + saat. @param {string | null} iso @param {string} [timeZone] */
 export function formatStamp(iso, timeZone) {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
+  return new Intl.DateTimeFormat(getIntlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
 }
 
 /** Otelin saat diliminde yalnız saat. */
 export function formatClock(iso, timeZone) {
   if (!iso) return '—';
-  return new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }).format(new Date(iso));
+  return new Intl.DateTimeFormat(getIntlLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone }).format(new Date(iso));
 }
 
 /** Yeni istek kimliği (UUID v4, form açılışında; çift gönderim ikinci kayıt açmasın). */

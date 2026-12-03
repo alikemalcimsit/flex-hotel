@@ -1,4 +1,5 @@
 import { BOARD_TYPES, contractRateIssues, saveContractRatesSchema } from '@hotelos/hotel-contracts';
+import { tNow } from '../i18n/translate.js';
 import { cellText, parseCell } from './moneyInput.js';
 
 /**
@@ -110,10 +111,10 @@ export function validateBlocks(blocks, period) {
   const cellKey = (blockKey, roomTypeId, boardType) => `${blockKey}|${roomTypeId}|${boardType}`;
 
   for (const block of blocks) {
-    if (!block.startDate || !block.endDate) blockErrors[block.key] = 'Dönemin başlangıç ve bitiş tarihini seçin';
-    else if (block.endDate < block.startDate) blockErrors[block.key] = 'Bitiş tarihi başlangıçtan önce olamaz';
+    if (!block.startDate || !block.endDate) blockErrors[block.key] = tNow('agencies.rates.blockMissingDates');
+    else if (block.endDate < block.startDate) blockErrors[block.key] = tNow('agencies.rates.blockReversed');
     else if (block.startDate < period.startDate || block.endDate > period.endDate) {
-      blockErrors[block.key] = 'Dönem kontrat tarihlerinin içinde olmalı';
+      blockErrors[block.key] = tNow('agencies.rates.blockOutside');
     }
   }
 

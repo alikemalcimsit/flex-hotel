@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { hrKeys } from '../../lib/hr.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
@@ -19,6 +20,7 @@ import { toastSuccess } from '../../store/toast.js';
  * }} props
  */
 export function HrFormDialog({ title, formId, busy, onClose, submitLabel, serverError, children, size = 'md', submitDisabled = false, submitIcon = 'check', submitVariant = 'primary' }) {
+  const t = useT();
   return (
     <Modal
       open
@@ -28,16 +30,16 @@ export function HrFormDialog({ title, formId, busy, onClose, submitLabel, server
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={formId} variant={submitVariant} icon={submitIcon} disabled={busy || submitDisabled}>
-            {busy ? 'Kaydediliyor…' : submitLabel}
+            {busy ? t('common.saving') : submitLabel}
           </Button>
         </>
       }
     >
       {serverError && (
-        <Alert tone="danger" title="Yapılmadı" className="mb-4">
+        <Alert tone="danger" title={t('hr.common.failed')} className="mb-4">
           {serverError.message}
         </Alert>
       )}

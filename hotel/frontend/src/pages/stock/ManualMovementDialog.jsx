@@ -1,22 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { KITCHEN_UNIT_LABELS, MANUAL_STOCK_MOVEMENT_KINDS, MANUAL_STOCK_MOVEMENT_KIND_LABELS, MAX_STOCK_MOVEMENT_LINES, manualStockMovementSchema } from '@hotelos/hotel-contracts';
+import { MANUAL_STOCK_MOVEMENT_KINDS, MAX_STOCK_MOVEMENT_LINES, manualStockMovementSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { SearchPicker } from '../../components/SearchPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { recipeKeys, stockKeys, useWarehouses } from '../../lib/kitchen.js';
-import { quantityText } from '../../lib/kitchenFormat.js';
+import { quantityText, unitText } from '../../lib/kitchenFormat.js';
 import { quantityStep } from '../../lib/purchasingFormat.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-const KIND_OPTIONS = MANUAL_STOCK_MOVEMENT_KINDS.map((kind) => ({ value: kind, label: MANUAL_STOCK_MOVEMENT_KIND_LABELS[kind] }));
-const KIND_HINTS = Object.freeze({
-  ISSUE: 'Departman kullanımı (personel yemeği, kat malzemesi, bar). Depodan düşer, maliyet değişmez.',
-  WASTE: 'Bozulan, dökülen, son kullanma tarihi geçen. Sebep zorunlu; maliyet raporunda fire olarak görünür.',
-  TRANSFER: 'Kaynak depodan çıkar, hedef depoya girer; kartın toplam mevcudu değişmez.',
-});
 
 /**
  * Elle stok hareketi (modül 44): çıkış, fire, depolar arası transfer. Satırlar malzeme arama seçicisiyle eklenir;
@@ -26,6 +21,8 @@ const KIND_HINTS = Object.freeze({
  * @param {{ onClose: () => void }} props
  */
 export function ManualMovementDialog({ onClose }) {
+  const t = useT();
+  const kindOptions = MANUAL_STOCK_MOVEMENT_KINDS.map((value) => ({ value, label: t(`stock.manualKind.${value}`) }));
   const queryClient = useQueryClient();
   const warehouses = useWarehouses();
   const [requestId] = useState(() => crypto.randomUUID());
@@ -36,14 +33,14 @@ export function ManualMovementDialog({ onClose }) {
   const [lines, setLines] = useState([]);
   const [errors, setErrors] = useState({});
 
-  const warehouseOptions = useMemo(() => [{ value: '', label: 'Depo seçin' }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))], [warehouses.data]);
+  const warehouseOptions = useMemo(() => [{ value: '', label: t('stock.manual.pickWarehouse') }, ...(warehouses.data ?? []).map((row) => ({ value: row.id, label: row.name }))], [warehouses.data, t]);
   const effectiveWarehouseId = warehouseId || (warehouses.data ?? []).find((row) => row.isDefault)?.id || '';
 
   const save = useMutation({
     mutationFn: (body) => apiPost('/stock/movements', body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
-      toastSuccess(result.duplicate ? 'Bu hareket zaten kaydedilmişti' : `${MANUAL_STOCK_MOVEMENT_KIND_LABELS[result.kind]}: ${result.lines.length} malzeme kaydedildi`);
+      toastSuccess(result.duplicate ? t('stock.manual.duplicate') : t('stock.manual.saved', { kind: t(`stock.manualKind.${result.kind}`), count: result.lines.length }));
       onClose();
     },
     onError: (failure) => {
@@ -85,30 +82,30 @@ export function ManualMovementDialog({ onClose }) {
     <Modal
       open
       size="lg"
-      title="Stok hareketi gir"
+      title={t('stock.manual.title')}
       onClose={busy ? () => {} : onClose}
       footer={
         <>
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            Vazgeç
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="manual-movement-form" icon="check" disabled={busy || lines.length === 0}>
-            {busy ? 'Kaydediliyor…' : 'Kaydet'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
         </>
       }
     >
       <form id="manual-movement-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold text-ink-soft">Hareket türü</span>
-          <ChoiceChips label="Hareket türü" options={KIND_OPTIONS} value={kind} onChange={setKind} disabled={busy} />
-          <p className="text-xs text-ink-muted">{KIND_HINTS[kind]}</p>
+          <span className="text-xs font-semibold text-ink-soft">{t('stock.manual.kind')}</span>
+          <ChoiceChips label={t('stock.manual.kind')} options={kindOptions} value={kind} onChange={setKind} disabled={busy} />
+          <p className="text-xs text-ink-muted">{t(`stock.manual.hint.${kind}`)}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Select label={kind === 'TRANSFER' ? 'Kaynak depo' : 'Depo'} name="movement-warehouse" options={warehouseOptions} value={effectiveWarehouseId} onChange={(event) => setWarehouseId(event.target.value)} error={errors.warehouseId} disabled={busy} />
+          <Select label={kind === 'TRANSFER' ? t('stock.manual.fromWarehouse') : t('stock.manual.warehouse')} name="movement-warehouse" options={warehouseOptions} value={effectiveWarehouseId} onChange={(event) => setWarehouseId(event.target.value)} error={errors.warehouseId} disabled={busy} />
           {kind === 'TRANSFER' && (
             <Select
-              label="Hedef depo"
+              label={t('stock.manual.toWarehouse')}
               name="movement-to-warehouse"
               options={warehouseOptions.filter((option) => option.value !== effectiveWarehouseId)}
               value={toWarehouseId}
@@ -120,19 +117,19 @@ export function ManualMovementDialog({ onClose }) {
         </div>
         <div className="flex flex-col gap-2">
           <SearchPicker
-            label="Malzeme ekle"
-            placeholder="Malzeme adı ya da kodu"
+            label={t('kitchen.stockItems.add')}
+            placeholder={t('stock.manual.itemSearch')}
             queryOf={(search) => ({ queryKey: recipeKeys.stock({ search, picker: true }), queryFn: () => api(withQuery('/recipes/stock-items', { search: search || undefined, page: 1, pageSize: 30 })) })}
             itemsOf={(data) => data?.items ?? []}
             renderItem={(entry) => (
               <span className="flex items-center justify-between gap-3">
                 <span className="font-semibold">{entry.name}</span>
-                <span className="text-xs text-ink-muted">{quantityText(entry.onHand, entry.unit)} toplam</span>
+                <span className="text-xs text-ink-muted">{t('stock.manual.totalShort', { quantity: quantityText(entry.onHand, entry.unit) })}</span>
               </span>
             )}
-            isDisabled={(entry) => (lines.some((line) => line.id === entry.id) ? 'Listede' : lines.length >= MAX_STOCK_MOVEMENT_LINES ? `En fazla ${MAX_STOCK_MOVEMENT_LINES} satır` : null)}
+            isDisabled={(entry) => (lines.some((line) => line.id === entry.id) ? t('stock.manual.inList') : lines.length >= MAX_STOCK_MOVEMENT_LINES ? t('stock.manual.maxLines', { max: MAX_STOCK_MOVEMENT_LINES }) : null)}
             onPick={addLine}
-            emptyText="Malzeme bulunamadı"
+            emptyText={t('stock.manual.noItems')}
             disabled={busy}
           />
           {errors.lines && <p className="text-xs text-sec-strong">{errors.lines}</p>}
@@ -142,11 +139,11 @@ export function ManualMovementDialog({ onClose }) {
                 <li key={line.id} className="flex flex-wrap items-end gap-3 px-3 py-2">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{line.name}</span>
-                    <span className="block text-xs text-ink-muted">Toplam mevcut {quantityText(line.onHand, line.unit)}</span>
+                    <span className="block text-xs text-ink-muted">{t('stock.manual.totalOnHand', { quantity: quantityText(line.onHand, line.unit) })}</span>
                     {lineError(index, 'stockItemId') && <span className="block text-xs text-sec-strong">{lineError(index, 'stockItemId')}</span>}
                   </span>
                   <Input
-                    label={`Miktar (${KITCHEN_UNIT_LABELS[line.unit]})`}
+                    label={t('stock.manual.quantity', { unit: unitText(line.unit) })}
                     name={`movement-qty-${line.id}`}
                     inputMode="decimal"
                     step={quantityStep(line.unit)}
@@ -157,17 +154,17 @@ export function ManualMovementDialog({ onClose }) {
                     disabled={busy}
                   />
                   <Button type="button" size="sm" variant="ghost" icon="trash" onClick={() => removeLine(line.id)} disabled={busy}>
-                    Çıkar
+                    {t('stock.manual.remove')}
                   </Button>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <Textarea label={kind === 'WASTE' ? 'Fire sebebi' : 'Açıklama'} name="movement-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} required={kind === 'WASTE'} disabled={busy} />
+        <Textarea label={kind === 'WASTE' ? t('stock.manual.wasteReason') : t('stock.manual.note')} name="movement-note" rows={2} value={note} onChange={(event) => setNote(event.target.value)} error={errors.note} required={kind === 'WASTE'} disabled={busy} />
         {Object.keys(errors).some((key) => key.startsWith('lines.') && key.endsWith('quantity') && errors[key]?.includes('çıkılamaz')) && (
-          <Alert tone="warning" title="Depoda yeterli stok yok">
-            Çıkış depodaki mevcuttan fazla olamaz; miktarı düşürün ya da önce transferle stok getirin.
+          <Alert tone="warning" title={t('stock.manual.insufficientTitle')}>
+            {t('stock.manual.insufficient')}
           </Alert>
         )}
       </form>

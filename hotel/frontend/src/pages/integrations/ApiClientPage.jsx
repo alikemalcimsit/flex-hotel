@@ -1,21 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  API_BOOKING_STATUS_LABELS,
-  API_CLIENT_STATUS_LABELS,
-  API_SCOPE_LABELS,
-  MAX_ACTIVE_API_KEYS_PER_CLIENT,
-  MAX_WEBHOOKS_PER_CLIENT,
-  WEBHOOK_EVENT_LABELS,
-  WEBHOOK_STATUS_LABELS,
-} from '@hotelos/hotel-contracts';
+import { MAX_ACTIVE_API_KEYS_PER_CLIENT, MAX_WEBHOOKS_PER_CLIENT } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Icon } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPatch, apiPost } from '../../lib/api.js';
-import { CLIENT_STATUS_TONES, KEY_STATE_LABELS, KEY_STATE_TONES, WEBHOOK_STATUS_TONES, integrationKeys, useApiClient, useIntegrationTime } from '../../lib/integrations.js';
+import { CLIENT_STATUS_TONES, KEY_STATE_TONES, WEBHOOK_STATUS_TONES, integrationKeys, useApiClient, useIntegrationTime } from '../../lib/integrations.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ApiClientDialog } from './ApiClientDialog.jsx';
@@ -23,7 +16,6 @@ import { ApiKeyDialog } from './ApiKeyDialog.jsx';
 import { SecretReveal } from './SecretReveal.jsx';
 import { WebhookDialog } from './WebhookDialog.jsx';
 
-const STALE_TEXT = 'Kayıt bu arada başkası tarafından değiştirildi; ekran yenilendi, tekrar deneyin.';
 
 /**
  * Uygulama kartı (modül 61): ayarlar, anahtarlar (önek, kapsam, son kullanım, iptal) ve webhook abonelikleri (durum,
@@ -31,6 +23,7 @@ const STALE_TEXT = 'Kayıt bu arada başkası tarafından değiştirildi; ekran 
  * kez gösterilir.
  */
 export function ApiClientPage() {
+  const t = useT();
   const { clientId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -59,24 +52,24 @@ export function ApiClientPage() {
       setConfirm(null);
       refresh();
       if (kind === 'delete-client') {
-        toastSuccess('Uygulama silindi; anahtarları artık çalışmıyor');
+        toastSuccess(t('integrations.client.deleted'));
         navigate('/entegrasyonlar/uygulamalar');
         return;
       }
       if (kind === 'rotate-webhook') setRevealed(result.secret);
       const messages = {
-        'toggle-client': result?.status === 'ACTIVE' ? 'Uygulama açıldı' : 'Uygulama kapatıldı; anahtarları reddediliyor, webhook gönderilmiyor',
-        'revoke-key': 'Anahtar iptal edildi; en geç bir dakika içinde reddedilir',
-        'toggle-webhook': result?.status === 'ACTIVE' ? 'Abonelik açıldı; bekleyen olaylar gönderiliyor' : 'Abonelik duraklatıldı; yeni olaylar yazılmıyor',
-        'test-webhook': 'Deneme olayı sıraya alındı; sonucu teslimat logunda',
-        'rotate-webhook': 'Sır yenilendi; eski sır 24 saat ikinci imza olarak gönderilir',
-        'delete-webhook': 'Abonelik silindi',
+        'toggle-client': result?.status === 'ACTIVE' ? t('integrations.client.enabled') : t('integrations.client.disabled'),
+        'revoke-key': t('integrations.client.keyRevoked'),
+        'toggle-webhook': result?.status === 'ACTIVE' ? t('integrations.client.webhookResumed') : t('integrations.client.webhookPaused'),
+        'test-webhook': t('integrations.client.testQueued'),
+        'rotate-webhook': t('integrations.client.secretRotated'),
+        'delete-webhook': t('integrations.client.webhookDeleted'),
       };
       if (messages[kind]) toastSuccess(messages[kind]);
     },
     onError: (error) => {
       if (error.code === 'STALE_WRITE') refresh();
-      toastError(error.code === 'STALE_WRITE' ? STALE_TEXT : error.message);
+      toastError(error.code === 'STALE_WRITE' ? t('integrations.client.stale') : error.message);
     },
   });
 
@@ -84,7 +77,7 @@ export function ApiClientPage() {
     return (
       <div className="flex flex-col gap-6">
         <BackLink />
-        <QueryFallback query={query} errorTitle="Uygulama yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('integrations.client.loadFailed')} />
       </div>
     );
   }
@@ -100,24 +93,24 @@ export function ApiClientPage() {
       <BackLink />
       <PageHeader
         title={client.name}
-        description={client.description ?? 'Açıklama yok'}
+        description={client.description ?? t('integrations.client.noDescription')}
         actions={
           canManage && (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" icon="pencil" onClick={() => setDialog({ kind: 'client' })} disabled={busy}>Düzenle</Button>
+              <Button variant="outline" icon="pencil" onClick={() => setDialog({ kind: 'client' })} disabled={busy}>{t('integrations.common.edit')}</Button>
               <Button variant="outline" icon={client.status === 'ACTIVE' ? 'lock' : 'check'} onClick={() => (client.status === 'ACTIVE' ? setConfirm({ kind: 'toggle-client' }) : run('toggle-client'))} disabled={busy}>
-                {client.status === 'ACTIVE' ? 'Kapat' : 'Aç'}
+                {client.status === 'ACTIVE' ? t('integrations.client.disable') : t('integrations.client.enable')}
               </Button>
-              <Button variant="ghost" icon="trash" onClick={() => setConfirm({ kind: 'delete-client' })} disabled={busy}>Sil</Button>
+              <Button variant="ghost" icon="trash" onClick={() => setConfirm({ kind: 'delete-client' })} disabled={busy}>{t('integrations.common.delete')}</Button>
             </div>
           )
         }
       />
       <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-        <Badge tone={CLIENT_STATUS_TONES[client.status]}>{API_CLIENT_STATUS_LABELS[client.status]}</Badge>
-        <span>Dakikada {client.rateLimitPerMinute} istek</span>
+        <Badge tone={CLIENT_STATUS_TONES[client.status]}>{t(`integrations.clientStatus.${client.status}`, client.status)}</Badge>
+        <span>{t('integrations.client.ratePerMinute', { count: client.rateLimitPerMinute })}</span>
         <span aria-hidden>·</span>
-        <span>{API_BOOKING_STATUS_LABELS[client.bookingStatus]}</span>
+        <span>{t(`integrations.booking.${client.bookingStatus}`, client.bookingStatus)}</span>
         {client.contactEmail && (
           <>
             <span aria-hidden>·</span>
@@ -125,15 +118,15 @@ export function ApiClientPage() {
           </>
         )}
       </div>
-      {client.status !== 'ACTIVE' && <Alert tone="warning" title="Uygulama kapalı">Anahtarları reddediliyor (403), webhook gönderilmiyor; bekleyen olaylar uygulama açılınca gider.</Alert>}
+      {client.status !== 'ACTIVE' && <Alert tone="warning" title={t('integrations.client.offTitle')}>{t('integrations.client.offBody')}</Alert>}
 
       <Card
-        title="API anahtarları"
-        description={`Her ortam / sunucu için ayrı anahtar; sızan anahtar tek başına iptal edilir. En fazla ${MAX_ACTIVE_API_KEYS_PER_CLIENT} geçerli anahtar.`}
-        actions={canManage && <Button icon="key" onClick={() => setDialog({ kind: 'key' })} disabled={busy || activeKeys >= MAX_ACTIVE_API_KEYS_PER_CLIENT}>Yeni anahtar</Button>}
+        title={t('integrations.client.keysTitle')}
+        description={t('integrations.client.keysDescription', { max: MAX_ACTIVE_API_KEYS_PER_CLIENT })}
+        actions={canManage && <Button icon="key" onClick={() => setDialog({ kind: 'key' })} disabled={busy || activeKeys >= MAX_ACTIVE_API_KEYS_PER_CLIENT}>{t('integrations.client.newKey')}</Button>}
       >
         {client.keys.length === 0 ? (
-          <p className="text-sm text-ink-muted">Henüz anahtar yok. Dış sistem anahtarsız bağlanamaz.</p>
+          <p className="text-sm text-ink-muted">{t('integrations.client.noKeys')}</p>
         ) : (
           <ul className="divide-y divide-line">
             {client.keys.map((key) => (
@@ -142,20 +135,24 @@ export function ApiClientPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink">{key.name}</span>
                     <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-ink-soft">{key.display}</code>
-                    <Badge tone={KEY_STATE_TONES[key.state]}>{KEY_STATE_LABELS[key.state]}</Badge>
+                    <Badge tone={KEY_STATE_TONES[key.state]}>{t(`integrations.keyState.${key.state}`, key.state)}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-ink-muted [overflow-wrap:anywhere]">
-                    {key.scopes.map((scope) => API_SCOPE_LABELS[scope]).join(' · ')}
+                    {key.scopes.map((scope) => t(`integrations.scope.${scope}`, scope)).join(' · ')}
                   </p>
                   <p className="text-xs text-ink-muted">
-                    Son kullanım {key.lastUsedAt ? `${formatTime(key.lastUsedAt)}${key.lastUsedIp ? ` (${key.lastUsedIp})` : ''}` : 'hiç'}
-                    {key.expiresAt && ` · ${key.state === 'EXPIRED' ? 'süresi doldu' : 'geçerlilik'} ${formatTime(key.expiresAt)}`}
-                    {key.revokedAt && ` · ${formatTime(key.revokedAt)} iptal (${key.revokedBy})`}
+                    {key.lastUsedAt
+                      ? key.lastUsedIp
+                        ? t('integrations.client.lastUsedIp', { time: formatTime(key.lastUsedAt), ip: key.lastUsedIp })
+                        : t('integrations.client.lastUsed', { time: formatTime(key.lastUsedAt) })
+                      : t('integrations.client.lastUsedNever')}
+                    {key.expiresAt && t(key.state === 'EXPIRED' ? 'integrations.client.expired' : 'integrations.client.expires', { time: formatTime(key.expiresAt) })}
+                    {key.revokedAt && t('integrations.client.revokedAt', { time: formatTime(key.revokedAt), user: key.revokedBy })}
                   </p>
                 </div>
                 {canManage && key.state !== 'REVOKED' && (
                   <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirm({ kind: 'revoke-key', target: key })} disabled={busy}>
-                    İptal et
+                    {t('integrations.common.revoke')}
                   </Button>
                 )}
               </li>
@@ -165,12 +162,12 @@ export function ApiClientPage() {
       </Card>
 
       <Card
-        title="Webhook abonelikleri"
-        description={`Seçilen olaylar adrese imzalı POST olarak gider; başarısızsa ~45 saat boyunca yeniden denenir. En fazla ${MAX_WEBHOOKS_PER_CLIENT} abonelik.`}
-        actions={canManage && <Button icon="plus" onClick={() => setDialog({ kind: 'webhook' })} disabled={busy || client.subscriptions.length >= MAX_WEBHOOKS_PER_CLIENT}>Yeni abonelik</Button>}
+        title={t('integrations.client.webhooksTitle')}
+        description={t('integrations.client.webhooksDescription', { max: MAX_WEBHOOKS_PER_CLIENT })}
+        actions={canManage && <Button icon="plus" onClick={() => setDialog({ kind: 'webhook' })} disabled={busy || client.subscriptions.length >= MAX_WEBHOOKS_PER_CLIENT}>{t('integrations.client.newWebhook')}</Button>}
       >
         {client.subscriptions.length === 0 ? (
-          <p className="text-sm text-ink-muted">Abonelik yok: dış sistem değişiklikleri yalnız API'den çekerek öğrenir.</p>
+          <p className="text-sm text-ink-muted">{t('integrations.client.noWebhooks')}</p>
         ) : (
           <ul className="divide-y divide-line">
             {client.subscriptions.map((subscription) => (
@@ -179,36 +176,40 @@ export function ApiClientPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-ink [overflow-wrap:anywhere]">{subscription.url}</span>
-                      <Badge tone={WEBHOOK_STATUS_TONES[subscription.status]}>{WEBHOOK_STATUS_LABELS[subscription.status]}</Badge>
+                      <Badge tone={WEBHOOK_STATUS_TONES[subscription.status]}>{t(`integrations.webhookStatus.${subscription.status}`, subscription.status)}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-ink-muted">{subscription.events.map((type) => WEBHOOK_EVENT_LABELS[type]).join(' · ')}</p>
+                    <p className="mt-1 text-xs text-ink-muted">{subscription.events.map((type) => t(`integrations.event.${type}`, type)).join(' · ')}</p>
                     <p className="text-xs text-ink-muted">
-                      Son 24 saat: {subscription.last24h.SUCCEEDED ?? 0} teslim · {(subscription.last24h.RETRYING ?? 0) + (subscription.last24h.PENDING ?? 0)} bekliyor · {subscription.last24h.FAILED ?? 0} teslim edilemedi
-                      {subscription.lastSuccessAt && ` · son başarı ${formatTime(subscription.lastSuccessAt)}`}
+                      {t('integrations.client.last24h', {
+                        succeeded: subscription.last24h.SUCCEEDED ?? 0,
+                        waiting: (subscription.last24h.RETRYING ?? 0) + (subscription.last24h.PENDING ?? 0),
+                        failed: subscription.last24h.FAILED ?? 0,
+                      })}
+                      {subscription.lastSuccessAt && t('integrations.client.lastSuccess', { time: formatTime(subscription.lastSuccessAt) })}
                     </p>
-                    {subscription.previousSecretValidUntil && <p className="text-xs text-info-ink">Eski sır {formatTime(subscription.previousSecretValidUntil)} saatine kadar ikinci imza olarak gidiyor.</p>}
+                    {subscription.previousSecretValidUntil && <p className="text-xs text-info-ink">{t('integrations.client.previousSecret', { time: formatTime(subscription.previousSecretValidUntil) })}</p>}
                   </div>
                   {canManage && (
                     <div className="flex flex-wrap gap-1.5">
-                      <Button variant="outline" size="sm" icon="send" onClick={() => run('test-webhook', subscription)} disabled={busy || subscription.status !== 'ACTIVE' || client.status !== 'ACTIVE'}>Deneme gönder</Button>
+                      <Button variant="outline" size="sm" icon="send" onClick={() => run('test-webhook', subscription)} disabled={busy || subscription.status !== 'ACTIVE' || client.status !== 'ACTIVE'}>{t('integrations.client.sendTest')}</Button>
                       <Button variant="outline" size="sm" icon={subscription.status === 'ACTIVE' ? 'clock' : 'play'} onClick={() => run('toggle-webhook', subscription)} disabled={busy}>
-                        {subscription.status === 'ACTIVE' ? 'Duraklat' : 'Yeniden aç'}
+                        {subscription.status === 'ACTIVE' ? t('integrations.client.pause') : t('integrations.client.resume')}
                       </Button>
-                      <Button variant="ghost" size="sm" icon="pencil" onClick={() => setDialog({ kind: 'webhook', subscription })} disabled={busy}>Düzenle</Button>
-                      <Button variant="ghost" size="sm" icon="rotateCcw" onClick={() => setConfirm({ kind: 'rotate-webhook', target: subscription })} disabled={busy}>Sırrı yenile</Button>
-                      <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirm({ kind: 'delete-webhook', target: subscription })} disabled={busy}>Sil</Button>
+                      <Button variant="ghost" size="sm" icon="pencil" onClick={() => setDialog({ kind: 'webhook', subscription })} disabled={busy}>{t('integrations.common.edit')}</Button>
+                      <Button variant="ghost" size="sm" icon="rotateCcw" onClick={() => setConfirm({ kind: 'rotate-webhook', target: subscription })} disabled={busy}>{t('integrations.client.rotateSecret')}</Button>
+                      <Button variant="ghost" size="sm" icon="trash" onClick={() => setConfirm({ kind: 'delete-webhook', target: subscription })} disabled={busy}>{t('integrations.common.delete')}</Button>
                     </div>
                   )}
                 </div>
                 {subscription.status === 'DISABLED' && (
-                  <Alert tone="danger" title="Hatalar yüzünden kapandı">
-                    {subscription.disabledReason} Alıcı düzelince "Yeniden aç" deyin; bekleyen olaylar o zaman gönderilir.
+                  <Alert tone="danger" title={t('integrations.client.disabledTitle')}>
+                    {subscription.disabledReason} {t('integrations.client.disabledBody')}
                   </Alert>
                 )}
                 {subscription.status === 'ACTIVE' && subscription.consecutiveFailures > 0 && (
-                  <Alert tone="warning" title="Teslimat sorunu">
-                    Art arda {subscription.consecutiveFailures} başarısız deneme ({formatTime(subscription.failingSince)} saatinden beri).{' '}
-                    <Link className="font-semibold underline" to={`/entegrasyonlar/teslimatlar?subscriptionId=${subscription.id}`}>Teslimatlara bak</Link>
+                  <Alert tone="warning" title={t('integrations.client.failingTitle')}>
+                    {t('integrations.client.failingBody', { count: subscription.consecutiveFailures, time: formatTime(subscription.failingSince) })}{' '}
+                    <Link className="font-semibold underline" to={`/entegrasyonlar/teslimatlar?subscriptionId=${subscription.id}`}>{t('integrations.client.viewDeliveries')}</Link>
                   </Alert>
                 )}
               </li>
@@ -222,19 +223,19 @@ export function ApiClientPage() {
       {dialog?.kind === 'webhook' && <WebhookDialog client={client} subscription={dialog.subscription} onClose={() => setDialog(null)} />}
       {revealed && (
         <SecretReveal
-          title="Yeni imza sırrı"
-          label="İmza sırrı"
+          title={t('integrations.client.newSecretTitle')}
+          label={t('integrations.common.signingSecret')}
           value={revealed}
-          hint="Yeni sırrı alıcı sunucuya 24 saat içinde yerleştirin; o süre boyunca teslimatlar hem eski hem yeni sırla imzalanır. Kapatınca bir daha gösterilmez."
+          hint={t('integrations.client.newSecretHint')}
           onClose={() => setRevealed(null)}
         />
       )}
 
       <ConfirmDialog
         open={confirm?.kind === 'toggle-client'}
-        title="Uygulama kapatılsın mı?"
-        message="Bütün anahtarları 403 alır, webhook gönderilmez (bekleyen olaylar uygulama açılınca gider). Açtığı rezervasyonlar durur."
-        confirmLabel="Kapat"
+        title={t('integrations.client.disableTitle')}
+        message={t('integrations.client.disableMessage')}
+        confirmLabel={t('integrations.client.disable')}
         confirmIcon="lock"
         onConfirm={() => run('toggle-client')}
         onClose={() => setConfirm(null)}
@@ -242,27 +243,27 @@ export function ApiClientPage() {
       />
       <ConfirmDialog
         open={confirm?.kind === 'delete-client'}
-        title="Uygulama silinsin mi?"
-        message="Anahtarları iptal edilir, abonelikleri silinir, bekleyen teslimatlar gönderilmez. Geri alınmaz; açtığı rezervasyonlar ve geçmiş log durur."
-        confirmLabel="Sil"
+        title={t('integrations.client.deleteTitle')}
+        message={t('integrations.client.deleteMessage')}
+        confirmLabel={t('integrations.common.delete')}
         onConfirm={() => run('delete-client')}
         onClose={() => setConfirm(null)}
         isPending={busy}
       />
       <ConfirmDialog
         open={confirm?.kind === 'revoke-key'}
-        title="Anahtar iptal edilsin mi?"
-        message={`"${confirm?.target?.name ?? ''}" (${confirm?.target?.display ?? ''}) en geç bir dakika içinde reddedilir. Geri alınmaz; yerine yeni anahtar oluşturulur.`}
-        confirmLabel="İptal et"
+        title={t('integrations.client.revokeTitle')}
+        message={t('integrations.client.revokeMessage', { name: confirm?.target?.name ?? '', display: confirm?.target?.display ?? '' })}
+        confirmLabel={t('integrations.common.revoke')}
         onConfirm={() => run('revoke-key', confirm.target)}
         onClose={() => setConfirm(null)}
         isPending={busy}
       />
       <ConfirmDialog
         open={confirm?.kind === 'rotate-webhook'}
-        title="İmza sırrı yenilensin mi?"
-        message="Yeni sır bir kez gösterilir. Eski sır 24 saat ikinci imza olarak gönderilmeye devam eder; alıcı bu sürede yeni sırra geçmeli."
-        confirmLabel="Yenile"
+        title={t('integrations.client.rotateTitle')}
+        message={t('integrations.client.rotateMessage')}
+        confirmLabel={t('integrations.common.rotate')}
         confirmVariant="primary"
         confirmIcon="rotateCcw"
         onConfirm={() => run('rotate-webhook', confirm.target)}
@@ -271,9 +272,9 @@ export function ApiClientPage() {
       />
       <ConfirmDialog
         open={confirm?.kind === 'delete-webhook'}
-        title="Abonelik silinsin mi?"
-        message="Bekleyen teslimatlar gönderilmez; geçmiş log 30 gün durur."
-        confirmLabel="Sil"
+        title={t('integrations.client.deleteWebhookTitle')}
+        message={t('integrations.client.deleteWebhookMessage')}
+        confirmLabel={t('integrations.common.delete')}
         onConfirm={() => run('delete-webhook', confirm.target)}
         onClose={() => setConfirm(null)}
         isPending={busy}
@@ -283,10 +284,11 @@ export function ApiClientPage() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link to="/entegrasyonlar/uygulamalar" className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink">
       <Icon name="arrowLeft" className="size-4" />
-      Uygulamalar
+      {t('integrations.client.back')}
     </Link>
   );
 }

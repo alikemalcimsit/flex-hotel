@@ -1,16 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  SURVEY_KIND_LABELS,
-  SURVEY_KINDS,
-  SURVEY_QUESTION_TYPE_LABELS,
-  SURVEY_SENTIMENT_LABELS,
-  SURVEY_SENTIMENT_TONES,
-  SURVEY_TOPIC_LABELS,
-} from '@hotelos/hotel-contracts';
+import { SURVEY_KINDS, SURVEY_SENTIMENT_TONES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Select, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
+import { useT } from '../../i18n/index.jsx';
+import { getIntlLocale } from '../../i18n/current.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -34,12 +29,13 @@ function Kpi({ label, value, hint, tone = 'neutral', children = null }) {
 
 /** Destekçi / pasif / eleştiren payı. @param {{ counts: { promoters: number, passives: number, detractors: number } }} props */
 function NpsSplit({ counts }) {
+  const t = useT();
   const total = counts.promoters + counts.passives + counts.detractors;
   if (!total) return null;
   const parts = [
-    { key: 'promoters', label: 'Destekçi', value: counts.promoters, color: 'bg-success' },
-    { key: 'passives', label: 'Pasif', value: counts.passives, color: 'bg-line-strong' },
-    { key: 'detractors', label: 'Eleştiren', value: counts.detractors, color: 'bg-danger' },
+    { key: 'promoters', label: t('surveys.report.promoters'), value: counts.promoters, color: 'bg-success' },
+    { key: 'passives', label: t('surveys.report.passives'), value: counts.passives, color: 'bg-line-strong' },
+    { key: 'detractors', label: t('surveys.report.detractors'), value: counts.detractors, color: 'bg-danger' },
   ];
   return (
     <div className="flex flex-col gap-2">
@@ -50,7 +46,7 @@ function NpsSplit({ counts }) {
         {parts.map((part) => (
           <span key={part.key} className="inline-flex items-center gap-1.5">
             <span className={`inline-block size-2 rounded-full ${part.color}`} />
-            {part.label} {part.value} (%{Math.round((part.value / total) * 100)})
+            {t('surveys.report.splitItem', { label: part.label, count: part.value, pct: Math.round((part.value / total) * 100) })}
           </span>
         ))}
       </div>
@@ -76,16 +72,17 @@ function Distribution({ distribution, nps = false }) {
 
 /** Dönem içi eğilim: kova başına NPS (çubuk; sıfır çizgisi ortada) ve cevap sayısı. @param {{ trend: any[], granularity: string }} props */
 function Trend({ trend, granularity }) {
-  if (trend.length < 2) return <p className="text-sm text-ink-muted">Eğilim için en az iki {granularity === 'WEEK' ? 'hafta' : 'ay'} gerekir.</p>;
+  const t = useT();
+  if (trend.length < 2) return <p className="text-sm text-ink-muted">{granularity === 'WEEK' ? t('surveys.report.trendNeedsWeeks') : t('surveys.report.trendNeedsMonths')}</p>;
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative flex h-36 items-stretch gap-1 overflow-x-auto" role="img" aria-label={trend.map((row) => `${row.bucket}: NPS ${signed(row.nps)}, ${row.responses} cevap`).join('; ')}>
+      <div className="relative flex h-36 items-stretch gap-1 overflow-x-auto" role="img" aria-label={trend.map((row) => t('surveys.report.trendAria', { bucket: row.bucket, nps: signed(row.nps), count: row.responses })).join('; ')}>
         <span className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
         {trend.map((row) => {
           const value = row.nps ?? 0;
           const height = `${(Math.abs(value) / 100) * 50}%`;
           return (
-            <span key={row.bucket} className="relative flex min-w-7 flex-1 flex-col" title={`${row.bucket} · NPS ${signed(row.nps)} · ${row.responses} cevap`}>
+            <span key={row.bucket} className="relative flex min-w-7 flex-1 flex-col" title={t('surveys.report.trendTitle', { bucket: row.bucket, nps: signed(row.nps), count: row.responses })}>
               <span className="flex flex-1 items-end justify-center">{value > 0 && <span className="w-3/5 rounded-t-sm bg-success" style={{ height: `calc(${height} * 2)` }} />}</span>
               <span className="flex flex-1 items-start justify-center">{value < 0 && <span className="w-3/5 rounded-b-sm bg-danger" style={{ height: `calc(${height} * 2)` }} />}</span>
             </span>
@@ -97,7 +94,7 @@ function Trend({ trend, granularity }) {
           <span key={row.bucket} className="min-w-7 flex-1 text-center tabular-nums">
             {row.bucket.slice(5).split('-').reverse().join('.')}
             <span className="block font-semibold text-ink-soft">{signed(row.nps)}</span>
-            <span className="block">{row.responses} cevap</span>
+            <span className="block">{t('surveys.answers', { count: row.responses })}</span>
           </span>
         ))}
       </div>
@@ -107,6 +104,7 @@ function Trend({ trend, granularity }) {
 
 /** AI dönem özeti: tema, alıntı, öneri; isteme düğmesi (yalnız ayar izniyle; maliyetli). @param {{ kind: string, period: { from: string, to: string }, comments: number }} props */
 function InsightPanel({ kind, period, comments }) {
+  const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const params = { kind, ...period };
@@ -121,26 +119,26 @@ function InsightPanel({ kind, period, comments }) {
   const canRequest = can(PERMISSIONS.SURVEYS_SETUP) && query.data?.available && comments > 0 && !pending;
   return (
     <Card
-      title="AI özeti"
-      description="Dönemin yorumlarından ana temalar, örnek alıntılar ve öneriler (geri bildirim ajanı). Puanları sistem hesaplar."
+      title={t('surveys.report.aiTitle')}
+      description={t('surveys.report.aiDescription')}
       actions={
         can(PERMISSIONS.SURVEYS_SETUP) && (
           <Button type="button" size="sm" icon="sparkles" disabled={!canRequest || request.isPending} onClick={() => request.mutate()}>
-            {pending ? 'Yazılıyor…' : insight ? 'Yeniden özetle' : 'Özet çıkar'}
+            {pending ? t('surveys.report.writing') : insight ? t('surveys.report.resummarize') : t('surveys.report.summarize')}
           </Button>
         )
       }
     >
       {query.isPending ? (
-        <Spinner label="Yükleniyor…" className="py-4" />
+        <Spinner label={t('surveys.loading')} className="py-4" />
       ) : query.isError ? (
         <Alert tone="danger">{query.error.message}</Alert>
       ) : (
         <div className="flex flex-col gap-3">
-          {!query.data.available && !insight && <Alert tone="info">AI özeti kullanılamıyor: {query.data.reason}</Alert>}
-          {query.data.available && comments === 0 && <p className="text-sm text-ink-muted">Bu dönemde yorumlu cevap yok.</p>}
-          {pending && <Spinner label="Özet yazılıyor; birkaç saniye sürer…" className="py-2" />}
-          {insight?.status === 'FAILED' && <Alert tone="warning">Özet yazılamadı: {insight.failureReason}</Alert>}
+          {!query.data.available && !insight && <Alert tone="info">{t('surveys.report.aiUnavailable', { reason: query.data.reason })}</Alert>}
+          {query.data.available && comments === 0 && <p className="text-sm text-ink-muted">{t('surveys.report.noComments')}</p>}
+          {pending && <Spinner label={t('surveys.report.aiPending')} className="py-2" />}
+          {insight?.status === 'FAILED' && <Alert tone="warning">{t('surveys.report.aiFailed', { reason: insight.failureReason })}</Alert>}
           {insight?.status === 'READY' && (
             <>
               <p className="text-sm leading-relaxed text-ink">{insight.summary}</p>
@@ -150,8 +148,8 @@ function InsightPanel({ kind, period, comments }) {
                     <li key={index} className="flex flex-col gap-1 rounded-control border border-line p-3">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-ink">{theme.title}</span>
-                        <Badge tone={SURVEY_SENTIMENT_TONES[theme.sentiment]}>{SURVEY_SENTIMENT_LABELS[theme.sentiment]}</Badge>
-                        {theme.share !== null && <span className="text-xs text-ink-muted">yorumların ~%{theme.share}</span>}
+                        <Badge tone={SURVEY_SENTIMENT_TONES[theme.sentiment]}>{t(`reviews.sentiment.${theme.sentiment}`)}</Badge>
+                        {theme.share !== null && <span className="text-xs text-ink-muted">{t('surveys.report.share', { pct: theme.share })}</span>}
                       </span>
                       {theme.quote && <span className="text-sm italic text-ink-soft">“{theme.quote}”</span>}
                     </li>
@@ -160,7 +158,7 @@ function InsightPanel({ kind, period, comments }) {
               )}
               {insight.actions.length > 0 && (
                 <div>
-                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">Öneriler</h4>
+                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('surveys.report.actions')}</h4>
                   <ul className="list-disc pl-5 text-sm text-ink">
                     {insight.actions.map((action, index) => (
                       <li key={index}>{action}</li>
@@ -169,8 +167,8 @@ function InsightPanel({ kind, period, comments }) {
                 </div>
               )}
               <p className="text-xs text-ink-muted">
-                {insight.commentCount} yorum · {insight.model} · {formatDateTime(insight.completedAt)}
-                {!query.data.available && ` · yeni özet istenemiyor: ${query.data.reason}`}
+                {t('surveys.report.aiFooter', { count: insight.commentCount, model: insight.model, time: formatDateTime(insight.completedAt) })}
+                {!query.data.available && t('surveys.report.aiNoNew', { reason: query.data.reason })}
               </p>
             </>
           )}
@@ -185,6 +183,7 @@ function InsightPanel({ kind, period, comments }) {
  * soru başına ortalama ve dağılım, konu başına puan, AI'ın etiketlediği konular, eğilim ve AI özeti.
  */
 export function SurveyReportPage() {
+  const t = useT();
   const [kind, setKind] = useState('POST_STAY');
   const [days, setDays] = useState('30');
   const period = periodOf(days);
@@ -195,52 +194,65 @@ export function SurveyReportPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end gap-3">
-        <ChoiceChips label="Anket" options={SURVEY_KINDS.map((value) => ({ value, label: SURVEY_KIND_LABELS[value] }))} value={kind} onChange={(value) => value && setKind(value)} />
-        <Select label="Dönem" options={SURVEY_PERIODS} value={days} onChange={(event) => setDays(event.target.value)} className="w-full sm:w-40" />
+        <ChoiceChips label={t('surveys.report.survey')} options={SURVEY_KINDS.map((value) => ({ value, label: t(`surveys.kind.${value}`) }))} value={kind} onChange={(value) => value && setKind(value)} />
+        <Select label={t('surveys.report.period')} options={SURVEY_PERIODS} value={days} onChange={(event) => setDays(event.target.value)} className="w-full sm:w-40" />
       </div>
       {query.isPending ? (
-        <Spinner label="Rapor hazırlanıyor…" className="py-10" />
+        <Spinner label={t('surveys.report.preparing')} className="py-10" />
       ) : query.isError ? (
-        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>Tekrar dene</Button>}>
+        <Alert tone="danger" action={<Button type="button" size="sm" variant="outline" onClick={() => query.refetch()}>{t('surveys.retry')}</Button>}>
           {query.error.message}
         </Alert>
       ) : report.responses === 0 ? (
-        <Alert tone="info" title="Bu dönemde cevap yok">
+        <Alert tone="info" title={t('surveys.report.noResponsesTitle')}>
           {report.invitations.sent > 0
-            ? `${report.invitations.sent} davet gitti, henüz cevaplanmadı.`
-            : 'Anketler Ayarlar sekmesinden açılınca çıkıştan sonra (ve istenirse konaklama içinde) misafire kendiliğinden gider.'}
+            ? t('surveys.report.sentNotAnswered', { count: report.invitations.sent })
+            : t('surveys.report.notEnabled')}
         </Alert>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {kind === 'POST_STAY' ? (
-              <Kpi label="NPS" value={signed(report.nps)} tone={npsTone(report.nps)} hint="Destekçi % − eleştiren % (−100…+100)">
+              <Kpi label="NPS" value={signed(report.nps)} tone={npsTone(report.nps)} hint={t('surveys.report.npsHint')}>
                 <NpsSplit counts={report.counts} />
               </Kpi>
             ) : (
-              <Kpi label="Genel puan" value={formatScore(report.ratingAverage)} tone={ratingTone(report.ratingAverage)} hint="Ara anket, 1–5" />
+              <Kpi label={t('surveys.report.overall')} value={formatScore(report.ratingAverage)} tone={ratingTone(report.ratingAverage)} hint={t('surveys.report.overallHint')} />
             )}
             <Kpi
-              label="Cevap"
-              value={report.responses.toLocaleString('tr-TR')}
-              hint={report.invitations.responseRate === null ? 'Dönemde davet yok' : `${report.invitations.sent.toLocaleString('tr-TR')} davetten %${report.invitations.responseRate.toLocaleString('tr-TR')} cevap · ${report.invitations.opened.toLocaleString('tr-TR')} açıldı`}
+              label={t('surveys.report.responses')}
+              value={report.responses.toLocaleString(getIntlLocale())}
+              hint={
+                report.invitations.responseRate === null
+                  ? t('surveys.report.noInvitations')
+                  : t('surveys.report.responseRate', {
+                      sent: report.invitations.sent.toLocaleString(getIntlLocale()),
+                      rate: report.invitations.responseRate.toLocaleString(getIntlLocale()),
+                      opened: report.invitations.opened.toLocaleString(getIntlLocale()),
+                    })
+              }
             />
-            {kind === 'POST_STAY' && <Kpi label="Puan ortalaması" value={formatScore(report.ratingAverage)} tone={ratingTone(report.ratingAverage)} hint="Bütün 1–5 puanların ortalaması" />}
-            <Kpi label="Düşük puan" value={report.lowScores.toLocaleString('tr-TR')} tone={report.lowScores ? 'danger' : 'neutral'} hint={`Açık takip ${report.followUps.open}${report.followUps.overdue ? ` · ${report.followUps.overdue} gecikmiş` : ''}`}>
+            {kind === 'POST_STAY' && <Kpi label={t('surveys.report.ratingAverage')} value={formatScore(report.ratingAverage)} tone={ratingTone(report.ratingAverage)} hint={t('surveys.report.ratingAverageHint')} />}
+            <Kpi
+              label={t('surveys.report.lowScores')}
+              value={report.lowScores.toLocaleString(getIntlLocale())}
+              tone={report.lowScores ? 'danger' : 'neutral'}
+              hint={`${t('surveys.report.openFollowUps', { count: report.followUps.open })}${report.followUps.overdue ? t('surveys.report.overdue', { count: report.followUps.overdue }) : ''}`}
+            >
               {report.followUps.open > 0 && (
                 <Link to="/anketler/takip" className="text-xs font-semibold text-ink-soft hover:underline">
-                  Takiplere git →
+                  {t('surveys.report.goToFollowUps')}
                 </Link>
               )}
             </Kpi>
           </div>
 
-          <Card title="Eğilim" description={report.granularity === 'WEEK' ? 'Haftalık NPS' : 'Aylık NPS'}>
-            {kind === 'POST_STAY' ? <Trend trend={report.trend} granularity={report.granularity} /> : <p className="text-sm text-ink-muted">Ara ankette NPS sorusu yok; genel puan üstte.</p>}
+          <Card title={t('surveys.report.trend')} description={report.granularity === 'WEEK' ? t('surveys.report.weekly') : t('surveys.report.monthly')}>
+            {kind === 'POST_STAY' ? <Trend trend={report.trend} granularity={report.granularity} /> : <p className="text-sm text-ink-muted">{t('surveys.report.noNpsMidStay')}</p>}
           </Card>
 
           <div className="grid gap-5 xl:grid-cols-2">
-            <Card title="Sorular" description="Soru başına cevap, ortalama ve dağılım (arşivdeki sorular dönemde cevabı varsa görünür).">
+            <Card title={t('surveys.report.questions')} description={t('surveys.report.questionsDescription')}>
               <ul className="divide-y divide-line">
                 {report.questions
                   .filter((question) => question.type !== 'TEXT')
@@ -249,8 +261,8 @@ export function SurveyReportPage() {
                       <span className="min-w-0">
                         <span className="block font-semibold text-ink">{question.text}</span>
                         <span className="text-xs text-ink-muted">
-                          {SURVEY_QUESTION_TYPE_LABELS[question.type]} · {SURVEY_TOPIC_LABELS[question.topic] ?? question.topic} · {question.answers} cevap
-                          {question.archived ? ' · arşivde' : ''}
+                          {t(`surveys.questionType.${question.type}`)} · {t(`reviews.topic.${question.topic}`, question.topic)} · {t('surveys.answers', { count: question.answers })}
+                          {question.archived ? t('surveys.report.archived') : ''}
                         </span>
                       </span>
                       {question.type === 'CHOICE' ? (
@@ -277,14 +289,14 @@ export function SurveyReportPage() {
             </Card>
 
             <div className="flex flex-col gap-5">
-              <Card title="Bölüm puanları" description="Konu başına 1–5 ortalaması (cevap sayısıyla ağırlıklı).">
+              <Card title={t('surveys.report.sectionScores')} description={t('surveys.report.sectionScoresDescription')}>
                 {report.topics.length === 0 ? (
-                  <p className="text-sm text-ink-muted">Bu dönemde puanlı soru cevabı yok.</p>
+                  <p className="text-sm text-ink-muted">{t('surveys.report.noRated')}</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
                     {report.topics.map((row) => (
                       <li key={row.topic} className="flex items-center gap-3 text-sm">
-                        <span className="w-32 shrink-0 text-ink-soft">{SURVEY_TOPIC_LABELS[row.topic]}</span>
+                        <span className="w-32 shrink-0 text-ink-soft">{t(`reviews.topic.${row.topic}`)}</span>
                         <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-muted">
                           <span className={`block h-full ${row.average >= 4.2 ? 'bg-success' : row.average >= 3.2 ? 'bg-warning' : 'bg-danger'}`} style={{ width: `${(row.average / 5) * 100}%` }} />
                         </span>
@@ -294,19 +306,19 @@ export function SurveyReportPage() {
                   </ul>
                 )}
               </Card>
-              <Card title="Yorumlarda geçen konular" description="AI'ın yorumlara verdiği konu etiketleri ve tonları.">
+              <Card title={t('surveys.report.aiTopics')} description={t('surveys.report.aiTopicsDescription')}>
                 {report.aiTopics.length === 0 ? (
-                  <p className="text-sm text-ink-muted">{report.comments ? 'Yorumlar henüz etiketlenmedi (AI kapalı olabilir).' : 'Bu dönemde yorum yok.'}</p>
+                  <p className="text-sm text-ink-muted">{report.comments ? t('surveys.report.notTagged') : t('surveys.report.noCommentsPeriod')}</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
                     {report.aiTopics.map((row) => (
                       <li key={row.topic} className="flex flex-wrap items-center gap-2 text-sm">
                         <Link to={`/anketler/cevaplar?topic=${row.topic}`} className="w-32 shrink-0 font-semibold text-ink hover:underline">
-                          {SURVEY_TOPIC_LABELS[row.topic]}
+                          {t(`reviews.topic.${row.topic}`)}
                         </Link>
-                        <span className="text-ink-muted">{row.mentions} yorum</span>
-                        {row.positive > 0 && <Badge tone="success">{row.positive} olumlu</Badge>}
-                        {row.negative > 0 && <Badge tone="danger">{row.negative} olumsuz</Badge>}
+                        <span className="text-ink-muted">{t('surveys.report.mentions', { count: row.mentions })}</span>
+                        {row.positive > 0 && <Badge tone="success">{t('surveys.report.positive', { count: row.positive })}</Badge>}
+                        {row.negative > 0 && <Badge tone="danger">{t('surveys.report.negative', { count: row.negative })}</Badge>}
                       </li>
                     ))}
                   </ul>

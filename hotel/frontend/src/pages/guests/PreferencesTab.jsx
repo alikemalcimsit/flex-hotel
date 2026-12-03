@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PREFERENCE_CATEGORIES, PREFERENCE_CONFIDENCES, PREFERENCE_SOURCES } from '@hotelos/hotel-contracts';
 import { Badge, Button, Select } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 import { formatDate } from '../../lib/format.js';
 import { ALLERGEN_OPTIONS, allergenLabel, prefCategoryLabel, prefConfidenceLabel, prefSourceLabel } from '../../lib/crm.js';
 
@@ -19,6 +20,7 @@ function valueLabel(pref) {
  * ALLERGY değerleri modül 43'ün alerjen kodlarından seçilir.
  */
 export function PreferencesTab({ preferences, actions, canManage }) {
+  const t = useT();
   const [draft, setDraft] = useState(EMPTY);
   const isAllergy = draft.category === 'ALLERGY';
 
@@ -31,23 +33,23 @@ export function PreferencesTab({ preferences, actions, canManage }) {
     <div className="space-y-5">
       {canManage && (
         <div className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-canvas p-4">
-          <Select label="Kategori" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value, value: '' })} options={CATEGORY_OPTIONS} />
+          <Select label={t('guests.prefs.category')} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value, value: '' })} options={CATEGORY_OPTIONS} />
           {isAllergy ? (
-            <Select label="Alerjen" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} options={[{ value: '', label: 'Seçin…' }, ...ALLERGEN_OPTIONS]} />
+            <Select label={t('guests.prefs.allergen')} value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} options={[{ value: '', label: t('guests.prefs.choose') }, ...ALLERGEN_OPTIONS]} />
           ) : (
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">Değer</span>
-              <input className="rounded-item border border-line-strong bg-surface px-3 py-2 text-sm" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} placeholder="Üst kat, sessiz…" />
+              <span className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted">{t('guests.prefs.value')}</span>
+              <input className="rounded-item border border-line-strong bg-surface px-3 py-2 text-sm" value={draft.value} onChange={(e) => setDraft({ ...draft, value: e.target.value })} placeholder={t('guests.prefs.valuePlaceholder')} />
             </label>
           )}
-          <Select label="Kaynak" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} options={SOURCE_OPTIONS} />
-          <Select label="Güven" value={draft.confidence} onChange={(e) => setDraft({ ...draft, confidence: e.target.value })} options={CONFIDENCE_OPTIONS} />
-          <Button icon="plus" onClick={add} disabled={!draft.value || actions.addPreference.isPending}>Ekle</Button>
+          <Select label={t('guests.prefs.source')} value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} options={SOURCE_OPTIONS} />
+          <Select label={t('guests.prefs.confidence')} value={draft.confidence} onChange={(e) => setDraft({ ...draft, confidence: e.target.value })} options={CONFIDENCE_OPTIONS} />
+          <Button icon="plus" onClick={add} disabled={!draft.value || actions.addPreference.isPending}>{t('guests.prefs.add')}</Button>
         </div>
       )}
 
       {preferences.length === 0 ? (
-        <p className="text-sm text-ink-muted">Henüz tercih kaydı yok.</p>
+        <p className="text-sm text-ink-muted">{t('guests.prefs.empty')}</p>
       ) : (
         <ul className="divide-y divide-line rounded-card border border-line">
           {preferences.map((pref) => (
@@ -55,14 +57,14 @@ export function PreferencesTab({ preferences, actions, canManage }) {
               <span className="flex flex-col">
                 <span className="font-semibold text-ink">{prefCategoryLabel(pref.category)}: {valueLabel(pref)}</span>
                 <span className="text-xs text-ink-muted">
-                  {prefSourceLabel(pref.source)} · Güven: {prefConfidenceLabel(pref.confidence)}
-                  {pref.lastConfirmedAt && ` · Son teyit: ${formatDate(pref.lastConfirmedAt)}`}
+                  {prefSourceLabel(pref.source)} · {t('guests.prefs.confidenceValue', { value: prefConfidenceLabel(pref.confidence) })}
+                  {pref.lastConfirmedAt && ` · ${t('guests.prefs.lastConfirmed', { date: formatDate(pref.lastConfirmedAt) })}`}
                 </span>
               </span>
               <span className="flex items-center gap-2">
-                {pref.category === 'ALLERGY' && <Badge tone="danger">Alerji</Badge>}
+                {pref.category === 'ALLERGY' && <Badge tone="danger">{t('guests.prefs.allergy')}</Badge>}
                 {canManage && (
-                  <Button variant="ghost" size="sm" icon="trash" onClick={() => actions.deletePreference.mutate(pref.id)} aria-label="Sil" />
+                  <Button variant="ghost" size="sm" icon="trash" onClick={() => actions.deletePreference.mutate(pref.id)} aria-label={t('guests.delete')} />
                 )}
               </span>
             </li>

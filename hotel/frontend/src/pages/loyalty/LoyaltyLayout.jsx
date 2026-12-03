@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { useLoyaltyLive } from '../../lib/loyalty.js';
 
 /**
@@ -8,15 +9,16 @@ import { useLoyaltyLive } from '../../lib/loyalty.js';
  * (`loyalty.manage`) sayfalarda gizlenir. Hesap sayfası (`/sadakat/uyeler/:accountId`) kabuğun dışında.
  */
 export function LoyaltyLayout() {
+  const t = useT();
   useLoyaltyLive();
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Sadakat programı" description="Folyo kapanınca harcamaya göre puan; konaklamada puanla indirim; son 12 aya göre seviye ve avantajlar." />
+      <PageHeader title={t('loyalty.layout.title')} description={t('loyalty.layout.description')} />
       <TabNav
-        label="Sadakat sayfaları"
+        label={t('loyalty.layout.tabs')}
         tabs={[
-          { to: '/sadakat/uyeler', label: 'Üyeler', icon: 'users' },
-          { to: '/sadakat/ayarlar', label: 'Ayarlar', icon: 'settings' },
+          { to: '/sadakat/uyeler', label: t('loyalty.layout.tabMembers'), icon: 'users' },
+          { to: '/sadakat/ayarlar', label: t('loyalty.layout.tabSettings'), icon: 'settings' },
         ]}
       />
       <Outlet />

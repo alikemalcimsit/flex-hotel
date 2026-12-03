@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { APPOINTMENT_STATUS_TONES, NEXT_STATUSES, appointmentStatusLabel, clinicKeys, formatDay, formatMoney, newRequestId } from '../../lib/clinic.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -22,6 +23,7 @@ const none = (label) => ({ value: '', label });
  * @param {{ setup: any, initial?: { day: string, time?: string, doctorId?: string, patient?: any }, appointment?: any, onClose: () => void, onSaved?: (row: any) => void }} props
  */
 export function AppointmentFormDialog({ setup, initial = { day: '' }, appointment = null, onClose, onSaved }) {
+  const t = useT();
   const editing = Boolean(appointment);
   const queryClient = useQueryClient();
   const [requestId] = useState(newRequestId);
@@ -67,7 +69,7 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
     mutationFn: (body) => (editing ? apiPut(`/clinic/appointments/${appointment.id}`, body) : apiPost('/clinic/appointments', body)),
     onSuccess: (row) => {
       queryClient.invalidateQueries({ queryKey: clinicKeys.all });
-      toastSuccess(editing ? 'Randevu güncellendi' : 'Randevu açıldı');
+      toastSuccess(editing ? t('clinic.appointmentForm.updated') : t('clinic.appointmentForm.created'));
       onSaved?.(row);
       onClose();
     },
@@ -79,7 +81,7 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
 
   function submit(event) {
     event.preventDefault();
-    if (!patient) return setErrors({ patientId: 'Hastayı seçin' });
+    if (!patient) return setErrors({ patientId: t('clinic.common.selectPatient') });
     const start = `${form.day}T${form.time}`;
     const common = { doctorId: form.doctorId, roomId: form.roomId || null, deviceId: form.deviceId || null, start, note: form.note || null, allowOutsideHours: form.allowOutsideHours };
     if (editing) return save.mutate({ ...common, expectedUpdatedAt: appointment.updatedAt, durationMinutes: duration });
@@ -97,20 +99,20 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
   }
 
   const doctorOptions = setup.doctors.filter((row) => row.active || row.id === form.doctorId).map((row) => ({ value: row.id, label: `${row.displayName}${row.specialty ? ` · ${row.specialty}` : ''}` }));
-  const serviceOptions = [none('Seçilmedi (süreyi girin)'), ...setup.services.filter((row) => row.active).map((row) => ({ value: row.id, label: `${row.name} · ${row.durationMinutes} dk · ${formatMoney(row.price)}` }))];
-  const roomOptions = [none(doctor?.defaultRoomId ? 'Hekimin odası' : 'Oda yok'), ...setup.rooms.map((row) => ({ value: row.id, label: `${row.number}${row.roomType ? ` · ${row.roomType}` : ''}` }))];
-  const deviceOptions = [none(service?.deviceId ? 'Hizmetin cihazı' : 'Cihaz yok'), ...setup.devices.filter((row) => row.active).map((row) => ({ value: row.id, label: row.name }))];
+  const serviceOptions = [none(t('clinic.appointmentForm.noService')), ...setup.services.filter((row) => row.active).map((row) => ({ value: row.id, label: `${row.name} · ${t('clinic.common.minutes', { minutes: row.durationMinutes })} · ${formatMoney(row.price)}` }))];
+  const roomOptions = [none(doctor?.defaultRoomId ? t('clinic.appointmentForm.doctorRoom') : t('clinic.appointmentForm.noRoom')), ...setup.rooms.map((row) => ({ value: row.id, label: `${row.number}${row.roomType ? ` · ${row.roomType}` : ''}` }))];
+  const deviceOptions = [none(service?.deviceId ? t('clinic.appointmentForm.serviceDevice') : t('clinic.appointmentForm.noDevice')), ...setup.devices.filter((row) => row.active).map((row) => ({ value: row.id, label: row.name }))];
 
   return (
     <Modal
       open
       size="lg"
-      title={editing ? 'Randevuyu taşı / düzenle' : 'Yeni randevu'}
+      title={editing ? t('clinic.appointmentForm.titleEdit') : t('clinic.appointmentForm.titleNew')}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Vazgeç</Button>
-          <Button type="submit" form="clinic-appointment-form" icon="check" disabled={save.isPending}>{save.isPending ? 'Kaydediliyor…' : 'Kaydet'}</Button>
+          <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button type="submit" form="clinic-appointment-form" icon="check" disabled={save.isPending}>{save.isPending ? t('common.saving') : t('common.save')}</Button>
         </div>
       }
     >
@@ -118,25 +120,25 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
         <div className="sm:col-span-2">
           <PatientField value={patient} onChange={(value) => { setPatient(value); set('planId', ''); set('sessionId', ''); }} error={errors.patientId} disabled={editing} />
         </div>
-        <Select label="Hekim" value={form.doctorId} onChange={(event) => set('doctorId', event.target.value)} options={doctorOptions} error={errors.doctorId} />
+        <Select label={t('clinic.common.doctor')} value={form.doctorId} onChange={(event) => set('doctorId', event.target.value)} options={doctorOptions} error={errors.doctorId} />
         {!editing && (
-          <Select label="Hizmet" value={form.serviceId} onChange={(event) => set('serviceId', event.target.value)} options={serviceOptions} error={errors.serviceId} disabled={Boolean(form.sessionId)} />
+          <Select label={t('clinic.common.service')} value={form.serviceId} onChange={(event) => set('serviceId', event.target.value)} options={serviceOptions} error={errors.serviceId} disabled={Boolean(form.sessionId)} />
         )}
         {!editing && (plans.data?.items?.length ?? 0) > 0 && (
           <>
-            <Select label="Tedavi planı (seans randevusu)" value={form.planId} onChange={(event) => { set('planId', event.target.value); set('sessionId', ''); }} options={[none('Plansız randevu'), ...plans.data.items.map((row) => ({ value: row.id, label: `${row.code} · ${row.title}` }))]} />
-            <Select label="Seans" value={form.sessionId} onChange={(event) => set('sessionId', event.target.value)} options={[none(form.planId ? 'Seans seçin' : '—'), ...openSessions.map((row) => ({ value: row.id, label: row.label }))]} disabled={!form.planId} error={errors.sessionId} />
+            <Select label={t('clinic.appointmentForm.plan')} value={form.planId} onChange={(event) => { set('planId', event.target.value); set('sessionId', ''); }} options={[none(t('clinic.appointmentForm.noPlan')), ...plans.data.items.map((row) => ({ value: row.id, label: `${row.code} · ${row.title}` }))]} />
+            <Select label={t('clinic.common.session')} value={form.sessionId} onChange={(event) => set('sessionId', event.target.value)} options={[none(form.planId ? t('clinic.appointmentForm.pickSession') : '—'), ...openSessions.map((row) => ({ value: row.id, label: row.label }))]} disabled={!form.planId} error={errors.sessionId} />
           </>
         )}
-        <Input label="Gün" type="date" value={form.day} onChange={(event) => set('day', event.target.value)} error={errors.start} />
-        <Input label="Saat" type="time" step={300} value={form.time} onChange={(event) => set('time', event.target.value)} />
-        <Input label="Süre (dakika)" inputMode="numeric" value={form.durationMinutes} placeholder={service ? String(service.durationMinutes) : '30'} onChange={(event) => set('durationMinutes', event.target.value.replace(/\D/g, ''))} error={errors.durationMinutes} />
-        <Select label="Muayene odası" value={form.roomId} onChange={(event) => set('roomId', event.target.value)} options={roomOptions} error={errors.roomId} />
-        <Select label="Cihaz" value={form.deviceId} onChange={(event) => set('deviceId', event.target.value)} options={deviceOptions} error={errors.deviceId} />
+        <Input label={t('clinic.common.day')} type="date" value={form.day} onChange={(event) => set('day', event.target.value)} error={errors.start} />
+        <Input label={t('clinic.appointmentForm.time')} type="time" step={300} value={form.time} onChange={(event) => set('time', event.target.value)} />
+        <Input label={t('clinic.common.durationMinutes')} inputMode="numeric" value={form.durationMinutes} placeholder={service ? String(service.durationMinutes) : '30'} onChange={(event) => set('durationMinutes', event.target.value.replace(/\D/g, ''))} error={errors.durationMinutes} />
+        <Select label={t('clinic.appointmentForm.room')} value={form.roomId} onChange={(event) => set('roomId', event.target.value)} options={roomOptions} error={errors.roomId} />
+        <Select label={t('clinic.appointmentForm.device')} value={form.deviceId} onChange={(event) => set('deviceId', event.target.value)} options={deviceOptions} error={errors.deviceId} />
         <div className="sm:col-span-2">
-          <p className="mb-1 text-xs font-semibold text-ink-muted">Boş saatler ({duration} dk)</p>
+          <p className="mb-1 text-xs font-semibold text-ink-muted">{t('clinic.appointmentForm.freeSlots', { minutes: duration })}</p>
           {free.isPending ? (
-            <p className="text-xs text-ink-muted">Hekim ve gün seçin…</p>
+            <p className="text-xs text-ink-muted">{t('clinic.appointmentForm.pickDoctorDay')}</p>
           ) : free.data?.slots?.length ? (
             <div className="flex flex-wrap gap-1.5">
               {free.data.slots.slice(0, 40).map((slot) => (
@@ -146,12 +148,12 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
               ))}
             </div>
           ) : (
-            <p className="text-xs text-ink-muted">Bu gün boş saat yok (çalışma saati, izin ya da dolu).</p>
+            <p className="text-xs text-ink-muted">{t('clinic.appointmentForm.noFreeSlots')}</p>
           )}
         </div>
-        <Textarea className="sm:col-span-2" label="İdari not (klinik bilgi yazmayın)" rows={2} value={form.note} onChange={(event) => set('note', event.target.value)} error={errors.note} />
+        <Textarea className="sm:col-span-2" label={t('clinic.appointmentForm.note')} rows={2} value={form.note} onChange={(event) => set('note', event.target.value)} error={errors.note} />
         <div className="sm:col-span-2">
-          <Checkbox id="clinic-outside-hours" label="Hekimin çalışma saati dışında (hekimle konuşuldu)" checked={form.allowOutsideHours} onChange={(event) => set('allowOutsideHours', event.target.checked)} />
+          <Checkbox id="clinic-outside-hours" label={t('clinic.appointmentForm.outsideHours')} checked={form.allowOutsideHours} onChange={(event) => set('allowOutsideHours', event.target.checked)} />
         </div>
       </form>
     </Modal>
@@ -163,6 +165,7 @@ export function AppointmentFormDialog({ setup, initial = { day: '' }, appointmen
  * @param {{ id: string, setup: any, onClose: () => void, timezone?: string }} props
  */
 export function AppointmentDetailDialog({ id, setup, onClose }) {
+  const t = useT();
   const can = useCan();
   const canSchedule = can(PERMISSIONS.CLINIC_SCHEDULE);
   const queryClient = useQueryClient();
@@ -176,7 +179,7 @@ export function AppointmentDetailDialog({ id, setup, onClose }) {
     onSuccess: (row) => {
       queryClient.setQueryData(clinicKeys.appointment(id), row);
       queryClient.invalidateQueries({ queryKey: ['clinic', 'calendar'] });
-      toastSuccess(`Randevu: ${appointmentStatusLabel(row.status)}`);
+      toastSuccess(t('clinic.appointmentDetail.statusChanged', { status: appointmentStatusLabel(row.status) }));
       setPending(null);
       setReason('');
     },
@@ -187,9 +190,9 @@ export function AppointmentDetailDialog({ id, setup, onClose }) {
 
   if (moving && row) return <AppointmentFormDialog setup={setup} appointment={row} onClose={() => setMoving(false)} />;
   return (
-    <Modal open size="md" title="Randevu" onClose={onClose}>
-      {detail.isPending && <p className="text-sm text-ink-muted">Yükleniyor…</p>}
-      {detail.isError && <Alert tone="danger" title="Randevu alınamadı">{detail.error.message}</Alert>}
+    <Modal open size="md" title={t('clinic.appointmentDetail.title')} onClose={onClose}>
+      {detail.isPending && <p className="text-sm text-ink-muted">{t('common.loading')}</p>}
+      {detail.isError && <Alert tone="danger" title={t('clinic.appointmentDetail.loadFailed')}>{detail.error.message}</Alert>}
       {row && (
         <div className="flex flex-col gap-4">
           <div className="flex items-start justify-between gap-3">
@@ -197,21 +200,21 @@ export function AppointmentDetailDialog({ id, setup, onClose }) {
               <Link to={`/klinik/hastalar/${row.patientId}`} className="text-base font-bold text-ink hover:underline">{row.patientName}</Link>
               <p className="text-xs text-ink-muted">{row.fileNo}{row.phone ? ` · ${row.phone}` : ''}</p>
             </div>
-            <Tag tone={APPOINTMENT_STATUS_TONES[row.status]}>{row.statusLabel}</Tag>
+            <Tag tone={APPOINTMENT_STATUS_TONES[row.status]}>{appointmentStatusLabel(row.status)}</Tag>
           </div>
           <dl className="grid grid-cols-2 gap-3">
-            <Field label="Gün / saat">{`${formatDay(row.day)} ${row.start}–${row.end}`}</Field>
-            <Field label="Hekim">{row.doctorName}</Field>
-            <Field label="Hizmet">{row.sessionLabel ?? row.serviceName}</Field>
-            <Field label="Oda / cihaz">{[row.roomNumber, row.deviceName].filter(Boolean).join(' · ') || '—'}</Field>
-            <Field label="Fiyat">{row.sessionLabel ? 'Plandan' : row.price ? formatMoney(row.price) : '—'}</Field>
-            <Field label="Hesaba yazıldı">{row.charged ? 'Evet' : 'Hayır'}</Field>
+            <Field label={t('clinic.appointmentDetail.dayTime')}>{`${formatDay(row.day)} ${row.start}–${row.end}`}</Field>
+            <Field label={t('clinic.common.doctor')}>{row.doctorName}</Field>
+            <Field label={t('clinic.common.service')}>{row.sessionLabel ?? row.serviceName}</Field>
+            <Field label={t('clinic.appointmentDetail.roomDevice')}>{[row.roomNumber, row.deviceName].filter(Boolean).join(' · ') || '—'}</Field>
+            <Field label={t('clinic.common.price')}>{row.sessionLabel ? t('clinic.appointmentDetail.fromPlan') : row.price ? formatMoney(row.price) : '—'}</Field>
+            <Field label={t('clinic.appointmentDetail.charged')}>{row.charged ? t('clinic.common.yes') : t('clinic.common.no')}</Field>
           </dl>
           {row.note && <p className="rounded-item bg-surface-muted px-3 py-2 text-sm text-ink-soft">{row.note}</p>}
-          {row.cancelReason && <p className="text-xs text-ink-muted">Gerekçe: {row.cancelReason}</p>}
+          {row.cancelReason && <p className="text-xs text-ink-muted">{t('clinic.appointmentDetail.reason', { reason: row.cancelReason })}</p>}
           {canSchedule && next.length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {['PLANNED', 'CONFIRMED'].includes(row.status) && <Button size="sm" variant="outline" icon="calendar" onClick={() => setMoving(true)}>Taşı</Button>}
+              {['PLANNED', 'CONFIRMED'].includes(row.status) && <Button size="sm" variant="outline" icon="calendar" onClick={() => setMoving(true)}>{t('clinic.appointmentDetail.move')}</Button>}
               {next.map((status) => (
                 <Button
                   key={status}
@@ -227,18 +230,18 @@ export function AppointmentDetailDialog({ id, setup, onClose }) {
           )}
           {pending && (
             <div className="flex flex-col gap-2 rounded-item border border-line p-3">
-              <Input label={pending === 'CANCELLED' ? 'İptal gerekçesi' : 'Not (isteğe bağlı)'} value={reason} onChange={(event) => setReason(event.target.value)} />
-              {pending === 'NO_SHOW' && <Checkbox id="clinic-waive-fee" label="Gelmedi bedelini yazma" checked={waiveFee} onChange={(event) => setWaiveFee(event.target.checked)} />}
+              <Input label={pending === 'CANCELLED' ? t('clinic.common.cancelReason') : t('clinic.appointmentDetail.noteOptional')} value={reason} onChange={(event) => setReason(event.target.value)} />
+              {pending === 'NO_SHOW' && <Checkbox id="clinic-waive-fee" label={t('clinic.appointmentDetail.waiveFee')} checked={waiveFee} onChange={(event) => setWaiveFee(event.target.checked)} />}
               <div className="flex justify-end gap-2">
-                <Button size="sm" variant="outline" onClick={() => setPending(null)}>Vazgeç</Button>
+                <Button size="sm" variant="outline" onClick={() => setPending(null)}>{t('common.cancel')}</Button>
                 <Button size="sm" variant="danger" disabled={change.isPending} onClick={() => change.mutate({ expectedUpdatedAt: row.updatedAt, status: pending, reason: reason || null, waiveFee })}>
-                  {appointmentStatusLabel(pending)} olarak işaretle
+                  {t('clinic.appointmentDetail.markAs', { status: appointmentStatusLabel(pending) })}
                 </Button>
               </div>
             </div>
           )}
           <p className="text-xs text-ink-muted">
-            Muayene notu hasta kartının "Klinik" sekmesinden yazılır (yetkili hekim). Ödeme ve fatura: hasta kartı → Hesaplar.
+            {t('clinic.appointmentDetail.footnote')}
           </p>
         </div>
       )}

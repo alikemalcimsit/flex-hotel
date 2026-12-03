@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/index.jsx';
 import { fieldLabel, formatAuditValue } from '../../lib/activity.js';
 
 /** Oluşturma / silmede gösterilen en fazla alan (kaydın anlık görüntüsü uzun olabilir). */
@@ -10,25 +11,26 @@ const MAX_SNAPSHOT_FIELDS = 40;
  * @param {{ row: { action: string, changedFields: string[], before: object | null, after: object | null } }} props
  */
 export function AuditValues({ row }) {
+  const t = useT();
   if (row.action === 'UPDATE') {
-    if (row.changedFields.length === 0) return <p className="text-xs text-ink-muted">Değişen alan kaydedilmemiş.</p>;
+    if (row.changedFields.length === 0) return <p className="text-xs text-ink-muted">{t('activity.values.noChangedFields')}</p>;
     return (
       <ValueTable
-        caption="Değişen alanlar"
-        headers={['Alan', 'Eski', 'Yeni']}
+        caption={t('activity.values.changedFields')}
+        headers={[t('activity.common.field'), t('activity.common.old'), t('activity.common.new')]}
         rows={row.changedFields.map((field) => [fieldLabel(field), formatAuditValue(row.before?.[field]), formatAuditValue(row.after?.[field])])}
       />
     );
   }
   const snapshot = row.action === 'DELETE' ? row.before : row.after;
   const entries = Object.entries(snapshot ?? {}).filter(([, value]) => value !== null && value !== undefined && value !== '');
-  if (entries.length === 0) return <p className="text-xs text-ink-muted">Kaydın anlık görüntüsü yok.</p>;
+  if (entries.length === 0) return <p className="text-xs text-ink-muted">{t('activity.values.noSnapshot')}</p>;
   return (
     <ValueTable
-      caption={row.action === 'DELETE' ? 'Silinmeden önceki hâli' : 'Oluşturulduğu hâli'}
-      headers={['Alan', 'Değer']}
+      caption={row.action === 'DELETE' ? t('activity.values.beforeDelete') : t('activity.values.created')}
+      headers={[t('activity.common.field'), t('activity.common.value')]}
       rows={entries.slice(0, MAX_SNAPSHOT_FIELDS).map(([field, value]) => [fieldLabel(field), formatAuditValue(value)])}
-      note={entries.length > MAX_SNAPSHOT_FIELDS ? `${entries.length - MAX_SNAPSHOT_FIELDS} alan daha var.` : null}
+      note={entries.length > MAX_SNAPSHOT_FIELDS ? t('activity.values.moreFields', { count: entries.length - MAX_SNAPSHOT_FIELDS }) : null}
     />
   );
 }

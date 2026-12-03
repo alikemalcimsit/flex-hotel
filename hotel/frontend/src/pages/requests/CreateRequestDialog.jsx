@@ -5,12 +5,9 @@ import {
   createRequestFromConversationSchema,
   defaultGuestRequestPriority,
   GUEST_REQUEST_CATEGORIES,
-  GUEST_REQUEST_CATEGORY_LABELS,
   GUEST_REQUEST_MANUAL_SOURCES,
   GUEST_REQUEST_PRIORITIES,
-  GUEST_REQUEST_PRIORITY_LABELS,
   GUEST_REQUEST_SLA_MINUTES,
-  GUEST_REQUEST_SOURCE_LABELS,
   MAX_REQUEST_DESCRIPTION_LENGTH,
   MAX_REQUEST_TITLE_LENGTH,
   utcToZonedWallTime,
@@ -20,6 +17,7 @@ import { Alert, Button, ERROR_CLASS, Icon, Input, LABEL_CLASS, Select, Textarea 
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { inboxKeys, requestKeys, useAssignees } from '../../lib/frontOffice.js';
 import { formatMinutes } from '../../lib/timeFormat.js';
@@ -77,6 +75,7 @@ function tomorrowOf(today) {
  * }} props
  */
 export function CreateRequestDialog({ conversation = null, message = null, onClose, onCreated }) {
+  const t = useT();
   const queryClient = useQueryClient();
   const { today, timeZone } = useHotelToday();
   const { options: assigneeOptions } = useAssignees();
@@ -116,7 +115,11 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
         ? apiPost(`/guest-requests/from-conversation/${conversation.id}`, payload)
         : apiPost('/guest-requests', payload),
     onSuccess: (created) => {
-      toastSuccess(`İstek açıldı: ${created.title}${created.room ? ` (Oda ${created.room.number})` : ''}`);
+      toastSuccess(
+        created.room
+          ? t('requests.toast.createdWithRoom', { title: created.title, room: created.room.number })
+          : t('requests.toast.created', { title: created.title }),
+      );
       queryClient.invalidateQueries({ queryKey: requestKeys.all });
       if (conversation) queryClient.invalidateQueries({ queryKey: inboxKeys.conversation(conversation.id) });
       onCreated?.(created);
@@ -138,7 +141,7 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
     event.preventDefault();
     const scheduledFor = values.scheduledWall ? zonedWallTimeToUtc(values.scheduledWall, timeZone) : null;
     if (values.scheduledWall && !scheduledFor) {
-      setErrors({ scheduledFor: 'Geçerli bir tarih ve saat seçin' });
+      setErrors({ scheduledFor: t('requests.common.invalidDateTime') });
       return;
     }
 
@@ -163,7 +166,7 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
         nextErrors[key] ??= issue.message;
       }
     }
-    if (roomRequired && !room) nextErrors.roomId ??= 'İsteğin odasını seçin';
+    if (roomRequired && !room) nextErrors.roomId ??= t('requests.create.roomRequired');
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -178,15 +181,15 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
     <Modal
       open
       size="lg"
-      title={conversation ? `İstek oluştur — ${conversation.contactName}` : 'Yeni misafir isteği'}
+      title={conversation ? t('requests.create.titleFromConversation', { name: conversation.contactName }) : t('requests.create.title')}
       onClose={mutation.isPending ? () => {} : onClose}
       footer={
         <>
           <Button variant="outline" onClick={onClose} disabled={mutation.isPending}>
-            Vazgeç
+            {t('requests.common.cancel')}
           </Button>
           <Button type="submit" form={FORM_ID} icon="plus" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Kaydediliyor…' : 'İsteği aç'}
+            {mutation.isPending ? t('requests.common.saving') : t('requests.create.submit')}
           </Button>
         </>
       }
@@ -194,14 +197,14 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
       <form id={FORM_ID} onSubmit={submit} className="flex flex-col gap-5" noValidate>
         {message && (
           <blockquote className="rounded-panel border-l-4 border-info bg-info-soft px-4 py-3 text-sm text-info-ink">
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.06em]">Misafirin mesajı</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.06em]">{t('requests.create.guestMessage')}</p>
             <p className="line-clamp-4 whitespace-pre-wrap">{message.text}</p>
           </blockquote>
         )}
 
         <fieldset>
-          <legend className={LABEL_CLASS}>Kategori</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Kategori">
+          <legend className={LABEL_CLASS}>{t('requests.common.category')}</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('requests.common.category')}>
             {GUEST_REQUEST_CATEGORIES.map((category) => {
               const selected = values.category === category;
               return (
@@ -221,7 +224,7 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
                   }`}
                 >
                   <Icon name={CATEGORY_ICONS[category]} className={`size-4 shrink-0 ${selected ? '' : 'text-ink-muted'}`} />
-                  {GUEST_REQUEST_CATEGORY_LABELS[category]}
+                  {t(`requests.category.${category}`)}
                 </button>
               );
             })}
@@ -232,16 +235,16 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
         <div className="grid gap-4 sm:grid-cols-2">
           {fixedRoom ? (
             <div className="flex flex-col gap-2">
-              <span className={LABEL_CLASS}>Oda</span>
+              <span className={LABEL_CLASS}>{t('requests.common.room')}</span>
               <p className="flex items-center gap-2 rounded-control border border-line bg-surface-muted px-4 py-2.5 text-sm">
                 <Icon name="bed" className="size-4 text-ink-muted" />
-                <span className="font-bold text-ink">Oda {fixedRoom.number}</span>
-                <span className="text-xs text-ink-muted">konuşmanın konaklaması ({conversation.stay.confirmationCode})</span>
+                <span className="font-bold text-ink">{t('requests.common.roomNumber', { number: fixedRoom.number })}</span>
+                <span className="text-xs text-ink-muted">{t('requests.create.stayRoom', { code: conversation.stay.confirmationCode })}</span>
               </p>
             </div>
           ) : (
             <RoomPicker
-              label={roomRequired ? 'Oda' : 'Oda (isteğe bağlı)'}
+              label={roomRequired ? t('requests.common.room') : t('requests.create.roomOptional')}
               value={room}
               onChange={(next) => {
                 setRoom(next);
@@ -252,16 +255,16 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
                 context ? (
                   <RoomContextHint context={context} />
                 ) : conversation?.stay ? (
-                  `Konaklama ${conversation.stay.confirmationCode} henüz odaya atanmadı.`
+                  t('requests.create.stayNotAssigned', { code: conversation.stay.confirmationCode })
                 ) : (
-                  'İçerideki misafir odadan kendiliğinden bulunur.'
+                  t('requests.create.roomHint')
                 )
               }
             />
           )}
 
           <Select
-            label="Öncelik"
+            label={t('requests.common.priority')}
             name="priority"
             value={values.priority}
             onChange={(event) => set('priority')(event.target.value)}
@@ -269,28 +272,31 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
             options={[
               {
                 value: PRIORITY_DEFAULT,
-                label: `Kategoriye göre (${GUEST_REQUEST_PRIORITY_LABELS[effectivePriority]})`,
+                label: t('requests.create.priorityByCategory', { priority: t(`requests.priority.${effectivePriority}`) }),
               },
               ...GUEST_REQUEST_PRIORITIES.map((priority) => ({
                 value: priority,
-                label: `${GUEST_REQUEST_PRIORITY_LABELS[priority]} — ${formatMinutes(GUEST_REQUEST_SLA_MINUTES[priority])} içinde`,
+                label: t('requests.create.priorityWithin', {
+                  priority: t(`requests.priority.${priority}`),
+                  time: formatMinutes(GUEST_REQUEST_SLA_MINUTES[priority]),
+                }),
               })),
             ]}
           />
         </div>
 
         <Input
-          label="Başlık"
+          label={t('requests.common.title')}
           name="title"
           value={values.title}
           maxLength={MAX_REQUEST_TITLE_LENGTH}
-          placeholder="ör. 2 havlu ve 1 yastık"
+          placeholder={t('requests.create.titlePlaceholder')}
           error={errors.title}
           onChange={(event) => set('title')(event.target.value)}
         />
 
         <Textarea
-          label="Açıklama (isteğe bağlı)"
+          label={t('requests.create.descriptionOptional')}
           name="description"
           rows={3}
           value={values.description}
@@ -301,7 +307,7 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
 
         <div className="flex flex-col gap-2">
           <Input
-            label={isWakeUp ? 'Uyandırma saati' : 'Belirli bir saatte mi? (isteğe bağlı)'}
+            label={isWakeUp ? t('requests.common.wakeUpTime') : t('requests.create.scheduledOptional')}
             name="scheduledFor"
             type="datetime-local"
             min={minWall}
@@ -312,44 +318,43 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
           />
           {isWakeUp && (
             <ChoiceChips
-              label="Yarın için hızlı saat"
-              options={WAKE_UP_TIMES.map((time) => ({ value: `${tomorrow}T${time}`, label: `Yarın ${time}` }))}
+              label={t('requests.create.quickTomorrow')}
+              options={WAKE_UP_TIMES.map((time) => ({ value: `${tomorrow}T${time}`, label: t('requests.create.tomorrowAt', { time }) }))}
               value={values.scheduledWall}
               onChange={set('scheduledWall')}
             />
           )}
           <p className="text-xs text-ink-muted">
             {values.scheduledWall
-              ? 'Hizmet süresi bu saate göre izlenir.'
-              : `Saat verilmezse hizmet süresi ${formatMinutes(GUEST_REQUEST_SLA_MINUTES[effectivePriority])}.`}{' '}
-            Saatler otelin saatiyle ({timeZone}).
+              ? t('requests.create.slaScheduled')
+              : t('requests.create.slaDefault', { time: formatMinutes(GUEST_REQUEST_SLA_MINUTES[effectivePriority]) })}{' '}
+            {t('requests.create.hotelTime', { timeZone })}
           </p>
           {browserTimeZone !== timeZone && (
             <Alert tone="warning">
-              Bu bilgisayarın saat dilimi ({browserTimeZone}) otelinkinden farklı. Girdiğiniz saat otelin saati olarak
-              kaydedilir.
+              {t('requests.create.timeZoneWarning', { browserTimeZone })}
             </Alert>
           )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
-            label="Atanan personel"
+            label={t('requests.common.assignedStaff')}
             name="assignedToId"
             value={values.assignedToId}
             onChange={(event) => set('assignedToId')(event.target.value)}
             error={errors.assignedToId}
-            options={[{ value: '', label: 'Şimdilik atama yok' }, ...assigneeOptions]}
+            options={[{ value: '', label: t('requests.create.noAssignment') }, ...assigneeOptions]}
           />
           {!conversation && (
             <Select
-              label="Nereden geldi?"
+              label={t('requests.create.source')}
               name="source"
               value={values.source}
               onChange={(event) => set('source')(event.target.value)}
               options={GUEST_REQUEST_MANUAL_SOURCES.map((source) => ({
                 value: source,
-                label: GUEST_REQUEST_SOURCE_LABELS[source],
+                label: t(`requests.source.${source}`),
               }))}
             />
           )}
@@ -365,19 +370,20 @@ export function CreateRequestDialog({ conversation = null, message = null, onClo
 
 /** Seçilen odada içeride kim var, kaç açık istek var. */
 function RoomContextHint({ context }) {
+  const t = useT();
   return (
     <span className="flex flex-wrap items-center gap-x-1.5">
       {context.stay ? (
         <>
           <Icon name="user" className="size-3.5" />
-          <span className="font-semibold text-ink-soft">İçeride: {context.stay.guestName}</span>
+          <span className="font-semibold text-ink-soft">{t('requests.create.inHouse', { name: context.stay.guestName })}</span>
           <span>({context.stay.confirmationCode})</span>
         </>
       ) : (
-        <span>Odada şu an konaklayan yok; istek misafirsiz açılır.</span>
+        <span>{t('requests.create.roomEmpty')}</span>
       )}
       {context.openRequests > 0 && (
-        <span className="font-semibold text-warning-ink">· bu odada {context.openRequests} açık istek var</span>
+        <span className="font-semibold text-warning-ink">{t('requests.create.openRequestsInRoom', { count: context.openRequests })}</span>
       )}
     </span>
   );

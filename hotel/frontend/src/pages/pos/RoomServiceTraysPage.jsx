@@ -5,6 +5,7 @@ import { MAX_TRAY_BATCH } from '@hotelos/hotel-contracts';
 import { Badge, Button, Card, Checkbox, EmptyState, Icon } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { usePosLive } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -21,6 +22,7 @@ const REFRESH_MS = 60_000;
  * işaretlese de sonuç aynı). Misafir bu arada oda değiştirdiyse tepsi eski odadadır; çıkış yaptıysa oda boşalmıştır.
  */
 export function RoomServiceTraysPage() {
+  const t = useT();
   const can = useCan();
   const operate = can(PERMISSIONS.POS_OPERATE);
   const { isLive } = usePosLive();
@@ -33,7 +35,7 @@ export function RoomServiceTraysPage() {
     onSuccess: (result) => {
       setSelected(new Set());
       queryClient.invalidateQueries({ queryKey: rsKeys.all });
-      toastSuccess(result.skipped ? `${result.collected} tepsi toplandı (${result.skipped} zaten işaretliydi)` : `${result.collected} tepsi toplandı`);
+      toastSuccess(result.skipped ? t('pos.rsTrays.collectedSkipped', { count: result.collected, skipped: result.skipped }) : t('pos.rsTrays.collected', { count: result.collected }));
     },
     onError: (error) => toastError(error.message),
   });
@@ -48,47 +50,47 @@ export function RoomServiceTraysPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Toplanacak tepsiler" description="Oda servisinin odada bıraktığı tepsiler. Toplayınca işaretleyin; süresi geçen tepsi oda servisine uyarı düşürür." />
+      <PageHeader title={t('pos.rsTrays.title')} description={t('pos.rsTrays.description')} />
       {operate && (
         <Link to={ROOM_SERVICE_PATH} className="flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Icon name="arrowLeft" className="size-4" /> Oda servisi panosu
+          <Icon name="arrowLeft" className="size-4" /> {t('pos.rsForm.back')}
         </Link>
       )}
       {query.isPending || query.isError ? (
-        <QueryFallback query={query} errorTitle="Tepsiler yüklenemedi" />
+        <QueryFallback query={query} errorTitle={t('pos.rsTrays.loadFailed')} />
       ) : query.data.total === 0 ? (
         <Card>
-          <EmptyState icon="checkCheck" title="Toplanacak tepsi yok" description="Teslim edilen siparişlerin tepsileri toplandı." />
+          <EmptyState icon="checkCheck" title={t('pos.rsTrays.empty')} description={t('pos.rsTrays.emptyHint')} />
         </Card>
       ) : (
         <Card
-          title={`${query.data.total} tepsi`}
-          description={`Uyarı süresi ${query.data.trayAlertMinutes} dakika`}
+          title={t('pos.rsTrays.count', { count: query.data.total })}
+          description={t('pos.rsTrays.alert', { minutes: query.data.trayAlertMinutes })}
           actions={
             <Button type="button" icon="checkCheck" onClick={() => collect.mutate([...selected])} disabled={busy || selected.size === 0}>
-              {busy ? 'İşaretleniyor…' : `Seçilenler toplandı (${selected.size})`}
+              {busy ? t('pos.rsTrays.marking') : t('pos.rsTrays.markSelected', { count: selected.size })}
             </Button>
           }
         >
           <ul className="flex flex-col divide-y divide-line">
             {query.data.items.map((tray) => (
               <li key={tray.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                <Checkbox label={`Oda ${tray.roomNumber}`} checked={selected.has(tray.id)} onChange={() => toggle(tray.id)} disabled={busy} />
+                <Checkbox label={t('pos.check.room', { room: tray.roomNumber })} checked={selected.has(tray.id)} onChange={() => toggle(tray.id)} disabled={busy} />
                 <span className="text-ink-soft">
                   {tray.guestName} · <span className="font-mono">{tray.number}</span>
                 </span>
-                {tray.checkedOut ? <Badge tone="neutral">Misafir çıktı</Badge> : tray.currentRoom && tray.currentRoom !== tray.roomNumber && <Badge tone="warning">Misafir {tray.currentRoom} odasında</Badge>}
+                {tray.checkedOut ? <Badge tone="neutral">{t('pos.rsTrays.checkedOut')}</Badge> : tray.currentRoom && tray.currentRoom !== tray.roomNumber && <Badge tone="warning">{t('pos.rsTrays.inRoom', { room: tray.currentRoom })}</Badge>}
                 <span className={tray.overdue ? 'font-semibold text-danger-ink' : 'text-ink-muted'}>
-                  teslim {dayClockText(tray.deliveredAt, timeZone)} · {durationText(tray.minutes)} önce
+                  {t('pos.rsTrays.deliveredAgo', { at: dayClockText(tray.deliveredAt, timeZone), ago: durationText(tray.minutes) })}
                 </span>
-                {tray.overdue && <Badge tone="danger">Süresi geçti</Badge>}
+                {tray.overdue && <Badge tone="danger">{t('pos.rsTrays.overdue')}</Badge>}
                 <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => collect.mutate([tray.id])} disabled={busy}>
-                  Toplandı
+                  {t('pos.rsTrays.collect')}
                 </Button>
               </li>
             ))}
           </ul>
-          {query.data.total > query.data.items.length && <p className="mt-2 text-xs text-ink-muted">En eski {query.data.items.length} tepsi gösteriliyor.</p>}
+          {query.data.total > query.data.items.length && <p className="mt-2 text-xs text-ink-muted">{t('pos.rsTrays.oldestN', { count: query.data.items.length })}</p>}
         </Card>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { Badge, Checkbox, Input, Select } from '@hotelos/ui';
+import { useT } from '../../i18n/index.jsx';
 
 /**
  * Sistemin bağlantı alanları (modül 62): alan tanımı sözleşmedeki sağlayıcı kataloğundan (`fields`). Sır alanı (şifre)
@@ -9,11 +10,12 @@ import { Badge, Checkbox, Input, Select } from '@hotelos/ui';
  *   errors: Record<string, string>, disabled?: boolean }} props
  */
 export function ProviderFields({ provider, config, onConfig, secrets, onSecrets, savedSecrets, clearSecrets, onClearSecrets, errors, disabled = false }) {
+  const t = useT();
   if (provider.fields.length === 0) return null;
   const setConfig = (key, value) => onConfig({ ...config, [key]: value });
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1 text-sm font-semibold text-ink">Bağlantı bilgileri</legend>
+      <legend className="mb-1 text-sm font-semibold text-ink">{t('devices.fields.title')}</legend>
       <div className="grid gap-3 sm:grid-cols-2">
         {provider.fields.map((field) => {
           const name = `device-field-${field.key}`;
@@ -26,13 +28,13 @@ export function ProviderFields({ provider, config, onConfig, secrets, onSecrets,
                   name={name}
                   type="password"
                   autoComplete="new-password"
-                  placeholder={saved ? 'Değiştirmek için yazın' : 'Yazın'}
+                  placeholder={saved ? t('devices.fields.secretChange') : t('devices.fields.secretEnter')}
                   value={secrets[field.key] ?? ''}
                   onChange={(event) => onSecrets({ ...secrets, [field.key]: event.target.value })}
                   error={errors[`secrets.${field.key}`]}
                   disabled={disabled || clearSecrets}
                 />
-                {saved && <Badge tone="success">Kayıtlı</Badge>}
+                {saved && <Badge tone="success">{t('devices.fields.saved')}</Badge>}
               </div>
             );
           }
@@ -60,7 +62,7 @@ export function ProviderFields({ provider, config, onConfig, secrets, onSecrets,
           );
         })}
       </div>
-      {savedSecrets.length > 0 && <Checkbox label="Kayıtlı sırları sil" name="device-clear-secrets" checked={clearSecrets} onChange={(event) => onClearSecrets(event.target.checked)} disabled={disabled} />}
+      {savedSecrets.length > 0 && <Checkbox label={t('devices.fields.clearSecrets')} name="device-clear-secrets" checked={clearSecrets} onChange={(event) => onClearSecrets(event.target.checked)} disabled={disabled} />}
     </fieldset>
   );
 }

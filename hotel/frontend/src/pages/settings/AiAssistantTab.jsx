@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AI_RESERVATION_STATUS_LABELS,
   AI_RESERVATION_STATUSES,
   aiSettingsSchema,
   MAX_HOTEL_INFO_LENGTH,
@@ -10,6 +9,7 @@ import {
 import { Alert, Badge, Card, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { FormActions } from '../../components/FormActions.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { aiKeys } from '../../lib/concierge.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -17,7 +17,7 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { AiUsageCard } from './AiUsageCard.jsx';
 
-const STATUS_OPTIONS = AI_RESERVATION_STATUSES.map((value) => ({ value, label: AI_RESERVATION_STATUS_LABELS[value] }));
+
 const EMPTY_PRICE = Object.freeze({ input: '', cachedInput: '', output: '' });
 
 /** @param {object} settings sunucudaki ayar */
@@ -50,6 +50,8 @@ const modelsOf = (form) => [...new Set([form.routerModel.trim(), form.conciergeM
  *   düşer ve yönetime zil uyarısı gider.
  */
 export function AiAssistantTab() {
+  const t = useT();
+  const statusOptions = AI_RESERVATION_STATUSES.map((value) => ({ value, label: t(`settings.aiReservationStatus.${value}`) }));
   const queryClient = useQueryClient();
   const can = useCan();
   const canManage = can(PERMISSIONS.SETTINGS_MANAGE);
@@ -69,7 +71,7 @@ export function AiAssistantTab() {
     onSuccess: (saved) => {
       queryClient.setQueryData(aiKeys.settings, saved);
       queryClient.invalidateQueries({ queryKey: aiKeys.usageAll });
-      toastSuccess(saved.enabled ? 'AI asistanı ayarı kaydedildi' : 'AI asistanı kapalı olarak kaydedildi');
+      toastSuccess(saved.enabled ? t('settings.ai.savedOn') : t('settings.ai.savedOff'));
     },
     onError: (error) => {
       toastError(error.message);
@@ -78,7 +80,7 @@ export function AiAssistantTab() {
     },
   });
 
-  if (!settings || !form) return <QueryFallback query={query} errorTitle="AI asistanı ayarı yüklenemedi" />;
+  if (!settings || !form) return <QueryFallback query={query} errorTitle={t('settings.ai.loadFailed')} />;
 
   const models = modelsOf(form);
   const setField = (field) => (event) => {
@@ -109,7 +111,7 @@ export function AiAssistantTab() {
     const result = validateWith(aiSettingsSchema, payload);
     if (!result.ok) {
       setErrors(result.errors);
-      toastError('Formda düzeltilecek alanlar var');
+      toastError(t('settings.ai.formErrors'));
       return;
     }
     setErrors({});
@@ -117,87 +119,85 @@ export function AiAssistantTab() {
   }
 
   const status = !settings.keyConfigured
-    ? { tone: 'neutral', label: 'Anahtar yok' }
+    ? { tone: 'neutral', label: t('settings.ai.statusNoKey') }
     : !settings.agentRunning
-      ? { tone: 'warning', label: 'Ajan çalışmıyor' }
+      ? { tone: 'warning', label: t('settings.ai.statusNotRunning') }
       : !settings.agentsEnabled
-        ? { tone: 'warning', label: 'Ajanlar kapalı' }
+        ? { tone: 'warning', label: t('settings.ai.statusAgentsOff') }
         : settings.enabled
-          ? { tone: 'success', label: 'Açık' }
-          : { tone: 'neutral', label: 'Kapalı' };
+          ? { tone: 'success', label: t('settings.common.on') }
+          : { tone: 'neutral', label: t('settings.common.off') };
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       {!settings.keyConfigured && (
-        <Alert tone="warning" title="Sunucuda model anahtarı tanımlı değil">
-          AI asistanı OpenAI anahtarıyla çalışır; anahtar güvenlik gereği bu ekrana girilmez, sunucunun ortam dosyasına
+        <Alert tone="warning" title={t('settings.ai.noKeyTitle')}>
+          {t('settings.ai.noKeyBefore')}
           <code className="mx-1 rounded bg-black/[0.06] px-1">OPENAI_API_KEY</code>
-          olarak eklenir ve sunucu yeniden başlatılır. O zamana kadar ayarlar kaydedilebilir ama AI misafire cevap vermez;
-          yeni konuşmalar personele düşer.
+          {t('settings.ai.noKeyAfter')}
         </Alert>
       )}
       {settings.keyConfigured && !settings.agentRunning && (
-        <Alert tone="warning" title="Anahtar tanımlı ama AI ajanları çalışmıyor">
-          Anahtar sunucu açıldıktan sonra eklenmiş olabilir. Sunucu yeniden başlatılınca ajanlar devreye girer.
+        <Alert tone="warning" title={t('settings.ai.notRunningTitle')}>
+          {t('settings.ai.notRunningBody')}
         </Alert>
       )}
       {settings.agentsEnabled === false && (
-        <Alert tone="warning" title="AI ajanları aktör panelinde kapatılmış">
-          Bu ayar açık olsa da AI misafire cevap vermez; yeni konuşmalar personelde açılır. Ajanları Yönetim › Aktörler ekranından açabilirsiniz.
+        <Alert tone="warning" title={t('settings.ai.agentsOffTitle')}>
+          {t('settings.ai.agentsOffBody')}
         </Alert>
       )}
       {!canManage && (
-        <Alert tone="info">Bu ayarı görüntüleyebilirsiniz; değiştirmek için "Ayarları yönet" yetkisi gerekir.</Alert>
+        <Alert tone="info">{t('settings.ai.readOnly')}</Alert>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <fieldset disabled={!canManage || mutation.isPending} className="flex flex-col gap-6">
           <Card
-            title="AI asistanı"
-            description="WhatsApp ve web chat'te misafirle konuşur: müsaitlik ve fiyat bakar, teklif hazırlar, misafir açıkça onaylayınca rezervasyonu açar ve onay kodunu yazar. Şikâyet ve personel isteğini size devreder."
+            title={t('settings.ai.title')}
+            description={t('settings.ai.description')}
             actions={<Badge tone={status.tone}>{status.label}</Badge>}
           >
             <div className="flex flex-col gap-5">
               <Checkbox
                 id="ai-enabled"
-                label="AI asistanı yeni mesajlara cevap versin"
-                hint="Kapalıyken yeni konuşmalar personelde başlar; AI'daki konuşmaya gelen mesaj konuşmayı personele alır."
+                label={t('settings.ai.enabled')}
+                hint={t('settings.ai.enabledHint')}
                 checked={form.enabled}
                 onChange={setField('enabled')}
               />
               <div className="grid gap-5 sm:grid-cols-2">
                 <Input
-                  label="Sınıflandırma modeli (küçük)"
+                  label={t('settings.ai.routerModel')}
                   name="routerModel"
                   autoComplete="off"
-                  placeholder="Sağlayıcıdaki model adı"
+                  placeholder={t('settings.ai.modelPlaceholder')}
                   value={form.routerModel}
                   error={errors.routerModel}
                   onChange={setField('routerModel')}
                 />
                 <Input
-                  label="Konuşma modeli"
+                  label={t('settings.ai.conciergeModel')}
                   name="conciergeModel"
                   autoComplete="off"
-                  placeholder="Sağlayıcıdaki model adı"
+                  placeholder={t('settings.ai.modelPlaceholder')}
                   value={form.conciergeModel}
                   error={errors.conciergeModel}
                   onChange={setField('conciergeModel')}
                 />
               </div>
               <p className="text-xs text-ink-muted">
-                Sınıflandırma modeli her misafir mesajının niyetini (rezervasyon, soru, şikâyet, personel isteği) belirler
-                ve uzun konuşmaları özetler; ucuz ve hızlı bir model yeter. Konuşma modeli misafire cevap yazar.
+                {t('settings.ai.modelsHint')}
               </p>
             </div>
           </Card>
 
           <Card
-            title="Model fiyatları"
-            description="Sağlayıcının fiyat sayfasındaki değerler: 1 milyon token başına USD. Maliyet ve günlük bütçe bu fiyatlarla hesaplanır; fiyatı girilmemiş modelle çağrı yapılmaz."
+            title={t('settings.ai.pricesTitle')}
+            description={t('settings.ai.pricesDescription')}
           >
             {models.length === 0 ? (
-              <p className="text-sm text-ink-muted">Önce model adlarını girin.</p>
+              <p className="text-sm text-ink-muted">{t('settings.ai.noModels')}</p>
             ) : (
               <div className="flex flex-col gap-5">
                 {models.map((model) => {
@@ -208,7 +208,7 @@ export function AiAssistantTab() {
                       <legend className="mb-1 text-sm font-bold text-ink">{model}</legend>
                       <div className="grid gap-5 sm:grid-cols-3">
                         <Input
-                          label="Girdi"
+                          label={t('settings.ai.priceInput')}
                           name={`price-${model}-input`}
                           inputMode="decimal"
                           placeholder="0.40"
@@ -217,7 +217,7 @@ export function AiAssistantTab() {
                           onChange={setPrice(model, 'input')}
                         />
                         <Input
-                          label="Önbellekli girdi"
+                          label={t('settings.ai.priceCached')}
                           name={`price-${model}-cached`}
                           inputMode="decimal"
                           placeholder="0.10"
@@ -226,7 +226,7 @@ export function AiAssistantTab() {
                           onChange={setPrice(model, 'cachedInput')}
                         />
                         <Input
-                          label="Çıktı"
+                          label={t('settings.ai.priceOutput')}
                           name={`price-${model}-output`}
                           inputMode="decimal"
                           placeholder="1.60"
@@ -247,10 +247,10 @@ export function AiAssistantTab() {
             )}
           </Card>
 
-          <Card title="Sınırlar ve rezervasyon" description="Bütçe bir sigortadır: dolunca AI o gün yeni mesaja cevap vermez, konuşmalar personele düşer.">
+          <Card title={t('settings.ai.limitsTitle')} description={t('settings.ai.limitsDescription')}>
             <div className="grid gap-5 sm:grid-cols-3">
               <Input
-                label="Günlük bütçe (USD)"
+                label={t('settings.ai.dailyBudget')}
                 name="dailyBudgetUsd"
                 inputMode="decimal"
                 placeholder="5.00"
@@ -259,7 +259,7 @@ export function AiAssistantTab() {
                 onChange={setField('dailyBudgetUsd')}
               />
               <Input
-                label="Konuşma başına günlük AI cevabı"
+                label={t('settings.ai.maxReplies')}
                 name="maxRepliesPerConversationDay"
                 type="number"
                 min="1"
@@ -269,32 +269,30 @@ export function AiAssistantTab() {
                 onChange={setField('maxRepliesPerConversationDay')}
               />
               <Select
-                label="AI'ın açtığı rezervasyon"
+                label={t('settings.ai.reservationStatus')}
                 name="reservationStatus"
                 value={form.reservationStatus}
-                options={STATUS_OPTIONS}
+                options={statusOptions}
                 error={errors.reservationStatus}
                 onChange={setField('reservationStatus')}
               />
             </div>
             <Alert tone="info" className="mt-5">
-              {form.reservationStatus === 'PENDING'
-                ? 'Misafir onaylayınca rezervasyon opsiyonlu açılır; misafire onay kodu ve "ekibimiz kesinleştirecek" yazılır. Resepsiyon rezervasyonlar ekranından kesinleştirir.'
-                : 'Misafir onaylayınca rezervasyon kesin açılır; misafire onay kodu yazılır. Yer yoksa rezervasyon açılmaz, misafire başka seçenek önerilir.'}{' '}
-              Sınır, aynı konuşmada bir günde yazılabilecek AI cevabıdır; dolunca konuşma personele geçer.
+              {form.reservationStatus === 'PENDING' ? t('settings.ai.pendingInfo') : t('settings.ai.confirmedInfo')}{' '}
+              {t('settings.ai.limitInfo')}
             </Alert>
           </Card>
 
           <Card
-            title="Misafire anlatılacak otel bilgisi"
-            description="Olanaklar, ulaşım, kurallar, sık sorulanlar. AI yalnızca buradaki ve otel ayarlarındaki bilgiyi söyler; burada olmayanı uydurmaz, personele yönlendirir."
+            title={t('settings.ai.infoTitle')}
+            description={t('settings.ai.infoDescription')}
           >
             <Textarea
-              label="Otel bilgisi"
+              label={t('settings.ai.hotelInfo')}
               name="hotelInfo"
               rows={8}
               maxLength={MAX_HOTEL_INFO_LENGTH}
-              placeholder={'Açık havuz 09:00-19:00 (Haziran-Eylül).\nÜcretsiz otopark.\nHavalimanına 25 km; transfer ücretli, resepsiyondan ayarlanır.\nEvcil hayvan kabul edilmez.'}
+              placeholder={t('settings.ai.hotelInfoPlaceholder')}
               value={form.hotelInfo}
               error={errors.hotelInfo}
               onChange={setField('hotelInfo')}

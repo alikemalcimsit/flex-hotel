@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SPA_SESSION_STATUS_LABELS, SPA_SESSION_STATUS_TONES, SPA_WEEKDAYS, SPA_WEEKDAY_SHORT, spaSessionCreateSchema, spaWeekday } from '@hotelos/hotel-contracts';
+import { SPA_SESSION_STATUS_TONES, SPA_WEEKDAYS, spaSessionCreateSchema, spaWeekday } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { MultiChips } from '../../components/MultiChips.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -15,13 +16,13 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const PAGE_SIZE = 50;
-const WEEKDAY_OPTIONS = SPA_WEEKDAYS.map((weekday) => ({ value: String(weekday), label: SPA_WEEKDAY_SHORT[weekday] }));
 
 /**
  * Grup dersleri (modül 57): seansların listesi (gün aralığı) ve yeni seans. Seans eğitmeni ve salonu takvimde tutar;
  * kontenjan dolunca kayıtlar yedek listeye yazılır. Satır seansın sayfasını (kayıtlar, yoklama, iptal) açar.
  */
 export function SpaSessionsPage() {
+  const t = useT();
   const can = useCan();
   const canSetup = can(PERMISSIONS.SPA_SETUP);
   const [range, setRange] = useState('week');
@@ -39,7 +40,7 @@ export function SpaSessionsPage() {
   const columns = [
     {
       key: 'when',
-      header: 'Gün ve saat',
+      header: t('spa.common.dayTime'),
       className: 'whitespace-nowrap',
       render: (row) => (
         <Link to={sessionPath(row.id)} className="block hover:underline">
@@ -52,12 +53,12 @@ export function SpaSessionsPage() {
     },
     {
       key: 'class',
-      header: 'Ders',
+      header: t('spa.sessions.class'),
       render: (row) => (
         <Link to={sessionPath(row.id)} className="block hover:underline">
           <span className="block font-semibold text-ink">{row.serviceName}</span>
           <span className="block text-xs text-ink-muted">
-            {row.instructor?.name ?? 'Eğitmensiz'}
+            {row.instructor?.name ?? t('spa.sessions.noInstructor')}
             {row.room ? ` · ${row.room.name}` : ''}
           </span>
         </Link>
@@ -65,38 +66,38 @@ export function SpaSessionsPage() {
     },
     {
       key: 'seats',
-      header: 'Kontenjan',
+      header: t('spa.common.capacity'),
       render: (row) => (
         <>
           <span className="block tabular-nums">
             {row.bookedCount} / {row.capacity}
           </span>
-          {row.status === 'SCHEDULED' && (row.waitlistCount > 0 ? <Badge tone="warning">{row.waitlistCount} yedekte</Badge> : row.free === 0 ? <Badge tone="info">Dolu</Badge> : <span className="text-xs text-ink-muted">{row.free} yer var</span>)}
+          {row.status === 'SCHEDULED' && (row.waitlistCount > 0 ? <Badge tone="warning">{t('spa.common.waitlisted', { count: row.waitlistCount })}</Badge> : row.free === 0 ? <Badge tone="info">{t('spa.common.full')}</Badge> : <span className="text-xs text-ink-muted">{t('spa.sessions.seatsFree', { count: row.free })}</span>)}
         </>
       ),
     },
-    { key: 'price', header: 'Kişi başı', className: 'text-right whitespace-nowrap', render: (row) => <span className="tabular-nums">{formatMoney(row.priceTotal, currency)}</span> },
-    { key: 'status', header: 'Durum', render: (row) => <Badge tone={SPA_SESSION_STATUS_TONES[row.status]}>{SPA_SESSION_STATUS_LABELS[row.status]}</Badge> },
+    { key: 'price', header: t('spa.sessions.perPerson'), className: 'text-right whitespace-nowrap', render: (row) => <span className="tabular-nums">{formatMoney(row.priceTotal, currency)}</span> },
+    { key: 'status', header: t('spa.common.status'), render: (row) => <Badge tone={SPA_SESSION_STATUS_TONES[row.status]}>{t(`spa.sessionStatus.${row.status}`)}</Badge> },
   ];
 
   return (
     <div className="flex flex-col gap-4">
       {setup.data && classes.length === 0 && (
-        <Alert tone="info" title="Grup dersi tanımlı değil">
-          Yoga, pilates gibi kontenjanlı dersler için Tanımlar → Hizmetler'den türü "Grup dersi" olan bir hizmet açın; sonra burada seanslarını planlayın.
+        <Alert tone="info" title={t('spa.sessions.noClassesTitle')}>
+          {t('spa.sessions.noClassesBody')}
         </Alert>
       )}
       <Toolbar
         actions={
           canSetup && (
             <Button type="button" icon="plus" onClick={() => setFormOpen(true)} disabled={classes.filter((service) => service.isActive).length === 0}>
-              Yeni seans
+              {t('spa.sessions.newSession')}
             </Button>
           )
         }
       >
-        <Select label="Dönem" compact options={SPA_RANGES.map(({ value, label }) => ({ value, label }))} value={range} onChange={(event) => setRange(event.target.value)} className="w-48" />
-        <Select label="Ders" compact options={[{ value: '', label: 'Bütün dersler' }, ...classes.map((service) => ({ value: service.id, label: service.name }))]} value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="w-52" />
+        <Select label={t('spa.common.period')} compact options={SPA_RANGES.map(({ value, label }) => ({ value, label }))} value={range} onChange={(event) => setRange(event.target.value)} className="w-48" />
+        <Select label={t('spa.sessions.class')} compact options={[{ value: '', label: t('spa.sessions.allClasses') }, ...classes.map((service) => ({ value: service.id, label: service.name }))]} value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="w-52" />
       </Toolbar>
       <DataTable
         columns={columns}
@@ -107,8 +108,8 @@ export function SpaSessionsPage() {
         error={list.isError ? list.error : null}
         onRetry={() => list.refetch()}
         onPageChange={setPage}
-        emptyTitle="Bu dönemde seans yok"
-        emptyHint={canSetup ? '"Yeni seans" ile tek bir ders ya da her hafta tekrarlanan dersler açın.' : 'Ders programını spa yöneticisi açar.'}
+        emptyTitle={t('spa.sessions.emptyTitle')}
+        emptyHint={canSetup ? t('spa.sessions.emptyHintSetup') : t('spa.sessions.emptyHint')}
       />
       {setup.data && <SessionFormDialog open={formOpen} onClose={() => setFormOpen(false)} setup={setup.data} classes={classes.filter((service) => service.isActive)} />}
     </div>
@@ -123,7 +124,9 @@ export function SpaSessionsPage() {
  * @param {{ open: boolean, onClose: () => void, setup: any, classes: any[] }} props
  */
 function SessionFormDialog({ open, onClose, setup, classes }) {
+  const t = useT();
   const queryClient = useQueryClient();
+  const weekdayOptions = SPA_WEEKDAYS.map((weekday) => ({ value: String(weekday), label: t(`spa.weekdayShort.${weekday}`) }));
   const blank = () => ({ serviceId: classes[0]?.id ?? '', day: setup.today, time: '09:00', therapistId: '', roomId: '', capacity: '', price: '', note: '', repeat: false, weekdays: [], until: shiftDay(setup.today, 28) });
   const [form, setForm] = useState(blank);
   const [errors, setErrors] = useState({});
@@ -147,9 +150,9 @@ function SessionFormDialog({ open, onClose, setup, classes }) {
       queryClient.invalidateQueries({ queryKey: spaKeys.all });
       if (data.skipped.length) {
         setResult(data);
-        toastSuccess(`${data.created.length} seans açıldı, ${data.skipped.length} gün atlandı`);
+        toastSuccess(t('spa.sessions.createdSkipped', { created: data.created.length, skipped: data.skipped.length }));
       } else {
-        toastSuccess(data.created.length === 1 ? 'Seans açıldı' : `${data.created.length} seans açıldı`);
+        toastSuccess(data.created.length === 1 ? t('spa.sessions.createdOne') : t('spa.sessions.created', { count: data.created.length }));
         onClose();
       }
     },
@@ -180,21 +183,21 @@ function SessionFormDialog({ open, onClose, setup, classes }) {
   return (
     <Modal
       open={open}
-      title="Yeni seans"
+      title={t('spa.sessions.newSession')}
       onClose={busy ? () => {} : onClose}
       size="lg"
       footer={
         result ? (
           <Button type="button" onClick={onClose}>
-            Kapat
+            {t('common.close')}
           </Button>
         ) : (
           <>
             <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-              Vazgeç
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="spa-session-form" icon="check" disabled={busy}>
-              {busy ? 'Açılıyor…' : form.repeat ? 'Seansları aç' : 'Seansı aç'}
+              {busy ? t('spa.common.opening') : form.repeat ? t('spa.sessions.submitMany') : t('spa.sessions.submit')}
             </Button>
           </>
         )
@@ -202,8 +205,8 @@ function SessionFormDialog({ open, onClose, setup, classes }) {
     >
       {result ? (
         <div className="flex flex-col gap-3">
-          <Alert tone="success">{result.created.length} seans açıldı.</Alert>
-          <Alert tone="warning" title={`${result.skipped.length} gün atlandı`}>
+          <Alert tone="success">{t('spa.sessions.createdDot', { count: result.created.length })}</Alert>
+          <Alert tone="warning" title={t('spa.sessions.skipped', { count: result.skipped.length })}>
             <ul className="mt-1 list-disc pl-5">
               {result.skipped.map((row) => (
                 <li key={row.day}>
@@ -215,29 +218,29 @@ function SessionFormDialog({ open, onClose, setup, classes }) {
         </div>
       ) : (
         <form id="spa-session-form" onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <Select label="Ders" value={form.serviceId} onChange={(event) => set({ serviceId: event.target.value, therapistId: '', roomId: '' })} error={errors.serviceId} disabled={busy} options={classes.map((item) => ({ value: item.id, label: `${item.name} · ${item.durationMinutes} dk` }))} />
+          <Select label={t('spa.sessions.class')} value={form.serviceId} onChange={(event) => set({ serviceId: event.target.value, therapistId: '', roomId: '' })} error={errors.serviceId} disabled={busy} options={classes.map((item) => ({ value: item.id, label: t('spa.common.nameMinutes', { name: item.name, minutes: item.durationMinutes }) }))} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Gün" type="date" min={setup.today} value={form.day} onChange={(event) => set({ day: event.target.value })} error={errors.startsAt} disabled={busy} />
-            <Input label="Saat" type="time" step={300} value={form.time} onChange={(event) => set({ time: event.target.value })} disabled={busy} />
+            <Input label={t('spa.common.day')} type="date" min={setup.today} value={form.day} onChange={(event) => set({ day: event.target.value })} error={errors.startsAt} disabled={busy} />
+            <Input label={t('spa.common.time')} type="time" step={300} value={form.time} onChange={(event) => set({ time: event.target.value })} disabled={busy} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {service?.therapistCount > 0 && (
-              <Select label="Eğitmen" value={form.therapistId} onChange={(event) => set({ therapistId: event.target.value })} error={errors.therapistId ?? errors.therapistIds} disabled={busy} options={[{ value: '', label: 'Uygun olan atansın' }, ...instructors.map((item) => ({ value: item.id, label: item.name }))]} />
+              <Select label={t('spa.common.instructor')} value={form.therapistId} onChange={(event) => set({ therapistId: event.target.value })} error={errors.therapistId ?? errors.therapistIds} disabled={busy} options={[{ value: '', label: t('spa.common.autoAssign') }, ...instructors.map((item) => ({ value: item.id, label: item.name }))]} />
             )}
             {service?.requiresRoom && (
-              <Select label="Salon" value={form.roomId} onChange={(event) => set({ roomId: event.target.value })} error={errors.roomId} disabled={busy} options={[{ value: '', label: 'Uygun olan atansın' }, ...rooms.map((item) => ({ value: item.id, label: item.name }))]} />
+              <Select label={t('spa.common.studio')} value={form.roomId} onChange={(event) => set({ roomId: event.target.value })} error={errors.roomId} disabled={busy} options={[{ value: '', label: t('spa.common.autoAssign') }, ...rooms.map((item) => ({ value: item.id, label: item.name }))]} />
             )}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Kontenjan" inputMode="numeric" value={form.capacity} onChange={(event) => set({ capacity: event.target.value })} error={errors.capacity} disabled={busy} placeholder={service ? `Dersin tanımı: ${service.capacity}` : ''} />
-            <Input label={`Kişi başı fiyat (${setup.currency})`} inputMode="decimal" value={form.price} onChange={(event) => set({ price: event.target.value })} error={errors.price} disabled={busy} placeholder={service ? `Dersin tanımı: ${service.price}` : ''} />
+            <Input label={t('spa.common.capacity')} inputMode="numeric" value={form.capacity} onChange={(event) => set({ capacity: event.target.value })} error={errors.capacity} disabled={busy} placeholder={service ? t('spa.sessions.classDefault', { value: service.capacity }) : ''} />
+            <Input label={t('spa.common.pricePerPerson', { currency: setup.currency })} inputMode="decimal" value={form.price} onChange={(event) => set({ price: event.target.value })} error={errors.price} disabled={busy} placeholder={service ? t('spa.sessions.classDefault', { value: service.price }) : ''} />
           </div>
-          <Textarea label="Not (isteğe bağlı)" rows={2} value={form.note} onChange={(event) => set({ note: event.target.value })} error={errors.note} disabled={busy} placeholder="Bahçede, mat getirin…" />
-          <Checkbox label="Her hafta tekrarla" hint="Seçilen günlerde, bitiş gününe kadar ayrı seanslar açılır." checked={form.repeat} onChange={(event) => set({ repeat: event.target.checked, weekdays: event.target.checked && form.weekdays.length === 0 ? [String(spaWeekday(form.day))] : form.weekdays })} disabled={busy} />
+          <Textarea label={t('spa.common.noteOptional')} rows={2} value={form.note} onChange={(event) => set({ note: event.target.value })} error={errors.note} disabled={busy} placeholder={t('spa.sessions.notePlaceholder')} />
+          <Checkbox label={t('spa.sessions.repeat')} hint={t('spa.sessions.repeatHint')} checked={form.repeat} onChange={(event) => set({ repeat: event.target.checked, weekdays: event.target.checked && form.weekdays.length === 0 ? [String(spaWeekday(form.day))] : form.weekdays })} disabled={busy} />
           {form.repeat && (
             <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
-              <MultiChips label="Günler" options={WEEKDAY_OPTIONS} values={form.weekdays} onChange={(weekdays) => set({ weekdays })} disabled={busy} error={errors['repeat.weekdays']} />
-              <Input label="Bitiş günü" type="date" min={form.day} value={form.until} onChange={(event) => set({ until: event.target.value })} error={errors['repeat.until']} disabled={busy} />
+              <MultiChips label={t('spa.sessions.weekdays')} options={weekdayOptions} values={form.weekdays} onChange={(weekdays) => set({ weekdays })} disabled={busy} error={errors['repeat.weekdays']} />
+              <Input label={t('spa.sessions.until')} type="date" min={form.day} value={form.until} onChange={(event) => set({ until: event.target.value })} error={errors['repeat.until']} disabled={busy} />
             </div>
           )}
         </form>

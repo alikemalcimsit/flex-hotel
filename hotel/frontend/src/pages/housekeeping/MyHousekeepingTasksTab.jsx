@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, EmptyState } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { useT } from '../../i18n/index.jsx';
 import { apiPatch, api, withQuery } from '../../lib/api.js';
 import {
   PRIORITY_TONES,
@@ -30,6 +31,7 @@ const POOL_PAGE_SIZE = 50;
  * "Başladım" diyen üstlenir.
  */
 export function MyHousekeepingTasksTab() {
+  const t = useT();
   const meId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const [issueTask, setIssueTask] = useState(null);
@@ -65,7 +67,7 @@ export function MyHousekeepingTasksTab() {
   const mutation = useMutation({
     mutationFn: ({ task, action }) => apiPatch(`/housekeeping/tasks/${task.id}/${action}`, { expectedUpdatedAt: task.updatedAt }),
     onSuccess: (_, { task, action }) => {
-      toastSuccess(`${task.room?.number ?? ''} ${action === 'start' ? 'başlandı' : 'bitti'}`);
+      toastSuccess(t(action === 'start' ? 'housekeeping.my.started' : 'housekeeping.my.finished', { room: task.room?.number ?? '' }));
       refresh();
     },
     onError: (error) => {
@@ -76,7 +78,7 @@ export function MyHousekeepingTasksTab() {
 
   // Yükleniyor ve hata ayrı: hata "üzerinizde görev yok" diye okunmasın.
   const waiting = [mineQuery, poolQuery].find((query) => !query.data);
-  if (waiting) return <QueryFallback query={waiting} errorTitle="Görevler yüklenemedi" />;
+  if (waiting) return <QueryFallback query={waiting} errorTitle={t('housekeeping.my.loadFailed')} />;
 
   const mine = sortForCleaner(mineQuery.data.items);
   const pool = sortForCleaner(poolQuery.data.items);
@@ -87,14 +89,14 @@ export function MyHousekeepingTasksTab() {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
       <div className="flex items-center justify-between text-sm text-ink-muted">
         <span>
-          Bugün bitirdiğim: <strong className="text-ink">{doneToday}</strong> · üzerimde:{' '}
+          {t('housekeeping.my.doneToday')} <strong className="text-ink">{doneToday}</strong> · {t('housekeeping.my.onMe')}{' '}
           <strong className="text-ink">{mine.length}</strong>
         </span>
-        <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? 'Canlı' : 'Canlı değil'}</Badge>
+        <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
       </div>
 
       {mine.length === 0 && pool.length === 0 ? (
-        <EmptyState icon="checkCircle" title="Üzerinizde görev yok" description="Yeni görev düştüğünde burada görünür." />
+        <EmptyState icon="checkCircle" title={t('housekeeping.my.emptyTitle')} description={t('housekeeping.my.emptyDescription')} />
       ) : (
         <>
           {mine.map((task) => (
@@ -103,10 +105,10 @@ export function MyHousekeepingTasksTab() {
           {pool.length > 0 && (
             <>
               <h2 className="mt-2 text-sm font-bold uppercase tracking-wide text-ink-muted">
-                Havuz — sahipsiz görevler ({poolTotal})
+                {t('housekeeping.my.pool', { count: poolTotal })}
               </h2>
               {poolTotal > pool.length && (
-                <p className="-mt-3 text-xs text-ink-muted">En acil {pool.length} tanesi gösteriliyor; üstlendikçe sıradakiler gelir.</p>
+                <p className="-mt-3 text-xs text-ink-muted">{t('housekeeping.my.poolPartial', { count: pool.length })}</p>
               )}
               {pool.map((task) => (
                 <TaskCard key={task.id} task={task} mutation={mutation} onIssue={() => setIssueTask(task)} claimable />
@@ -132,6 +134,7 @@ export function MyHousekeepingTasksTab() {
 
 /** @param {{ task: object, mutation: object, onIssue: () => void, claimable?: boolean }} props */
 function TaskCard({ task, mutation, onIssue, claimable = false }) {
+  const t = useT();
   const busy = mutation.isPending;
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-card">
@@ -139,7 +142,7 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
         <div>
           <p className="text-2xl font-black leading-tight">{task.room?.number ?? '—'}</p>
           <p className="text-sm text-ink-muted">
-            Kat {task.room?.floor ?? '—'} · {taskTypeLabel(task.type)}
+            {t('housekeeping.floorNumber', { floor: task.room?.floor ?? '—' })} · {taskTypeLabel(task.type)}
           </p>
         </div>
         <span className="flex flex-col items-end gap-1">
@@ -151,12 +154,12 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
       <div className="flex flex-wrap gap-1.5">
         {task.arrivalToday && (
           <Badge tone="info" dot>
-            Bugün giriş var — önce bu oda
+            {t('housekeeping.my.arrivalFirst')}
           </Badge>
         )}
-        {task.carriedOver && <Badge tone="warning">Dünden devreden</Badge>}
-        {task.issue && <Badge tone="danger">Sorun bildirildi</Badge>}
-        {task.guestRequest && <Badge tone="violet">Misafir isteği: {task.guestRequest.title}</Badge>}
+        {task.carriedOver && <Badge tone="warning">{t('housekeeping.my.carriedOver')}</Badge>}
+        {task.issue && <Badge tone="danger">{t('housekeeping.my.issueReported')}</Badge>}
+        {task.guestRequest && <Badge tone="violet">{t('housekeeping.my.guestRequest', { title: task.guestRequest.title })}</Badge>}
       </div>
 
       {task.notes && <p className="rounded-item bg-surface-muted p-2 text-sm">{task.notes}</p>}
@@ -169,14 +172,14 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
             disabled={busy}
             onClick={() => mutation.mutate({ task, action: 'start' })}
           >
-            {claimable ? 'Üstlen ve başla' : 'Başladım'}
+            {claimable ? t('housekeeping.my.claimStart') : t('housekeeping.my.iStarted')}
           </Button>
         )}
         <Button className={BIG_BUTTON_CLASS} disabled={busy} onClick={() => mutation.mutate({ task, action: 'complete' })}>
-          Bitti
+          {t('housekeeping.my.done')}
         </Button>
         <Button className={BIG_BUTTON_CLASS} variant="outline" icon="alertTriangle" disabled={busy} onClick={onIssue}>
-          Sorun var
+          {t('housekeeping.my.hasIssue')}
         </Button>
       </div>
     </section>
