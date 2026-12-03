@@ -1,4 +1,4 @@
-import { parseRoomRanges, setupTemplate } from '@hotelos/hotel-contracts';
+import { SETUP_MAX_ROOMS, parseRoomRanges, setupTemplate } from '@hotelos/hotel-contracts';
 
 /**
  * Kurulum sihirbazının form mantığı (modül 105): şablondan varsayılan değerler, kayıtlı taslağın üstüne bindirme, adım
@@ -25,6 +25,7 @@ export function defaultsFor(template, year) {
       groups: [],
     },
     SEASONS: { year, seasons: template.seasons.map((season) => ({ ...season })) },
+    USERS: { users: [] },
     MODULES: { modules: [...template.suggestedModules] },
   };
 }
@@ -50,6 +51,7 @@ export function hydrateForm(template, draft, year) {
     };
   }
   if (draft.SEASONS) form.SEASONS = { year: draft.SEASONS.year, seasons: draft.SEASONS.seasons.map((season) => ({ ...season, multiplier: text(season.multiplier) })) };
+  if (draft.USERS) form.USERS = { users: draft.USERS.users.map((user) => ({ ...user })) };
   if (draft.MODULES) form.MODULES = { modules: [...draft.MODULES.modules] };
   return form;
 }
@@ -81,11 +83,54 @@ export function stepPayload(step, form, templateKey) {
       };
     case 'SEASONS':
       return { year: Number(form.SEASONS.year), seasons: form.SEASONS.seasons.map((season) => ({ ...season, multiplier: String(season.multiplier).replace(',', '.') })) };
+    case 'USERS':
+      return { users: form.USERS.users.filter((user) => user.name.trim() !== '' || user.email.trim() !== '') };
     case 'MODULES':
       return { modules: form.MODULES.modules };
     default:
       throw new Error(`Girdi adımı değil: ${step}`);
   }
+}
+
+/**
+ * Excel'den yapıştırılan satırları oda gruplarına çevirir. Her satır: `numara <TAB> oda tipi kodu [<TAB> kat]` (tab, noktalı
+ * virgül ya da virgül ayırıcı; ilk satır başlıksa atlanır). Aynı tip + kat bir grupta toplanır. Hatalı satırda hiçbir şey
+ * döndürülmez: kullanıcı satır numarasıyla hatayı düzeltip yeniden yapıştırır.
+ *
+ * @param {string} text
+ * @param {readonly string[]} typeCodes tanımlı oda tipi kodları (büyük harf)
+ * @returns {{ groups: { roomTypeCode: string, range: string, floor: string }[], count: number, error: string | null }}
+ */
+export function groupsFromPaste(text, typeCodes) {
+  const fail = (error) => ({ groups: [], count: 0, error });
+  const lines = String(text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length === 0) return fail('Yapıştırılacak satır yok');
+
+  const byKey = new Map();
+  const seen = new Set();
+  let total = 0;
+  for (const [index, line] of lines.entries()) {
+    const [number = '', code = '', floor = ''] = line.split(/\t|;|,/).map((cell) => cell.trim());
+    if (!/^[A-Za-z]*\d+$/.test(number)) {
+      if (index === 0) continue;
+      return fail(`Satır ${index + 1}: geçersiz oda numarası "${number}"`);
+    }
+    const type = code.toUpperCase();
+    if (!typeCodes.includes(type)) return fail(`Satır ${index + 1}: tanımsız oda tipi "${code}"`);
+    if (floor !== '' && !/^-?\d{1,3}$/.test(floor)) return fail(`Satır ${index + 1}: kat sayı olmalı`);
+    if (seen.has(number)) return fail(`Satır ${index + 1}: oda numarası tekrar ediyor (${number})`);
+    seen.add(number);
+    total += 1;
+    if (total > SETUP_MAX_ROOMS) return fail(`En fazla ${SETUP_MAX_ROOMS} oda yapıştırılabilir`);
+    const key = `${type}|${floor}`;
+    byKey.set(key, [...(byKey.get(key) ?? []), number]);
+  }
+  if (total === 0) return fail('Yapıştırılacak oda satırı yok');
+  const groups = [...byKey].map(([key, numbers]) => {
+    const [roomTypeCode, floor] = key.split('|');
+    return { roomTypeCode, range: numbers.join(', '), floor };
+  });
+  return { groups, count: total, error: null };
 }
 
 /**

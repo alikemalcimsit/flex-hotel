@@ -88,6 +88,19 @@ export function allowedOrigins() {
 }
 
 /**
+ * Pazarlama sitesinin demo formu (modül 105) başka adresten (ör. flexai.tr) `/demo` uçlarını çağırır: bu kaynaklar da
+ * CORS'ta izinlidir (`DEMO_SIGNUP_ORIGINS`, virgülle ayrılmış). Uçlar zaten kimliksizdir; diğer uçlar yine token ister.
+ *
+ * @returns {string[]}
+ */
+export function demoSignupOrigins() {
+  return (process.env.DEMO_SIGNUP_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
+
+/**
  * `@fastify/cors` ve socket.io için origin denetleyicisi. Tarayıcı dışı
  * istemciler (curl, sunucudan sunucuya) Origin göndermez; onlar engellenmez —
  * CORS bir tarayıcı korumasıdır, kimlik doğrulama değil.

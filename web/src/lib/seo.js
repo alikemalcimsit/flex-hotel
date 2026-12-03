@@ -25,6 +25,16 @@ const HOME = {
   image: OG_IMAGE,
 }
 
+const DEMO = {
+  title: 'FlexHotel Ücretsiz Demo — 14 Gün Deneyin | FlexAI',
+  description: 'FlexHotel\'i örnek verilerle dolu kendi deneme otelinizde 14 gün ücretsiz deneyin. Kart gerekmez; tesis türünüzü seçin, dakikalar içinde hazır.',
+  path: '/demo',
+  image: OG_IMAGE,
+}
+
+/** Doğrulama sayfası kişiye özel bağlantıdır: arama sonuçlarında çıkmasın diye canonical demo formuna gider. */
+const DEMO_VERIFY = { ...DEMO, title: 'Demo hesabınızı doğrulayın | FlexAI', path: '/demo' }
+
 /**
  * Sektör çözümü sayfası.
  *
@@ -65,6 +75,9 @@ function verticalHead(slug) {
 /** @param {string} pathname @returns {{title: string, description: string, path: string, image: string, jsonLd?: object}} */
 export function buildHead(pathname) {
   const route = pathname || '/'
+
+  if (route === '/demo') return DEMO
+  if (route === '/demo/dogrula') return DEMO_VERIFY
 
   const vertical = /^\/cozumler\/([a-z0-9-]+)\/?$/.exec(route)
   if (vertical) return verticalHead(vertical[1]) ?? HOME

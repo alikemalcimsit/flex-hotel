@@ -4,6 +4,7 @@ import { prisma } from '../../db.js';
 import { ForbiddenError, UnauthorizedError } from '../../lib/errors.js';
 import { roleForHotel } from '../../lib/memberships.js';
 import { writeWithEvents } from '../../lib/write.js';
+import { DemoExpiredError, demoStateOf } from '../demo/guard.js';
 
 /**
  * Kimlik doğrulama servisi (modül 2).
@@ -44,6 +45,8 @@ export async function authenticate(email, password) {
   const user = await prisma.user.findFirst({ where: { email: email.toLowerCase(), isActive: true } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
   if (!user || !ok) throw new UnauthorizedError('E-posta veya şifre hatalı');
+  // Süresi dolmuş demo oteline giriş kapalı (parola doğruysa söylenir: kullanıcı neden giremediğini bilsin).
+  if ((await demoStateOf(user.hotelId)).expired) throw new DemoExpiredError();
   return user;
 }
 
@@ -125,6 +128,7 @@ export async function switchHotel(userId, { hotelId, refreshToken }) {
     const hotel = await tx.hotel.findFirst({ where: { id: hotelId }, select: { id: true } });
     const role = hotel ? await roleForHotel(tx, user, hotelId) : null;
     if (!role) throw new ForbiddenError('Bu otele erişiminiz yok');
+    if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
 
     await tx.refreshToken.update({ where: { id: existing.id }, data: { deletedAt: new Date() } });
     const token = newRefreshTokenValue();
@@ -172,6 +176,8 @@ export async function rotateRefreshToken(oldToken) {
     const sessionRole = await roleForHotel(tx, existing.user, existing.hotelId);
     const hotelId = sessionRole ? existing.hotelId : existing.user.hotelId;
     const role = sessionRole ?? existing.user.role;
+    // Süresi dolmuş demo yeni token alamaz (yenileme sonsuza kadar oturum uzatmasın).
+    if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
     const token = newRefreshTokenValue();
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
     await tx.refreshToken.create({ data: { hotelId, userId: existing.userId, token, expiresAt } });

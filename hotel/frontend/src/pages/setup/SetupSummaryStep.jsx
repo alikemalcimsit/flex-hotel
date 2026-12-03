@@ -36,6 +36,7 @@ export function SetupSummaryStep({ templateKey, form, saved, missing }) {
         <Row label={t('setup.summary.roomTypes')} value={form.ROOMS.roomTypes.map((type) => type.code).join(', ') || none} />
         <Row label={t('setup.summary.rooms')} value={rooms.error ?? String(rooms.count)} />
         <Row label={t('setup.summary.seasons')} value={saved.SEASONS && form.SEASONS.seasons.length ? form.SEASONS.seasons.map((season) => season.name).join(', ') : none} />
+        <Row label={t('setup.summary.users')} value={form.USERS.users.length ? form.USERS.users.map((user) => user.email).join(', ') : none} />
         <Row label={t('setup.summary.modules')} value={modules.length ? modules.join(', ') : none} />
       </dl>
       <Alert tone="info">{t('setup.summary.note')}</Alert>

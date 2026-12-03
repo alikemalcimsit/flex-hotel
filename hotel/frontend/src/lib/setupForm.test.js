@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SETUP_STEPS, SETUP_STEP_SCHEMAS, setupTemplate } from '@hotelos/hotel-contracts';
-import { defaultSetupYear, defaultsFor, hydrateForm, roomCountOf, stepPayload, suggestedModulesFor } from './setupForm.js';
+import { defaultSetupYear, defaultsFor, groupsFromPaste, hydrateForm, roomCountOf, stepPayload, suggestedModulesFor } from './setupForm.js';
 
 const boutique = setupTemplate('BOUTIQUE');
 
@@ -56,5 +56,50 @@ describe('kurulum formu', () => {
     const licensed = ['housekeeping', 'kbs'];
     assert.deepEqual(suggestedModulesFor(boutique, licensed), ['housekeeping', 'kbs']);
     assert.deepEqual(suggestedModulesFor(boutique, null), [...boutique.suggestedModules], 'lisans bilinmiyorsa (platform kurulumu) hepsi');
+  });
+
+  it('kullanıcı adımı: boş satırlar gönderilmez; taslaktan geri yüklenir', () => {
+    const form = defaultsFor(boutique, 2027);
+    form.USERS.users = [{ name: 'Ayşe Yılmaz', email: 'ayse@otel.test', role: 'FRONT_DESK' }, { name: '', email: '', role: 'MANAGER' }];
+    assert.equal(stepPayload('USERS', form, 'BOUTIQUE').users.length, 1);
+    const restored = hydrateForm(boutique, { USERS: { users: [{ name: 'Ali', email: 'ali@otel.test', role: 'MANAGER' }] } }, 2027);
+    assert.equal(restored.USERS.users[0].email, 'ali@otel.test');
+  });
+});
+
+describe('Excel yapıştırma', () => {
+  const codes = ['STD', 'DLX'];
+
+  it('tab ayırıcılı satırlar tip ve kata göre gruplanır; başlık satırı atlanır', () => {
+    const text = 'No\tTip\tKat\n101\tstd\n102\tSTD\n201\tDLX\n202\tDLX\t5';
+    const result = groupsFromPaste(text, codes);
+    assert.equal(result.error, null);
+    assert.equal(result.count, 4);
+    assert.deepEqual(result.groups, [
+      { roomTypeCode: 'STD', range: '101, 102', floor: '' },
+      { roomTypeCode: 'DLX', range: '201', floor: '' },
+      { roomTypeCode: 'DLX', range: '202', floor: '5' },
+    ]);
+  });
+
+  it('çıktı oda aralığı çözücüden geçer', () => {
+    const { groups } = groupsFromPaste('101;STD\n102;STD\nA7;DLX', codes);
+    assert.equal(roomCountOf(groups).count, 3);
+    assert.equal(roomCountOf(groups).error, null);
+  });
+
+  it('hatalar satır numarasıyla: tanımsız tip, geçersiz numara, tekrar, kat, boş', () => {
+    assert.match(groupsFromPaste('101\tXXX', codes).error, /Satır 1.*tanımsız/);
+    assert.match(groupsFromPaste('101\tSTD\n10x\tSTD', codes).error, /Satır 2.*geçersiz/);
+    assert.match(groupsFromPaste('101\tSTD\n101\tDLX', codes).error, /Satır 2.*tekrar/);
+    assert.match(groupsFromPaste('101\tSTD\tüç', codes).error, /Satır 1.*kat/);
+    assert.match(groupsFromPaste('   ', codes).error, /satır yok/);
+    assert.match(groupsFromPaste('Başlık\tTip', codes).error, /oda satırı yok/);
+    assert.deepEqual(groupsFromPaste('101\tXXX', codes).groups, []);
+  });
+
+  it('en çok 500 oda', () => {
+    const lines = Array.from({ length: 501 }, (_, index) => `${1000 + index}\tSTD`).join('\n');
+    assert.match(groupsFromPaste(lines, codes).error, /En fazla 500/);
   });
 });

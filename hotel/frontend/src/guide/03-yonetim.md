@@ -636,20 +636,23 @@ Salt okunur modül tablosu: numara, ad ve anahtar, açıklama, kategori, tür (�
 
 **Nerede:** `/kurulum`. Tesis henüz kurulmadıysa Panel'in üstünde "Kurulum bekliyor" bildirimi çıkar ve oradaki bağlantı sihirbazı açar. Ayarları yönetme izni ister (Yönetici).
 
-**Ne yapar:** Oda tipi ve odası olmayan **boş** bir tesisi birkaç adımda kurar: tesis türü → bilgiler → odalar → sezonlar → modüller → özet. Seçtiğiniz tür (butik otel, şehir oteli, resort, öğrenci yurdu, marina, apart) oda tiplerini, örnek fiyatları, sezonları, vergiyi ve önerilen modülleri hazır doldurur; her adımda değiştirirsiniz. Her adım sunucuya kaydedilir: sayfayı kapatıp sonra açarsanız kaldığınız adımdan devam edersiniz.
+**Ne yapar:** Oda tipi ve odası olmayan **boş** bir tesisi birkaç adımda kurar: tesis türü → bilgiler → odalar → sezonlar → kullanıcılar → modüller → özet. Seçtiğiniz tür (butik otel, şehir oteli, resort, öğrenci yurdu, marina, apart) oda tiplerini, örnek fiyatları, sezonları, vergiyi ve önerilen modülleri hazır doldurur; her adımda değiştirirsiniz. Her adım sunucuya kaydedilir: sayfayı kapatıp sonra açarsanız kaldığınız adımdan devam edersiniz.
 
 ### Adım adım
 
 1. **Tesis türü:** kartlardan birini seçin ve **Kaydet ve devam et**'e basın. Sonradan türü değiştirirseniz modül seçimi sıfırlanır.
 2. **Bilgiler:** tesis adı, adres, telefon, e-posta, saat dilimi, para birimi (3 harfli kod), giriş ve çıkış saati. Tesis kodu burada değişmez.
-3. **Odalar:** şablondaki oda tiplerini kendi tipinize ve fiyatınıza göre düzenleyin; sonra oda gruplarını girin. Her satır bir oda tipine bağlı numara aralığıdır: `101-120, 205` yazarsanız 21 oda kurulur. Kat, numaranın yüzler basamağından çıkar (101 → 1. kat); farklıysa "Kat" kutusuna yazın. `A101-A110` ve `001-020` biçimleri de çalışır. Altta toplam oda sayısı canlı görünür.
+3. **Odalar:** şablondaki oda tiplerini kendi tipinize ve fiyatınıza göre düzenleyin; sonra oda gruplarını girin. Her satır bir oda tipine bağlı numara aralığıdır: `101-120, 205` yazarsanız 21 oda kurulur. Kat, numaranın yüzler basamağından çıkar (101 → 1. kat); farklıysa "Kat" kutusuna yazın. `A101-A110` ve `001-020` biçimleri de çalışır. Altta toplam oda sayısı canlı görünür. Oda listeniz Excel'deyse **Excel'den yapıştır** kutusuna kopyalayın: her satır `oda numarası`, `oda tipi kodu`, (isteğe bağlı) `kat`; ilk satır başlıksa atlanır; hatalar satır numarasıyla söylenir. Yapıştırdığınız liste mevcut oda gruplarının yerine geçer.
 4. **Sezonlar:** ay-gün aralığı (`06-15` → `09-15`) ve çarpan; çarpan taban fiyatla çarpılır (1,4 = %40 zam). Yılı aşan sezon (20 Aralık – 5 Ocak) iki parçaya bölünür. Sezon eklemeden de geçebilirsiniz.
-5. **Modüller:** kullanmak istediklerinizi işaretleyin; bağımlı modül (ör. Online rezervasyon motoru için WhatsApp / web chat) kendiliğinden eklenir, kaldırınca ona bağlılar da kalkar. Paketinizde olmayan modül seçilemez.
-6. **Özet:** gözden geçirip **Kurulumu tamamla**'ya basın.
+5. **Kullanıcılar (isteğe bağlı):** çalışanların adı, e-postası ve rolü. Her biri için geçici parola üretilir; parolalar kurulum bitince **bir kez** gösterilir (hiçbir yere kaydedilmez, e-postayla gitmez): kopyalayıp kişilere iletin. Kullanıcı yönetme izniniz yoksa adım kapalıdır. E-posta zaten kayıtlıysa kurulum reddedilir.
+6. **Modüller:** kullanmak istediklerinizi işaretleyin; bağımlı modül (ör. Online rezervasyon motoru için WhatsApp / web chat) kendiliğinden eklenir, kaldırınca ona bağlılar da kalkar. Paketinizde olmayan modül seçilemez.
+7. **Özet:** gözden geçirip **Kurulumu tamamla**'ya basın.
 
 ### Arka planda
 
 Kurulum tek seferde uygulanır: bir adım bile hatalıysa hiçbir şey yazılmaz. Otel bilgileri güncellenir, oda tipleri, odalar, sezonlar ve KDV (örnek olarak %10) oluşur; ayar önbellekleri tazelenir. Sihirbaz paketinizi **değiştirmez**: modül seçimi lisansınızın içinde kalır (daha fazlasını FlexAI ekibi açar). Tesiste oda tipi ya da oda varsa sihirbaz çalışmaz ("Bu tesis zaten kurulu"); oturum açıkken siz ya da başkası oda eklerse kurulum reddedilir.
+
+Kurulum bitince sonuç ekranında oluşan oda / tip / sezon sayısı, (varsa) ilk giriş bilgileri ve **Sıradaki adımlar** listesi görünür: fiyatları gözden geçirme, kullanıcıları kontrol etme ve paketinizde olan bağlantılar (KBS, e-Fatura, sanal POS, kanal yöneticisi, donanım).
 
 ### Dikkat
 
@@ -657,6 +660,22 @@ Kurulum tek seferde uygulanır: bir adım bile hatalıysa hiçbir şey yazılmaz
 - Kurulumu iptal ederseniz taslak kapanır; yeni bir oturum başlatabilirsiniz.
 
 **Örnek:** 40 odalı bir butik otel: "Butik otel" şablonu, ad ve saatler, `101-120` Standart + `201-215` Deluxe + `301-305` Süit (`40` oda), Yaz sezonu 1,4, modül önerileri aynen. Beş dakikada oda planı, fiyat ve rezervasyon ekranları kullanıma hazır.
+
+### Demo talepleri (self-servis demo)
+
+**Nerede:** Platform → Demo talepleri, `/platform/demo`. Herkese açık form: pazarlama sitesinde `/demo` (FlexHotel çözüm sayfasındaki **Ücretsiz demo** düğmesi).
+
+**Akış:** Ziyaretçi formu doldurur (ad, e-posta, telefon, tesis adı, tesis türü, oda sayısı aralığı, KVKK onayı). Robot koruması: görünmez tuzak alan + tarayıcıda çözülen kısa iş kanıtı + IP başına günde 3 talep + aynı anda açık demo tavanı (`DEMO_MAX_OPEN`, varsayılan 200). Doğrulama e-postası 24 saat geçerlidir; bağlantıdaki belirteç adres çubuğunda `#` parçasındadır (sunucuya ve Referer'a gitmez) ve bağlantı yalnız düğmeye basınca demoyu kurar (e-posta tarayıcıları bağlantıyı önceden gezse de yanmaz). Aynı IP en çok 2 açık / bekleyen demo tutar: yalıtılmış bir otel (`DEMO-XXXXXX`), seçilen türün şablonu, seçilen aralığa göre 8 / 20 / 40 / 60 oda, bütün modüller (zincir ve açık API hariç), örnek rezervasyonlar ve yönetici hesabı. Giriş bilgisi sayfada bir kez gösterilir ve e-postayla da gider. Demo süresi 14 gündür (`DEMO_TTL_DAYS`).
+
+**Demoda neler kapalı:** Dış sistem bağlantı ayarları (KBS, sanal POS, e-Fatura, e-Defter, kanal yöneticisi, mesaj kanalları, donanım, açık API, AI ayarları) değiştirilemez (403 `DEMO_RESTRICTED`); bu bağlantılar yalnız test ortamıyla çalışır. Süre bitince giriş ve açık oturumlar kapanır (403 `DEMO_EXPIRED`).
+
+**Satış ekibi ne yapar:** Listeden durum ve süreyi izler. **Süre uzat** (1–60 gün; bitmiş demoyu yeniden açar), **Kapat** (giriş hemen kesilir), **Kalıcıya çevir** (yeni, demo olmayan otel kurulur: ayarlar, oda tipleri, vergiler, sezonlar ve odalar kopyalanır, yönetici oraya taşınır, örnek rezervasyonlar taşınmaz; paket seçilmezse demodaki modül listesi korunur), **Satış kaydı** (talep, `DEMO_SALES_HOTEL_ID` ile gösterilen otelin satış panosuna düşer), **Bağlantıyı üret** (doğrulama e-postası gitmediyse yeni bağlantı üretilir ve yalnız o ekranda gösterilir), **Parola sıfırla** (kişi giriş bilgisini kaybettiyse yeni geçici parola yalnız o ekranda görünür; eski parola ve açık oturumlar geçersiz olur).
+
+**Zamanlanmış bakım (saatlik):** Bitişe 3 ve 1 gün kala hatırlatma e-postası; süre dolunca durum "Süresi doldu"; bitişten (kapatılan demoda kapatma anından) 30 gün sonra kişisel veri anonimleştirilir (kullanıcı e-posta / ad / parola, misafir kartı, rezervasyon notları, denetim izi ve olay günlüğü, otel iletişim bilgisi, satış kaydındaki iletişim, talep kaydı; satırlar silinmez, otel kapanır). Doğrulanmayan talebin kişisel verisi bağlantı süresinden 7 gün sonra silinir.
+
+**Ayarlar (sunucu ortamı):** `PUBLIC_WEB_URL` (doğrulama bağlantısının sitesi), `PANEL_URL` (giriş adresi), `PLATFORM_SMTP_URL` + `PLATFORM_MAIL_FROM` (platform postası; yoksa e-posta GİTMEZ, durum "Posta ayarı yok" görünür ve bağlantı elle iletilir), `DEMO_SIGNUP_ORIGINS` (formun CORS izni), `DEMO_SALES_HOTEL_ID`, `VITE_DEMO_API_URL` (site derlemesinde API adresi).
+
+**Dikkat:** Demo kullanıcısının kendi yazdığı serbest metinler (not alanları) anonimleştirmede silinmez; örnek veri uydurmadır. Sanal POS / SMS / e-posta gibi dış sistemlerde gerçek veri girilmemesi gerektiği demo e-postasında yazar.
 
 ## Ekranlar ve izinler özeti
 

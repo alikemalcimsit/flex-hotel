@@ -223,3 +223,4 @@ export * from './clinic.js';
 export * from './modules.js';
 export * from './licensing.js';
 export * from './setup.js';
+export * from './demo.js';

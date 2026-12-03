@@ -870,7 +870,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 227 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 231 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -977,6 +977,15 @@ Sistem 227 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | Olay | Açıklama |
 | --- | --- |
 | `data.import.completed` | Excel'den toplu yükleme yazıldı (misafir listesi / fiyat planı); fiyat planlarının kendi olayları ayrıca yayınlanır. |
+
+### demo.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `demo.provisioned` | Self-servis demo (modül 105): demo oteli kuruldu / süresi doluyor / doldu / kalıcı otele çevrildi. Olaylar otel kapsamlıdır; otel yokken (talep, doğrulama bekliyor) olay yayınlanmaz, talep `DemoRequest` kaydında durur. |
+| `demo.expiring` |  |
+| `demo.expired` |  |
+| `demo.converted` |  |
 
 ### device.*
 
@@ -1821,11 +1830,11 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 324 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 325 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
-| `Hotel` | 34 |  |
+| `Hotel` | 36 |  |
 | `User` | 12 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
 | `RefreshToken` | 8 |  |
 | `RolePermission` | 6 | Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki varsayılanlara düşer; matris kaydedilince tüm roller için satır yazılır ve DB kaynak olur. ADMIN satır tutmaz — kod her zaman ADMIN'e tüm izinleri verir. |
@@ -2149,6 +2158,7 @@ Veritabanında 324 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `PlatformUser` | 10 | FlexAI ekibinin ayrı giriş alanı (modül 72 / 71): otel kullanıcılarından (`User`) tamamen ayrı tablo, ayrı token. Kendi kendine kayıt yok; `scripts/create-platform-user.mjs` ile açılır. |
 | `PlatformAudit` | 7 | Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı). |
 | `SetupSession` | 9 |  |
+| `DemoRequest` | 25 |  |
 
 ## Modül durumu
 
@@ -2260,4 +2270,4 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 102 | Kalite ve standart denetimi | Ali Kemal | planlı |
 | 103 | Sürdürülebilirlik | arkadaşın | planlı |
 | 104 | Anonim pazar karşılaştırması | Ali Kemal | planlı |
-| 105 | İlk kurulum sihirbazı ve self-servis demo |  | planlı |
+| 105 | İlk kurulum sihirbazı ve self-servis demo |  | kısmi (1/10) |

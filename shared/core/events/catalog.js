@@ -1201,6 +1201,14 @@ export const EVENT_CATALOG = Object.freeze({
     seasons: z.number().int().nonnegative(),
     modulesGranted: z.boolean(),
   }),
+  /**
+   * Self-servis demo (modül 105): demo oteli kuruldu / süresi doluyor / doldu / kalıcı otele çevrildi. Olaylar otel
+   * kapsamlıdır; otel yokken (talep, doğrulama bekliyor) olay yayınlanmaz, talep `DemoRequest` kaydında durur.
+   */
+  'demo.provisioned': hotelScoped.extend({ demoRequestId: z.string().uuid(), templateKey: z.string().min(1), expiresAt: z.string() }),
+  'demo.expiring': hotelScoped.extend({ demoRequestId: z.string().uuid(), daysLeft: z.number().int().nonnegative() }),
+  'demo.expired': hotelScoped.extend({ demoRequestId: z.string().uuid() }),
+  'demo.converted': hotelScoped.extend({ demoRequestId: z.string().uuid(), convertedHotelId: z.string().uuid() }),
   /** Devremülk (modül 66): ekranlar bununla tazelenir. */
   'timeshare.changed': hotelScoped.extend({
     area: z.enum(['OWNER', 'SHARE', 'USAGE', 'SWAP', 'POINTS', 'DUES', 'SETTINGS']),

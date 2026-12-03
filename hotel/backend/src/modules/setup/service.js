@@ -120,10 +120,12 @@ export async function saveStep(hotelId, sessionId, step, data, expectedUpdatedAt
  * @param {{ email: string }} actor
  * @param {string} hotelId
  * @param {string} sessionId
- * @param {{ grantModules?: boolean }} [options] `true`: seçilen modüller lisansa eklenir (yalnız platform / demo kurulumu);
- *   `false`: seçim lisansın dışına çıkamaz ve lisans değişmez.
+ * @param {{ grantModules?: boolean, canManageUsers?: boolean }} [options] `grantModules` `true`: seçilen modüller lisansa
+ *   eklenir (yalnız platform / demo kurulumu); `false`: seçim lisansın dışına çıkamaz ve lisans değişmez. `canManageUsers`:
+ *   kullanıcı adımındaki hesapları açma yetkisi (izin yoksa kullanıcılı taslak reddedilir).
+ * @returns {Promise<{ sessionId: string, roomTypes: number, rooms: number, seasons: number, users: number, modules: string[], credentials: object[] }>}
  */
-export async function completeSession(actor, hotelId, sessionId, { grantModules = false } = {}) {
+export async function completeSession(actor, hotelId, sessionId, { grantModules = false, canManageUsers = false } = {}) {
   return writeWithEvents(async (tx, stage) => {
     // Aynı oteli iki kişi aynı anda kurmasın.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`setup:${hotelId}`}, 0))`;
@@ -131,10 +133,12 @@ export async function completeSession(actor, hotelId, sessionId, { grantModules 
     const hotel = await tx.hotel.findFirst({ where: { id: hotelId, deletedAt: null }, select: { id: true, settings: true } });
     if (!hotel) throw new NotFoundError('Otel bulunamadı');
 
-    const summary = await applySetupDraft(tx, stage, { hotel, session, actorEmail: actor.email, grantModules });
-    await tx.setupSession.update({ where: { id: sessionId }, data: { status: 'COMPLETED', step: 'SUMMARY', completedAt: new Date() } });
+    const { credentials, ...summary } = await applySetupDraft(tx, stage, { hotel, session, actorEmail: actor.email, grantModules, canManageUsers });
+    // Parolalar taslakta durmaz (yalnız e-posta / ad / rol); tamamlanan oturumdan da silinir.
+    const { USERS: _users, ...cleanDraft } = /** @type {Record<string, unknown>} */ (session.draft);
+    await tx.setupSession.update({ where: { id: sessionId }, data: { status: 'COMPLETED', step: 'SUMMARY', completedAt: new Date(), draft: cleanDraft } });
     await recordAudit(tx, { hotelId, entity: 'SetupSession', entityId: sessionId, action: 'UPDATE', before: { status: ACTIVE }, after: { status: 'COMPLETED', ...summary } });
-    return { sessionId, ...summary };
+    return { sessionId, ...summary, credentials };
   }, { timeout: 30_000 });
 }
 

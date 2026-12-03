@@ -267,6 +267,64 @@ describe('kurulum sihirbazı (modül 105, entegrasyon)', { skip }, () => {
     });
   });
 
+  describe('kullanıcılar', () => {
+    const USERS_STEP = { users: [{ name: 'Ayşe Yılmaz', email: 'ayse@deniz.test', role: 'FRONT_DESK' }, { name: 'Ali Veli', email: 'ali@deniz.test', role: 'MANAGER' }] };
+
+    it('kullanıcılar açılır, parolalar yalnız yanıtta döner; denetim izi, olay ve taslakta parola yok; hesapla giriş olur', async () => {
+      const session = await start();
+      await saveAll(session.id);
+      body(await save(session.id, 'USERS', USERS_STEP));
+      const response = await call('POST', `/setup/sessions/${session.id}/complete`);
+      assert.match(response.headers['cache-control'], /no-store/);
+      const done = response.json().data;
+      assert.equal(done.users, 2);
+      assert.equal(done.credentials.length, 2);
+      for (const credential of done.credentials) {
+        assert.ok(credential.password.length >= 12);
+        const user = await db.user.findFirst({ where: { email: credential.email } });
+        assert.equal(user.hotelId, hotelId);
+        assert.equal(user.role, credential.role);
+        assert.notEqual(user.passwordHash, credential.password);
+        assert.equal((await app.inject({ method: 'POST', url: '/auth/login', payload: { email: credential.email, password: credential.password } })).statusCode, 200);
+      }
+
+      const secrets = done.credentials.map((credential) => credential.password);
+      const dump = JSON.stringify([
+        await db.auditLog.findMany({ where: { hotelId } }),
+        await db.eventLog.findMany({ where: { hotelId } }),
+        await db.setupSession.findMany({ where: { hotelId } }),
+      ]);
+      for (const secret of secrets) assert.equal(dump.includes(secret), false, 'parola hiçbir kayda yazılmaz');
+      assert.equal((await db.setupSession.findFirst({ where: { id: session.id } })).draft.USERS, undefined, 'tamamlanan taslaktan kullanıcı listesi silinir');
+    });
+
+    it('e-posta zaten kayıtlıysa 409 ve hiçbir şey yazılmaz', async () => {
+      const session = await start();
+      await saveAll(session.id);
+      body(await save(session.id, 'USERS', { users: [{ name: 'Yönetici Kopya', email: adminEmail, role: 'ADMIN' }] }));
+      const response = await call('POST', `/setup/sessions/${session.id}/complete`);
+      assert.equal(response.statusCode, 409, response.body);
+      assert.equal(response.json().code, 'EMAIL_IN_USE');
+      assert.equal(await db.room.count({ where: { hotelId } }), 0);
+    });
+
+    it('kullanıcı yönetme izni olmayan çağrı kullanıcılı taslağı uygulayamaz (403)', async () => {
+      const session = await start();
+      await saveAll(session.id);
+      body(await save(session.id, 'USERS', USERS_STEP));
+      await assert.rejects(() => service.completeSession({ email: adminEmail }, hotelId, session.id, { canManageUsers: false }), (error) => error.statusCode === 403);
+      assert.equal(await db.user.count({ where: { email: 'ayse@deniz.test' } }), 0);
+      assert.equal(await db.room.count({ where: { hotelId } }), 0);
+    });
+
+    it('kullanıcı adımı atlanırsa kimse açılmaz', async () => {
+      const session = await start();
+      await saveAll(session.id);
+      const done = body(await call('POST', `/setup/sessions/${session.id}/complete`));
+      assert.deepEqual({ users: done.users, credentials: done.credentials }, { users: 0, credentials: [] });
+    });
+  });
+
   describe('modüller ve lisans', () => {
     it('kiracı lisansının dışındaki modülü seçemez; lisans değişmez', async () => {
       const mini = await db.licensePackage.create({ data: { key: 'MINI', name: 'Mini', modules: ['housekeeping'] } });

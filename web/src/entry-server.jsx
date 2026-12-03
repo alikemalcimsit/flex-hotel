@@ -11,6 +11,8 @@ import { VERTICALS } from './data/verticals.js'
 /** Prerender edilecek adresler — ekip sayfası yalnızca CV'si olanlar için. */
 export const ROUTES = [
   '/',
+  '/demo',
+  '/demo/dogrula',
   ...VERTICALS.map((vertical) => `/cozumler/${vertical.slug}`),
   ...PEOPLE.filter((p) => p.hasPage).map((p) => `/ekip/${p.slug}`),
 ]

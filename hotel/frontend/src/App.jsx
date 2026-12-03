@@ -32,6 +32,7 @@ const PlatformLayout = lazy(() => import('./pages/platform/PlatformLayout.jsx').
 const PlatformHotelsPage = lazy(() => import('./pages/platform/HotelsPage.jsx').then((m) => ({ default: m.HotelsPage })));
 const PlatformHotelDetailPage = lazy(() => import('./pages/platform/HotelDetailPage.jsx').then((m) => ({ default: m.HotelDetailPage })));
 const PlatformPackagesPage = lazy(() => import('./pages/platform/PackagesPage.jsx').then((m) => ({ default: m.PackagesPage })));
+const PlatformDemoPage = lazy(() => import('./pages/platform/DemoRequestsPage.jsx').then((m) => ({ default: m.DemoRequestsPage })));
 const PlatformCatalogPage = lazy(() => import('./pages/platform/CatalogPage.jsx').then((m) => ({ default: m.CatalogPage })));
 const MyPackagePage = lazy(() => import('./pages/settings/MyPackagePage.jsx').then((m) => ({ default: m.MyPackagePage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx').then((m) => ({ default: m.SettingsPage })));
@@ -469,6 +470,7 @@ export default function App() {
             <Route path="oteller" element={<PlatformHotelsPage />} />
             <Route path="oteller/:id" element={<PlatformHotelDetailPage />} />
             <Route path="paketler" element={<PlatformPackagesPage />} />
+            <Route path="demo" element={<PlatformDemoPage />} />
             <Route path="katalog" element={<PlatformCatalogPage />} />
           </Route>
           <Route

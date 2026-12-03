@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MODULE_KEYS, effectiveModules, getModule, isModuleKey, missingDependencies, moduleName } from './modules.js';
 import { TIME_PATTERN, dateField, decimalField } from './fields.js';
+import { ROLES } from './permissions.js';
 import { roomTypeInputSchema } from './settings.js';
 
 /**
@@ -12,9 +13,9 @@ import { roomTypeInputSchema } from './settings.js';
  */
 
 /** Sihirbazın adımları (sırayla). Oda tipi ve odalar tek adımda: oda grubu bir oda tipine bağlanır. */
-export const SETUP_STEPS = Object.freeze(['TYPE', 'HOTEL', 'ROOMS', 'SEASONS', 'MODULES', 'SUMMARY']);
+export const SETUP_STEPS = Object.freeze(['TYPE', 'HOTEL', 'ROOMS', 'SEASONS', 'USERS', 'MODULES', 'SUMMARY']);
 
-/** Girdi alan adımlar (özet yalnız okunur). Kullanıcı daveti adımı sonraki dilimde gelecek. */
+/** Girdi alan adımlar (özet yalnız okunur). */
 export const SETUP_INPUT_STEPS = Object.freeze(SETUP_STEPS.filter((step) => step !== 'SUMMARY'));
 
 /** Sihirbazda bir seferde kurulacak en çok oda (daha büyüğü Excel yüklemesiyle ya da sonradan eklenir). */
@@ -411,6 +412,33 @@ export const setupSeasonsStepSchema = z
     return { ...value, rows };
   });
 
+/** Sihirbazda açılacak personel hesapları (en çok 20). Parolayı sunucu üretir; yalnız kurulum sonucunda bir kez görünür. */
+export const SETUP_MAX_USERS = 20;
+
+export const setupUsersStepSchema = z
+  .object({
+    users: z
+      .array(
+        z.object({
+          name: z.string({ error: 'Ad soyad zorunlu' }).trim().min(2, 'Ad soyad en az 2 karakter').max(120, 'Ad soyad en fazla 120 karakter'),
+          email: z.string({ error: 'E-posta zorunlu' }).trim().toLowerCase().max(200, 'E-posta en fazla 200 karakter').email('E-posta adresi geçersiz'),
+          role: z.enum(ROLES, { error: 'Rol seçin' }),
+        }),
+      )
+      .max(SETUP_MAX_USERS, `En fazla ${SETUP_MAX_USERS} kullanıcı`),
+  })
+  .transform((value, ctx) => {
+    const seen = new Set();
+    for (const [index, user] of value.users.entries()) {
+      if (seen.has(user.email)) {
+        ctx.addIssue({ code: 'custom', path: ['users', index, 'email'], message: `E-posta tekrar ediyor: ${user.email}` });
+        return z.NEVER;
+      }
+      seen.add(user.email);
+    }
+    return value;
+  });
+
 export const setupModulesStepSchema = z.object({
   modules: z
     .array(z.string().trim().min(1).max(60), { error: 'Modül listesi gerekli' })
@@ -424,6 +452,7 @@ export const SETUP_STEP_SCHEMAS = Object.freeze({
   HOTEL: setupHotelStepSchema,
   ROOMS: setupRoomsStepSchema,
   SEASONS: setupSeasonsStepSchema,
+  USERS: setupUsersStepSchema,
   MODULES: setupModulesStepSchema,
 });
 

@@ -26,10 +26,12 @@ export async function setupRoutes(app) {
     data: await service.saveStep(request.hotelId, request.params.sessionId, request.params.step, request.body.data, request.body.expectedUpdatedAt),
   }));
 
-  app.post('/sessions/:sessionId/complete', { ...manage, schema: { params: setupSessionParamSchema } }, async (request) => ({
-    success: true,
-    data: await service.completeSession(actorOf(request), request.hotelId, request.params.sessionId, { grantModules: false }),
-  }));
+  app.post('/sessions/:sessionId/complete', { ...manage, schema: { params: setupSessionParamSchema } }, async (request, reply) => {
+    // Yanıt, kullanıcı adımında üretilen ilk parolaları taşır: hiçbir ara katman saklamasın.
+    reply.header('cache-control', 'no-store');
+    const canManageUsers = request.auth.permissions.includes(PERMISSIONS.USERS_MANAGE);
+    return { success: true, data: await service.completeSession(actorOf(request), request.hotelId, request.params.sessionId, { grantModules: false, canManageUsers }) };
+  });
 
   app.post('/sessions/:sessionId/cancel', { ...manage, schema: { params: setupSessionParamSchema } }, async (request) => ({
     success: true,

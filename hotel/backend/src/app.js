@@ -17,6 +17,7 @@ import {
   CORS_ALLOWED_HEADERS,
   CORS_METHODS,
   correlationIdFrom,
+  demoSignupOrigins,
   rateLimitKey,
   requestLogSerializer,
   resolveJwtSecret,
@@ -132,6 +133,8 @@ import { registerPricingSubscribers, setPricingSubscriberLogger } from './module
 import { registerLicenseGate } from './modules/licensing/gate.js';
 import { licenseRoutes } from './modules/licensing/routes.js';
 import { platformRoutes } from './modules/licensing/platform-routes.js';
+import { registerDemoGuard } from './modules/demo/guard.js';
+import { demoPublicRoutes } from './modules/demo/routes.js';
 import { setLicenseLogger } from './modules/licensing/service.js';
 import { registerLicenseSubscribers } from './modules/licensing/subscribers.js';
 
@@ -261,7 +264,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
     // (modül 8/32; kanal ayarından, 60 sn önbellekli). Widget uçları dışındaki
     // her şey yine oturum ister — CORS tek başına kapı değildir.
     origin: (origin, callback) => {
-      if (!origin || origins.includes(origin)) return callback(null, true);
+      if (!origin || origins.includes(origin) || demoSignupOrigins().includes(origin)) return callback(null, true);
       webchatOrigins()
         .then((set) => callback(null, set.has(origin)))
         .catch(() => callback(null, false));
@@ -339,6 +342,9 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
 
   // Lisans kapısı (modül 72): kimlik çözüldükten sonra; lisanssız modülün ucu 403 MODULE_NOT_LICENSED.
   registerLicenseGate(app);
+  // Demo oteli (modül 105): süre + dış bağlantı kilidi + kota. Lisans kapısı gibi KİMLİKTEN SONRA ve HİÇBİR ROTADAN ÖNCE kaydedilir:
+  // Fastify kancaları kendinden önce kaydedilmiş rotalara (ör. /auth, /license) uygulanmaz.
+  registerDemoGuard(app);
 
   /**
    * Tüm hatalar aynı zarfla döner: `{ success, error, code, fields? }`.
@@ -418,6 +424,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   // Paket ve lisans (modül 72): otelin salt okunur lisansı + FlexAI ekibinin ayrı kimlikli platform alanı.
   await app.register(licenseRoutes, { prefix: '/license' });
   await app.register(platformRoutes, { prefix: '/platform' });
+  // Self-servis demo (modül 105): herkese açık talep / doğrulama uçları ve demo otelinin süre + dış bağlantı kapısı.
+  await app.register(demoPublicRoutes, { prefix: '/demo' });
   await app.register(userRoutes, { prefix: '/users' });
   await app.register(roleRoutes, { prefix: '/roles' });
   await app.register(settingsRoutes, { prefix: '/settings' });

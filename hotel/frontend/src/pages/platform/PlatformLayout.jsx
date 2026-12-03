@@ -8,6 +8,7 @@ import { usePlatformAuthStore } from '../../store/platformAuth.js';
 const NAV = [
   { to: '/platform/oteller', key: 'platform.nav.hotels' },
   { to: '/platform/paketler', key: 'platform.nav.packages' },
+  { to: '/platform/demo', key: 'platform.nav.demo' },
   { to: '/platform/katalog', key: 'platform.nav.catalog' },
 ];
 

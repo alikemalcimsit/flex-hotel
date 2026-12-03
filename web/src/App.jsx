@@ -5,6 +5,8 @@ import Footer from './components/Footer.jsx'
 import HomePage from './pages/HomePage.jsx'
 import PersonPage from './pages/PersonPage.jsx'
 import VerticalPage from './pages/VerticalPage.jsx'
+import DemoPage from './pages/DemoPage.jsx'
+import DemoVerifyPage from './pages/DemoVerifyPage.jsx'
 import { buildHead } from './lib/seo.js'
 
 /**
@@ -126,6 +128,8 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/cozumler/:slug" element={<VerticalPage />} />
           <Route path="/ekip/:slug" element={<PersonPage />} />
+          <Route path="/demo" element={<DemoPage />} />
+          <Route path="/demo/dogrula" element={<DemoVerifyPage />} />
         </Routes>
       </main>
 

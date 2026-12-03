@@ -373,7 +373,7 @@ export const MODULE_KEYS = Object.freeze(MODULE_CATALOG.map((module) => module.k
 export const CORE_MODULE_KEYS = Object.freeze(MODULE_CATALOG.filter((module) => module.core).map((module) => module.key));
 
 /** Kapının hiç sormadığı uçlar: kimlik, sağlık, lisansın kendisi, platform alanı, bulunamadı yakalayıcısı. */
-export const LICENSE_EXEMPT_PREFIXES = Object.freeze(['/health', '/auth', '/license', '/platform', '/*']);
+export const LICENSE_EXEMPT_PREFIXES = Object.freeze(['/health', '/auth', '/license', '/platform', '/demo', '/*']);
 
 /** Fastify'ın "bulunamadı" yakalayıcısı bu yollarla kaydedilir. */
 const NOT_FOUND_PATHS = Object.freeze(['*', '/*']);

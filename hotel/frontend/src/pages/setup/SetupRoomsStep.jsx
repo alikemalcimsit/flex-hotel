@@ -1,6 +1,7 @@
-import { Alert, Button, Input, Select } from '@hotelos/ui';
+import { useState } from 'react';
+import { Alert, Button, Input, Select, Textarea } from '@hotelos/ui';
 import { useT } from '../../i18n/index.jsx';
-import { roomCountOf } from '../../lib/setupForm.js';
+import { groupsFromPaste, roomCountOf } from '../../lib/setupForm.js';
 
 const EMPTY_TYPE = Object.freeze({ code: '', name: '', capacityAdults: 2, capacityChildren: 0, basePrice: '' });
 
@@ -12,10 +13,22 @@ const EMPTY_TYPE = Object.freeze({ code: '', name: '', capacityAdults: 2, capaci
 export function SetupRoomsStep({ value, errors, disabled, onChange }) {
   const t = useT();
   const { roomTypes, groups } = value;
+  const [pasted, setPasted] = useState('');
+  const [pasteNote, setPasteNote] = useState(null);
   const total = roomCountOf(groups);
   const setType = (index, key, next) => onChange({ ...value, roomTypes: roomTypes.map((type, at) => (at === index ? { ...type, [key]: next } : type)) });
   const setGroup = (index, key, next) => onChange({ ...value, groups: groups.map((group, at) => (at === index ? { ...group, [key]: next } : group)) });
   const typeOptions = roomTypes.filter((type) => type.code.trim()).map((type) => ({ value: type.code.trim().toUpperCase(), label: `${type.code.trim().toUpperCase()} — ${type.name}` }));
+  const applyPaste = () => {
+    const result = groupsFromPaste(pasted, typeOptions.map((option) => option.value));
+    if (result.error) {
+      setPasteNote({ tone: 'danger', text: result.error });
+      return;
+    }
+    onChange({ ...value, groups: result.groups });
+    setPasteNote({ tone: 'success', text: t('setup.rooms.pasteApplied', { count: result.count }) });
+    setPasted('');
+  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -53,6 +66,14 @@ export function SetupRoomsStep({ value, errors, disabled, onChange }) {
           <Button variant="outline" size="sm" icon="plus" disabled={disabled || typeOptions.length === 0} onClick={() => onChange({ ...value, groups: [...groups, { roomTypeCode: typeOptions[0].value, range: '', floor: '' }] })}>{t('setup.rooms.addGroup')}</Button>
           {total.error ? <span className="text-sm text-danger-ink">{total.error}</span> : <span className="text-sm font-semibold text-ink">{t('setup.rooms.total', { count: total.count })}</span>}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3" aria-labelledby="setup-room-paste">
+        <h3 id="setup-room-paste" className="text-sm font-semibold text-ink">{t('setup.rooms.pasteTitle')}</h3>
+        <p className="text-xs text-ink-muted">{t('setup.rooms.pasteHint')}</p>
+        <Textarea label={t('setup.rooms.pasteTitle')} rows={5} value={pasted} placeholder={t('setup.rooms.pastePlaceholder')} onChange={(event) => setPasted(event.target.value)} disabled={disabled || typeOptions.length === 0} />
+        {pasteNote && <Alert tone={pasteNote.tone}>{pasteNote.text}</Alert>}
+        <div><Button variant="outline" size="sm" disabled={disabled || pasted.trim() === ''} onClick={applyPaste}>{t('setup.rooms.pasteButton')}</Button></div>
       </section>
     </div>
   );

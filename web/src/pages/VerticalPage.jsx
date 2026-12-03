@@ -68,6 +68,12 @@ export default function VerticalPage() {
                 Projenizi konuşalım
                 <Icon name="arrowRight" className="h-5 w-5" />
               </a>
+              {vertical.key === 'hotel' ? (
+                <Link to="/demo" className="tpl-btn text-lg">
+                  Ücretsiz demo
+                  <Icon name="arrowRight" className="h-5 w-5" />
+                </Link>
+              ) : null}
               {vertical.hasPanel ? (
                 <a href={COMPANY.panelUrl} aria-label="Panele giriş" className="tpl-icon-btn">
                   <Icon name="key" className="size-8" />

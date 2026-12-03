@@ -17,6 +17,7 @@ import {
   setupModulesStepSchema,
   setupSeasonsStepSchema,
   setupTypeStepSchema,
+  setupUsersStepSchema,
 } from './setup.js';
 
 describe('kurulum şablonları', () => {
@@ -253,5 +254,17 @@ describe('adım girdi şemaları', () => {
   it('modül adımı: tekrarlar tekilleşir', () => {
     const parsed = setupModulesStepSchema.parse({ modules: ['spa', 'spa', ' kbs '] });
     assert.deepEqual(parsed.modules, ['spa', 'kbs']);
+  });
+
+  it('kullanıcı adımı: e-posta küçük harfe çevrilir, rol geçerli olmalı, tekrar ve boş liste', () => {
+    const ok = setupUsersStepSchema.safeParse({ users: [{ name: 'Ayşe Yılmaz', email: ' Ayse@Otel.TEST ', role: 'FRONT_DESK' }] });
+    assert.equal(ok.success, true);
+    assert.equal(ok.data.users[0].email, 'ayse@otel.test');
+    assert.equal(setupUsersStepSchema.safeParse({ users: [] }).success, true, 'kullanıcısız kurulum olur');
+    assert.equal(setupUsersStepSchema.safeParse({ users: [{ name: 'A', email: 'a@b.test', role: 'FRONT_DESK' }] }).success, false);
+    assert.equal(setupUsersStepSchema.safeParse({ users: [{ name: 'Ayşe Yılmaz', email: 'a@b.test', role: 'KRAL' }] }).success, false);
+    const dup = setupUsersStepSchema.safeParse({ users: [{ name: 'Ayşe Yılmaz', email: 'a@b.test', role: 'ADMIN' }, { name: 'Ali Veli', email: 'A@B.test', role: 'MANAGER' }] });
+    assert.equal(dup.success, false);
+    assert.match(dup.error.issues[0].message, /tekrar/i);
   });
 });

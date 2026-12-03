@@ -770,6 +770,9 @@ model Hotel {
   code                          String             @unique
   /// Zincir (modül 63): otel en fazla bir zincirdedir. Zincir panosu / raporu ve otel seçici buna bakar.
   groupId                       String?
+  /// Self-servis demo oteli (modül 105): yalıtılmış, süreli, dış bağlantıları yalnız TEST. `demoExpiresAt` bitince giriş kapanır.
+  isDemo                        Boolean            @default(false)
+  demoExpiresAt                 DateTime?
   /// Tesisin türü (dikey paket, modül 65): menüyü ve adlandırmayı değiştirir; veri modeli aynı.
   vertical                      HotelVertical      @default(HOTEL)
   timezone                      String             @default("Europe/Istanbul")
@@ -11794,4 +11797,49 @@ model SetupSession {
   hotel Hotel @relation(fields: [hotelId], references: [id])
 
   @@index([hotelId, status])
+}
+
+/// Self-servis demo talebi (modül 105). Otel kimliği düz metin (yabancı anahtar yok): temizlikte otel anonimleşse de talep
+/// kaydı (kişisel alanları silinmiş olarak) kalır. Doğrulama belirteci yalnız özet (sha256) olarak saklanır.
+enum DemoStatus {
+  PENDING_VERIFICATION
+  PROVISIONED
+  EXPIRED
+  CONVERTED
+  CLOSED
+  PURGED
+}
+
+model DemoRequest {
+  id              String     @id @default(uuid())
+  status          DemoStatus @default(PENDING_VERIFICATION)
+  name            String
+  email           String
+  phone           String
+  hotelName       String
+  templateKey     String
+  roomsBand       String
+  source          String?
+  ip              String?
+  kvkkAcceptedAt  DateTime
+  verifyTokenHash String?    @unique
+  verifyExpiresAt DateTime?
+  verifiedAt      DateTime?
+  hotelId         String?    @unique
+  provisionedAt   DateTime?
+  expiresAt       DateTime?
+  /// Son gönderilen süre hatırlatması (3 / 1 gün).
+  lastNoticeDays  Int?
+  extendedDays    Int        @default(0)
+  /// Doğrulama / giriş e-postasının durumu: PENDING, SENT, FAILED, NOT_CONFIGURED.
+  mailStatus      String     @default("PENDING")
+  convertedHotelId String?
+  leadId          String?
+  purgedAt        DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([email])
+  @@index([ip, createdAt])
 }

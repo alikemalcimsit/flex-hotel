@@ -7,15 +7,18 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { defaultSetupYear, defaultsFor, hydrateForm, stepPayload, suggestedModulesFor } from '../../lib/setupForm.js';
+import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { validateWith } from '../../lib/validate.js';
 import { useAuthStore } from '../../store/auth.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { SetupDone } from './SetupDone.jsx';
 import { SetupHotelStep } from './SetupHotelStep.jsx';
 import { SetupModulesStep } from './SetupModulesStep.jsx';
 import { SetupRoomsStep } from './SetupRoomsStep.jsx';
 import { SetupSeasonsStep } from './SetupSeasonsStep.jsx';
 import { SetupSummaryStep } from './SetupSummaryStep.jsx';
 import { SetupTypeStep } from './SetupTypeStep.jsx';
+import { SetupUsersStep } from './SetupUsersStep.jsx';
 
 export const setupKeys = Object.freeze({ state: ['setup', 'state'] });
 
@@ -31,12 +34,13 @@ function resumeStep(session) {
  */
 export function SetupWizardPage() {
   const t = useT();
+  const navigate = useNavigate();
   const state = useQuery({ queryKey: setupKeys.state, queryFn: () => api('/setup') });
   // Sonuç sayfa düzeyinde tutulur: kurulumdan sonra durum yenilenince ("tesis kurulu") sonuç kartı kaybolmasın.
   const [done, setDone] = useState(null);
 
   let body;
-  if (done) body = <Done result={done} />;
+  if (done) body = <SetupDone result={done} onNavigate={navigate} />;
   else if (state.isPending) body = <Spinner label={t('setup.page.loading')} className="py-16" />;
   else if (state.isError) {
     body = (
@@ -53,21 +57,6 @@ export function SetupWizardPage() {
       <PageHeader title={t('setup.page.title')} description={t('setup.page.description')} />
       {body}
     </div>
-  );
-}
-
-/** @param {{ result: { rooms: number, roomTypes: number, seasons: number } }} props */
-function Done({ result }) {
-  const t = useT();
-  const navigate = useNavigate();
-  return (
-    <Card title={t('setup.done.title')}>
-      <p className="mb-4 text-sm text-ink-soft">{t('setup.done.body', { rooms: result.rooms, roomTypes: result.roomTypes, seasons: result.seasons })}</p>
-      <div className="flex gap-3">
-        <Button onClick={() => navigate('/')}>{t('setup.done.goHome')}</Button>
-        <Button variant="outline" onClick={() => navigate('/odalar')}>{t('setup.done.goRooms')}</Button>
-      </div>
-    </Card>
   );
 }
 
@@ -101,6 +90,7 @@ function Start() {
 function Wizard({ session, onDone }) {
   const t = useT();
   const queryClient = useQueryClient();
+  const canManageUsers = useCan()(PERMISSIONS.USERS_MANAGE);
   const licensedModules = useAuthStore((auth) => auth.modules);
   const licensed = Array.isArray(licensedModules) ? licensedModules : null;
   const year = useMemo(() => defaultSetupYear(), []);
@@ -192,6 +182,7 @@ function Wizard({ session, onDone }) {
       {step === 'HOTEL' && <SetupHotelStep values={form.HOTEL} errors={errors} disabled={busy} onChange={patchHotel} />}
       {step === 'ROOMS' && <SetupRoomsStep value={form.ROOMS} errors={errors} disabled={busy} onChange={(value) => patchForm('ROOMS', value)} />}
       {step === 'SEASONS' && <SetupSeasonsStep value={form.SEASONS} errors={errors} disabled={busy} onChange={(value) => patchForm('SEASONS', value)} />}
+      {step === 'USERS' && <SetupUsersStep value={form.USERS} errors={errors} canManage={canManageUsers} disabled={busy} onChange={(value) => patchForm('USERS', value)} />}
       {step === 'MODULES' && template && (
         <SetupModulesStep
           vertical={template.vertical}

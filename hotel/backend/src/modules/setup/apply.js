@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { SETUP_STEP_SCHEMAS, setupModuleProblems, setupTemplate } from '@hotelos/hotel-contracts';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../lib/errors.js';
@@ -10,6 +12,8 @@ import { isValidTimeZone } from '../settings/rules.js';
  */
 
 const AT = (day) => new Date(`${day}T00:00:00.000Z`);
+const BCRYPT_ROUNDS = 10;
+const newPassword = () => randomBytes(12).toString('base64url');
 
 /** Taslakta olması zorunlu adımlar. Sezon ve modül adımları atlanabilir. */
 const REQUIRED_STEPS = Object.freeze(['TYPE', 'HOTEL', 'ROOMS']);
@@ -64,10 +68,11 @@ async function resolveModules({ hotelId, vertical, template, parsed, grantModule
 /**
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {(name: string, payload: object) => Promise<unknown>} stage
- * @param {{ hotel: { id: string, settings: unknown }, session: { id: string, draft: unknown }, actorEmail: string, grantModules?: boolean }} input
- * @returns {Promise<{ roomTypes: number, rooms: number, seasons: number, modules: string[] }>}
+ * @param {{ hotel: { id: string, settings: unknown }, session: { id: string, draft: unknown }, actorEmail: string, grantModules?: boolean, canManageUsers?: boolean }} input
+ * @returns {Promise<{ roomTypes: number, rooms: number, seasons: number, users: number, modules: string[], credentials: { name: string, email: string, role: string, password: string }[] }>}
+ *   `credentials` üretilen parolaları taşır: yalnız yanıta konur, denetim izine / olaya YAZILMAZ.
  */
-export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, grantModules = false }) {
+export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, grantModules = false, canManageUsers = false }) {
   const hotelId = hotel.id;
   if (!(await isHotelEmpty(tx, hotelId))) throw new ConflictError('Bu otelde oda tipi ya da oda var; sihirbaz yalnız boş otelde kurar', 'HOTEL_NOT_EMPTY');
 
@@ -76,6 +81,13 @@ export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, g
   const identity = parsed.HOTEL;
   if (!isValidTimeZone(identity.timezone)) throw new ValidationError('Geçersiz saat dilimi', { field: 'timezone' });
   const modules = await resolveModules({ hotelId, vertical: template.vertical, template, parsed, grantModules });
+  const people = parsed.USERS?.users ?? [];
+  if (people.length > 0 && !canManageUsers) throw new ForbiddenError('Kullanıcı açmak için kullanıcı yönetme izni gerekir');
+  if (people.length > 0) {
+    const taken = await tx.user.findMany({ where: { email: { in: people.map((person) => person.email) } }, select: { email: true } });
+    // Adresler listelenmez: başka otellerin kullanıcı e-postalarını deneme-yanılmayla öğrenmek için bir kapı olmasın.
+    if (taken.length > 0) throw new ConflictError('Bazı e-posta adresleri başka bir hesapta kullanılıyor; farklı adresler girin', 'EMAIL_IN_USE');
+  }
 
   await tx.hotel.update({
     where: { id: hotelId },
@@ -114,6 +126,13 @@ export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, g
       })
     : [];
 
+  const credentials = [];
+  for (const person of people) {
+    const password = newPassword();
+    await tx.user.create({ data: { hotelId, email: person.email, name: person.name, role: person.role, passwordHash: await bcrypt.hash(password, BCRYPT_ROUNDS) } });
+    credentials.push({ name: person.name, email: person.email, role: person.role, password });
+  }
+
   if (grantModules && modules.length > 0) {
     const existing = await tx.hotelSubscription.findFirst({ where: { hotelId }, select: { id: true, extraModules: true } });
     if (existing) {
@@ -128,7 +147,7 @@ export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, g
     entity: 'Hotel',
     entityId: hotelId,
     action: 'UPDATE',
-    after: { setup: { templateKey: template.key, roomTypes: types.length, rooms: rooms.length, seasons: seasons.length, modules } },
+    after: { setup: { templateKey: template.key, roomTypes: types.length, rooms: rooms.length, seasons: seasons.length, users: people.map((person) => ({ email: person.email, role: person.role })), modules } },
   });
 
   await stage('settings.hotel.updated', { hotelId, changedFields: ['name', 'timezone', 'currency', 'checkInTime', 'checkOutTime', 'vertical'] });
@@ -140,5 +159,5 @@ export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, g
   if (grantModules && modules.length > 0) await stage('license.changed', { hotelId, reason: 'SUBSCRIPTION_CHANGED' });
   await stage('setup.completed', { hotelId, sessionId: session.id, templateKey: template.key, roomTypes: types.length, rooms: rooms.length, seasons: seasons.length, modulesGranted: grantModules && modules.length > 0 });
 
-  return { roomTypes: types.length, rooms: rooms.length, seasons: seasons.length, modules };
+  return { roomTypes: types.length, rooms: rooms.length, seasons: seasons.length, users: credentials.length, modules, credentials };
 }

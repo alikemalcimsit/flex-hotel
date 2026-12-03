@@ -43,6 +43,8 @@ import { startBanquetJobs } from './modules/banquet/jobs.js';
 import { startPosJobs } from './modules/pos/jobs.js';
 import { startIntegrationJobs } from './modules/integrations/jobs.js';
 import { startLicenseJobs } from './modules/licensing/jobs.js';
+import { startDemoJobs } from './modules/demo/lifecycle.js';
+import { demoStateOf } from './modules/demo/guard.js';
 import { disconnectReporting } from './modules/reports/queries.js';
 import { closeProviders } from './modules/notifications/providers/index.js';
 
@@ -101,6 +103,8 @@ async function socketIdentity(token) {
   }
   const role = await sessionRole(payload);
   if (!role) return null;
+  // Süresi dolmuş demo oteli canlı akışa bağlanamaz (bağlantı sırasında kontrol; açık bağlantı yeniden bağlanınca düşer).
+  if ((await demoStateOf(payload.hotelId)).expired) return null;
   return { hotelId: payload.hotelId, userId: payload.userId, permissions: await resolveEffectivePermissions(payload.hotelId, role) };
 }
 
@@ -158,6 +162,7 @@ const stopPosJobs = startPosJobs(app.log);
 const stopIntegrationJobs = startIntegrationJobs(app.log);
 // Lisans bitiş zili ve aylık kullanım ölçümü (modül 72).
 const stopLicenseJobs = startLicenseJobs(app.log);
+const stopDemoJobs = startDemoJobs(app.log);
 
 // Açık socket bağlantıları kapatılmazsa HTTP sunucusu kapanmayı bekler ve
 // süreç yöneticisi (systemd) onu zorla öldürene kadar asılı kalır.
@@ -198,6 +203,7 @@ app.addHook('onClose', async () => {
   stopPosJobs();
   stopIntegrationJobs();
   stopLicenseJobs();
+  stopDemoJobs();
   if (!(await actorRegistry.idle(SHUTDOWN_DRAIN_MS))) {
     app.log.warn('Arka plan aktörleri kapanış süresinde bitmedi; kalan işler açılışta toplanacak');
   }

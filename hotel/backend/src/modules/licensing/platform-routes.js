@@ -9,6 +9,7 @@ import {
   usageQuerySchema,
 } from '@hotelos/hotel-contracts';
 import { authenticatePlatformUser, registerPlatformJwt, requirePlatformUser } from './platform-auth.js';
+import { registerPlatformDemoRoutes } from '../demo/routes.js';
 import * as platform from './platform-service.js';
 
 /**
@@ -68,6 +69,9 @@ export async function platformRoutes(app) {
   app.get('/hotels/:hotelId/usage', { ...guarded, schema: { params: hotelParamSchema, querystring: usageQuerySchema } }, async (request) =>
     ok(await platform.getHotelUsage(request.params.hotelId, request.query.months)),
   );
+  // Self-servis demo talepleri (modül 105): satış ekibi.
+  registerPlatformDemoRoutes(app, guarded);
+
   app.post('/hotels/:hotelId/usage/recompute', { ...guarded, schema: { params: hotelParamSchema } }, async (request) =>
     ok(await platform.recomputeHotelUsage(request.params.hotelId, { who: request.platformUser.email })),
   );
