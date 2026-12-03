@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 /**
  * Rezervasyon yönetimi (modül 4) — gerçek PostgreSQL gerektirir.
@@ -509,6 +509,10 @@ describe('rezervasyon yönetimi (entegrasyon)', { skip }, () => {
       cache.invalidateHotelSettings(hotelId);
       subscribers.registerReservationSubscribers();
     });
+
+    // Abone bu bölümde kalmalı: açık kalırsa iptal olayları sonraki bölümlerde gecikmeli bekleme listesi taraması
+    // planlar ve testin kendi taramasıyla yarışır (bekleme listesi testinin tam sette ara sıra düşmesinin nedeni).
+    afterEach(() => subscribers.stopReservationSubscribers());
 
     it('yer yoksa onaya gider; aynı istek ikinci kez gelirse aynı onay döner; onaylanınca açılır', async () => {
       await fill(types.single, 1);
