@@ -764,6 +764,7 @@ model Hotel {
   id                            String             @id @default(uuid())
   /// Lisans (modül 72): abonelik satırı yoksa her modül açık (legacy).
   subscription                  HotelSubscription?
+  setupSessions                 SetupSession[]
   usage                         HotelUsage[]
   name                          String
   code                          String             @unique
@@ -11767,4 +11768,30 @@ model PlatformAudit {
 
   @@index([hotelId, at])
   @@index([at])
+}
+
+/// İlk kurulum sihirbazı (modül 105): boş bir otelin adım adım kurulumu. Taslak her adımda kaydedilir; yarıda kalan oturum
+/// kaldığı yerden sürer. Otel başına en çok bir açık oturum (migration'daki kısmi tekil indeks).
+enum SetupStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model SetupSession {
+  id          String      @id @default(uuid())
+  hotelId     String
+  status      SetupStatus @default(IN_PROGRESS)
+  /// En son kaydedilen adım (`SETUP_STEPS`).
+  step        String      @default("TYPE")
+  /// Adım anahtarı → o adımın doğrulanmış girdisi.
+  draft       Json        @default("{}")
+  startedBy   String
+  completedAt DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@index([hotelId, status])
 }

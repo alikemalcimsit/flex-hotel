@@ -94,6 +94,7 @@ import { reportCacheStats } from './modules/reports/service.js';
 import { registerPaymentSubscribers } from './modules/payments/subscribers.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { chainRoutes } from './modules/chain/routes.js';
+import { setupRoutes } from './modules/setup/routes.js';
 import { dormitoryRoutes } from './modules/dormitory/routes.js';
 import { marinaRoutes } from './modules/marina/routes.js';
 import { apartmentRoutes } from './modules/apartment/routes.js';
@@ -481,6 +482,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   // Açık API ve webhook yönetimi (modül 61): panel uçları + dış sistemlerin anahtarla bağlandığı `/v1`.
   await app.register(integrationRoutes, { prefix: '/integrations' });
   await app.register(chainRoutes, { prefix: '/chain' });
+  await app.register(setupRoutes, { prefix: '/setup' });
   // Öğrenci yurdu (modül 65, ilk dikey paket): yalnız türü "yurt" olan tesiste çalışır.
   await app.register(dormitoryRoutes, { prefix: '/dormitory' });
   await app.register(marinaRoutes, { prefix: '/marina' });

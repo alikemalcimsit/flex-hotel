@@ -11,6 +11,12 @@ import {
   setupTemplate,
   setupRoomsStepSchema,
   expandSeasons,
+  SETUP_INPUT_STEPS,
+  SETUP_STEP_SCHEMAS,
+  setupHotelStepSchema,
+  setupModulesStepSchema,
+  setupSeasonsStepSchema,
+  setupTypeStepSchema,
 } from './setup.js';
 
 describe('kurulum şablonları', () => {
@@ -199,5 +205,53 @@ describe('expandSeasons', () => {
   it('29 Şubat artık olmayan yılda 28 Şubat olur', () => {
     const rows = expandSeasons([{ name: 'Kış', from: '02-01', to: '02-29', multiplier: 0.8 }], 2027);
     assert.equal(rows[0].endDate, '2027-02-28');
+  });
+});
+
+describe('adım girdi şemaları', () => {
+  it('her girdi adımının şeması var; özet yalnız okunur', () => {
+    for (const step of SETUP_INPUT_STEPS) assert.ok(SETUP_STEP_SCHEMAS[step], step);
+    assert.equal(SETUP_INPUT_STEPS.includes('SUMMARY'), false);
+  });
+
+  it('tesis türü yalnız şablon anahtarı olabilir', () => {
+    assert.equal(setupTypeStepSchema.safeParse({ templateKey: 'RESORT' }).success, true);
+    assert.equal(setupTypeStepSchema.safeParse({ templateKey: 'UZAY' }).success, false);
+  });
+
+  it('otel bilgileri: boş alanlar null olur, para birimi büyük harfe çevrilir, saat biçimi denetlenir', () => {
+    const ok = setupHotelStepSchema.safeParse({
+      name: ' Deniz Otel ', address: '', phone: undefined, email: 'info@deniz.test', timezone: 'Europe/Istanbul', currency: 'try', checkInTime: '14:00', checkOutTime: '12:00',
+    });
+    assert.equal(ok.success, true);
+    assert.deepEqual(
+      { name: ok.data.name, address: ok.data.address, phone: ok.data.phone, currency: ok.data.currency },
+      { name: 'Deniz Otel', address: null, phone: null, currency: 'TRY' },
+    );
+    const bad = setupHotelStepSchema.safeParse({ name: 'X', email: 'yanlis', timezone: 'Europe/Istanbul', currency: 'TL', checkInTime: '25:00', checkOutTime: '12:00' });
+    assert.equal(bad.success, false);
+    assert.deepEqual(new Set(bad.error.issues.map((issue) => issue.path[0])), new Set(['email', 'currency', 'checkInTime']));
+  });
+
+  it('sezon adımı: yıla açılır, çarpan sayıya çevrilir, çakışma reddedilir', () => {
+    const ok = setupSeasonsStepSchema.safeParse({ year: '2027', seasons: [{ name: 'Yaz', from: '06-15', to: '09-15', multiplier: '1.4' }, { name: 'Kış', from: '12-20', to: '01-05', multiplier: 1.6 }] });
+    assert.equal(ok.success, true);
+    assert.equal(ok.data.rows.length, 3);
+    assert.equal(ok.data.rows[0].multiplier, 1.4);
+
+    const clash = setupSeasonsStepSchema.safeParse({ year: 2027, seasons: [{ name: 'A', from: '06-01', to: '07-10', multiplier: 1.2 }, { name: 'B', from: '07-10', to: '08-01', multiplier: 1.3 }] });
+    assert.equal(clash.success, false);
+    assert.match(clash.error.issues[0].message, /çakış/i);
+  });
+
+  it('sezon adımı: geçersiz ay-gün ve sıfır çarpan reddedilir; sezonsuz kurulum olur', () => {
+    assert.equal(setupSeasonsStepSchema.safeParse({ year: 2027, seasons: [{ name: 'A', from: '13-01', to: '01-05', multiplier: 1 }] }).success, false);
+    assert.equal(setupSeasonsStepSchema.safeParse({ year: 2027, seasons: [{ name: 'A', from: '06-01', to: '07-01', multiplier: 0 }] }).success, false);
+    assert.equal(setupSeasonsStepSchema.safeParse({ year: 2027, seasons: [] }).success, true);
+  });
+
+  it('modül adımı: tekrarlar tekilleşir', () => {
+    const parsed = setupModulesStepSchema.parse({ modules: ['spa', 'spa', ' kbs '] });
+    assert.deepEqual(parsed.modules, ['spa', 'kbs']);
   });
 });

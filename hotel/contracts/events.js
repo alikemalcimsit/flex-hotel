@@ -228,6 +228,7 @@ export const EVENT_LABELS = Object.freeze({
   'timeshare.changed': 'Devremülk değişti (malik, hisse, yıllık dağıtım, kiralama, takas, puan, aidat, ayar)',
   'clinic.changed': 'Klinik değişti (randevu, hasta, onay, tedavi planı, seans, transfer, hekim, hizmet, ayar)',
   'license.changed': 'Paket / lisans değişti (modül listesi, deneme ya da dönem bitişi, askıya alma)',
+  'setup.completed': 'İlk kurulum sihirbazı tamamlandı (tesis türü, oda tipi / oda / sezon sayısı)',
   'marina.changed': 'Marina değişti (iskele / bağlama yeri, tekne, tarife, sözleşme, sayaç, kara hizmeti, ayar)',
   'online_checkin.changed': 'Online check-in değişti (gönderildi, onaylandı, düzeltme, giriş)',
   'guest_portal.link.changed': 'Misafir portalı bağlantısı verildi / iptal edildi / davet gönderildi',

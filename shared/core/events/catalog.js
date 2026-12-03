@@ -1192,6 +1192,15 @@ export const EVENT_CATALOG = Object.freeze({
   'license.changed': hotelScoped.extend({
     reason: z.enum(['SUBSCRIPTION_CHANGED', 'PACKAGE_CHANGED', 'EXPIRED', 'SUSPENDED']),
   }),
+  /** İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). */
+  'setup.completed': hotelScoped.extend({
+    sessionId: z.string().uuid(),
+    templateKey: z.string().min(1),
+    roomTypes: z.number().int().nonnegative(),
+    rooms: z.number().int().nonnegative(),
+    seasons: z.number().int().nonnegative(),
+    modulesGranted: z.boolean(),
+  }),
   /** Devremülk (modül 66): ekranlar bununla tazelenir. */
   'timeshare.changed': hotelScoped.extend({
     area: z.enum(['OWNER', 'SHARE', 'USAGE', 'SWAP', 'POINTS', 'DUES', 'SETTINGS']),

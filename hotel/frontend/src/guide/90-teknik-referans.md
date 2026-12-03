@@ -870,7 +870,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 226 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 227 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1367,6 +1367,12 @@ Sistem 226 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `settings.yield.updated` | Event kataloğu. Bir event'in adı ve gövdesi burada tanımlanmadan yayınlanamaz. Sebep: event'ler modüller arası sözleşmedir — yayınlayan ile dinleyen farklı zamanlarda, farklı kişiler tarafından yazılıyor. Şemasız event, iki hafta sonra "bu alan neden yok" tartışmasıdır. `version` alanı ileriye dönük: gövde değişince eski sürüm bir süre desteklenebilsin diye zarf sürümü taşıyor. / const hotelScoped = z.object({ hotelId: z.string().uuid() }); /** Ayar kayıtlarının ortak kimlik gövdesi. */ const settingsEntity = hotelScoped.extend({ id: z.string().uuid(), label: z.string().min(1), }); /** Event gövdeleri JSON olarak saklandığı için tarihler ISO metne indirgenir. Date da kabul edilir; yayıncı her seferinde elle çevirmek zorunda kalmasın. / const isoDate = z .union([z.string(), z.date()]) .transform((value) => (value instanceof Date ? value.toISOString() : value)) .refine((value) => !Number.isNaN(new Date(value).getTime()), { message: 'geçersiz tarih' }); /** Rezervasyon olaylarının ortak gövdesi (modül 4): kimlik ve envanter etkisi. */ const reservationStay = hotelScoped.extend({ reservationId: z.string().uuid(), roomTypeId: z.string().uuid(), checkIn: isoDate, checkOut: isoDate, }); /** "1234.50" / "-45.00" biçiminde tutar metni. */ const moneyText = z.string().regex(/^-?\d+(\.\d{1,2})?$/, 'tutar "1234.50" biçiminde olmalı'); /** "YYYY-MM-DD" takvim günü (otelin günü). */ const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'gün "YYYY-MM-DD" biçiminde olmalı'); /** Folyo olaylarının ortak gövdesi (modül 15): hangi folyo, hangi konaklamanın. */ const folioEvent = hotelScoped.extend({ folioId: z.string().uuid(), reservationId: z.string().uuid(), }); /** Ödeme olaylarının ortak gövdesi (modül 17): hangi ödeme, hangi folyoda, hangi konaklamanın. */ const paymentEvent = folioEvent.extend({ paymentId: z.string().uuid() }); /** Bakiyeyi değiştiren ödeme olayları: folyonun konaklaması bitmiş mi (çıkmış, iptal, gelmedi). Folyo aktörü yalnızca bunlarda "bakiye sıfırlandıysa kapat" işine bakar; içerideki misafirin her ödemesi için iş açmaz. / const balanceChange = { stayEnded: z.boolean().default(false) }; /** Dış kaynaktan (restoran siparişi, minibar tüketimi) folyoya işlenecek harcama. Konaklama biliniyorsa `reservationId`; bilinmiyorsa oda (`roomId`, o an odada konaklayan misafir bulunur). Tutarlar otelin para biriminde, vergi dahil/hariç otelin vergi ayarına göre (kalem tipi: restoran / minibar). / const externalCharge = hotelScoped .extend({ reservationId: z.string().uuid().nullable().default(null), roomId: z.string().uuid().nullable().default(null), /** Kaynaktaki kayıt no (adisyon, tüketim fişi) — folyoda ve denetimde görünür. */ reference: z.string().min(1).max(60), items: z .array( z.object({ description: z.string().min(1).max(200), unitPrice: z.string().regex(/^\d+(\.\d{1,2})?$/, 'birim fiyat "45.50" biçiminde olmalı'), quantity: z.number().int().min(1).max(999), /** Vergi kategorisi; yoksa kaynağınki (restoran FNB, minibar MINIBAR…). Restoran adisyonu karışık kategorili olabilir (yiyecek + perakende). / taxCategory: z.string().min(1).max(20).optional(), }), ) .min(1) .max(50), }) .refine((value) => Boolean(value.reservationId \|\| value.roomId), { message: 'konaklama ya da oda gerekli' }); /** Onay olaylarının ortak gövdesi (modül 11). */ const approvalEvent = hotelScoped.extend({ approvalId: z.string().uuid(), /** Sözleşmedeki onay türü (`APPROVAL_TYPES`). */ type: z.string().min(1), /** İsteyen aktör; kişi ya da servis istediyse `null`. */ actorName: z.string().nullable(), }); export const EVENT_CATALOG = Object.freeze({ 'settings.hotel.updated': hotelScoped.extend({ /** Değişen alan adları — dinleyen taraf neyin değiştiğine göre karar verebilsin. */ changedFields: z.array(z.string()).default([]), }), 'settings.roomType.created': settingsEntity, 'settings.roomType.updated': settingsEntity.extend({ changedFields: z.array(z.string()).default([]) }), 'settings.roomType.deleted': settingsEntity, 'settings.tax.created': settingsEntity, 'settings.tax.updated': settingsEntity.extend({ changedFields: z.array(z.string()).default([]) }), 'settings.tax.deleted': settingsEntity, 'settings.season.created': settingsEntity, 'settings.season.updated': settingsEntity.extend({ changedFields: z.array(z.string()).default([]) }), 'settings.season.deleted': settingsEntity, /** Modül 28: fiyat planı (oda tipi × pansiyon × dönem). */ 'settings.rate_plan.created': settingsEntity, 'settings.rate_plan.updated': settingsEntity.extend({ changedFields: z.array(z.string()).default([]) }), 'settings.rate_plan.deleted': settingsEntity, /** Modül 28: paket (oda + ek hizmet demeti). */ 'settings.package.created': settingsEntity, 'settings.package.updated': settingsEntity.extend({ changedFields: z.array(z.string()).default([]) }), 'settings.package.deleted': settingsEntity, /** Modül 34: yield kural parametreleri değişti. |
 | `settings.price_adjustment.changed` | Modül 34: onaylanan fiyat ayarı uygulandı / geri alındı (gece hassasiyetli çarpan). |
 
+### setup.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `setup.completed` | İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). |
+
 ### spa.*
 
 | Olay | Açıklama |
@@ -1815,7 +1821,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 323 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 324 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2142,6 +2148,7 @@ Veritabanında 323 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `HotelUsage` | 9 | Otel başına aylık kullanım ölçümü (modül 72): paket fiyatının girdisi. Günlük iş içinde bulunan ay yeniden hesaplanır. |
 | `PlatformUser` | 10 | FlexAI ekibinin ayrı giriş alanı (modül 72 / 71): otel kullanıcılarından (`User`) tamamen ayrı tablo, ayrı token. Kendi kendine kayıt yok; `scripts/create-platform-user.mjs` ile açılır. |
 | `PlatformAudit` | 7 | Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı). |
+| `SetupSession` | 9 |  |
 
 ## Modül durumu
 

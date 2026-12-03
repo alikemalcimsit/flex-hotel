@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MODULE_KEYS, effectiveModules, getModule, isModuleKey, missingDependencies, moduleName } from './modules.js';
+import { TIME_PATTERN, dateField, decimalField } from './fields.js';
 import { roomTypeInputSchema } from './settings.js';
 
 /**
@@ -11,7 +12,10 @@ import { roomTypeInputSchema } from './settings.js';
  */
 
 /** Sihirbazın adımları (sırayla). Oda tipi ve odalar tek adımda: oda grubu bir oda tipine bağlanır. */
-export const SETUP_STEPS = Object.freeze(['TYPE', 'HOTEL', 'ROOMS', 'SEASONS', 'USERS', 'MODULES', 'SUMMARY']);
+export const SETUP_STEPS = Object.freeze(['TYPE', 'HOTEL', 'ROOMS', 'SEASONS', 'MODULES', 'SUMMARY']);
+
+/** Girdi alan adımlar (özet yalnız okunur). Kullanıcı daveti adımı sonraki dilimde gelecek. */
+export const SETUP_INPUT_STEPS = Object.freeze(SETUP_STEPS.filter((step) => step !== 'SUMMARY'));
 
 /** Sihirbazda bir seferde kurulacak en çok oda (daha büyüğü Excel yüklemesiyle ya da sonradan eklenir). */
 export const SETUP_MAX_ROOMS = 500;
@@ -334,3 +338,100 @@ export function expandSeasons(seasons, year) {
   }
   return rows;
 }
+
+/* ─────────────── Adım girdileri ─────────────── */
+
+const optionalText = (max, label) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} en fazla ${max} karakter`)
+    .nullish()
+    .transform((value) => (value ? value : null));
+
+export const setupTypeStepSchema = z.object({
+  templateKey: z.enum(SETUP_TEMPLATES.map((template) => template.key), { error: 'Tesis türü seçin' }),
+});
+
+export const setupHotelStepSchema = z.object({
+  name: z.string({ error: 'Tesis adı zorunlu' }).trim().min(1, 'Tesis adı zorunlu').max(200, 'Tesis adı en fazla 200 karakter'),
+  address: optionalText(500, 'Adres'),
+  phone: optionalText(40, 'Telefon'),
+  email: z
+    .string()
+    .trim()
+    .max(200, 'E-posta en fazla 200 karakter')
+    .nullish()
+    .refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), { message: 'E-posta adresi geçersiz' })
+    .transform((value) => (value ? value : null)),
+  /** Geçerliliği (IANA adı) sunucuda denetlenir. */
+  timezone: z.string({ error: 'Saat dilimi zorunlu' }).trim().min(1, 'Saat dilimi zorunlu').max(64),
+  currency: z.string({ error: 'Para birimi zorunlu' }).trim().toUpperCase().regex(/^[A-Z]{3}$/, 'Para birimi 3 harfli kod olmalı'),
+  checkInTime: z.string().regex(TIME_PATTERN, 'Giriş saati SS:DD olmalı'),
+  checkOutTime: z.string().regex(TIME_PATTERN, 'Çıkış saati SS:DD olmalı'),
+});
+
+const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const monthDayField = z.string({ error: 'Tarih zorunlu' }).regex(MONTH_DAY, 'Tarih AA-GG olmalı (ör. 06-15)');
+
+/** Gün aralıkları çakışıyor mu? ("YYYY-AA-GG" metinleri sözlük sırasıyla karşılaştırılır.) */
+function firstOverlap(rows) {
+  const sorted = [...rows].sort((a, b) => a.startDate.localeCompare(b.startDate));
+  for (let index = 1; index < sorted.length; index += 1) {
+    if (sorted[index].startDate <= sorted[index - 1].endDate) return [sorted[index - 1], sorted[index]];
+  }
+  return null;
+}
+
+/**
+ * Sezon adımı: şablondaki "AA-GG" sezonlar verilen yıla açılır (`rows`); sezonlar birbiriyle çakışamaz (veritabanında da
+ * `Season_no_overlap` kısıtı var; burada kullanıcıya önceden söylenir).
+ */
+export const setupSeasonsStepSchema = z
+  .object({
+    year: z.coerce.number({ error: 'Yıl sayı olmalı' }).int('Yıl tam sayı olmalı').min(2020, 'Yıl en az 2020').max(2100, 'Yıl en çok 2100'),
+    seasons: z
+      .array(
+        z.object({
+          name: z.string({ error: 'Sezon adı zorunlu' }).trim().min(1, 'Sezon adı zorunlu').max(100, 'Sezon adı en fazla 100 karakter'),
+          from: monthDayField,
+          to: monthDayField,
+          multiplier: decimalField({ scale: 3, min: 0.001, max: 100, label: 'Çarpan' }).transform(Number),
+        }),
+      )
+      .max(20, 'En fazla 20 sezon'),
+  })
+  .transform((value, ctx) => {
+    const rows = expandSeasons(value.seasons, value.year);
+    const clash = firstOverlap(rows);
+    if (clash) {
+      ctx.addIssue({ code: 'custom', path: ['seasons'], message: `"${clash[0].name}" ve "${clash[1].name}" sezonları çakışıyor` });
+      return z.NEVER;
+    }
+    return { ...value, rows };
+  });
+
+export const setupModulesStepSchema = z.object({
+  modules: z
+    .array(z.string().trim().min(1).max(60), { error: 'Modül listesi gerekli' })
+    .max(100, 'En fazla 100 modül')
+    .transform((keys) => [...new Set(keys)]),
+});
+
+/** Adım anahtarı → girdi şeması. */
+export const SETUP_STEP_SCHEMAS = Object.freeze({
+  TYPE: setupTypeStepSchema,
+  HOTEL: setupHotelStepSchema,
+  ROOMS: setupRoomsStepSchema,
+  SEASONS: setupSeasonsStepSchema,
+  MODULES: setupModulesStepSchema,
+});
+
+export const setupStepParamSchema = z.object({ step: z.enum(SETUP_INPUT_STEPS, { error: 'Bilinmeyen adım' }) });
+export const setupSessionParamSchema = z.object({ sessionId: z.string().uuid('Geçersiz kurulum oturumu') });
+
+/** Adım kaydı gövdesi: girdi adıma göre ayrıca doğrulanır (sunucuda `SETUP_STEP_SCHEMAS`). */
+export const setupStepSaveSchema = z.object({
+  data: z.record(z.string(), z.unknown(), { error: 'Adım girdisi gerekli' }),
+  expectedUpdatedAt: dateField.optional(),
+});
