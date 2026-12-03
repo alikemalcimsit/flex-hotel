@@ -16,7 +16,9 @@ export default function DemoVerifyPage() {
   useEffect(() => {
     const fromHash = new URLSearchParams(window.location.hash.slice(1)).get('token')
     const fromQuery = new URLSearchParams(window.location.search).get('token')
-    setToken(fromHash ?? fromQuery ?? '')
+    // StrictMode efekti iki kez çalıştırır; ikinci çalışmada adres temizlenmiş olur, bulunan belirteç boşla ezilmemeli.
+    const found = fromHash ?? fromQuery
+    if (found) setToken(found)
     setReady(true)
     // Bu sayfadan çıkan istekler adresi taşımasın; adres çubuğundan da kaldırılır.
     const meta = document.createElement('meta')
@@ -39,9 +41,9 @@ export default function DemoVerifyPage() {
   if (state.status === 'done') {
     const { result } = state
     return (
-      <section className="section-shell">
+      <section className="section-shell pt-28">
         <div className="section-inner max-w-2xl">
-          <h1 className="section-heading mb-4">Demo otelinizin hazır</h1>
+          <h1 className="section-heading mb-4">Demo oteliniz hazır</h1>
           <p className="mb-4 text-ink-muted">{result.hotelName} hesabınız açıldı. Giriş bilgilerinizi ayrıca e-postanıza da gönderdik.</p>
           <dl className="mb-6 grid gap-3 rounded-lg border border-line-soft bg-panel p-5 text-ink">
             <div><dt className="text-sm text-ink-muted">Giriş adresi</dt><dd><a className="underline" href={result.loginUrl}>{result.loginUrl}</a></dd></div>
@@ -57,7 +59,7 @@ export default function DemoVerifyPage() {
   }
 
   return (
-    <section className="section-shell">
+    <section className="section-shell pt-28">
       <div className="section-inner max-w-2xl">
         <h1 className="section-heading mb-4">Demo hesabınızı doğrulayın</h1>
         {!ready ? null : token.length < 20 ? (

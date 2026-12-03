@@ -45,7 +45,7 @@ export default function DemoPage() {
 
   if (status === 'sent') {
     return (
-      <section className="section-shell">
+      <section className="section-shell pt-28">
         <div className="section-inner max-w-2xl">
           <h1 className="section-heading mb-4">E-postanızı kontrol edin</h1>
           <p className="mb-4 text-ink-muted">
@@ -61,7 +61,7 @@ export default function DemoPage() {
 
   const busy = status === 'working'
   return (
-    <section className="section-shell">
+    <section className="section-shell pt-28">
       <div className="section-inner max-w-2xl">
         <p className="section-label shiny-sec">FlexHotel</p>
         <h1 className="section-heading mb-3">Ücretsiz demo hesabı açın</h1>
