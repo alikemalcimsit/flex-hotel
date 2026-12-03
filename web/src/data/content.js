@@ -27,6 +27,8 @@ export const NAV_LINKS = [
   { id: 'hakkimizda', href: '/#hakkimizda', label: 'Hakkımızda', icon: 'info' },
   { id: 'ekip', href: '/#ekip', label: 'Ekip', icon: 'users' },
   { id: 'iletisim', href: '/#iletisim', label: 'İletişim', icon: 'send' },
+  // Bölüm değil, ayrı sayfa: FlexHotel'in self-servis demo formu.
+  { id: 'demo', href: '/demo', label: 'Demo', icon: 'sparkle' },
 ]
 
 export const HERO = {
@@ -40,6 +42,7 @@ export const HERO = {
     tail: 'yerleştiriyoruz.',
   },
   primaryCta: { href: '/#iletisim', label: 'Projenizi konuşalım' },
+  demoCta: { href: '/demo', label: 'FlexHotel ücretsiz demo' },
 }
 
 /** Hero'daki kayan şerit — yeteneklerin hızlı taraması. */

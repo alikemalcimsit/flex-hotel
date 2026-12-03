@@ -16,6 +16,7 @@ const DESKTOP_QUERY = '(min-width: 768px)'
 function activeFromPath(pathname) {
   if (pathname.startsWith('/cozumler/')) return 'cozumler'
   if (pathname.startsWith('/ekip/')) return 'ekip'
+  if (pathname.startsWith('/demo')) return 'demo'
   return null
 }
 

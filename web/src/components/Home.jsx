@@ -59,6 +59,10 @@ export default function Home() {
               {HERO.primaryCta.label}
               <Icon name="arrowRight" className="h-5 w-5" />
             </a>
+            <a href={HERO.demoCta.href} className="tpl-btn text-lg">
+              {HERO.demoCta.label}
+              <Icon name="sparkle" className="h-5 w-5" />
+            </a>
           </div>
         </div>
 
