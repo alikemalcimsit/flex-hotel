@@ -91,10 +91,28 @@ async function prepare(tx, hotelId, input, current) {
       isEnabled: input.isEnabled,
       config,
       secretsSealed: Object.keys(secrets).length ? sealSecrets(secrets) : null,
-      options: { defaultKeyCount: input.defaultKeyCount, encoders: input.encoders, extensionPattern: input.extensionPattern, autoOnStay: input.autoOnStay },
+      options: {
+        defaultKeyCount: input.defaultKeyCount,
+        encoders: input.encoders,
+        extensionPattern: input.extensionPattern,
+        autoOnStay: input.autoOnStay,
+        callCharging: input.callCharging,
+        callRatePerMinute: input.callRatePerMinute,
+        callMarkupPercent: input.callMarkupPercent,
+      },
       updatedBy: currentActor(),
     },
-    audit: { name: input.name, category: input.category, provider: input.provider, bridgeId: input.bridgeId, isEnabled: input.isEnabled, config, secretsChanged: Object.keys(incoming), secretsCleared: input.clearSecrets },
+    audit: {
+      name: input.name,
+      category: input.category,
+      provider: input.provider,
+      bridgeId: input.bridgeId,
+      isEnabled: input.isEnabled,
+      config,
+      callTariff: { callCharging: input.callCharging, callRatePerMinute: input.callRatePerMinute, callMarkupPercent: input.callMarkupPercent },
+      secretsChanged: Object.keys(incoming),
+      secretsCleared: input.clearSecrets,
+    },
   };
 }
 

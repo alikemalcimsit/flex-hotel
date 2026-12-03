@@ -198,7 +198,21 @@ FlexHotel'in yazdığı anahtarlar: `HOTEL/<dahili>/state` (`open` / `closed`), 
 
 Santralin otel arayüzü "PMS = Fidelio / FIAS, TCP/IP" seçilir ve köprünün bilgisayarına (ör. `192.168.1.50`, port `5011`) yönlendirilir. 3CX'te Otel Modülü → PMS türü **Fidelio**. FlexHotel'de sistem **FIAS santral arayüzü** (ya da **3CX Otel Modülü**), köprünün dinleyeceği port `5011`, hat sınıfı.
 
-Girişte santrale GI (oda, misafir adı, dil, hat sınıfı), çıkışta GO, oda değişikliğinde GC (santral "eski oda" alanını istemişse; istemediyse eski odaya GO + yeni odaya GI), rahatsız etmeyinde RE, uyandırmada WR gider. Santral konuşma ücreti (PS) gönderirse köprü hemen onaylar (PA) ve kayıt cihazın günlüğüne "Konuşma kaydı — oda 204" olarak düşer. **Konuşma ücretinin folyoya kendiliğinden işlenmesi sonraki adım**tır (folyoda telefon kalemi ve tarife gerekiyor); bugün kayıt görünür, folyoya elle işlenir.
+Girişte santrale GI (oda, misafir adı, dil, hat sınıfı), çıkışta GO, oda değişikliğinde GC (santral "eski oda" alanını istemişse; istemediyse eski odaya GO + yeni odaya GI), rahatsız etmeyinde RE, uyandırmada WR gider. Santral konuşma ücreti (PS) gönderirse köprü hemen onaylar (PA) ve kayıt cihazın günlüğüne "Konuşma kaydı — oda 204" olarak düşer. Cihazda **Telefon ücreti (folyo)** açıksa ücret odadaki misafirin folyosuna kendiliğinden yazılır (bkz. aşağıda "Telefon ücretinin folyoya işlenmesi").
+
+#### Telefon ücretinin folyoya işlenmesi
+
+Donanım → Cihazlar → santrali düzenle → **Telefon ücreti (folyo)**:
+
+- **Konuşma ücretini içerideki misafirin folyosuna işle:** açıkken santralden gelen her ücretli konuşma folyoya "Telefon konuşması (santral)" kaynağıyla, **Diğer** gelir türünde bir kalem olur. Kapalıyken kayıt yalnız günlükte görünür.
+- **Dakika ücreti:** santral tutar göndermezse kullanılır; **başlayan her dakika tam sayılır** (1 dk 10 sn → 2 dakika).
+- **Kâr payı (%):** santralin tutarına ya da dakika ücretine eklenir (en fazla %300). Kuruş yukarı yuvarlanır.
+
+Örnek: dakika ücreti 2,50, kâr payı %20. Santral tutar göndermeden 1 dk 30 sn'lik bir konuşma bildirirse folyoya `2 × 2,50 × 1,20 = 6,00` yazılır. Santral "1250" (12,50) tutar gönderirse `12,50 × 1,20 = 15,00` yazılır.
+
+Folyodaki satır: `Telefon 02125550000 · 1 dk 30 sn (TEL-204-20261204101530)`. Parantezdeki referans oda + arama zamanıdır: köprü aynı kaydı iki kez gönderse de **folyoya bir kez** yazılır. Cevapsız / süresi 0 konuşma ücret doğurmaz.
+
+Odada konaklayan misafir yoksa (oda boş, misafir çıkmış) ücret yazılmaz; iş **Görevler**'e "Telefon konuşması TEL-… (tutar) folyoya elle işlenecek" başlığıyla düşer. Santralin gönderdiği oda numarası doğrudan oda numarasıyla ya da **Oda → dahili kalıbı**yla (ör. `2{room}` → 2204 = oda 204) eşleştirilir; eşleşmeyen kayıt yalnız günlükte kalır.
 
 ### POS cihazı
 
@@ -327,7 +341,7 @@ Girişteki kart alanı giriş yapabilen herkese (`stays.manage`) görünür.
 - **Doğrudan arayüzler:** ASSA ABLOY Vingcard Visionline, dormakaba Ambiance / Saflok, Onity, Karel — üreticiden doküman gelince yalnız adaptör yazılır; ekran, kuyruk, görev ve köprü aynen kullanılır. O güne kadar sistemde FIAS arayüz lisansı varsa FIAS seçilir.
 - **Salto:** resmî Salto dokümanıyla karşılaştırılıp sahada denenecek.
 - **POS cihazı:** banka / marka kararı bekliyor.
-- **Konuşma ücretleri:** FIAS santralden gelen kayıtlar günlükte; folyoya kendiliğinden işlenmesi (telefon kalemi + tarife) sonraki adım. Asterisk'ten CDR alınması sürekli bağlantı gerektirir, sonraki sürümde.
+- **Konuşma ücretleri:** FIAS santralden gelen kayıtlar tarifeyle folyoya işlenir (bkz. "Telefon ücretinin folyoya işlenmesi"). Asterisk'ten CDR alınması sürekli bağlantı gerektirir, sonraki sürümde.
 - **Köprü kurulumu:** bugün klasör kopyalanıp Node.js ile çalıştırılır; Windows hizmeti olarak kuran bir kurulum paketi sonraki adım.
 
 ## Sık sorulanlar

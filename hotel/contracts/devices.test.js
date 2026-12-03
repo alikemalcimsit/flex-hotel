@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   DEVICE_ACTION_CAPABILITY,
+  callChargeOf,
+  callDurationSeconds,
   DEVICE_CATEGORY_CAPABILITIES,
   DEVICE_PROVIDERS,
   checkInSchema,
@@ -96,5 +98,44 @@ describe('köprü protokolü', () => {
     assert.equal(deviceCommandResultSchema.safeParse({ ok: true, message: 'tamam', data: { keys: 2 } }).success, true);
     assert.equal(deviceCommandResultSchema.safeParse({ ok: false, code: 'T-REJECTED', message: 'ret', retryable: false }).success, true);
     assert.equal(deviceCommandResultSchema.safeParse({ ok: false, message: 'eksik' }).success, false);
+  });
+});
+
+describe('konuşma ücreti (santral kaydından folyoya)', () => {
+  const tariff = (over = {}) => ({ callCharging: true, callRatePerMinute: '5', callMarkupPercent: 0, ...over });
+
+  it('süre: FIAS SSDDss (HHMMSS) ya da saniye', () => {
+    assert.equal(callDurationSeconds('000125'), 85);
+    assert.equal(callDurationSeconds('010000'), 3600);
+    assert.equal(callDurationSeconds('90'), 90);
+    assert.equal(callDurationSeconds(null), 0);
+    assert.equal(callDurationSeconds('abc'), 0);
+  });
+
+  it('santral tutar gönderdiyse o esas (kuruş), üstüne kâr payı', () => {
+    assert.equal(callChargeOf({ amountMinor: '1250', duration: '000300' }, tariff()), '12.50');
+    assert.equal(callChargeOf({ amountMinor: '1000', duration: '000300' }, tariff({ callMarkupPercent: 20 })), '12.00');
+    assert.equal(callChargeOf({ amountMinor: '333', duration: null }, tariff({ callMarkupPercent: 10 })), '3.67', 'kuruş yukarı yuvarlanır (3,663 → 3,67)');
+  });
+
+  it('tutar yoksa dakika tarifesi: başlayan dakika tam sayılır', () => {
+    assert.equal(callChargeOf({ amountMinor: null, duration: '000125' }, tariff()), '10.00');
+    assert.equal(callChargeOf({ amountMinor: '0', duration: '000060' }, tariff({ callRatePerMinute: '2.5', callMarkupPercent: 10 })), '2.75');
+  });
+
+  it('ücret doğmaz: kapalı, cevapsız / sıfır süre, tarifesiz', () => {
+    assert.equal(callChargeOf({ amountMinor: '1250', duration: '000300' }, tariff({ callCharging: false })), null);
+    assert.equal(callChargeOf({ amountMinor: null, duration: '000000' }, tariff()), null);
+    assert.equal(callChargeOf({ amountMinor: null, duration: '000300' }, tariff({ callRatePerMinute: '0' })), null);
+  });
+
+  it('cihaz formu tarife alanlarını denetler', () => {
+    const base = { name: 'Santral', category: 'PBX', provider: 'TEST_PBX' };
+    const ok = deviceSaveSchema.parse({ ...base, callCharging: true, callRatePerMinute: '2,5', callMarkupPercent: 15 });
+    assert.equal(ok.callRatePerMinute, '2.50');
+    assert.equal(ok.callMarkupPercent, 15);
+    assert.equal(deviceSaveSchema.parse(base).callCharging, false);
+    assert.equal(deviceSaveSchema.safeParse({ ...base, callMarkupPercent: 900 }).success, false);
+    assert.equal(deviceSaveSchema.safeParse({ ...base, callRatePerMinute: '-1' }).success, false);
   });
 });

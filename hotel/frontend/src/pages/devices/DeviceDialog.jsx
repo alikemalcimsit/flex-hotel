@@ -30,6 +30,9 @@ export function DeviceDialog({ device, providers, bridges, onClose }) {
     defaultKeyCount: String(device?.options.defaultKeyCount ?? 2),
     extensionPattern: device?.options.extensionPattern ?? '{room}',
     autoOnStay: device?.options.autoOnStay ?? true,
+    callCharging: device?.options.callCharging ?? false,
+    callRatePerMinute: device?.options.callRatePerMinute ?? '0.00',
+    callMarkupPercent: String(device?.options.callMarkupPercent ?? 0),
   }));
   const [config, setConfig] = useState(() => configFormValues(provider, device?.config ?? {}));
   const [secrets, setSecrets] = useState(/** @type {Record<string, string>} */ ({}));
@@ -82,6 +85,9 @@ export function DeviceDialog({ device, providers, bridges, onClose }) {
       encoders: category === 'LOCK' ? encoders.filter((row) => row.code.trim() || row.label.trim()) : [],
       extensionPattern: values.extensionPattern,
       autoOnStay: values.autoOnStay,
+      callCharging: category === 'PBX' && values.callCharging,
+      callRatePerMinute: values.callRatePerMinute,
+      callMarkupPercent: values.callMarkupPercent,
     };
     const checked = validateWith(deviceSaveSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
@@ -174,6 +180,22 @@ export function DeviceDialog({ device, providers, bridges, onClose }) {
         </div>
 
         {category === 'LOCK' && <EncoderEditor encoders={encoders} onChange={setEncoders} error={errors.encoders} disabled={busy} />}
+
+        {category === 'PBX' && (
+          <fieldset className="flex flex-col gap-3 rounded-item border border-line p-3">
+            <legend className="px-1 text-sm font-semibold text-ink">{t('devices.dialog.callTitle')}</legend>
+            <Checkbox label={t('devices.dialog.callCharging')} hint={t('devices.dialog.callChargingHint')} name="device-call-charging" checked={values.callCharging} onChange={set('callCharging')} disabled={busy} />
+            {values.callCharging && (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input label={t('devices.dialog.callRate')} name="device-call-rate" inputMode="decimal" value={values.callRatePerMinute} onChange={set('callRatePerMinute')} error={errors.callRatePerMinute} disabled={busy} />
+                  <Input label={t('devices.dialog.callMarkup')} name="device-call-markup" inputMode="numeric" value={values.callMarkupPercent} onChange={set('callMarkupPercent')} error={errors.callMarkupPercent} disabled={busy} />
+                </div>
+                <p className="text-xs text-ink-muted">{t('devices.dialog.callRateHint')}</p>
+              </>
+            )}
+          </fieldset>
+        )}
 
         <div className="flex flex-col gap-2">
           <Checkbox label={t('devices.dialog.autoOnStay')} hint={t('devices.dialog.autoOnStayHint')} name="device-auto" checked={values.autoOnStay} onChange={set('autoOnStay')} disabled={busy} />

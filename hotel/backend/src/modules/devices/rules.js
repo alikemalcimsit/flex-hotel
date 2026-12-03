@@ -58,7 +58,7 @@ export function languageFor(nationality) {
 /**
  * Cihazın ekrandan düzenlenen seçenekleri (satırdaki JSON güvenle okunur).
  * @param {any} options
- * @returns {{ defaultKeyCount: number, encoders: Array<{ code: string, label: string }>, extensionPattern: string, autoOnStay: boolean }}
+ * @returns {{ defaultKeyCount: number, encoders: Array<{ code: string, label: string }>, extensionPattern: string, autoOnStay: boolean, callCharging: boolean, callRatePerMinute: string, callMarkupPercent: number }}
  */
 export function deviceOptions(options) {
   const value = options && typeof options === 'object' ? options : {};
@@ -68,6 +68,9 @@ export function deviceOptions(options) {
     encoders: Array.isArray(value.encoders) ? value.encoders.filter((row) => row && typeof row.code === 'string').map((row) => ({ code: row.code, label: String(row.label ?? row.code) })) : [],
     extensionPattern: typeof value.extensionPattern === 'string' && value.extensionPattern.includes('{room}') ? value.extensionPattern : '{room}',
     autoOnStay: value.autoOnStay !== false,
+    callCharging: value.callCharging === true,
+    callRatePerMinute: typeof value.callRatePerMinute === 'string' && /^\d+(\.\d{1,2})?$/.test(value.callRatePerMinute) ? value.callRatePerMinute : '0.00',
+    callMarkupPercent: Number.isInteger(value.callMarkupPercent) && value.callMarkupPercent >= 0 ? value.callMarkupPercent : 0,
   };
 }
 

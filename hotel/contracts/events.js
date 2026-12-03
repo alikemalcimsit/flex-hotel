@@ -249,6 +249,7 @@ export const EVENT_LABELS = Object.freeze({
   'spa.payment.changed': 'Spa ödemesi alındı / onaya gitti / iptal edildi',
   'spa.setup.changed': 'Spa hizmeti / terapisti / odası / bloğu / ayarı değişti',
   'spa.charged': 'Spa ücreti odaya yazıldı (iş olayı)',
+  'phone.call.charged': 'Telefon konuşması odaya yazıldı (iş olayı)',
   'fnb.order.placed': 'Restoran siparişi mutfağa gitti (iş olayı)',
   'fnb.order.paid': 'Restoran adisyonu kapandı: satılanlar (iş olayı)',
   'fnb.online_order.paid': 'Online paket sipariş Sanal POS ile ödendi (iş olayı; mutfağa gönderilecek)',

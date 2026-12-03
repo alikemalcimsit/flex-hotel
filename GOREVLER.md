@@ -4575,7 +4575,7 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 > doğrudan, Karel. **POS cihazı:** yalnız `chargeCard` yeteneği + Test (banka / marka kararı bekliyor).
 >
 > **Kalan:** sahada gerçek donanımla deneme (önce Salto ve FreePBX); doküman gelen markaların doğrudan adaptörü; santralden gelen
-> konuşma ücretinin folyoya kendiliğinden işlenmesi (folyoda telefon kalemi + tarife; bugün DeviceLog'da görünür); Asterisk CDR
+> ~~konuşma ücretinin folyoya kendiliğinden işlenmesi~~ — yapıldı (4 Ara: santral cihazında tarife — dakika ücreti + kâr payı, santral tutarı esas; `phone.call.charged` → billing-worker → folyoya `PHONE` kaynaklı "Diğer" kalemi, oda + arama zamanı referansıyla tekil; boş odada görev); Asterisk CDR
 > (sürekli AMI bağlantısı); köprünün Windows hizmeti olarak kuran paketi; POS cihazı seçimi ve folyoya ödeme; 53'ün "Dijital
 > anahtar" kutusu pasif kalır (mobil anahtar kilit üreticisinin ayrı hizmeti — kapsam dışı).
 

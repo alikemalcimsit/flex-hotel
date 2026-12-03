@@ -371,6 +371,50 @@ export function deviceRetryAt(attempts, now) {
  */
 export const extensionFor = (pattern, roomNumber) => String(pattern || '{room}').replaceAll('{room}', String(roomNumber));
 
+/* ─────────────── Konuşma ücreti (santral → folyo) ─────────────── */
+
+/** Kâr payı üst sınırı (%): yazım hatasıyla 10 katı ücret yazılmasın. */
+export const MAX_CALL_MARKUP_PERCENT = 300;
+const SECONDS_PER_MINUTE = 60;
+const PERCENT = 100;
+
+/**
+ * Santralin bildirdiği konuşma süresi saniye olarak: FIAS `DU` alanı SSDDss (HHMMSS); düz sayı saniye sayılır.
+ * @param {unknown} value @returns {number}
+ */
+export function callDurationSeconds(value) {
+  const text = String(value ?? '').trim();
+  if (/^\d{6}$/.test(text)) return Number(text.slice(0, 2)) * 3600 + Number(text.slice(2, 4)) * 60 + Number(text.slice(4, 6));
+  return /^\d+$/.test(text) ? Number(text) : 0;
+}
+
+/** "2.50" → 250 kuruş. @param {string} value */
+const toMinor = (value) => {
+  const [whole, fraction = ''] = String(value).split('.');
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0').slice(0, 2));
+};
+/** 1250 → "12.50". @param {number} minor */
+const fromMinor = (minor) => `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+
+/**
+ * Konuşma kaydının misafire yansıyacak ücreti ("12.50") ya da ücret doğmuyorsa null. Santral tutar gönderdiyse (kuruş) o
+ * esas alınır; göndermediyse başlayan her dakika tarifeyle sayılır. Kâr payı ikisine de eklenir, kuruş yukarı yuvarlanır.
+ * @param {{ amountMinor?: unknown, duration?: unknown }} call
+ * @param {{ callCharging: boolean, callRatePerMinute: string, callMarkupPercent: number }} tariff
+ * @returns {string | null}
+ */
+export function callChargeOf(call, tariff) {
+  if (!tariff.callCharging) return null;
+  const markup = PERCENT + (tariff.callMarkupPercent ?? 0);
+  const pbxMinor = /^\d+$/.test(String(call.amountMinor ?? '')) ? Number(call.amountMinor) : 0;
+  if (pbxMinor > 0) return fromMinor(Math.ceil((pbxMinor * markup) / PERCENT));
+  const seconds = callDurationSeconds(call.duration);
+  const rateMinor = toMinor(tariff.callRatePerMinute ?? '0');
+  if (seconds === 0 || rateMinor === 0) return null;
+  const minutes = Math.ceil(seconds / SECONDS_PER_MINUTE);
+  return fromMinor(Math.ceil((minutes * rateMinor * markup) / PERCENT));
+}
+
 /* ─────────────── Köprü anahtarı ─────────────── */
 
 /** `fdb_<8 harf önek>_<43 karakter sır>`; veritabanında yalnız SHA-256 özeti tutulur, ekranda bir kez gösterilir. */
@@ -483,6 +527,17 @@ export const deviceSaveSchema = z
       .default('{room}'),
     /** Girişte / çıkışta kendiliğinden komut (kapalıysa yalnız elle). */
     autoOnStay: z.boolean().default(true),
+    /** Santral: konuşma ücreti içerideki misafirin folyosuna kendiliğinden işlensin. */
+    callCharging: z.boolean().default(false),
+    /** Santral tutar göndermezse dakika ücreti (başlayan dakika tam sayılır). */
+    callRatePerMinute: z
+      .union([z.string(), z.number()], { error: 'Dakika ücreti geçersiz' })
+      .transform((value) => String(value).trim().replace(',', '.'))
+      .refine((value) => /^\d{1,6}(\.\d{1,2})?$/.test(value), { message: 'Dakika ücreti geçersiz (ör. 2,50)' })
+      .transform((value) => Number(value).toFixed(2))
+      .default('0.00'),
+    /** Santral tutarına ya da tarifeye eklenen kâr payı (%). */
+    callMarkupPercent: z.coerce.number().int('Tam sayı yazın').min(0, 'En az 0').max(MAX_CALL_MARKUP_PERCENT, `En fazla %${MAX_CALL_MARKUP_PERCENT}`).default(0),
   })
   .superRefine((value, ctx) => {
     const provider = deviceProvider(value.provider);

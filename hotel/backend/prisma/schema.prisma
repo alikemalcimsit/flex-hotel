@@ -112,6 +112,8 @@ enum FolioItemSource {
   APARTMENT
   /// Klinik: seans, randevu, transfer, gelmedi bedeli (modül 68).
   CLINIC
+  /// Santralden gelen konuşma ücreti (modül 62).
+  PHONE
 }
 
 enum PaymentMethod {

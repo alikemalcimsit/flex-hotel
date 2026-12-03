@@ -5,6 +5,7 @@ import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError, StaleWriteError, UnauthorizedError } from '../../lib/errors.js';
 import { hashApiKey, sameHash } from '../../lib/webhook-signature.js';
 import { writeWithEvents } from '../../lib/write.js';
+import { publishCallCharges } from './call-charges.js';
 import { claimForBridge, completeCommand, setDeviceStatus } from './dispatcher.js';
 import { bridgeView, configVersionOf, logDevice, openSecrets, prisma } from './shared.js';
 import { wakeBridge, waitForWork } from './signals.js';
@@ -172,10 +173,11 @@ async function applyStatuses(bridge, statuses) {
   }
 }
 
-/** Cihazdan gelen olaylar (konuşma kaydı, uyandırma sonucu, oda durumu) günlüğe. @param {any} bridge @param {any[]} events */
+/** Cihazdan gelen olaylar (konuşma kaydı, uyandırma sonucu, oda durumu) günlüğe; ücretli konuşmalar folyoya (bkz. `call-charges.js`). @param {any} bridge @param {any[]} events */
 async function recordEvents(bridge, events) {
   if (events.length === 0) return;
-  const ids = new Set((await prisma.device.findMany({ where: { hotelId: bridge.hotelId, bridgeId: bridge.id, deletedAt: null }, select: { id: true } })).map((row) => row.id));
+  const devices = await prisma.device.findMany({ where: { hotelId: bridge.hotelId, bridgeId: bridge.id, deletedAt: null }, select: { id: true, category: true, options: true } });
+  const ids = new Set(devices.map((row) => row.id));
   const rows = events
     .filter((event) => ids.has(event.deviceId))
     .map((event) => {
@@ -197,6 +199,7 @@ async function recordEvents(bridge, events) {
       };
     });
   if (rows.length) await prisma.deviceLog.createMany({ data: rows });
+  await publishCallCharges(bridge, devices, events.filter((event) => ids.has(event.deviceId)));
 }
 
 /**

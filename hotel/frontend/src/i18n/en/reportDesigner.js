@@ -46,6 +46,7 @@ const COLUMNS = {
         MARINA: 'Marina (meter / land services)',
         APARTMENT: 'Apartment (dues / meter)',
         CLINIC: 'Clinic (session / consultation / transfer)',
+        PHONE: 'Phone call (PBX)',
       },
     ],
     description: 'Description',

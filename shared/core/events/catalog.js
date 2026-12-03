@@ -731,6 +731,8 @@ export const EVENT_CATALOG = Object.freeze({
   'laundry.charged': externalCharge,
   /** Spa randevusu tamamlandı ya da iptal / gelmedi bedeli doğdu: tutar oda hesabına (modül 57). */
   'spa.charged': externalCharge,
+  /** Santralden gelen konuşma kaydının ücreti odadaki misafirin folyosuna (modül 62). `reference` aramayı tekil tanımlar. */
+  'phone.call.charged': externalCharge,
 
   /* ── Minibar ve çamaşırhane ekranları (modül 19) ──
      Kayıt ve pano ekranları bunlarla canlı tazelenir (`EXTRAS_EVENTS`).

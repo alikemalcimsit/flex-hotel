@@ -252,6 +252,43 @@ describe('Donanım (entegrasyon)', { skip }, () => {
     await kit.stop();
   });
 
+  it('santral konuşma kaydı: ücret açıksa olay yayınlanır, folyoya bir kez yazılır; kapalıysa / boş odada ücret yok', async () => {
+    const created = await call('POST', '/devices/bridges', MANAGER, { name: 'Santral PC' });
+    const { bridge, token } = created.json().data;
+    const pbx = await addDevice({ name: 'Santral', category: 'PBX', provider: 'TEST_PBX', encoders: [], bridgeId: bridge.id, extensionPattern: '2{room}', callCharging: true, callRatePerMinute: '4', callMarkupPercent: 25 });
+    assert.deepEqual([pbx.options.callCharging, pbx.options.callRatePerMinute, pbx.options.callMarkupPercent], [true, '4.00', 25]);
+    const poll = (events) => app.inject({ method: 'POST', url: '/device-bridge/poll', payload: { wait: 0, events }, headers: { authorization: `Bearer ${token}` } });
+    const record = (patch = {}) => ({ deviceId: pbx.id, type: 'CALL_RECORD', roomNumber: '2101', dialed: '02125550000', duration: '000130', amountMinor: null, at: `${day(0)}T10:15:30`, ...patch });
+
+    const stay = await book();
+    await checkIn(stay.id);
+    // İki ücretli kayıt (biri yeniden gönderilmiş), biri cevapsız, biri boş odadan.
+    const polled = await poll([record(), record(), record({ duration: '000000', at: `${day(0)}T11:00:00` }), record({ roomNumber: '2102', at: `${day(0)}T12:00:00` })]);
+    assert.equal(polled.statusCode, 200, polled.body);
+    const charged = await db.eventLog.findMany({ where: { hotelId, name: 'phone.call.charged' }, orderBy: { occurredAt: 'asc' } });
+    assert.deepEqual(charged.map((row) => [row.payload.reference, row.payload.items[0].unitPrice]), [
+      [`TEL-101-${day(0).replaceAll('-', '')}101530`, '10.00'],
+      [`TEL-101-${day(0).replaceAll('-', '')}101530`, '10.00'],
+      [`TEL-102-${day(0).replaceAll('-', '')}120000`, '10.00'],
+    ]);
+    assert.equal(await db.deviceLog.count({ where: { hotelId, kind: 'DEVICE_EVENT', toState: 'CALL_RECORD' } }), 4, 'her kayıt günlükte');
+
+    // billing-worker'ın yaptığı: aynı arama iki kez gelse de folyoda tek kalem; boş oda iş kuralı hatası (görev olur).
+    const folios = await import('../folios/service.js');
+    const post = (payload) => as('billing-worker', () => folios.postExternalCharge(hotelId, payload, { source: 'PHONE', eventId: `phone:${payload.reference}` }));
+    await post(charged[0].payload);
+    await post(charged[1].payload);
+    await assert.rejects(post(charged[2].payload), { code: 'NO_STAY' });
+    const items = await db.folioItem.findMany({ where: { hotelId, source: 'PHONE' } });
+    assert.equal(items.length, 1);
+    assert.deepEqual([items[0].type, items[0].reservationId, items[0].description], ['OTHER', stay.id, `Telefon 02125550000 · 1 dk 30 sn (TEL-101-${day(0).replaceAll('-', '')}101530)`]);
+
+    // Ücretlendirme kapalı: kayıt günlüğe düşer, olay yok.
+    await updateDevice(pbx, { category: 'PBX', provider: 'TEST_PBX', encoders: [], bridgeId: bridge.id, extensionPattern: '2{room}', callCharging: false });
+    await poll([record({ at: `${day(0)}T13:00:00` })]);
+    assert.equal(await db.eventLog.count({ where: { hotelId, name: 'phone.call.charged' } }), 3);
+  });
+
   it('geçici hata yeniden denenir, hak bitince yapılamadı + görev + zil; tekrar dene → tamam, görev kapanır; kalıcı hata → elle yapıldı', async () => {
     const lock = await addDevice({ config: { behavior: 'UNAVAILABLE' } });
     const stay = await book();

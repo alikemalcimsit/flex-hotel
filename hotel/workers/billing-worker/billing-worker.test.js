@@ -69,6 +69,7 @@ describe('manifest', () => {
         'payment.received',
         'payment.refunded',
         'payment.voided',
+        'phone.call.charged',
         'reservation.cancelled',
         'reservation.no_show',
         'reservation.reinstated',
@@ -332,5 +333,32 @@ describe('spa (modül 57)', () => {
     await worker.handle(spa, envelope('spa.charged'));
     assert.equal(calls.manualTasks.length, 1);
     assert.equal(calls.manualTasks[0].title, 'Spa randevusu SPA-2026-00042 folyoya elle işlenecek');
+  });
+});
+
+describe('telefon konuşması (modül 62)', () => {
+  const call = { hotelId: HOTEL, reservationId: null, roomId: '00000000-0000-4000-8000-0000000000a1', reference: 'TEL-204-20261204101530', items: [{ description: 'Telefon 02125550000 · 1 dk 30 sn', unitPrice: '8.00', quantity: 1, taxCategory: 'OTHER' }] };
+
+  it('konuşma ücreti odadaki misafirin folyosuna, kalem anahtarı aramanın referansı (olay değil)', async () => {
+    const { worker, calls } = makeHarness({ service: { postExternalCharge: async (...args) => (calls.service.push({ args }), { reservationId: RESERVATION, items: 1, total: '8.00' }) } });
+    await worker.handle(call, envelope('phone.call.charged', 'evt-1'));
+    await worker.handle(call, envelope('phone.call.charged', 'evt-2'));
+    assert.deepEqual(calls.service[0].args.slice(2), [{ source: 'PHONE', eventId: 'phone:TEL-204-20261204101530' }]);
+    assert.deepEqual(calls.service[1].args.slice(2), calls.service[0].args.slice(2), 'yeniden gönderilen kayıt aynı anahtarla gelir');
+    assert.equal(calls.activity[0].message, 'Telefon konuşması TEL-204-20261204101530 folyoya işlendi (8.00)');
+  });
+
+  it('odada misafir yoksa folyo görevine düşer (tutarla)', async () => {
+    const { worker, calls } = makeHarness({
+      service: {
+        postExternalCharge: async () => {
+          const error = new Error('Odada konaklayan misafir yok; harcama folyoya elle işlenmeli.');
+          error.statusCode = 409;
+          throw error;
+        },
+      },
+    });
+    await worker.handle(call, envelope('phone.call.charged'));
+    assert.equal(calls.manualTasks[0].title, 'Telefon konuşması TEL-204-20261204101530 (8.00) folyoya elle işlenecek');
   });
 });

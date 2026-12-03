@@ -692,11 +692,11 @@ Her aktör bir bildirgeyle tanımlıdır: hangi olayları dinler, hangilerini ya
 
 **Tür:** worker · **Paket:** `@hotelos/billing-worker` · **Kapalıyken iş düşer:** Folyo · **Tekrar deneme:** 3 kez (400 ms artan bekleme)
 
-Misafir giriş yapınca folyoyu açar ve erken giriş ücretini, her gece oda ücretlerini, çıkışta kalan geceleri ve geç çıkış ücretini işler; bakiyesi kapanan folyoyu kapatır. İptal / gelmedi ücretini, restoran ve minibar harcamalarını, teslim edilen çamaşırı, spa randevusunu ve bedelini folyoya yazar (çıkmış misafirin açık folyosuna geç kalem). Girişte alınan nakit / havale teminatını ödeme olarak işler. Giriş, çıkış ya da iptal geri alınınca kendi işlediği ücreti ve teminatı ters kayıtla düşer. Çıkmış misafirin folyosu ödemeyle sıfırlanınca folyoyu kapatır; kapanan folyonun fatura taslağını açar (alıcı: folyo cariye aktarıldıysa cari, değilse misafir). Kapalıyken bu işler manuel görev olarak düşer.
+Misafir giriş yapınca folyoyu açar ve erken giriş ücretini, her gece oda ücretlerini, çıkışta kalan geceleri ve geç çıkış ücretini işler; bakiyesi kapanan folyoyu kapatır. İptal / gelmedi ücretini, restoran ve minibar harcamalarını, teslim edilen çamaşırı, spa randevusunu ve bedelini, santralden gelen telefon konuşmasını folyoya yazar (çıkmış misafirin açık folyosuna geç kalem). Girişte alınan nakit / havale teminatını ödeme olarak işler. Giriş, çıkış ya da iptal geri alınınca kendi işlediği ücreti ve teminatı ters kayıtla düşer. Çıkmış misafirin folyosu ödemeyle sıfırlanınca folyoyu kapatır; kapanan folyonun fatura taslağını açar (alıcı: folyo cariye aktarıldıysa cari, değilse misafir). Kapalıyken bu işler manuel görev olarak düşer.
 
 | Dinlediği olaylar | Yayınladığı olaylar | Onaya götürdüğü işler |
 | --- | --- | --- |
-| `guest.checked_in`, `guest.checked_out`, `guest.check_in_reverted`, `guest.check_out_reverted`, `reservation.cancelled`, `reservation.no_show`, `reservation.reinstated`, `folio.room_charges.due`, `night.audit.started`, `fnb.order.charged`, `minibar.consumed`, `laundry.charged`, `spa.charged`, `payment.received`, `payment.refunded`, `payment.voided`, `folio.closed` | `folio.opened`, `folio.charge.posted`, `folio.room_charges.posted`, `folio.item.voided`, `folio.closed`, `folio.reopened`, `folio.routes.changed`, `payment.received`, `payment.requested`, `payment.voided`, `invoice.changed` | — |
+| `guest.checked_in`, `guest.checked_out`, `guest.check_in_reverted`, `guest.check_out_reverted`, `reservation.cancelled`, `reservation.no_show`, `reservation.reinstated`, `folio.room_charges.due`, `night.audit.started`, `fnb.order.charged`, `minibar.consumed`, `laundry.charged`, `spa.charged`, `phone.call.charged`, `payment.received`, `payment.refunded`, `payment.voided`, `folio.closed` | `folio.opened`, `folio.charge.posted`, `folio.room_charges.posted`, `folio.item.voided`, `folio.closed`, `folio.reopened`, `folio.routes.changed`, `payment.received`, `payment.requested`, `payment.voided`, `invoice.changed` | — |
 
 ### Kanal aktörü (`channel-sync-worker`)
 
@@ -870,7 +870,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 231 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 232 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1198,7 +1198,7 @@ Sistem 231 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | Olay | Açıklama |
 | --- | --- |
 | `minibar.consumed` |  |
-| `minibar.recorded` | Folyo kapandı (bakiye sıfır). Fatura modülü taslak faturayı buradan üretir. */ 'folio.closed': folioEvent.extend({ chargesTotal: moneyText, currency: z.string().length(3) }), /** Kapanmış folyo yeniden açıldı (yetkiliyle, gerekçeli; ya da çıkış geri alındı). */ 'folio.reopened': folioEvent.extend({ reason: z.string().min(1) }), /* ── Folyoya dış kaynaklı harcama (yayıncıları: modül 19 minibar, 39 / 41 restoran) ── */ /** Restoran / oda servisi siparişi odaya yazıldı. */ 'fnb.order.charged': externalCharge, /** Kat görevlisi odada minibar tüketimi girdi. */ 'minibar.consumed': externalCharge, /** Çamaşır siparişi misafire teslim edildi: ücreti folyoya (modül 19). */ 'laundry.charged': externalCharge, /** Spa randevusu tamamlandı ya da iptal / gelmedi bedeli doğdu: tutar oda hesabına (modül 57). */ 'spa.charged': externalCharge, /* ── Minibar ve çamaşırhane ekranları (modül 19) ── Kayıt ve pano ekranları bunlarla canlı tazelenir (`EXTRAS_EVENTS`). Folyoya giden ücret yukarıdaki `minibar.consumed` / `laundry.charged`. */ /** Odanın minibar sayımı girildi (folyoya giden ya da kayıp). |
+| `minibar.recorded` | Folyo kapandı (bakiye sıfır). Fatura modülü taslak faturayı buradan üretir. */ 'folio.closed': folioEvent.extend({ chargesTotal: moneyText, currency: z.string().length(3) }), /** Kapanmış folyo yeniden açıldı (yetkiliyle, gerekçeli; ya da çıkış geri alındı). */ 'folio.reopened': folioEvent.extend({ reason: z.string().min(1) }), /* ── Folyoya dış kaynaklı harcama (yayıncıları: modül 19 minibar, 39 / 41 restoran) ── */ /** Restoran / oda servisi siparişi odaya yazıldı. */ 'fnb.order.charged': externalCharge, /** Kat görevlisi odada minibar tüketimi girdi. */ 'minibar.consumed': externalCharge, /** Çamaşır siparişi misafire teslim edildi: ücreti folyoya (modül 19). */ 'laundry.charged': externalCharge, /** Spa randevusu tamamlandı ya da iptal / gelmedi bedeli doğdu: tutar oda hesabına (modül 57). */ 'spa.charged': externalCharge, /** Santralden gelen konuşma kaydının ücreti odadaki misafirin folyosuna (modül 62). `reference` aramayı tekil tanımlar. */ 'phone.call.charged': externalCharge, /* ── Minibar ve çamaşırhane ekranları (modül 19) ── Kayıt ve pano ekranları bunlarla canlı tazelenir (`EXTRAS_EVENTS`). Folyoya giden ücret yukarıdaki `minibar.consumed` / `laundry.charged`. */ /** Odanın minibar sayımı girildi (folyoya giden ya da kayıp). |
 
 ### night.*
 
@@ -1251,6 +1251,12 @@ Sistem 231 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `payroll.run.changed` | Ekran olayı: bordro açıldı / hesaplandı / onaya gitti / onaylandı / reddedildi / silindi / ödendi. |
 | `payroll.run.approved` | İş olayı: bordro dört gözle onaylandı. Muhasebe aktörü net ücret, SGK, vergi, BES ve icra / nafaka borçlarını carilere yazar. |
 | `payroll.settings.changed` | Ekran olayı: bordro ayarı, parametre seti, kalem, departman, servis payı, avans, icra / nafaka, teşvik ya da puantaj değişti. |
+
+### phone.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `phone.call.charged` |  |
 
 ### pos.*
 
@@ -2270,4 +2276,4 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 102 | Kalite ve standart denetimi | Ali Kemal | planlı |
 | 103 | Sürdürülebilirlik | arkadaşın | planlı |
 | 104 | Anonim pazar karşılaştırması | Ali Kemal | planlı |
-| 105 | İlk kurulum sihirbazı ve self-servis demo |  | kısmi (1/10) |
+| 105 | İlk kurulum sihirbazı ve self-servis demo |  | tamamlandı |

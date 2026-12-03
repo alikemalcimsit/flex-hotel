@@ -37,8 +37,14 @@ describe('konaklamanın cihaz durumu', () => {
   });
 
   it('seçenekler, dil, görev metinleri', () => {
-    assert.deepEqual(deviceOptions(null), { defaultKeyCount: 2, encoders: [], extensionPattern: '{room}', autoOnStay: true });
-    assert.deepEqual(deviceOptions({ defaultKeyCount: 0, encoders: [{ code: '1', label: 'Resepsiyon' }, { bozuk: true }], extensionPattern: '2{room}', autoOnStay: false }), { defaultKeyCount: 0, encoders: [{ code: '1', label: 'Resepsiyon' }], extensionPattern: '2{room}', autoOnStay: false });
+    const noTariff = { callCharging: false, callRatePerMinute: '0.00', callMarkupPercent: 0 };
+    assert.deepEqual(deviceOptions(null), { defaultKeyCount: 2, encoders: [], extensionPattern: '{room}', autoOnStay: true, ...noTariff });
+    assert.deepEqual(deviceOptions({ defaultKeyCount: 0, encoders: [{ code: '1', label: 'Resepsiyon' }, { bozuk: true }], extensionPattern: '2{room}', autoOnStay: false }), { defaultKeyCount: 0, encoders: [{ code: '1', label: 'Resepsiyon' }], extensionPattern: '2{room}', autoOnStay: false, ...noTariff });
+    assert.deepEqual(
+      deviceOptions({ callCharging: true, callRatePerMinute: '2.50', callMarkupPercent: 15 }),
+      { defaultKeyCount: 2, encoders: [], extensionPattern: '{room}', autoOnStay: true, callCharging: true, callRatePerMinute: '2.50', callMarkupPercent: 15 },
+    );
+    assert.equal(deviceOptions({ callCharging: 'evet', callRatePerMinute: 'x', callMarkupPercent: -3 }).callCharging, false, 'bozuk tarife satırı ücret yazdırmaz');
     assert.deepEqual([languageFor('TR'), languageFor('DE'), languageFor('GB'), languageFor(null)], ['tr', 'de', 'en', 'tr']);
     assert.equal(commandSubject({ action: 'MOVE_KEY', roomNumber: '103', previousRoomNumber: '101' }), 'Kapı kartı yeni odaya taşınamadı (oda 101 → 103)');
     assert.match(manualInstruction({ action: 'ENCODE_KEY' }), /kilit sisteminin kendi programından/);

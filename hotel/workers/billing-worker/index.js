@@ -65,7 +65,7 @@ class BillingWorker extends BaseWorker {
    *   postReservationFee: (hotelId: string, reservationId: string, input: { kind: 'CANCELLATION' | 'NO_SHOW', eventId: string }) => Promise<{ skipped?: string, posted?: string | null }>,
    *   reverseReservationFees: (hotelId: string, reservationId: string, input: { occurredAt: Date }) => Promise<{ reversed: number }>,
    *   runRoomCharges: (hotelId: string, input: { night: string }) => Promise<{ night: string, stays: number, items: number, total: string }>,
-   *   postExternalCharge: (hotelId: string, charge: object, options: { source: 'FNB_ORDER' | 'MINIBAR' | 'LAUNDRY' | 'SPA', eventId: string }) => Promise<{ reservationId: string, items: number, total: string, late?: boolean }>,
+   *   postExternalCharge: (hotelId: string, charge: object, options: { source: 'FNB_ORDER' | 'MINIBAR' | 'LAUNDRY' | 'SPA' | 'PHONE', eventId: string }) => Promise<{ reservationId: string, items: number, total: string, late?: boolean }>,
    *   recordCheckInDeposit: (hotelId: string, reservationId: string) => Promise<{ skipped?: string, status?: string, amount?: string, currency?: string }>,
    *   reverseCheckInDeposits: (hotelId: string, reservationId: string, input: { reason: string, occurredAt: Date }) => Promise<{ reversed: number, withdrawn: number }>,
    *   closeFolioIfSettled: (hotelId: string, folioId: string) => Promise<{ closed: boolean, reason?: string, balance?: string }>,
@@ -221,6 +221,15 @@ class BillingWorker extends BaseWorker {
         },
 
         /**
+         * Santralden konuşma ücreti (modül 62): odadaki misafirin folyosuna. Kalem anahtarı olayın değil aramanın
+         * (`reference` = oda + arama zamanı): köprü aynı kaydı yeniden gönderse de folyoya bir kez yazılır.
+         */
+        'phone.call.charged': async (payload) => {
+          const result = await run(() => service.postExternalCharge(payload.hotelId, payload, { source: 'PHONE', eventId: `phone:${payload.reference}` }));
+          return { message: `Telefon konuşması ${payload.reference} folyoya işlendi (${result.total})`, meta: result };
+        },
+
+        /**
          * Ödeme / iade / ödeme iptali işlendi: konaklaması bitmiş misafirin
          * folyosu sıfırlandıysa kapanır (fatura modülü `folio.closed`'u dinler).
          * Bakiye ödemeyle aynı transaction'da güncellendi; burada yalnızca kapanış.
@@ -303,6 +312,8 @@ class BillingWorker extends BaseWorker {
         return `Çamaşır siparişi ${payload.reference} folyoya elle işlenecek`;
       case 'spa.charged':
         return `Spa randevusu ${payload.reference} folyoya elle işlenecek`;
+      case 'phone.call.charged':
+        return `Telefon konuşması ${payload.reference} (${payload.items?.[0]?.unitPrice ?? '?'}) folyoya elle işlenecek`;
       case 'payment.received':
       case 'payment.refunded':
       case 'payment.voided':
