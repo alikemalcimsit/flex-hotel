@@ -6,13 +6,15 @@ import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
+import { addDaysIso } from '../../lib/reservations.js';
+import { useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
-/** Varsayılan geçerlilik: bugünden 7 gün sonrası. */
-function defaultValidUntil() {
-  return new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
-}
+const QUOTE_VALID_DAYS = 7;
+
+/** Varsayılan geçerlilik: otelin bugününden 7 gün sonrası. @param {string} today "YYYY-AA-GG" */
+const defaultValidUntil = (today) => addDaysIso(today, QUOTE_VALID_DAYS);
 
 /**
  * Teklif hazırla / taslak düzenle (modül 36). Fırsatın istenen konaklaması
@@ -23,6 +25,7 @@ function defaultValidUntil() {
  */
 export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
   const t = useT();
+  const { today } = useHotelToday();
   const boardOptions = BOARD_TYPES.map((value) => ({ value, label: t(`reservations.board.${value}`) }));
   const [form, setForm] = useState(() => ({
     checkIn: quote?.checkIn ?? lead.checkIn ?? '',
@@ -31,7 +34,7 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
     boardType: quote?.boardType ?? 'BB',
     adults: String(quote?.adults ?? lead.adults ?? 2),
     children: String(quote?.children ?? lead.children ?? 0),
-    validUntil: quote?.validUntil ?? defaultValidUntil(),
+    validUntil: quote?.validUntil ?? defaultValidUntil(today),
     notes: quote?.notes ?? '',
   }));
   const [errors, setErrors] = useState({});

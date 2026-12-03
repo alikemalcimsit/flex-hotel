@@ -23,7 +23,7 @@ import {
   transferStatusLabel,
 } from '../../lib/clinic.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { useHotelContext } from '../../lib/useHotel.js';
+import { useHotelContext, useHotelToday } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { PaymentDialog } from '../folios/PaymentDialogs.jsx';
 import { AppointmentFormDialog } from './AppointmentDialogs.jsx';
@@ -39,6 +39,7 @@ export function PlanDetailPage() {
   const { id } = useParams();
   const can = useCan();
   const hotel = useHotelContext();
+  const { today } = useHotelToday();
   const queryClient = useQueryClient();
   const currency = hotel.data?.currency;
   const timezone = hotel.data?.timezone;
@@ -231,7 +232,7 @@ export function PlanDetailPage() {
         />
       )}
       {booking && setup.data && row && (
-        <AppointmentFormDialog setup={setup.data} initial={{ day: addDays(new Date().toISOString().slice(0, 10), 1), doctorId: row.doctorId ?? undefined, patient: { id: row.patientId, name: row.patientName, fileNo: row.fileNo } }} onClose={() => setBooking(null)} onSaved={() => queryClient.invalidateQueries({ queryKey: clinicKeys.plan(id) })} />
+        <AppointmentFormDialog setup={setup.data} initial={{ day: addDays(today, 1), doctorId: row.doctorId ?? undefined, patient: { id: row.patientId, name: row.patientName, fileNo: row.fileNo } }} onClose={() => setBooking(null)} onSaved={() => queryClient.invalidateQueries({ queryKey: clinicKeys.plan(id) })} />
       )}
       {tourism && row && <TourismDialog plan={row} onClose={() => setTourism(false)} onSaved={(saved) => onSaved(saved, t('clinic.plan.tourismSaved'))} />}
     </ClinicGuard>

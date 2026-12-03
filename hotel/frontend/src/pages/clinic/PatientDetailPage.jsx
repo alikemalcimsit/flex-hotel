@@ -22,7 +22,7 @@ import {
   planStatusLabel,
 } from '../../lib/clinic.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { useHotelContext } from '../../lib/useHotel.js';
+import { useHotelContext, useHotelToday } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { AppointmentFormDialog } from './AppointmentDialogs.jsx';
 import { ClinicGuard, Field, PlanLink, QueryState, Section, Tag } from './ClinicShared.jsx';
@@ -37,6 +37,8 @@ export function PatientDetailPage() {
   const { id } = useParams();
   const can = useCan();
   const hotel = useHotelContext();
+  // Otelin bugünü (gece yarısından sonra UTC bir gün geride kalır).
+  const { today } = useHotelToday();
   const timezone = hotel.data?.timezone;
   const patient = useQuery({ queryKey: clinicKeys.patient(id), queryFn: () => api(`/clinic/patients/${id}`) });
   const setup = useQuery({ queryKey: clinicKeys.setup(), queryFn: () => api('/clinic/setup') });
@@ -124,7 +126,7 @@ export function PatientDetailPage() {
           )}
         </div>
       )}
-      {booking && setup.data && row && <AppointmentFormDialog setup={setup.data} initial={{ day: new Date().toISOString().slice(0, 10), patient: { id: row.id, name: row.name, fileNo: row.fileNo } }} onClose={() => setBooking(false)} />}
+      {booking && setup.data && row && <AppointmentFormDialog setup={setup.data} initial={{ day: today, patient: { id: row.id, name: row.name, fileNo: row.fileNo } }} onClose={() => setBooking(false)} />}
     </ClinicGuard>
   );
 }
