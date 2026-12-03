@@ -94,20 +94,26 @@ export function dedupeErrors(errors) {
  * @param {any} tx @param {string} hotelId @param {any[]} rows `checkGuests` OK satırlarının verisi
  */
 export async function writeGuests(tx, hotelId, rows) {
-  const result = await tx.guest.createMany({
-    data: rows.map((row) => ({
-      hotelId,
-      firstName: row.firstName,
-      lastName: row.lastName,
-      phone: row.phone,
-      email: row.email,
-      nationality: row.nationality,
-      idType: row.idType ?? (row.idNumber ? 'OTHER' : null),
-      idNumber: row.idNumber,
-      birthDate: row.birthDate ? new Date(`${row.birthDate}T00:00:00.000Z`) : null,
-      notes: row.notes,
-      tags: row.tags,
-    })),
-  });
+  const result = await tx.guest.createMany({ data: rows.map((row) => guestRowData(hotelId, row)) });
   return result.count;
+}
+
+/**
+ * `checkGuests` OK satırı → misafir kartı alanları (göç sihirbazı da kullanır, modül 69).
+ * @param {string} hotelId @param {any} row
+ */
+export function guestRowData(hotelId, row) {
+  return {
+    hotelId,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    phone: row.phone,
+    email: row.email,
+    nationality: row.nationality,
+    idType: row.idType ?? (row.idNumber ? 'OTHER' : null),
+    idNumber: row.idNumber,
+    birthDate: row.birthDate ? new Date(`${row.birthDate}T00:00:00.000Z`) : null,
+    notes: row.notes,
+    tags: row.tags,
+  };
 }

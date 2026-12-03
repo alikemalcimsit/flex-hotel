@@ -1,0 +1,117 @@
+import { BOARD_TYPES, IMPORT_CELLS, MIGRATION_MAPPED_FIELDS, isBoardTarget, suggestMigrationTarget } from '@hotelos/hotel-contracts';
+import { prisma } from '../../db.js';
+import { recordAudit } from '../../lib/audit.js';
+import { ValidationError } from '../../lib/errors.js';
+import { writeWithEvents } from '../../lib/write.js';
+import { assertEditable, loadProject } from './service.js';
+
+/**
+ * Kod eşleştirme (modül 69): kaynağın oda tipi / pansiyon / acente kodları → bizdeki kayıt. Ekran dosyadaki farklı
+ * kodları, kayıtlı eşlemeyi ve öneriyi birlikte görür. Oda tipi ve pansiyon kodu satır denetimindeki gibi büyük harfe
+ * çevrilir ("dbl std" = "DBL_STD"); acente adı olduğu gibi (kırpılmış).
+ */
+
+const MAX_DISTINCT = 500;
+const { codeOf } = IMPORT_CELLS;
+
+/** Ham hücre → eşleme anahtarı. @param {string} domain @param {unknown} value */
+export const mappingKey = (domain, value) => {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  return domain === 'AGENCY' ? text.slice(0, 120) : codeOf(text);
+};
+
+/** Dosyadaki farklı kaynak kodları (alan başına). @param {string} projectId */
+async function distinctSourceCodes(projectId) {
+  const fields = MIGRATION_MAPPED_FIELDS.RESERVATIONS;
+  const result = {};
+  for (const [field, domain] of Object.entries(fields)) {
+    const rows = await prisma.$queryRaw`
+      SELECT DISTINCT "data"->>${field} AS value FROM "MigrationRow"
+       WHERE "projectId" = ${projectId} AND "entity" = 'RESERVATIONS' AND coalesce("data"->>${field}, '') <> ''
+       LIMIT ${MAX_DISTINCT}`;
+    result[domain] = [...new Set(rows.map((row) => mappingKey(domain, row.value)).filter(Boolean))].sort();
+  }
+  return result;
+}
+
+/** Eşleme hedefleri: oda tipleri, acenteler, pansiyonlar. @param {string} hotelId */
+async function mappingTargets(hotelId) {
+  const [roomTypes, agencies] = await Promise.all([
+    prisma.roomType.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
+    prisma.agency.findMany({ where: { hotelId }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
+  ]);
+  return { ROOM_TYPE: roomTypes, AGENCY: agencies, BOARD: BOARD_TYPES.map((code) => ({ id: code, code, name: code })) };
+}
+
+/**
+ * Eşleme ekranı: her alan için dosyadaki kodlar, kayıtlı hedef (yoksa öneri) ve seçilebilecek hedefler.
+ * @param {string} hotelId @param {string} projectId
+ */
+export async function getMappings(hotelId, projectId) {
+  await loadProject(hotelId, projectId);
+  const [codes, targets, saved] = await Promise.all([
+    distinctSourceCodes(projectId),
+    mappingTargets(hotelId),
+    prisma.migrationMapping.findMany({ where: { projectId } }),
+  ]);
+  const savedBy = new Map(saved.map((row) => [`${row.domain}:${row.sourceCode}`, row]));
+  const domains = Object.entries(codes).map(([domain, sourceCodes]) => ({
+    domain,
+    targets: targets[domain],
+    rows: sourceCodes.map((sourceCode) => {
+      const stored = savedBy.get(`${domain}:${sourceCode}`);
+      return stored
+        ? { sourceCode, target: stored.target, saved: true, suggested: false }
+        : { sourceCode, target: suggestMigrationTarget(domain, sourceCode, targets[domain]), saved: false, suggested: true };
+    }),
+  }));
+  return { domains };
+}
+
+/**
+ * Eşlemeleri kaydeder. Hedef otelin kaydı olmalı (başka otelin oda tipi yazılamaz). Acentede null = doğrudan satış;
+ * oda tipi / pansiyonda null kaydedilmez (satır hatası kalır).
+ * @param {string} hotelId @param {string} projectId @param {{ mappings: Array<{ domain: string, sourceCode: string, target: string | null }> }} input
+ */
+export async function saveMappings(hotelId, projectId, input) {
+  const project = await loadProject(hotelId, projectId);
+  assertEditable(project);
+  const targets = await mappingTargets(hotelId);
+  const valid = { ROOM_TYPE: new Set(targets.ROOM_TYPE.map((row) => row.id)), AGENCY: new Set(targets.AGENCY.map((row) => row.id)) };
+  const problems = {};
+  input.mappings.forEach((mapping, index) => {
+    if (mapping.target === null) {
+      if (mapping.domain !== 'AGENCY') problems[`mappings.${index}.target`] = `${mapping.sourceCode}: karşılığını seçin`;
+      return;
+    }
+    const ok = mapping.domain === 'BOARD' ? isBoardTarget(mapping.target) : valid[mapping.domain].has(mapping.target);
+    if (!ok) problems[`mappings.${index}.target`] = `${mapping.sourceCode}: geçersiz seçim`;
+  });
+  if (Object.keys(problems).length) throw new ValidationError('Eşlemelerde hata var', { fields: problems });
+
+  return writeWithEvents(async (tx) => {
+    for (const mapping of input.mappings) {
+      const sourceCode = mappingKey(mapping.domain, mapping.sourceCode);
+      await tx.migrationMapping.upsert({
+        where: { projectId_domain_sourceCode: { projectId, domain: mapping.domain, sourceCode } },
+        create: { projectId, domain: mapping.domain, sourceCode, target: mapping.target },
+        update: { target: mapping.target },
+      });
+    }
+    // Eşleme değişti: prova bayatladı.
+    await tx.migrationProject.update({ where: { id: projectId }, data: { status: 'DRAFT' } });
+    await recordAudit(tx, { hotelId, entity: 'MigrationProject', entityId: projectId, action: 'UPDATE', after: { mappings: input.mappings.length } });
+    return { saved: input.mappings.length };
+  });
+}
+
+/**
+ * Prova ve aktarımın kullandığı eşleme tablosu: `${domain}:${kaynak kod}` → hedef (acentede null = doğrudan).
+ * @param {string} projectId
+ * @returns {Promise<Map<string, string | null>>}
+ */
+export async function mappingTable(projectId) {
+  const rows = await prisma.migrationMapping.findMany({ where: { projectId } });
+  return new Map(rows.map((row) => [`${row.domain}:${row.sourceCode}`, row.target]));
+}

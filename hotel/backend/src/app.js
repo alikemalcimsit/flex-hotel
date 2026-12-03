@@ -97,6 +97,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { chainRoutes } from './modules/chain/routes.js';
 import { setupRoutes } from './modules/setup/routes.js';
 import { jobRoutes } from './modules/jobs/routes.js';
+import { migrationRoutes } from './modules/migration/routes.js';
 import { dormitoryRoutes } from './modules/dormitory/routes.js';
 import { marinaRoutes } from './modules/marina/routes.js';
 import { apartmentRoutes } from './modules/apartment/routes.js';
@@ -493,6 +494,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(chainRoutes, { prefix: '/chain' });
   await app.register(setupRoutes, { prefix: '/setup' });
   await app.register(jobRoutes, { prefix: '/jobs' });
+  await app.register(migrationRoutes, { prefix: '/migration' });
   // Öğrenci yurdu (modül 65, ilk dikey paket): yalnız türü "yurt" olan tesiste çalışır.
   await app.register(dormitoryRoutes, { prefix: '/dormitory' });
   await app.register(marinaRoutes, { prefix: '/marina' });

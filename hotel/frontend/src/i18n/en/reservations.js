@@ -26,6 +26,7 @@ export default Object.freeze({
   'reservations.source.WIDGET': 'Website',
   'reservations.source.OTA': 'Online channel (OTA)',
   'reservations.source.API': 'External system (API)',
+  'reservations.source.MIGRATION': 'Migrated from previous system',
   'reservations.view.ALL': 'All',
   'reservations.view.ARRIVALS': 'Arriving today',
   'reservations.view.DEPARTURES': 'Departing today',

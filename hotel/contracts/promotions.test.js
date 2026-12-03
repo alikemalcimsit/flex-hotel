@@ -22,8 +22,9 @@ const issuesOf = (schema, value) => {
 const has = (issues, path) => issues.some((line) => line.startsWith(`${path}:`));
 
 describe('promosyon şeması', () => {
-  it('satış kanalları rezervasyon kaynakları eksi acente; varsayılanlar doğrudan satış (OTA yok)', () => {
-    assert.deepEqual(PROMOTION_SOURCES, RESERVATION_SOURCES.filter((source) => source !== 'AGENCY').sort((a, b) => PROMOTION_SOURCES.indexOf(a) - PROMOTION_SOURCES.indexOf(b)));
+  it('satış kanalları rezervasyon kaynakları eksi acente ve göç; varsayılanlar doğrudan satış (OTA yok)', () => {
+    // Göçle gelen rezervasyonun fiyatı kaynaktan sabittir (modül 69); promosyon uygulanmaz.
+    assert.deepEqual(PROMOTION_SOURCES, RESERVATION_SOURCES.filter((source) => source !== 'AGENCY' && source !== 'MIGRATION').sort((a, b) => PROMOTION_SOURCES.indexOf(a) - PROMOTION_SOURCES.indexOf(b)));
     assert.ok(!DEFAULT_PROMOTION_SOURCES.includes('OTA'));
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, sources: ['AGENCY'] }), 'sources.0'));
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, sources: [] }), 'sources'));

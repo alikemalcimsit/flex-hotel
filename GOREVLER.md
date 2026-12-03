@@ -4858,15 +4858,26 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 **Gün sonu:** Başka bir PMS'ten (önce Elektraweb) gelen dosyalar sihirbazla içeri alınıyor; misafir, gelecek rezervasyon, içerideki konaklama, açık folyo bakiyesi, cari bakiye ve kontratlar geliyor; kaynak toplamlarıyla bizim toplamlar kuruşu kuruşuna tutmadan "canlıya al" açılmıyor.
 **Önkoşul:** 26, 29, 47, 63 · **Aktör:** sistem (uzun iş)
 - [x] Altyapı: **uzun iş çerçevesi** — `BackgroundJob` (tür, otel, durum, ilerleme, imleç, son hata, deneme), üstlenme `FOR UPDATE SKIP LOCKED`, süre bütçeli tur + kaldığı yerden devam, iptal; ilerleme `jobs.changed` kanalından. Genel yazılır: 77, 88, 90, 91, 92, 96, 104 kullanır
-- [ ] Backend: `MigrationProject`, `MigrationFile` (şifreli saklanır, proje kapanınca 30 gün sonra silinir), `MigrationMapping` (kaynak kod → bizim kayıt: oda tipi, pansiyon, vergi, acente, ödeme tipi), `MigrationRecord` (kaynak kimlik → bizim kimlik; tekrar çalıştırmada aynı kayıt güncellenir, ikinci kez açılmaz)
+- [x] Backend: `MigrationProject`, `MigrationFile` (şifreli saklanır, proje kapanınca 30 gün sonra silinir), `MigrationMapping` (kaynak kod → bizim kayıt: oda tipi, pansiyon, vergi, acente, ödeme tipi), `MigrationRecord` (kaynak kimlik → bizim kimlik; tekrar çalıştırmada aynı kayıt güncellenir, ikinci kez açılmaz)
 - [ ] Adaptör: kaynak biçimleri (`detect`, `readBatch`, `mapRow`) — Elektraweb dışa aktarım dosyaları + genel Excel/CSV şablonu (26'nın sihirbazıyla aynı kolon eşleştirme bileşeni)
 - [ ] Aktarım sırası: ayarlar (oda tipi, oda, vergi, sezon, pansiyon) → acente + kontrat → misafir (TCKN / pasaport / telefon ile mükerrer birleştirme, 22'nin `mergeGuests` kuralı) → gelecek rezervasyonlar (`reservations/service.js` üzerinden, envanter kilidiyle; tabloya doğrudan yazılmaz) → içerideki konaklamalar → açık folyolar (devir bakiyesi kalemi) → cari bakiyeler (47 açılış fişi) → çek / senet
-- [ ] Prova: hiçbir şey yazmadan doğrulama raporu (hatalı satır, eşleşmeyen kod, kapasite aşımı, geçmiş tarihli açık rezervasyon, para birimi)
+- [x] Prova: hiçbir şey yazmadan doğrulama raporu (hatalı satır, eşleşmeyen kod, kapasite aşımı, geçmiş tarihli açık rezervasyon, para birimi)
 - [ ] Mutabakat: kaynak / hedef kayıt sayısı, gelecek oda-gece, açık folyo toplamı, cari bakiye toplamı — para birimi bazında; fark sıfır değilse "canlıya al" kapalı
 - [ ] Kesme günü: son gün delta aktarımı, kanal yöneticisi (33) kısa süreli durdurulur ve tam senkronlanır; canlıya alma onay türü `MIGRATION_COMMIT` (dört göz)
 - [ ] Ekran: Sihirbaz (proje → dosya yükle → eşleştir → prova → mutabakat → canlıya al), aktarım geçmişi, satır bazında hata raporu (Excel)
 - [ ] Ölçek: 300k misafir + 50k gelecek rezervasyon tek projede; 500'lük partiler, kesintide kaldığı yerden; perf betiği
-- [ ] Test: mutabakat hesabı, mükerrer misafir eşleştirme, tekrar çalıştırmada çift kayıt olmaması
+- [x] Test: mutabakat hesabı, mükerrer misafir eşleştirme, tekrar çalıştırmada çift kayıt olmaması
+
+> **Durum (4 Aralık 2026):** uzun iş çerçevesi bitti (`modules/jobs`). Göçün arka ucu: proje, satır partileri
+> (`MigrationRow` — dosya tarayıcıda okunur, ham hücreler parti parti yüklenir; **sapma:** `MigrationFile` şifreli dosya
+> yerine satırlar hazırlık tablosunda, proje kapanınca saklama süresiyle silinecek), kod eşleme (`MigrationMapping`,
+> öneri: kod / ad, Türkçe karakter duyarsız), `MigrationRecord`, prova işi (şema, eşleme, dosyada tekrar, geçmiş
+> tarih, mevcut misafir, kapasite uyarısı, kanal açık uyarısı), aktarım işi (misafir → gelecek rezervasyon; rezervasyon
+> servisi üzerinden, kaynak tutarı elle fiyat, yer yoksa onaya gitmez "aktarılamadı", iletişimsiz misafire kart,
+> acente kaynağı korunur, doğrudan satış yeni kaynak `MIGRATION`), mutabakat (adet / oda-gece / tutar + misafir).
+> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); içerideki
+> konaklamalar, açık folyo bakiyesi, cari bakiye, çek / senet; kesme günü delta + `MIGRATION_COMMIT` (dört göz) ile
+> canlıya alma; ekranlar; satır saklama süresi işi; ölçek / perf betiği.
 
 ### 70. Kesintisiz çalışma — Ali Kemal
 **Gün sonu:** Sunucu tamamen kaybolsa da otel en fazla 15 dakikalık veri kaybıyla ve 1 saat içinde başka sunucuda ayağa kalkıyor; her ay yedek otomatik açılıp sınanıyor; internet kesilince ön büro gelen, konaklayan, giden ve oda durumu listelerini görmeye ve yazdırmaya devam ediyor.

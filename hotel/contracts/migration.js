@@ -235,7 +235,7 @@ export const migrationMappingSaveSchema = z.object({
 
 export const migrationRowListQuerySchema = z.object({
   entity: z.enum(MIGRATION_ENTITIES),
-  status: z.enum(['ERROR', 'SKIP', 'OK', 'IMPORTED']).optional(),
+  status: z.enum(['ERROR', 'SKIP', 'OK', 'IMPORTED', 'FAILED']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });

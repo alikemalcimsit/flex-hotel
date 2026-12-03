@@ -64,6 +64,8 @@ enum ReservationSource {
   PHONE
   /// Açık API ile bağlanan dış sistem (modül 61); hangi uygulama olduğu rezervasyonun `apiClientId` alanında.
   API
+  /// Eski sistemden göç sihirbazıyla aktarıldı (modül 69).
+  MIGRATION
 }
 
 enum BoardType {
@@ -768,6 +770,7 @@ model Hotel {
   subscription                  HotelSubscription?
   setupSessions                 SetupSession[]
   backgroundJobs                BackgroundJob[]
+  migrationProjects             MigrationProject[]
   usage                         HotelUsage[]
   name                          String
   code                          String             @unique
@@ -11814,33 +11817,33 @@ enum DemoStatus {
 }
 
 model DemoRequest {
-  id              String     @id @default(uuid())
-  status          DemoStatus @default(PENDING_VERIFICATION)
-  name            String
-  email           String
-  phone           String
-  hotelName       String
-  templateKey     String
-  roomsBand       String
-  source          String?
-  ip              String?
-  kvkkAcceptedAt  DateTime
-  verifyTokenHash String?    @unique
-  verifyExpiresAt DateTime?
-  verifiedAt      DateTime?
-  hotelId         String?    @unique
-  provisionedAt   DateTime?
-  expiresAt       DateTime?
+  id               String     @id @default(uuid())
+  status           DemoStatus @default(PENDING_VERIFICATION)
+  name             String
+  email            String
+  phone            String
+  hotelName        String
+  templateKey      String
+  roomsBand        String
+  source           String?
+  ip               String?
+  kvkkAcceptedAt   DateTime
+  verifyTokenHash  String?    @unique
+  verifyExpiresAt  DateTime?
+  verifiedAt       DateTime?
+  hotelId          String?    @unique
+  provisionedAt    DateTime?
+  expiresAt        DateTime?
   /// Son gönderilen süre hatırlatması (3 / 1 gün).
-  lastNoticeDays  Int?
-  extendedDays    Int        @default(0)
+  lastNoticeDays   Int?
+  extendedDays     Int        @default(0)
   /// Doğrulama / giriş e-postasının durumu: PENDING, SENT, FAILED, NOT_CONFIGURED.
-  mailStatus      String     @default("PENDING")
+  mailStatus       String     @default("PENDING")
   convertedHotelId String?
-  leadId          String?
-  purgedAt        DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  leadId           String?
+  purgedAt         DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
   @@index([status, expiresAt])
   @@index([email])
@@ -11886,4 +11889,97 @@ model BackgroundJob {
 
   @@index([status, runAfter])
   @@index([hotelId, kind, createdAt])
+}
+
+/// Göç projesinin durumu (modül 69).
+enum MigrationStatus {
+  DRAFT
+  VALIDATING
+  VALIDATED
+  IMPORTING
+  IMPORTED
+  COMMITTED
+  CANCELLED
+}
+
+enum MigrationEntity {
+  GUESTS
+  RESERVATIONS
+}
+
+/// Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun
+/// iş (prova / aktarım). Yüklenen satırlar proje kapanınca `MIGRATION_ROW_RETENTION_DAYS` gün sonra silinir.
+model MigrationProject {
+  id             String          @id @default(uuid())
+  hotelId        String
+  name           String
+  source         String          @default("GENERIC")
+  status         MigrationStatus @default(DRAFT)
+  report         Json?
+  reconciliation Json?
+  jobId          String?
+  createdBy      String
+  committedBy    String?
+  committedAt    DateTime?
+  closedAt       DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  hotel    Hotel              @relation(fields: [hotelId], references: [id])
+  rows     MigrationRow[]
+  mappings MigrationMapping[]
+  records  MigrationRecord[]
+
+  @@index([hotelId, createdAt])
+}
+
+/// Yüklenen kaynak satırı (sütunlar tarayıcıda alanlara eşlenmiş ham hücreler). `status` provanın / aktarımın sonucu:
+/// null (denetlenmedi), OK, SKIP (zaten var), ERROR, IMPORTED. `sourceRef` dosyadaki tekrarı bulmak için ayrı tutulur.
+model MigrationRow {
+  id        String          @id @default(uuid())
+  projectId String
+  entity    MigrationEntity
+  rowIndex  Int
+  sourceRef String?
+  data      Json
+  status    String?
+  errors    Json?
+  note      String?
+  targetId  String?
+  fileName  String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  project MigrationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, entity, rowIndex])
+  @@index([projectId, entity, status])
+  @@index([projectId, entity, sourceRef])
+}
+
+/// Kaynak kodu → bizdeki kayıt (oda tipi / acente kimliği, pansiyon kodu; acentede null = doğrudan satış).
+model MigrationMapping {
+  id         String  @id @default(uuid())
+  projectId  String
+  domain     String
+  sourceCode String
+  target     String?
+
+  project MigrationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, domain, sourceCode])
+}
+
+/// Aktarılan kaynak kaydı → bizdeki kayıt. Satırlar yeniden yüklense de kalır: aynı kaynak no ikinci kez açılmaz.
+model MigrationRecord {
+  id        String          @id @default(uuid())
+  projectId String
+  entity    MigrationEntity
+  sourceRef String
+  targetId  String
+  createdAt DateTime        @default(now())
+
+  project MigrationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, entity, sourceRef])
 }

@@ -5,7 +5,7 @@ const COLUMNS = {
   RESERVATIONS: {
     confirmationCode: 'Confirmation code',
     status: ['Status', { PENDING: 'Pending', CONFIRMED: 'Confirmed', CHECKED_IN: 'Checked in', CHECKED_OUT: 'Checked out', CANCELLED: 'Cancelled', NO_SHOW: 'No-show' }],
-    source: ['Source', { UI: 'Front desk (walk-in)', PHONE: 'Phone', EMAIL: 'Email', AGENCY: 'Agency', WEBCHAT: 'Web chat', WHATSAPP: 'WhatsApp', WIDGET: 'Website', OTA: 'Online channel (OTA)', API: 'External system (API)' }],
+    source: ['Source', { UI: 'Front desk (walk-in)', PHONE: 'Phone', EMAIL: 'Email', AGENCY: 'Agency', WEBCHAT: 'Web chat', WHATSAPP: 'WhatsApp', WIDGET: 'Website', OTA: 'Online channel (OTA)', API: 'External system (API)', MIGRATION: 'Migrated from previous system' }],
     guestName: 'Guest',
     roomTypeName: 'Room type',
     roomNumber: 'Room',
