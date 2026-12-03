@@ -44,6 +44,7 @@ import { startPosJobs } from './modules/pos/jobs.js';
 import { startIntegrationJobs } from './modules/integrations/jobs.js';
 import { startLicenseJobs } from './modules/licensing/jobs.js';
 import { startDemoJobs } from './modules/demo/lifecycle.js';
+import { startJobRunner } from './modules/jobs/runner.js';
 import { demoStateOf } from './modules/demo/guard.js';
 import { disconnectReporting } from './modules/reports/queries.js';
 import { closeProviders } from './modules/notifications/providers/index.js';
@@ -163,6 +164,8 @@ const stopIntegrationJobs = startIntegrationJobs(app.log);
 // Lisans bitiş zili ve aylık kullanım ölçümü (modül 72).
 const stopLicenseJobs = startLicenseJobs(app.log);
 const stopDemoJobs = startDemoJobs(app.log);
+// Uzun iş çalıştırıcısı (modül 69): göç aktarımı ve diğer uzun işler arka planda, turlar hâlinde.
+const stopJobRunner = startJobRunner(app.log);
 
 // Açık socket bağlantıları kapatılmazsa HTTP sunucusu kapanmayı bekler ve
 // süreç yöneticisi (systemd) onu zorla öldürene kadar asılı kalır.
@@ -204,6 +207,7 @@ app.addHook('onClose', async () => {
   stopIntegrationJobs();
   stopLicenseJobs();
   stopDemoJobs();
+  stopJobRunner();
   if (!(await actorRegistry.idle(SHUTDOWN_DRAIN_MS))) {
     app.log.warn('Arka plan aktörleri kapanış süresinde bitmedi; kalan işler açılışta toplanacak');
   }

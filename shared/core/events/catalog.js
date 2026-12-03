@@ -1204,6 +1204,11 @@ export const EVENT_CATALOG = Object.freeze({
     modulesGranted: z.boolean(),
   }),
   /**
+   * Uzun iş (modül 69): durumu değişti (sıraya girdi, başladı, ilerledi, bitti, başarısız, iptal). İlerleme haberi seyrek
+   * (en sık `JOB_PROGRESS_SIGNAL_MS`); ekran işi `/jobs/:id`'den okur. Otelsiz (platform) işler olay yayınlamaz.
+   */
+  'job.changed': hotelScoped.extend({ jobId: z.string().uuid(), kind: z.string().min(1).max(60), status: z.enum(['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED']) }),
+  /**
    * Self-servis demo (modül 105): demo oteli kuruldu / süresi doluyor / doldu / kalıcı otele çevrildi. Olaylar otel
    * kapsamlıdır; otel yokken (talep, doğrulama bekliyor) olay yayınlanmaz, talep `DemoRequest` kaydında durur.
    */

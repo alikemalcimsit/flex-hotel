@@ -767,6 +767,7 @@ model Hotel {
   /// Lisans (modül 72): abonelik satırı yoksa her modül açık (legacy).
   subscription                  HotelSubscription?
   setupSessions                 SetupSession[]
+  backgroundJobs                BackgroundJob[]
   usage                         HotelUsage[]
   name                          String
   code                          String             @unique
@@ -11844,4 +11845,45 @@ model DemoRequest {
   @@index([status, expiresAt])
   @@index([email])
   @@index([ip, createdAt])
+}
+
+/// Uzun işin durumu (modül 69 — uzun iş çerçevesi).
+enum BackgroundJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// Uzun iş (modül 69): arka planda turlar hâlinde yürür. `cursor` işin kaldığı yer (türün kendi biçimi), her partiden sonra
+/// kaydedilir; süreç çökerse kira (`leaseUntil`) dolunca başka süreç kaldığı yerden devralır. `dedupeKey` otel başına aynı
+/// işin iki kez açık olmasını engeller (kısmi tekil indeks). Otelsiz iş (platform) `hotelId` null taşır.
+model BackgroundJob {
+  id              String              @id @default(uuid())
+  hotelId         String?
+  kind            String
+  status          BackgroundJobStatus @default(QUEUED)
+  input           Json                @default("{}")
+  cursor          Json?
+  progress        Json                @default("{}")
+  result          Json?
+  dedupeKey       String?
+  attempts        Int                 @default(0)
+  maxAttempts     Int                 @default(5)
+  lastError       String?
+  runAfter        DateTime            @default(now())
+  lockedBy        String?
+  leaseUntil      DateTime?
+  cancelRequested Boolean             @default(false)
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdBy       String
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  hotel Hotel? @relation(fields: [hotelId], references: [id])
+
+  @@index([status, runAfter])
+  @@index([hotelId, kind, createdAt])
 }

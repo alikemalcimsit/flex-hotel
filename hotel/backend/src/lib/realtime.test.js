@@ -110,6 +110,7 @@ describe('registerRealtimeBridge', () => {
       'waitlistId',
       'taskId',
       'itemId',
+      'jobId',
       'actorName',
       'spreadMs',
     ].sort());

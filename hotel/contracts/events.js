@@ -233,6 +233,7 @@ export const EVENT_LABELS = Object.freeze({
   'demo.expired': 'Demo süresi doldu, giriş kapandı',
   'demo.converted': 'Demo kalıcı otele çevrildi',
   'setup.completed': 'İlk kurulum sihirbazı tamamlandı (tesis türü, oda tipi / oda / sezon sayısı)',
+  'job.changed': 'Uzun işin durumu değişti (sıraya girdi, ilerledi, bitti)',
   'marina.changed': 'Marina değişti (iskele / bağlama yeri, tekne, tarife, sözleşme, sayaç, kara hizmeti, ayar)',
   'online_checkin.changed': 'Online check-in değişti (gönderildi, onaylandı, düzeltme, giriş)',
   'guest_portal.link.changed': 'Misafir portalı bağlantısı verildi / iptal edildi / davet gönderildi',

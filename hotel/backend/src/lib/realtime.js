@@ -204,6 +204,8 @@ export const PROMOTION_CHANNEL = 'promotions.changed';
 
 /** Kanal yönetimi (modül 33): kanal ayarı, eşleştirme, stop-sale, senkron logu, kanal rezervasyonları. */
 export const CHANNEL_MANAGER_CHANNEL = 'channel-manager.changed';
+/** Uzun işler (modül 69): ilerleme çubukları bununla tazelenir (`jobId`). */
+export const JOBS_CHANNEL = 'jobs.changed';
 
 /**
  * Aktivite akışı kanalı (modül 10). Olaydan değil aktivite satırından beslenir
@@ -262,6 +264,7 @@ const CHANNEL_EVENTS = Object.freeze({
   [SPA_CHANNEL]: SPA_EVENTS,
   [PROMOTION_CHANNEL]: PROMOTION_EVENTS,
   [CHANNEL_MANAGER_CHANNEL]: CHANNEL_MANAGER_EVENTS,
+  [JOBS_CHANNEL]: ['job.changed'],
 });
 
 /** @param {string} hotelId */
@@ -366,6 +369,8 @@ export function registerRealtimeBridge(io, logger = console) {
         taskId: payload.taskId ?? null,
         // Kayıp eşya (modül 21): eşya ekranı yalnızca kendi eşyasının haberiyle tazelenir.
         itemId: payload.itemId ?? null,
+        // Uzun iş (modül 69): ilerleme çubuğu yalnız kendi işinin haberiyle tazelenir.
+        jobId: payload.jobId ?? null,
         actorName: payload.actorName ?? null,
         // Zil: uyarı kimliği, türü ve kime gittiği (içerik yok).
         alertId: payload.alertId ?? null,
