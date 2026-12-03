@@ -8,6 +8,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const kbsWorkerManifest = defineActor({
   name: 'kbs-worker',
+  module: 'kbs',
   title: 'KBS aktörü',
   packageName: '@hotelos/kbs-worker',
   type: 'worker',

@@ -242,6 +242,8 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Roller & İzinler | `/ayarlar/roller` | Rolleri ve izinleri yönet |
 | ↳ AI asistanı | `/ayarlar/ai` | Ayarları görüntüle |
 | ↳ Mesaj kanalları | `/ayarlar/mesaj-kanallari` | Ayarları görüntüle |
+| ↳ Paketim | `/ayarlar/paketim` | Ayarları görüntüle |
+| **Paketim** | `/ayarlar/paketim` | Ayarları görüntüle |
 
 ## İzinler ve roller
 
@@ -868,7 +870,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 225 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 226 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1132,6 +1134,12 @@ Sistem 225 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | Olay | Açıklama |
 | --- | --- |
 | `ledger.changed` | Genel muhasebe (modül 48): yevmiye fişi yazıldı / iptal edildi, hesap planı, kural ya da dönem kilidi değişti. Ekranlar (mizan, fiş listesi, hesap planı) bununla tazelenir. |
+
+### license.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `license.changed` | Otelin lisansı (etkin modül listesi) değişti (modül 72): abonelik yazıldı, paketin modülleri değişti, deneme / dönem bitti ya da askıya alındı. Lisans önbelleği bununla temizlenir; paneller menüyü yeniler. |
 
 ### lost_item.*
 
@@ -1611,6 +1619,19 @@ Entegrasyonun zamanlanmış işleri (yalnızca sunucu sürecinde, modül 61).
 | Webhook gönderimi  | 15 sn  | Yeniden denemelerin vakti gelenler; olay anında da uyandırılır (`kickWebhookSender`) |
 | Teslimat temizliği | 1 sa   | 30 günden eski teslimatlar silinir, süresi geçen eski imza sırları atılır |
 
+### licensing
+
+Aralık sabitleri: `SWEEP_INTERVAL_MS` = 6 * 60 * 60_000
+
+Lisans modülünün zamanlanmış işleri (modül 72; yalnızca sunucu sürecinde).
+
+| İş                  | Sıklık | Neden |
+|---------------------|--------|-------|
+| Lisans bitiş zili   | 6 saat | Deneme / dönem bitimine 7 / 3 / 1 gün kala, bitince ve askıdaki otel için ayar yöneticisine zil |
+| Kullanım ölçümü     | 6 saat | Bulunan ayın oda / kullanıcı / LLM / SMS / WhatsApp satırı (aynı satır güncellenir) |
+
+Zil idempotent: `dedupeKey` (abonelik + bitiş anı + eşik) aynı uyarıyı tekrar açmaz; bitiş tarihi uzatılınca yeni anahtar.
+
 ### lost-items
 
 Aralık sabitleri: `PHOTO_PURGE_INTERVAL_MS` = 60 * 60_000
@@ -1794,7 +1815,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 318 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 323 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2116,6 +2137,11 @@ Veritabanında 318 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `TimesharePointsEntry` | 11 | Puan hareketi: yıllık puan, konaklama, iade, elle düzeltme. Kova = puan yılı; bakiye hareketlerin toplamı. |
 | `TimesharePointsBooking` | 12 | Puanla konaklama: rezervasyon + harcanan puan. |
 | `TimeshareDues` | 10 | Aidat tahakkuku: hisse × dönem → malikin carisine borç (vadeli). |
+| `LicensePackage` | 9 | Satılan paket (modül 72): adlandırılmış modül kümesi + fiyat kuralı. Platform (FlexAI ekibi) yönetir; otel görmez ama kendi paketinin adını ve modüllerini okur. Kapsam dışı tablo: `hotelId` yok, tenant filtresi uygulanmaz. |
+| `HotelSubscription` | 13 | Otelin aboneliği (modül 72). KURAL: satırı olmayan otel her modülü görür (legacy); canlıdaki oteller migration ile `FULL` pakete bağlandı. Etkin modüller = çekirdek + paket + ek − çıkarılan (çekirdek çıkarılamaz). |
+| `HotelUsage` | 9 | Otel başına aylık kullanım ölçümü (modül 72): paket fiyatının girdisi. Günlük iş içinde bulunan ay yeniden hesaplanır. |
+| `PlatformUser` | 10 | FlexAI ekibinin ayrı giriş alanı (modül 72 / 71): otel kullanıcılarından (`User`) tamamen ayrı tablo, ayrı token. Kendi kendine kayıt yok; `scripts/create-platform-user.mjs` ile açılır. |
+| `PlatformAudit` | 7 | Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı). |
 
 ## Modül durumu
 
@@ -2182,7 +2208,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 57 | SPA & spor salonu randevu | arkadaşın | tamamlandı |
 | 58 | Emniyet kimlik bildirimi (KBS) | Ali Kemal | tamamlandı |
 | 59 | Kimlik / pasaport okuma (OCR) | arkadaşın | tamamlandı |
-| 60 | Çoklu dil & çoklu para birimi | Ali Kemal | kısmi (4/5) |
+| 60 | Çoklu dil & çoklu para birimi | Ali Kemal | tamamlandı |
 | 61 | Webhook & açık API | arkadaşın | tamamlandı |
 | 62 | Donanım entegrasyonları | Ali Kemal | tamamlandı |
 | 63 | Multi-tenant zincir konsolu | arkadaşın | tamamlandı |
@@ -2194,7 +2220,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 69 | Göç sihirbazı | arkadaşın | planlı |
 | 70 | Kesintisiz çalışma | Ali Kemal | planlı |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |
-| 72 | Gözlem, yayın ve paketleme | Ali Kemal | planlı |
+| 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |
 | 75 | Patron uygulaması | arkadaşın | planlı |

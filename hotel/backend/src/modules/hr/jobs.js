@@ -1,6 +1,7 @@
 import { prisma } from '../../db.js';
 import { startRecurringJobs } from '../../lib/recurring.js';
 import { remindExpiringDocuments } from './documents.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * İK'nın zamanlanmış işi (yalnızca sunucu sürecinde).
@@ -21,7 +22,7 @@ export function startHrModuleJobs(logger) {
       name: 'hr-document-reminder',
       intervalMs: DOCUMENT_REMINDER_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } }), 'hr');
         for (const hotel of hotels) {
           try {
             const result = await remindExpiringDocuments(hotel.id);

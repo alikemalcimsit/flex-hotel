@@ -4,6 +4,7 @@ import { Icon } from '@hotelos/ui';
 import { Logo } from '../components/Logo.jsx';
 import { useT } from '../i18n/index.jsx';
 import { useNavText } from '../i18n/useNavText.js';
+import { useAuthStore } from '../store/auth.js';
 import { visibleSections } from './navigation.js';
 
 const LINK_BASE =
@@ -39,7 +40,8 @@ export const Sidebar = forwardRef(function Sidebar(
   { role, permissions, hotel, badges = {}, isCollapsed, onNavigate, onClose, showClose = false },
   firstLinkRef,
 ) {
-  const sections = visibleSections(role, permissions, hotel?.vertical);
+  const modules = useAuthStore((state) => state.modules);
+  const sections = visibleSections(role, permissions, hotel?.vertical, modules);
   const t = useT();
   const nav = useNavText();
   const badgeFor = (item) => (item.badge ? badges[item.badge] ?? null : null);

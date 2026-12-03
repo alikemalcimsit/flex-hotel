@@ -171,3 +171,31 @@ describe('abonelik yönetimi', () => {
     assert.equal(count, 2);
   });
 });
+
+describe('teslim denetimi (shouldDeliver)', () => {
+  it('false dönen dinleyiciye olay verilmez, diğerlerine verilir', async () => {
+    const bus = new InMemoryEventBus({ shouldDeliver: (subscriber) => subscriber !== 'blocked' });
+    const calls = [];
+    bus.subscribe('settings.roomType.created', 'blocked', () => calls.push('blocked'));
+    bus.subscribe('settings.roomType.created', 'open', () => calls.push('open'));
+    await bus.dispatch(bus.createEnvelope('settings.roomType.created', validPayload));
+    assert.deepEqual(calls, ['open']);
+  });
+
+  it('denetim hata verirse olay yine verilir (fail-open)', async () => {
+    const warnings = [];
+    const bus = new InMemoryEventBus({
+      logger: { info() {}, warn: (...args) => warnings.push(args), error() {} },
+      shouldDeliver: () => {
+        throw new Error('db yok');
+      },
+    });
+    let called = false;
+    bus.subscribe('settings.roomType.created', 'any', () => {
+      called = true;
+    });
+    await bus.dispatch(bus.createEnvelope('settings.roomType.created', validPayload));
+    assert.equal(called, true);
+    assert.equal(warnings.length, 1);
+  });
+});

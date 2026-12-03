@@ -9,6 +9,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const accountingWorkerManifest = defineActor({
   name: 'accounting-worker',
+  module: 'accounting',
   title: 'Muhasebe aktörü',
   packageName: '@hotelos/accounting-worker',
   type: 'worker',

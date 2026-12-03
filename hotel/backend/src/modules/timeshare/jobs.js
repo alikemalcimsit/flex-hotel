@@ -7,6 +7,7 @@ import { raiseOverdueDuesAlerts } from './dues.js';
 import { allocatePoints } from './points.js';
 import { settleHotelRentals } from './rental.js';
 import { TIMESHARE_SYSTEM_ACTOR, businessToday, loadTimeshareSettings, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Devremülkün zamanlanmış işi (yalnız sunucu sürecinde, modül 66).
@@ -40,7 +41,7 @@ export function startTimeshareJobs(logger) {
       name: 'timeshare-cycle',
       intervalMs: CYCLE_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { vertical: 'TIMESHARE' }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { vertical: 'TIMESHARE' }, select: { id: true } }), 'timeshare');
         for (const hotel of hotels) {
           try {
             const result = await runWithContext({ correlationId: randomUUID(), actor: TIMESHARE_SYSTEM_ACTOR }, () => runTimeshareCycle(hotel));

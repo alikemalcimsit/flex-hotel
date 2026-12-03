@@ -45,6 +45,7 @@ function markBusinessErrorsFinal(error) {
 export function notificationWorkerManifest(triggers) {
   return defineActor({
     name: ACTOR_NAME,
+    module: 'notifications',
     title: 'Bildirim aktörü',
     packageName: '@hotelos/notification-worker',
     type: 'worker',

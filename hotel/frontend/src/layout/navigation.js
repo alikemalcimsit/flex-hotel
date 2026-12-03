@@ -3,7 +3,10 @@ import {
   MANUAL_TASK_MODULE_PERMISSIONS,
   PERMISSIONS,
   ROLE_LABELS,
+  isCoreModule,
+  navOwner,
 } from '@hotelos/hotel-contracts';
+import { getLicensedModules } from '../lib/licensedModules.js';
 
 /** Manuel görev görebilen izinler: işin modülüne yetkili olan görevleri görür (modül 12). */
 const MANUAL_TASK_PERMISSIONS = Object.freeze([
@@ -22,6 +25,8 @@ const MANUAL_TASK_PERMISSIONS = Object.freeze([
  * kullanıcılara gösterilir (alt sayfalar da kendi izniyle süzülür). İzinler giriş yapan kullanıcının oturumundan gelir (modül 2).
  * `badge` yan menüde sayı rozeti gösterilecek maddeyi işaretler. Bölümün `id`'si çeviri anahtarıdır (`nav.section.<id>`);
  * etiketler Türkçe kalır, İngilizcesi `src/i18n/en/nav.js`'te yola göre (modül 60).
+ * Lisans (modül 72): menü yolunun sahibi modül `navOwner(to)` ile bulunur (`hotel/contracts/modules.js`); otelin lisansında yoksa madde
+ * gizlenir, çekirdek modül her zaman görünür.
  * Not: bu görsel bir kısıt; gerçek yetki kontrolü sunucuda.
  */
 export const NAV_SECTIONS = Object.freeze([
@@ -631,7 +636,18 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Roller & İzinler', to: '/ayarlar/roller', icon: 'lock', permission: PERMISSIONS.ROLES_MANAGE },
           { label: 'AI asistanı', to: '/ayarlar/ai', icon: 'bot', permission: PERMISSIONS.SETTINGS_VIEW },
           { label: 'Mesaj kanalları', to: '/ayarlar/mesaj-kanallari', icon: 'message', permission: PERMISSIONS.SETTINGS_VIEW },
+          // Paketim (modül 72): lisans özeti, salt okunur. Çekirdek (`settings`) modülüne ait: lisans ekranı hiç gizlenmez.
+          { label: 'Paketim', to: '/ayarlar/paketim', icon: 'package', permission: PERMISSIONS.SETTINGS_VIEW },
         ],
+      },
+      // Ayarlar menüsünü görmeyen ama ayar görüntüleme izni olan roller (müdür, muhasebe) Paketim'e doğrudan buradan girer.
+      {
+        label: 'Paketim',
+        to: '/ayarlar/paketim',
+        icon: 'package',
+        keyId: 'rol',
+        roles: ['MANAGER', 'ACCOUNTING'],
+        permission: PERMISSIONS.SETTINGS_VIEW,
       },
     ],
   },
@@ -640,13 +656,30 @@ export const NAV_SECTIONS = Object.freeze([
 export { ROLE_LABELS };
 
 /**
- * Bir menü girdisi bu rol + izinlerle görünür mü?
+ * Bu menü yolu otelin lisansında var mı? `modules` yoksa (`null` / `undefined`: oturum henüz bilmiyor) hepsi görünür;
+ * sahibi katalogda bulunamayan yol da görünür (kapsama testi bunun olmamasını sağlar).
+ * @param {string} path
+ * @param {readonly string[] | null | undefined} modules otelin açık modül anahtarları
+ */
+export function isPathLicensed(path, modules) {
+  if (!Array.isArray(modules)) return true;
+  const owner = navOwner(path);
+  return !owner || isCoreModule(owner) || modules.includes(owner);
+}
+
+/** Çağıran `modules` vermediyse oturumdaki lisans (`lib/licensedModules.js`, istek anında okunur). */
+const currentModules = (modules) => (modules === undefined ? getLicensedModules() : modules);
+
+/**
+ * Bir menü girdisi bu rol + izinlerle ve lisansla görünür mü?
  * @param {string | undefined} role
  * @param {readonly string[]} granted Giriş yapan kullanıcının etkin izinleri
+ * @param {readonly string[] | null | undefined} [modules] otelin açık modülleri
  */
-function allowedFor(role, granted) {
+function allowedFor(role, granted, modules) {
   const set = granted ?? [];
   return (entry) =>
+    isPathLicensed(entry.to, modules) &&
     (!entry.roles || entry.roles.includes(role)) &&
     (!entry.permission || set.includes(entry.permission)) &&
     (!entry.anyPermission || entry.anyPermission.some((permission) => set.includes(permission)));
@@ -658,9 +691,10 @@ function allowedFor(role, granted) {
  * @param {string | undefined} role
  * @param {readonly string[]} [granted]
  * @param {string | null | undefined} [vertical] tesisin türü (`HOTEL`, `DORMITORY`); bilinmiyorsa otel sayılır
+ * @param {readonly string[] | null | undefined} [modules] otelin açık modülleri (verilmezse oturumdaki)
  */
-export function visibleSections(role, granted, vertical = 'HOTEL') {
-  const allowed = allowedFor(role, granted);
+export function visibleSections(role, granted, vertical = 'HOTEL', modules = undefined) {
+  const allowed = allowedFor(role, granted, currentModules(modules));
   return NAV_SECTIONS.filter((section) => !section.verticals || section.verticals.includes(vertical ?? 'HOTEL')).map((section) => ({
     ...section,
     items: section.items
@@ -675,13 +709,15 @@ export function visibleSections(role, granted, vertical = 'HOTEL') {
  * @param {string} to
  * @param {string} [role]
  * @param {readonly string[]} [granted]
+ * @param {readonly string[] | null | undefined} [modules] otelin açık modülleri (verilmezse oturumdaki)
  */
-export function childrenOf(to, role, granted) {
+export function childrenOf(to, role, granted, modules = undefined) {
   for (const section of NAV_SECTIONS) {
     const item = section.items.find((entry) => entry.to === to);
     if (!item) continue;
     const children = item.children ?? [];
-    return role === undefined ? children : children.filter(allowedFor(role, granted));
+    // Rol verilmeyen çağrı (ayarlar / odalar sekmeleri) izin süzmez ama lisans süzer: lisanssız modülün sekmesi çıkmaz.
+    return role === undefined ? children.filter((child) => isPathLicensed(child.to, currentModules(modules))) : children.filter(allowedFor(role, granted, currentModules(modules)));
   }
   return [];
 }

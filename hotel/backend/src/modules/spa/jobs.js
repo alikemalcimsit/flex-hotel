@@ -4,6 +4,7 @@ import { startRecurringJobs } from '../../lib/recurring.js';
 import { SQL_NOW, sqlTimestamp } from '../../lib/sql-time.js';
 import { sendSpaNotification } from './notify.js';
 import { SPA_SYSTEM_ACTOR, loadSpaSettings, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Spa'nın zamanlanmış işi (yalnızca sunucu sürecinde, modül 57).
@@ -67,7 +68,7 @@ export async function runSpaReminderJob(logger = console) {
         AND "startsAt" > ${SQL_NOW} AND "startsAt" <= ${SQL_NOW} + make_interval(hours => ${MAX_REMINDER_HOURS}::int)`
   );
   let total = 0;
-  for (const { hotelId } of hotels) {
+  for (const { hotelId } of await licensedHotels(hotels, 'spa', (row) => row.hotelId)) {
     try {
       total += await runWithContext({ correlationId: randomUUID(), actor: SPA_SYSTEM_ACTOR }, () => sendDueSpaReminders(hotelId, { logger }));
     } catch (error) {

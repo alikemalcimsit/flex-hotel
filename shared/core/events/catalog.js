@@ -563,6 +563,7 @@ export const EVENT_CATALOG = Object.freeze({
       'APARTMENT',
       'TIMESHARE',
       'CLINIC',
+      'LICENSE',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1183,6 +1184,13 @@ export const EVENT_CATALOG = Object.freeze({
   'clinic.changed': hotelScoped.extend({
     area: z.enum(['APPOINTMENT', 'PATIENT', 'CONSENT', 'CLINICAL', 'PLAN', 'SESSION', 'TRANSFER', 'DOCTOR', 'SERVICE', 'SETUP', 'SETTINGS']),
     entityId: z.string().uuid().nullable().default(null),
+  }),
+  /**
+   * Otelin lisansı (etkin modül listesi) değişti (modül 72): abonelik yazıldı, paketin modülleri değişti, deneme / dönem
+   * bitti ya da askıya alındı. Lisans önbelleği bununla temizlenir; paneller menüyü yeniler.
+   */
+  'license.changed': hotelScoped.extend({
+    reason: z.enum(['SUBSCRIPTION_CHANGED', 'PACKAGE_CHANGED', 'EXPIRED', 'SUSPENDED']),
   }),
   /** Devremülk (modül 66): ekranlar bununla tazelenir. */
   'timeshare.changed': hotelScoped.extend({

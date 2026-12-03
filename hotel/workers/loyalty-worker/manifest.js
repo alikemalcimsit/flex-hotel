@@ -8,6 +8,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const loyaltyWorkerManifest = defineActor({
   name: 'loyalty-worker',
+  module: 'loyalty',
   title: 'Sadakat aktörü',
   packageName: '@hotelos/loyalty-worker',
   type: 'worker',

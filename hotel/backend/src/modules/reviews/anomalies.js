@@ -4,6 +4,7 @@ import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { REVIEW_TOPIC_LABELS_FALLBACK } from './labels.js';
 import { hotelContext, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Olumsuz konu artışı (modül 54): son 7 gün (yorum tarihine göre) bir konudaki olumsuz / karışık yorum sayısı, önceki 4 haftanın
@@ -67,7 +68,7 @@ export async function detectHotelAnomalies(hotelId) {
 
 /** Bütün oteller (iş). */
 export async function detectAllAnomalies() {
-  const hotels = await prisma.review.findMany({ where: { deletedAt: null, reviewedAt: { gte: new Date(Date.now() - 7 * DAY_MS) } }, distinct: ['hotelId'], select: { hotelId: true } });
+  const hotels = await licensedHotels(await prisma.review.findMany({ where: { deletedAt: null, reviewedAt: { gte: new Date(Date.now() - 7 * DAY_MS) } }, distinct: ['hotelId'], select: { hotelId: true } }), 'reviews', (row) => row.hotelId);
   let total = 0;
   for (const { hotelId } of hotels) total += await detectHotelAnomalies(hotelId);
   return total;

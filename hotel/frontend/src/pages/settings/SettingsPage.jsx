@@ -5,8 +5,11 @@ import { childrenOf } from '../../layout/navigation.js';
 import { useT } from '../../i18n/index.jsx';
 import { useNavText } from '../../i18n/useNavText.js';
 
-/** Ayarlar bölümünün kabuğu; sekmeler alt route'lara karşılık gelir. */
-export function SettingsPage() {
+/**
+ * Ayarlar bölümünün kabuğu; sekmeler alt route'lara karşılık gelir. `children` verilirse (Paketim: ayar görüntüleme izni
+ * olan herkese açık, yalnız yönetici sekmeli kabukla görür) `Outlet` yerine o çizilir.
+ */
+export function SettingsPage({ children }) {
   const t = useT();
   const nav = useNavText();
   return (
@@ -16,7 +19,7 @@ export function SettingsPage() {
         description={t('settings.page.description')}
       />
       <TabNav label={t('settings.page.tabs')} tabs={nav.tabs('/ayarlar', childrenOf('/ayarlar'))} />
-      <Outlet />
+      {children ?? <Outlet />}
     </div>
   );
 }

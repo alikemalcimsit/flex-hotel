@@ -14,6 +14,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const insightAgentManifest = defineActor({
   name: 'insight-agent',
+  module: 'surveys',
   title: 'Geri bildirim ajanı',
   packageName: '@hotelos/insight-agent',
   type: 'agent',

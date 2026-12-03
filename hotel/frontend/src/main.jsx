@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.jsx';
 import { I18nProvider } from './i18n/index.jsx';
 import { useAuthStore } from './store/auth.js';
+import { usePlatformAuthStore } from './store/platformAuth.js';
 import './index.css';
 
 /**
@@ -47,6 +48,15 @@ useAuthStore.subscribe((state) => {
   const actor = cacheOwner(state);
   if (actor === cachedFor) return;
   cachedFor = actor;
+  queryClient.clear();
+});
+
+// Platform oturumu (modül 72) da aynı kuralla: çıkış ya da başka kullanıcı girişi önbelleği boşaltır.
+let platformCachedFor = usePlatformAuthStore.getState().user?.email ?? '';
+usePlatformAuthStore.subscribe((state) => {
+  const actor = state.user?.email ?? '';
+  if (actor === platformCachedFor) return;
+  platformCachedFor = actor;
   queryClient.clear();
 });
 

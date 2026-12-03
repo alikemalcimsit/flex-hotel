@@ -1,6 +1,7 @@
 import { InMemoryEventBus, SETTINGS_CHANGED_EVENTS } from '@hotelos/core';
 import { prismaUnfiltered } from '../db.js';
 import { invalidateHotelSettings } from './cache.js';
+import { licenseDeliveryGuard } from '../modules/licensing/delivery-guard.js';
 
 /**
  * Uygulamanın event bus'ı ve kalıcılığı.
@@ -32,6 +33,8 @@ const proxyLogger = {
 
 export const eventBus = new InMemoryEventBus({
   logger: proxyLogger,
+  // Lisans (modül 72): lisansı olmayan otelin olayı o modülün aktörüne / dinleyicisine verilmez.
+  shouldDeliver: licenseDeliveryGuard,
   persist: async (envelope) => {
     const hotelId = envelope.payload?.hotelId;
     if (!hotelId) {

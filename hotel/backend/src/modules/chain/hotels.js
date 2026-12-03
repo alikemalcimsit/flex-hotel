@@ -5,6 +5,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError, rethrowP
 import { invalidateMembership } from '../../lib/memberships.js';
 import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
+import { ensureSubscription, subscriptionTemplateOf } from '../licensing/service.js';
 import { isValidTimeZone } from '../settings/rules.js';
 import { accessIn, requireGroupOf } from './access.js';
 import { TEMPLATE_FIELDS, TEMPLATE_MAX_ROWS, decodeNameCursor, encodeNameCursor, generalSettingsCopy } from './rules.js';
@@ -175,6 +176,10 @@ export async function createHotelFromTemplate(tx, { identity, source, copy, grou
   } catch (error) {
     rethrowPrismaError(error, { uniqueMessage: DUPLICATE_CODE });
   }
+
+  // Lisans (modül 72): yeni otel kaynak otelin paketini (ve ek / çıkarılan modüllerini) alır; deneme / dönem kopyalanmaz — etkin,
+  // süresiz abonelik. Kaynağın aboneliği yoksa tam paket (kısıt zincir sihirbazından gelmez, platform verir).
+  await ensureSubscription(tx, hotel.id, { ...(await subscriptionTemplateOf(tx, source.id)), updatedBy: 'zincir-sihirbazi' });
 
   const copied = { roomTypes: 0, taxes: 0, seasons: 0, rolePermissions: 0 };
   if (copy.includes('ROOM_TYPES')) copied.roomTypes = await copyRows(tx, 'roomType', source.id, hotel.id, TEMPLATE_FIELDS.RoomType);

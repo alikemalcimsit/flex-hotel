@@ -285,6 +285,8 @@ enum StaffAlertKind {
   TIMESHARE
   /// Klinik (modül 68): gelmedi işaretlenen randevular, depozitosu gecikmiş plan.
   CLINIC
+  /// Modül 72: deneme / abonelik bitiyor, bitti ya da askıya alındı (ayar yöneticisine).
+  LICENSE
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -759,55 +761,58 @@ enum LogLevel {
 // ───────────── SİSTEM ─────────────
 
 model Hotel {
-  id                            String            @id @default(uuid())
+  id                            String             @id @default(uuid())
+  /// Lisans (modül 72): abonelik satırı yoksa her modül açık (legacy).
+  subscription                  HotelSubscription?
+  usage                         HotelUsage[]
   name                          String
-  code                          String            @unique
+  code                          String             @unique
   /// Zincir (modül 63): otel en fazla bir zincirdedir. Zincir panosu / raporu ve otel seçici buna bakar.
   groupId                       String?
   /// Tesisin türü (dikey paket, modül 65): menüyü ve adlandırmayı değiştirir; veri modeli aynı.
-  vertical                      HotelVertical     @default(HOTEL)
-  timezone                      String            @default("Europe/Istanbul")
-  currency                      String            @default("TRY")
+  vertical                      HotelVertical      @default(HOTEL)
+  timezone                      String             @default("Europe/Istanbul")
+  currency                      String             @default("TRY")
   /// Ülke kodu yazılmamış telefonların yorumlandığı kod (Türkiye: 90). Misafiri
   /// WhatsApp numarasından bulurken kullanılır (modül 7).
-  phoneCountryCode              String            @default("90")
+  phoneCountryCode              String             @default("90")
   address                       String?
   phone                         String?
   email                         String?
   logoUrl                       String?
-  checkInTime                   String            @default("14:00")
-  checkOutTime                  String            @default("12:00")
-  defaultBoardType              BoardType         @default(BB)
-  cancellationPolicyDays        Int               @default(0)
-  cancellationPolicyPenaltyPct  Decimal           @default(0) @db.Decimal(5, 2)
+  checkInTime                   String             @default("14:00")
+  checkOutTime                  String             @default("12:00")
+  defaultBoardType              BoardType          @default(BB)
+  cancellationPolicyDays        Int                @default(0)
+  cancellationPolicyPenaltyPct  Decimal            @default(0) @db.Decimal(5, 2)
   /// Kapasite aşımında rezervasyon reddedilir ya da yönetici onayına gider.
-  overbookingPolicy             OverbookingPolicy @default(REJECT)
+  overbookingPolicy             OverbookingPolicy  @default(REJECT)
   /// Rol matrisi (modül 2) kaydedildiğinde katalogda olan izinler. Sonradan
   /// kataloğa eklenen izin burada yoktur: o izinde rollerin koddaki varsayılanı
   /// geçerli olur (yeni modülün izni, matrisi kaydetmiş otelde kimseye kapalı kalmasın).
-  permissionCatalog             String[]          @default([])
+  permissionCatalog             String[]           @default([])
   /// Erken giriş (giriş saatinden önce) ve geç çıkış (çıkış saatinden sonra)
   /// ücreti. Değer: FIXED ise tutar, PERCENT_OF_NIGHT ise yüzde (modül 6).
-  earlyCheckInFeeMode           StayFeeMode       @default(NONE)
-  earlyCheckInFeeValue          Decimal           @default(0) @db.Decimal(12, 2)
-  lateCheckOutFeeMode           StayFeeMode       @default(NONE)
-  lateCheckOutFeeValue          Decimal           @default(0) @db.Decimal(12, 2)
-  checkInIdentityPolicy         IdentityPolicy    @default(PRIMARY_GUEST)
+  earlyCheckInFeeMode           StayFeeMode        @default(NONE)
+  earlyCheckInFeeValue          Decimal            @default(0) @db.Decimal(12, 2)
+  lateCheckOutFeeMode           StayFeeMode        @default(NONE)
+  lateCheckOutFeeValue          Decimal            @default(0) @db.Decimal(12, 2)
+  checkInIdentityPolicy         IdentityPolicy     @default(PRIMARY_GUEST)
   /// Bu tutar (otel para biriminde) ve üstü ödeme ikinci bir yetkilinin onayına
   /// gider; onaylanana kadar bakiyeye girmez (modül 17). 0: onay yok.
-  largePaymentThreshold         Decimal           @default(0) @db.Decimal(12, 2)
+  largePaymentThreshold         Decimal            @default(0) @db.Decimal(12, 2)
   /// Ekspres çamaşır farkı (yüzde, modül 19): ekspres siparişte parçaların toplamına eklenir.
-  laundryExpressPct             Decimal           @default(50) @db.Decimal(5, 2)
+  laundryExpressPct             Decimal            @default(50) @db.Decimal(5, 2)
   /// Sahibi çıkmayan eşyanın saklama süresi (gün, modül 21); değerli eşya ayrı.
-  lostItemRetentionDays         Int               @default(90)
-  lostItemValuableRetentionDays Int               @default(365)
+  lostItemRetentionDays         Int                @default(90)
+  lostItemValuableRetentionDays Int                @default(365)
   /// Tahminin kritik gün eşikleri (yüzde, modül 25): tahmini doluluk düşüğün
   /// altında ya da yüksekin üstündeyse gün işaretlenir.
-  forecastLowOccupancyPct       Int               @default(30)
-  forecastHighOccupancyPct      Int               @default(95)
-  settings                      Json              @default("{}")
-  createdAt                     DateTime          @default(now())
-  updatedAt                     DateTime          @updatedAt
+  forecastLowOccupancyPct       Int                @default(30)
+  forecastHighOccupancyPct      Int                @default(95)
+  settings                      Json               @default("{}")
+  createdAt                     DateTime           @default(now())
+  updatedAt                     DateTime           @updatedAt
   deletedAt                     DateTime?
 
   users                  User[]
@@ -11659,4 +11664,107 @@ model TimeshareDues {
   @@index([hotelId, period])
   @@index([hotelId, dueDate])
   @@index([ownerId, dueDate])
+}
+
+/// Abonelik durumu (modül 72). Etkin süre ayrıca tarihlerden hesaplanır (`licenseState`).
+enum LicenseStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+/// Satılan paket (modül 72): adlandırılmış modül kümesi + fiyat kuralı. Platform (FlexAI ekibi) yönetir; otel görmez
+/// ama kendi paketinin adını ve modüllerini okur. Kapsam dışı tablo: `hotelId` yok, tenant filtresi uygulanmaz.
+model LicensePackage {
+  id          String   @id @default(uuid())
+  /// Kararlı anahtar ("FULL", "BOUTIQUE"); büyük harf.
+  key         String   @unique
+  name        String
+  description String?
+  /// Modül kataloğu anahtarları (`hotel/contracts/modules.js`); çekirdek her zaman açık, buraya yazılması gerekmez.
+  modules     String[] @default([])
+  isActive    Boolean  @default(true)
+  /// Otel sihirbazında / sitede listelenebilir mi (modül 105).
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  subscriptions HotelSubscription[]
+}
+
+/// Otelin aboneliği (modül 72). KURAL: satırı olmayan otel her modülü görür (legacy); canlıdaki oteller migration ile
+/// `FULL` pakete bağlandı. Etkin modüller = çekirdek + paket + ek − çıkarılan (çekirdek çıkarılamaz).
+model HotelSubscription {
+  id             String        @id @default(uuid())
+  hotelId        String        @unique
+  packageId      String?
+  extraModules   String[]      @default([])
+  removedModules String[]      @default([])
+  status         LicenseStatus @default(ACTIVE)
+  trialEndsAt    DateTime?
+  validFrom      DateTime      @default(now())
+  /// Boş: süresiz.
+  validTo        DateTime?
+  notes          String?
+  /// Platform kullanıcısının e-postası (ya da "migration").
+  updatedBy      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  hotel   Hotel           @relation(fields: [hotelId], references: [id])
+  package LicensePackage? @relation(fields: [packageId], references: [id])
+
+  @@index([packageId])
+  @@index([status])
+}
+
+/// Otel başına aylık kullanım ölçümü (modül 72): paket fiyatının girdisi. Günlük iş içinde bulunan ay yeniden hesaplanır.
+model HotelUsage {
+  id            String   @id @default(uuid())
+  hotelId       String
+  /// "2026-12"
+  month         String
+  rooms         Int      @default(0)
+  /// Pasife alınmamış ve son 30 günde giriş yapmış kullanıcı (ana oteli bu otel olanlar + bu otelde erişimi olanlar).
+  activeUsers   Int      @default(0)
+  llmCostUsd    Decimal  @default(0) @db.Decimal(14, 6)
+  smsCount      Int      @default(0)
+  whatsappCount Int      @default(0)
+  computedAt    DateTime @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@unique([hotelId, month])
+}
+
+/// FlexAI ekibinin ayrı giriş alanı (modül 72 / 71): otel kullanıcılarından (`User`) tamamen ayrı tablo, ayrı token.
+/// Kendi kendine kayıt yok; `scripts/create-platform-user.mjs` ile açılır.
+model PlatformUser {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  /// Art arda başarısız giriş; eşik aşılınca `lockedUntil`.
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı).
+model PlatformAudit {
+  id      String   @id @default(uuid())
+  /// Platform kullanıcısının e-postası.
+  who     String
+  action  String
+  hotelId String?
+  before  Json?
+  after   Json?
+  at      DateTime @default(now())
+
+  @@index([hotelId, at])
+  @@index([at])
 }

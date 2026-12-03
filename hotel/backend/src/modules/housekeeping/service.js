@@ -20,6 +20,7 @@ import { currentStaff } from '../../lib/staff.js';
 import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { buildFloorMap, buildStayoverPlan, isCleaningTask, summarizeTasks } from './rules.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Kat hizmetleri servisi (modül 14).
@@ -871,7 +872,7 @@ export async function cancelTask(hotelId, taskId, input) {
 export async function generateStayoverTasks({ now = new Date() } = {}) {
   // Yurtta (modül 65, tür bildirgesi `skipsStayoverCleaning`) oda öğrencinindir: yatak başına günlük görev açılmaz.
   const skipped = HOTEL_VERTICALS.filter((vertical) => verticalManifest(vertical).skipsStayoverCleaning);
-  const hotels = await prisma.hotel.findMany({ where: { vertical: { notIn: skipped } }, select: { id: true } });
+  const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { vertical: { notIn: skipped } }, select: { id: true } }), 'housekeeping');
   let createdTotal = 0;
 
   for (const { id: hotelId } of hotels) {

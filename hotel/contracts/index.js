@@ -220,3 +220,5 @@ export * from './marina.js';
 export * from './apartment.js';
 export * from './timeshare.js';
 export * from './clinic.js';
+export * from './modules.js';
+export * from './licensing.js';

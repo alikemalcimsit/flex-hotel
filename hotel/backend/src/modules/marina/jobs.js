@@ -5,6 +5,7 @@ import { startRecurringJobs } from '../../lib/recurring.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { LIVE_STATUSES, MARINA_SYSTEM_ACTOR, addIsoDays, calendarToday, dayDate, isoOfDate, loadMarinaSettings, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Marinanın zamanlanmış işi (yalnız sunucu sürecinde, modül 67).
@@ -23,7 +24,7 @@ const NAMES_IN_ALERT = 5;
 /** Sayım için okunan en fazla satır (zil yalnız özet yazar). */
 const SCAN_LIMIT = 500;
 
-const marinaHotels = () => prisma.hotel.findMany({ where: { vertical: 'MARINA' }, select: { id: true, timezone: true } });
+const marinaHotels = async () => licensedHotels(await prisma.hotel.findMany({ where: { vertical: 'MARINA' }, select: { id: true, timezone: true } }), 'marina');
 
 /** @param {string[]} names @param {number} count */
 const nameList = (names, count) => `${names.join(', ')}${count > names.length ? ` ve ${count - names.length} tekne daha` : ''}`;

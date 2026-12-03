@@ -102,4 +102,5 @@ export default Object.freeze({
   'layout.alertKind.APARTMENT': 'Apartment (monthly period needs manual attention, lease ending)',
   'layout.alertKind.TIMESHARE': 'Timeshare (overdue dues, swap awaiting management approval)',
   'layout.alertKind.CLINIC': 'Clinic (appointments automatically marked no-show)',
+  'layout.alertKind.LICENSE': 'Plan and license (trial / subscription ending, suspended)',
 });

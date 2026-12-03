@@ -12,6 +12,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const housekeepingWorkerManifest = defineActor({
   name: 'housekeeping-worker',
+  module: 'housekeeping',
   title: 'Kat hizmeti aktörü',
   packageName: '@hotelos/housekeeping-worker',
   type: 'worker',

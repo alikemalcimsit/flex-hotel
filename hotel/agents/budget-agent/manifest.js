@@ -11,6 +11,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const budgetAgentManifest = defineActor({
   name: 'budget-agent',
+  module: 'budget',
   title: 'Bütçe yorum ajanı',
   packageName: '@hotelos/budget-agent',
   type: 'agent',

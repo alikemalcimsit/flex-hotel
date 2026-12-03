@@ -11,6 +11,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const inventoryWorkerManifest = defineActor({
   name: 'inventory-worker',
+  module: 'stock',
   title: 'Stok aktörü',
   packageName: '@hotelos/inventory-worker',
   type: 'worker',

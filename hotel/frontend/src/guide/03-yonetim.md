@@ -497,6 +497,141 @@ Kapanışlar sayfalı listelenir: gün, kapatan, kapanış anı, özet gösterge
 
 **Örnek:** Gece görevlisi Burak 23:55'te sihirbazı açtı. Gelmeyenler: 2 rezervasyon (biri acente garantili; iptal politikası ücreti 1 gece). Oda ücretleri: 61 içeride konaklama. Kasa: nakit beklenen 12.450, sayılan 12.400 (−50); kart beklenen 38.200, sayılan 38.200. Devir notu: "305 misafiri sabah 06:00 taksi istedi." Kapat. 00:02'de iş günü 25 Kasım oldu; Panel'deki gelecekler listesi yeni güne döndü; folyo aktörü 61 oda ücretini bastı; 24 Kasım'ın özeti raporlara ve bütçe gerçekleşenine düştü. Sabah müdür Geçmiş'ten PDF'i açıp −50 TL farkı gördü.
 
+## Paketim ve modüller
+
+**Nerede:** Ayarlar → **Paketim** (`/ayarlar/paketim`). Yönetici Ayarlar sekmelerinin arasında görür; müdür ve muhasebe rolleri (ayarları görüntüleme izni olanlar) yan menüde ayrı bir **Paketim** maddesi görür. Zildeki "Paket ve lisans" uyarısına tıklamak da bu sayfayı açar. **Kim görür:** "Ayarları görüntüle" izni olan herkes. Ekran **salt okunurdur**: paket ve modülleri otel değil FlexAI ekibi (platform) yönetir. Fiyat, ücret ya da teklif bilgisi hiçbir yerde yoktur; paket yalnız "hangi modüller açık" demektir.
+
+### Modül nedir, paket nedir
+- **Modül:** ayrı açılıp kapanabilen özellik grubu (Restoran POS, Spa, Genel muhasebe, KBS, Kanal yönetimi...). Her modülün katalogda adı, açıklaması, bağımlılığı, menüleri, uçları ve otomatik çalışan aktörleri yazılıdır.
+- **Çekirdek modüller** her otelde her zaman açıktır ve paketten çıkarılamaz: ayarlar ve fiyat planları, kullanıcı / roller, odalar ve oda planı, rezervasyon, ön büro, folyo / ödeme / kasa, gün kapanışı, bildirim merkezi, onaylar, aktivite ve denetim, aktör paneli ve görevler, günlük panel, misafir kartı. Paketim'de bunların yanında "Temel (her pakette)" yazar.
+- **Paket:** hazır bir modül listesi (örnek adlar: Başlangıç, Standart, Tam paket). Otele bir paket verilir; üstüne **ek modül** eklenebilir ya da paketten bir modül **çıkarılabilir**. Otelin gördüğü liste her zaman şudur: çekirdek + paketin modülleri + ek modüller − çıkarılanlar.
+- **Tam paket (FULL):** katalogdaki her modül, ileride eklenenler dahil. Canlıdaki tüm oteller göçle bu pakete bağlandı; yani kimse bir şey kaybetmedi.
+- **Bağımlılık:** bazı modüller başkasına dayanır (Genel muhasebe → Ön muhasebe, Satın alma → Stok, Acente primi → Acente, İK → Personel ve bordro, Online rezervasyon motoru → WhatsApp / web chat). Bağımlılığı eksik modül lisanslanamaz; başkasının dayandığı modül çıkarılamaz.
+
+### Paketim ekranının okunuşu
+Sayfa yukarıdan aşağı dört parçadır.
+
+1. **Uyarı şeridi (varsa).** Paketin bitişine 7 gün ya da daha az kaldıysa sarı "Paket süresi bitmek üzere" kutusu bitiş tarihini yazar. Süre dolduysa, paket askıdaysa ya da iptal edildiyse kırmızı bir kutu "yalnız temel modüller kullanılabilir" der ve ne yapılacağını söyler.
+2. **Paket özeti kartı.** Dört alan: **Paket** (adı; hiç paket yoksa "Paket tanımlı değil"), **Durum** rozeti, **Başlangıç** ve **Bitiş** (denemedeyse "Deneme bitişi"). Bitişin yanında parantez içinde kalan gün yazar: "(12 gün kaldı)", "(bugün bitiyor)" ya da "(3 gün önce bitti)". Bitiş tarihi yoksa "Süresiz" yazar.
+3. **İki sayaç ve iletişim notu.** "Açık modül: 18 — toplam 41 seçmeli modülden" ve "Temel modül: 13". Altındaki mavi kutu şunu söyler: paket değişikliği için FlexAI ile iletişime geçin; kapalı modülün verisi silinmez.
+4. **Kategorilere göre modül listesi.** Her satır modülün adını, bir cümlelik açıklamasını ve sağda durumunu gösterir:
+   - yeşil tikli, **"Pakette var"** rozeti: modül açık;
+   - **"Temel (her pakette)"** rozeti: çekirdek modül;
+   - soluk, kilitli simgeli, **"Paketinizde yok"** rozeti: modül kapalı; menüde görünmez, uçları 403 döner;
+   - bağımlılığı olan modülün altında küçük bir satır: "Genel muhasebe ve e-Defter için Ön muhasebe gerekir". Bu modülü açtırmak istiyorsanız FlexAI'ye bağımlılığıyla birlikte söyleyin.
+
+**Durum rozetleri:**
+
+| Rozet | Anlamı | Otel ne kullanır |
+| --- | --- | --- |
+| Deneme | Deneme süresi içinde; bitiş tarihi var | Paketin tüm modülleri |
+| Aktif | Dönem içinde (bitiş boşsa süresiz) | Paketin tüm modülleri |
+| Askıda | FlexAI aboneliği durdurdu | Yalnız temel modüller |
+| İptal | Abonelik kapatıldı | Yalnız temel modüller |
+| Süresi doldu | Deneme ya da dönem bitti | Yalnız temel modüller |
+| Henüz başlamadı | Başlangıç tarihi gelecekte | Yalnız temel modüller |
+| Sınırsız (eski kayıt) | Otelde abonelik kaydı yok | Her modül (eski kurulumların davranışı) |
+
+**Örnek 1 — deneme bitmek üzere.** Otelin paketi "Standart", durum **Deneme**, bitiş 10 Aralık 2026, bugün 7 Aralık. Paketim sarı uyarıyı gösterir: "Bitiş tarihi 10 Aralık 2026". Özet kartında "Deneme bitişi: 10 Aralık 2026 (3 gün kaldı)" yazar. Aynı gün ayar yöneticisinin ziline "Paket ve lisans" uyarısı da düşmüştür (7, 3 ve 1 gün kala birer kez). Müdür FlexAI ile görüşür; ekip aboneliği Aktif'e çevirip bitişi uzatır. Sayfa yenilenince uyarı kaybolur.
+
+**Örnek 2 — menüden kaybolan modül.** Resepsiyon sorumlusu "Spa menüsü gitti" diyor. Müdür Paketim'i açar, Operasyon grubunda Spa ve spor salonu satırının soluk ve "Paketinizde yok" olduğunu görür. Paket yönetiminde değişiklik olmuş; modülü yeniden açtırmak için FlexAI'yi arar. Spa'nın eski randevuları ve üyelikleri silinmemiştir, modül açılınca olduğu gibi geri gelir.
+
+**Örnek 3 — "yok" olan, ama bağımlılığı eksik modül.** Paketim'de "Genel muhasebe ve e-Defter" soluk, altında "Genel muhasebe ve e-Defter için Ön muhasebe gerekir" yazıyor; Ön muhasebe de soluk. Muhasebeci iki modülün birlikte açılması gerektiğini FlexAI'ye iletir; platform ekranı ikisini birlikte ekler (bağımlılığı unutulan modül kaydedilemez).
+
+### Bir modül pakette yoksa ne olur
+- **Menü:** modülün maddesi ve sekmeleri **görünmez** (çekirdek her zaman görünür). Oturumunuz açıkken lisans değişirse menü en geç bir sonraki oturum yenilemesinde (en çok 15 dakika) ya da yeniden girişte güncellenir.
+- **API:** modülün uçları "**Bu özellik paketinizde yok: Modül adı**" mesajıyla, 403 ve `MODULE_NOT_LICENSED` koduyla döner; misafire açık bağlantılar (QR menü, oda servisi, portal, anket, ödeme sayfası, rezervasyon widget'ı) da aynı şekilde kapanır. Diğer modüller bozulmaz.
+- **Aktörler ve otomatik işler:** modülün aktörü (ör. restoran aktörü, KBS aktörü) o otelin olaylarını **hiç almaz**; "aktör kapalı" durumundan farkı: personele **manuel görev düşmez**, çünkü iş o otelde tanımlı değildir. Zamanlanmış işler (hatırlatma, aylık dönem, garanti zili...) o oteli atlar.
+- **Kayıtlı veri** silinmez: modül yeniden açılınca olduğu gibi geri gelir.
+
+### Deneme ve süre bitişi
+- Abonelik **Deneme**, **Aktif**, **Askıda** ya da **İptal** olabilir; deneme ve dönemin bir bitiş tarihi vardır (aktif abonelik süresiz de olabilir).
+- Bitişe **7, 3 ve 1 gün** kala ve bitince ayar yöneticisinin ziline "Paket ve lisans" uyarısı düşer (her eşik için bir kez). Askıya alınınca da zil çalar. Zil uyarısına tıklayınca Paketim açılır.
+- Süre bitince ya da askıya alınınca yalnız **çekirdek modüller** kullanılabilir; modülleri geri açmak için FlexAI ekibi aboneliği yeniler.
+- Aboneliği hiç tanımlanmamış otel **sınırsızdır** (eski kurulumlar bu şekilde çalışmaya devam eder); Paketim'de "Sınırsız (eski kayıt)" yazar.
+
+### Kullanım ölçümü
+Platform ekibi her otel için ay bazında **oda sayısı, etkin kullanıcı** (son 30 günde oturum açmış, pasife alınmamış), **AI harcaması, SMS ve WhatsApp adedi**ni görür; rakamlar yalnız bilgi içindir, fiyat hesaplanmaz. Bu rakamlar otel ekranlarında gösterilmez.
+
+### Sık sorulanlar
+**Bir menü maddesi kayboldu.** Muhtemelen modülün aboneliğiniz dışında kalması ya da sürenin bitmesidir; Ayarlar → Paketim (ya da zildeki uyarı) durumu söyler. Yetkiniz de olmayabilir (Roller & İzinler).
+
+**"Bu özellik paketinizde yok" görüyorum.** İlgili modül lisansta açık değil. Yöneticiniz FlexAI ekibiyle görüşerek modülü ekletebilir.
+
+**Modül kapandı, verilerim kayboldu mu?** Hayır; yalnız erişim kapanır, veri yerinde durur.
+
+**Neden bazı modüller birlikte geliyor?** Bağımlılık: ör. Genel muhasebe, Ön muhasebe olmadan çalışamaz.
+
+**Paketim'i neden değiştiremiyorum?** Sayfa salt okunurdur; paketi yalnız FlexAI ekibi platform alanından değiştirir.
+
+**Paketim menüde yok.** "Ayarları görüntüle" izniniz yoktur; yöneticiden Roller & İzinler'den istenir.
+
+## Platform (FlexAI ekibi)
+
+Bu bölüm otel personeli için değil, FlexAI ekibinin paket ve abonelik işleri içindir. Platform alanı otel girişinden **tamamen ayrıdır**: ayrı adres (`/platform/giris`), ayrı kullanıcı tablosu, ayrı token. Otel menüsünde platforma giden hiçbir bağlantı yoktur; otel hesabı platformda, platform hesabı otel ekranlarında geçmez. Her iki yönde de yanlış kimlikle gelen istek reddedilir.
+
+### İlk platform kullanıcısı nasıl açılır
+Kendi kendine kayıt yoktur. Kullanıcı yalnız sunucuda betikle açılır:
+
+1. Sunucuda `hotel/backend` klasörüne girin.
+2. Şifreyi ortam değişkeniyle verin (komut satırına yazmayın; kabuk geçmişine düşer) ve betiği çalıştırın: `PLATFORM_USER_PASSWORD=... node --env-file-if-exists=../../.env scripts/create-platform-user.mjs ekip@flexai.example "Ad Soyad"` (örnekteki şifre alanını kendi güvenli şifrenizle doldurun; bu kılavuzda şifre yazılmaz). Değişken verilmezse betik şifreyi ekrana basmadan iki kez sorar.
+3. Şifre en az 12 karakter olmalıdır. Veritabanına yalnız bcrypt özeti yazılır.
+4. Şifre unutulursa aynı betik `--reset` ile yeniden çalıştırılır.
+5. Girişte arka arkaya 5 yanlış şifre hesabı kilitler (1, 2, 4... dakika, en çok 60); IP başına dakikada 5 deneme sınırı da vardır.
+
+### Giriş ve oturum
+- Adres: `/platform/giris`. E-posta ve şifre girilir.
+- Oturum **4 saat** sürer ve yenilenmez; token yalnız o sekmede tutulur (sekme kapanınca biter). Süre dolunca ya da bir istek 401 dönerse sayfa giriş ekranına döner ve "oturumunuz sona erdi" notu çıkar; giriş yapınca kaldığınız sayfaya dönersiniz.
+- Üst çubukta Oteller, Paketler, Katalog bağlantıları, dil seçici (TR / EN) ve Çıkış vardır.
+
+### Oteller (`/platform/oteller`)
+Tüm otellerin listesi. Üstte **arama** (otel adı ya da kodu) ve **durum süzgeci** (Hepsi, Deneme, Aktif, Askıda, İptal, Sınırsız eski kayıt) bulunur. Sütunlar: Otel (ad + kod), Paket, Durum rozeti, Bitiş (tarih + kalan gün), Açık modül sayısı (çekirdek dahil) ve Son kullanım (oda, etkin kullanıcı, AI harcaması, SMS, WhatsApp; düz rakamlar). Liste 30'ar kayıt gelir; altındaki "Daha fazla göster" sonrakini yükler. Otelin adına tıklayınca ayrıntı açılır.
+
+### Otel ayrıntısı (`/platform/oteller/:id`)
+Yukarıdan aşağı:
+1. **Mevcut durum:** paket, bitiş, açık modül sayısı, son değişikliği kim ne zaman yaptı. Abonelik kaydı olmayan otelde "Bu otelde abonelik kaydı yok: tüm modüller sınırsız açık" notu çıkar ve form **Tam paket** seçili başlar; olduğu gibi kaydetmek hiçbir şeyi değiştirmez.
+2. **Abonelik formu:** Paket (yok seçeneği dahil), Durum (Deneme / Aktif / Askıda / İptal), Deneme bitişi (Deneme'de zorunlu), Geçerlilik başlangıcı ve bitişi, iç Not. Yalnız gün verilen bitiş o günün sonudur. Aktif abonelikte bitiş boş bırakılırsa süresizdir.
+3. **Modüller:** kategorilere göre onay kutuları. Paketi değiştirince işaretler paketin modüllerine döner. Sonra tek tek açıp kapatabilirsiniz; paketten farkı otomatik olarak **Ek modüller** ve **Çıkarılan modüller** satırlarında listelenir ve satırlarda "Ek (pakette yok)" / "Paketten çıkarıldı" rozeti çıkar. Bir modülü işaretleyince bağımlılıkları da işaretlenir ve bir bilgi kutusu bunu söyler; bir modülü kaldırınca ona dayananlar da kalkar ve sarı bir uyarı hangileri olduğunu yazar.
+4. **Etkin modül önizlemesi:** bu ayarla otelin göreceği modüllerin tam listesi (çekirdek gri, diğerleri yeşil rozet).
+5. **Kullanım:** son 6 ayın tablosu (ay, oda, etkin kullanıcı, AI harcaması, SMS, WhatsApp, hesaplanma zamanı) ve **Yeniden hesapla** düğmesi: bulunan ayı hemen yeniden ölçer (normalde 6 saatte bir otomatik ölçülür). Para birimi ya da fiyat yoktur.
+6. **Kaydet:** altındaki not, her kaydın denetim kaydına (kim, ne zaman, önce / sonra) yazıldığını hatırlatır.
+
+**Onay penceresi.** Şu kayıtlar önce otelin neyi kaybedeceğini listeleyen bir onay ister: oteli **Askıya almak ya da İptal etmek** (otel çekirdek dışındaki tüm modülleri kaybeder; liste hepsini sayar) ve şu an tam lisanslı bir otelden (etkin, deneme ya da eski kayıt) **modül çıkarmak**. Pencerede "Modüllerin verisi silinmez" yazar; "Yine de kaydet" ile devam edilir. Modül eklemek ya da zaten askıdaki oteli düzenlemek onay istemez.
+
+**Hata geri bildirimi.** Bağımlılığı eksik bir seçim kaydedilemez: sunucu 422 döner, formda "Modül seçimi kaydedilemedi" kutusu sorunları listeler ve ilgili modülün satırının altında kırmızı mesaj çıkar (ör. "Genel muhasebe ve e-Defter için önce şu modül(ler) gerekli: Ön muhasebe"). Çekirdek modül çıkarılamaz.
+
+### Paketler (`/platform/paketler`)
+Paket listesi: ad, anahtar, modül sayısı, kaç otelin kullandığı, rozetler (Tam paket, Satışta / Pasif, Herkese açık). **Yeni paket** ya da satırdaki **Düzenle** bir pencere açar:
+- **Anahtar** (yalnız yeni pakette; büyük harf, rakam, tire, alt çizgi; 2–40 karakter; örnek `STANDART`), **Ad**, **Açıklama**.
+- **Satışta** işareti kapatılırsa paket yeni otellere verilemez; mevcut oteller etkilenmez. **Herkese açık** işareti ileride kurulum sihirbazında listelenmesi içindir.
+- **Modül listesi:** kategorilere göre onay kutuları. Bir modülü işaretlemek **bağımlılıklarını da ekler** (bilgi kutusu söyler); bir modülü kaldırmak ona **dayananları da kaldırır** (sarı uyarı hangilerini kaldırdığını yazar). Çekirdek modüller listelenmez, her pakette vardır.
+- Paketi kullanan otelleri modül kaybettirecek bir değişiklik onay ister ve kaç otelin hangi modülleri kaybedeceğini yazar. Kayıttan sonra paketi kullanan her otelin lisansı güncellenir ve "N otelin lisansı güncellendi" bilgisi çıkar. Değişiklik bir oteli geçersiz hâle getiriyorsa kaydedilmez.
+- **Tam paket (FULL)** salt okunurdur (Görüntüle): bütün modülleri içerir, değiştirilemez.
+
+### Katalog (`/platform/katalog`)
+Salt okunur modül tablosu: numara, ad ve anahtar, açıklama, kategori, tür (Çekirdek / Seçmeli, tesis türüne özel ise türü), bağımlılıklar, kapsam özeti (menü, aktör, uç öneki, izin grubu sayıları). Üstteki kutu ad, anahtar ya da numaraya göre süzer. Katalog kodda tutulur ve sürümlüdür; yeni modül eklemek yazılım değişikliğidir, bu ekrandan yapılmaz.
+
+### Bir otele paket ya da deneme vermek — adım adım
+**Örnek: yeni otele 14 günlük deneme.**
+1. Oteller → otelin adına tıklayın.
+2. Paket: "Standart"; Durum: **Deneme**; Deneme bitişi: bugünden 14 gün sonrası (ör. 17 Aralık 2026); Geçerlilik tarihlerini boş bırakın.
+3. Modüller bölümünde paketin modülleri işaretli gelir. Deneme için Spa'yı da göstermek istiyorsanız Spa ve spor salonu'nu işaretleyin: "Ek modüller: Spa ve spor salonu" satırı belirir.
+4. Etkin modül önizlemesini kontrol edin, Kaydet. Otelin menüsü bir sonraki oturum yenilemesinde (en çok 15 dakika) ya da yeniden girişte güncellenir; API etkisi anındadır.
+5. Otelin ayar yöneticisi Paketim'de "Deneme" rozetini ve "Deneme bitişi: 17 Aralık 2026 (14 gün kaldı)" satırını görür.
+
+**Örnek: denemeyi aktif aboneliğe çevirmek.** Aynı otel → Durum **Aktif**; Geçerlilik başlangıcı 17 Aralık 2026, bitişi 16 Aralık 2027 (ya da boş = süresiz) → Kaydet. Bitiş yaklaşınca ziller 7, 3, 1 gün kala çalar.
+
+**Örnek: ödemesini aksatan oteli askıya almak.** Otel → Durum **Askıda** → Kaydet. Onay penceresi otelin kaybedeceği tüm modülleri listeler; "Yine de kaydet". Otel yalnız çekirdek modülleri kullanır; ayar yöneticisinin ziline anında uyarı düşer; Paketim kırmızı "Paket askıda" kutusunu gösterir. Geri açmak için aynı ekranda Durum'u Aktif yapıp kaydedin; modüllerin verisi yerindedir.
+
+**Örnek: bir otelden tek modül çıkarmak.** Otel → Modüller → "Marina"yı kaldırın (ona dayanan modül varsa onlar da kalkar ve uyarı çıkar) → "Çıkarılan modüller: Marina" satırı belirir → Kaydet → onay penceresi "Marina"yı listeler → Yine de kaydet.
+
+### Otel bir modülü kaybedince ne görür
+- Menüdeki maddeler ve sekmeler (ör. Spa, Marina) kaybolur; ayarlarda ilgili sekmeler (AI asistanı, Dinamik fiyat gibi) de çıkmaz.
+- Modülün sayfalarına doğrudan adresle girmek ya da API çağırmak "**Bu özellik paketinizde yok: Marina**" (403) döner; misafire açık sayfalar (QR menü, portal, anket, ödeme linki) aynı şekilde kapanır.
+- Modülün aktörü o otelin olaylarını almaz, personele manuel görev düşmez; zamanlanmış işleri o oteli atlar.
+- Paketim'de modül soluk ve "Paketinizde yok" yazar. Ayar yöneticisi, askı / iptal / süre bitişinde zilde uyarı alır. Kayıtlı veri silinmez.
+- Modül yeniden açılınca (aynı ekrandan) her şey eski hâlinde geri gelir.
+
 ## Ekranlar ve izinler özeti
 
 | Ekran | Adres | Görmek için | Değiştirmek için |
@@ -512,6 +647,8 @@ Kapanışlar sayfalı listelenir: gün, kapatan, kapanış anı, özet gösterge
 | Zincir → Pano, Rapor, Oteller | `/zincir/pano`, `/zincir/rapor`, `/zincir/oteller` | Zinciri görüntüle (her otelde ayrıca) | Zincir kur, otel aç / ekle / çıkar: zinciri yönet (+ o otelde yönetici) |
 | Zincir → Kullanıcılar | `/zincir/kullanicilar` | Zincir kullanıcılarını yönet | Aynı + hedef otelde kullanıcıları yönet (yönetici rolü için o otelde yönetici) |
 | Aktörler | `/aktorler` | Aktör panelini görüntüle | Aktörleri aç / kapat (varsayılan yalnızca Yönetici) |
+| Ayarlar → Paketim | `/ayarlar/paketim` | Ayarları görüntüle (yönetici Ayarlar sekmesinde, müdür / muhasebe ayrı menü maddesinde) | — (salt okunur) |
+| Platform (FlexAI ekibi) | `/platform/giris`, `/platform/oteller`, `/platform/paketler`, `/platform/katalog` | Ayrı platform kullanıcısı (otel hesabı geçmez) | Aynı kullanıcı |
 | Ayarlar (tüm sekmeler) | `/ayarlar/...` | Menü yalnızca Yönetici; API: ayarları görüntüle | Ayarları yönet; Kullanıcılar: kullanıcıları yönet; Roller: rolleri yönet |
 | Raporlar → Gelir, Tasarımcı, Kayıtlı | `/raporlar/gelir`, `/raporlar/tasarim`, `/raporlar/kayitli` | Gelir raporlarını görüntüle (+ kaynağın kendi izni) | Kaydet / paylaş: rapor asistanına soru sor |
 | Raporlar → Rapor asistanı | `/raporlar/asistan` | Rapor asistanına soru sor | Aynı |

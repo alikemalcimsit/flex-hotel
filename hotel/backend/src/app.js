@@ -128,6 +128,11 @@ import { integrationRoutes } from './modules/integrations/routes.js';
 import { registerWebhookSubscribers } from './modules/integrations/outbox.js';
 import { publicApiRoutes } from './modules/public-api/routes.js';
 import { registerPricingSubscribers, setPricingSubscriberLogger } from './modules/pricing/subscribers.js';
+import { registerLicenseGate } from './modules/licensing/gate.js';
+import { licenseRoutes } from './modules/licensing/routes.js';
+import { platformRoutes } from './modules/licensing/platform-routes.js';
+import { setLicenseLogger } from './modules/licensing/service.js';
+import { registerLicenseSubscribers } from './modules/licensing/subscribers.js';
 
 /**
  * Bir personelin (IP + kullanıcı) dakikada atabileceği istek sayısı. Canlı
@@ -201,6 +206,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
 
   setEventLogger(app.log);
   setActorLogger(app.log);
+  setLicenseLogger(app.log);
+  registerLicenseSubscribers();
   registerCoreSubscribers();
   registerActors();
   registerNotificationSubscribers();
@@ -237,6 +244,12 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   // şema doğrulamasından sonra çalışır, anonim istek 401 yerine 400 + alan
   // listesi alır. Hook route'lardan önce eklenir ki tüm alt eklentilere geçsin.
   app.addHook('onRoute', assertGuardsBeforeValidation);
+  // Kayıtlı uçların listesi: lisans kapısının kapsama testi (her uç bir modüle ait olmalı) buradan okur (modül 72).
+  const registeredRoutes = [];
+  app.decorate('registeredRoutes', registeredRoutes);
+  app.addHook('onRoute', (route) => {
+    registeredRoutes.push({ method: route.method, url: route.url });
+  });
 
   const origins = allowedOrigins();
   // socket.io aynı listeyi kullansın diye (bkz. server.js).
@@ -323,6 +336,9 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
     }
   });
 
+  // Lisans kapısı (modül 72): kimlik çözüldükten sonra; lisanssız modülün ucu 403 MODULE_NOT_LICENSED.
+  registerLicenseGate(app);
+
   /**
    * Tüm hatalar aynı zarfla döner: `{ success, error, code, fields? }`.
    * `code` frontend'in dallanması içindir — mesaj metnine göre dallanmak kırılgan.
@@ -398,6 +414,9 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   });
 
   await app.register(authRoutes, { prefix: '/auth' });
+  // Paket ve lisans (modül 72): otelin salt okunur lisansı + FlexAI ekibinin ayrı kimlikli platform alanı.
+  await app.register(licenseRoutes, { prefix: '/license' });
+  await app.register(platformRoutes, { prefix: '/platform' });
   await app.register(userRoutes, { prefix: '/users' });
   await app.register(roleRoutes, { prefix: '/roles' });
   await app.register(settingsRoutes, { prefix: '/settings' });

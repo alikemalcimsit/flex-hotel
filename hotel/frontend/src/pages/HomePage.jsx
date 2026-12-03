@@ -45,6 +45,7 @@ export function HomePage() {
   const t = useT();
   const user = useAuthStore((s) => s.user);
   const permissions = useAuthStore((s) => s.permissions);
+  const modules = useAuthStore((s) => s.modules);
   const canDashboard = useCan()(PERMISSIONS.DASHBOARD_VIEW);
   const health = useQuery({
     queryKey: ['health'],
@@ -112,7 +113,7 @@ export function HomePage() {
   ];
 
   const nav = useNavText();
-  const shortcutGroups = visibleSections(user?.role, permissions, hotelQuery.data?.vertical)
+  const shortcutGroups = visibleSections(user?.role, permissions, hotelQuery.data?.vertical, modules)
     .flatMap((section) => section.items)
     .filter((item) => item.children?.length);
 

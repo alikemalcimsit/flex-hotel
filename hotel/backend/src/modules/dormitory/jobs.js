@@ -8,6 +8,7 @@ import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { overdueSummary } from './installments.js';
 import { rollCallRows } from './leaves.js';
 import { DORM_SYSTEM_ACTOR, calendarToday, loadDormSettings, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Yurdun zamanlanmış işleri (yalnız sunucu sürecinde, modül 65).
@@ -30,7 +31,7 @@ export const CURFEW_ALERT_WINDOW_MS = 2 * 3_600_000;
 const NAMES_IN_ALERT = 5;
 
 /** Yurt türündeki tesisler. */
-const dormHotels = () => prisma.hotel.findMany({ where: { vertical: 'DORMITORY' }, select: { id: true, timezone: true } });
+const dormHotels = async () => licensedHotels(await prisma.hotel.findMany({ where: { vertical: 'DORMITORY' }, select: { id: true, timezone: true } }), 'dormitory');
 
 /**
  * Bir tesisin yoklama zili (sınır geçtiyse, bu sınır için çalmadıysa).

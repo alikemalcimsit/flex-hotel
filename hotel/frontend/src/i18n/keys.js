@@ -38,6 +38,10 @@ export const navSectionKey = (section) => `nav.section.${section.id}`;
 /**
  * Menü maddesi / alt sayfa anahtarı: yolun kendisi (`nav./kasa/kurlar`). Alt sayfa üst maddeyle aynı yoldaysa
  * (ör. "Teknik servis" › "Arızalar", ikisi de `/teknik-servis`) `#index` eklenir.
- * @param {{ to: string }} entry @param {{ to: string } | null} [parent]
+ * @param {{ to: string, keyId?: string }} entry @param {{ to: string } | null} [parent]
  */
-export const navKey = (entry, parent = null) => (parent && parent.to === entry.to ? `nav.${entry.to}#index` : `nav.${entry.to}`);
+export const navKey = (entry, parent = null) => {
+  // `keyId`: aynı yola ikinci bir menü maddesi açılırsa (Paketim: yönetici Ayarlar'ın altında, müdür kendi maddesinde) ayrı anahtar.
+  if (entry.keyId) return `nav.${entry.to}#${entry.keyId}`;
+  return parent && parent.to === entry.to ? `nav.${entry.to}#index` : `nav.${entry.to}`;
+};

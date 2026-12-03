@@ -2,6 +2,7 @@ import { prisma } from '../../db.js';
 import { startRecurringJobs } from '../../lib/recurring.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { sweepWarranty } from './warranty.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Demirbaş modülünün zamanlanmış işi (modül 46; yalnızca sunucu sürecinde).
@@ -22,7 +23,7 @@ export function startAssetJobs(logger) {
       name: 'asset-warranty-sweep',
       intervalMs: WARRANTY_SWEEP_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } }), 'assets');
         for (const hotel of hotels) {
           try {
             const result = await sweepWarranty(hotel.id, { raiseStaffAlert });

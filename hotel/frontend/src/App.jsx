@@ -25,6 +25,15 @@ const AvailabilityTab = lazy(() =>
   import('./pages/rooms/AvailabilityTab.jsx').then((m) => ({ default: m.AvailabilityTab })),
 );
 const AssignmentTab = lazy(() => import('./pages/rooms/AssignmentTab.jsx').then((m) => ({ default: m.AssignmentTab })));
+// Platform (FlexAI ekibi, modül 72): ayrı giriş + kabuk; otel menüsünden bağlantı verilmez.
+const PlatformLoginPage = lazy(() => import('./pages/platform/PlatformLoginPage.jsx').then((m) => ({ default: m.PlatformLoginPage })));
+const PlatformGuard = lazy(() => import('./pages/platform/PlatformGuard.jsx').then((m) => ({ default: m.PlatformGuard })));
+const PlatformLayout = lazy(() => import('./pages/platform/PlatformLayout.jsx').then((m) => ({ default: m.PlatformLayout })));
+const PlatformHotelsPage = lazy(() => import('./pages/platform/HotelsPage.jsx').then((m) => ({ default: m.HotelsPage })));
+const PlatformHotelDetailPage = lazy(() => import('./pages/platform/HotelDetailPage.jsx').then((m) => ({ default: m.HotelDetailPage })));
+const PlatformPackagesPage = lazy(() => import('./pages/platform/PackagesPage.jsx').then((m) => ({ default: m.PackagesPage })));
+const PlatformCatalogPage = lazy(() => import('./pages/platform/CatalogPage.jsx').then((m) => ({ default: m.CatalogPage })));
+const MyPackagePage = lazy(() => import('./pages/settings/MyPackagePage.jsx').then((m) => ({ default: m.MyPackagePage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx').then((m) => ({ default: m.SettingsPage })));
 const HotelInfoTab = lazy(() => import('./pages/settings/HotelInfoTab.jsx').then((m) => ({ default: m.HotelInfoTab })));
 const RoomTypesTab = lazy(() => import('./pages/settings/RoomTypesTab.jsx').then((m) => ({ default: m.RoomTypesTab })));
@@ -423,6 +432,18 @@ function RequireTaskScope({ children }) {
   return useManualTaskScope().empty ? <Navigate to="/" replace /> : children;
 }
 
+/** Paketim: yönetici Ayarlar sekmeleriyle birlikte, diğer roller (müdür, muhasebe) tek başına. */
+function MyPackageRoute() {
+  const role = useAuthStore((s) => s.user?.role);
+  return role === 'ADMIN' ? (
+    <SettingsPage>
+      <MyPackagePage embedded />
+    </SettingsPage>
+  ) : (
+    <MyPackagePage />
+  );
+}
+
 export default function App() {
   const t = useT();
   return (
@@ -432,6 +453,22 @@ export default function App() {
       <Suspense fallback={<Spinner label={t('common.pageLoading')} className="py-20" />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          {/* Platform: AYRI oturum (store/platformAuth.js) ve kabuk; otel oturumu burada geçmez, platform oturumu otel rotalarını açmaz. */}
+          <Route path="/platform/giris" element={<PlatformLoginPage />} />
+          <Route
+            path="/platform"
+            element={
+              <PlatformGuard>
+                <PlatformLayout />
+              </PlatformGuard>
+            }
+          >
+            <Route index element={<Navigate to="/platform/oteller" replace />} />
+            <Route path="oteller" element={<PlatformHotelsPage />} />
+            <Route path="oteller/:id" element={<PlatformHotelDetailPage />} />
+            <Route path="paketler" element={<PlatformPackagesPage />} />
+            <Route path="katalog" element={<PlatformCatalogPage />} />
+          </Route>
           <Route
             path="/"
             element={
@@ -1828,6 +1865,15 @@ export default function App() {
               element={
                 <RequirePermission permission={PERMISSIONS.ACTIVITY_VIEW}>
                   <RecordChainsPage />
+                </RequirePermission>
+              }
+            />
+            {/* Paketim (modül 72): ayar görüntüleme izni olan herkes (zil uyarısı buraya bağlanır); yönetici ayar sekmeleriyle görür. */}
+            <Route
+              path="ayarlar/paketim"
+              element={
+                <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}>
+                  <MyPackageRoute />
                 </RequirePermission>
               }
             />

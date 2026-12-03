@@ -10,6 +10,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const roomWorkerManifest = defineActor({
   name: 'room-worker',
+  module: 'rooms',
   title: 'Oda aktörü',
   packageName: '@hotelos/room-worker',
   type: 'worker',

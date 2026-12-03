@@ -1,6 +1,7 @@
 import { startRecurringJobs } from '../../lib/recurring.js';
 import { prisma } from '../../db.js';
 import { generateSuggestions } from './yield-service.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Dinamik fiyatın zamanlanmış işi (modül 34; yalnızca sunucu sürecinde).
@@ -24,7 +25,7 @@ export function startPricingJobs(logger) {
       name: 'pricing-suggestions',
       intervalMs: GENERATE_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true, name: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true, name: true } }), 'dynamic-pricing');
         for (const hotel of hotels) {
           try {
             const result = await generateSuggestions(hotel.id);

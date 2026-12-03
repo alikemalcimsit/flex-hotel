@@ -212,6 +212,8 @@ export default Object.freeze({
   'nav./ayarlar/sezonlar': 'Seasons',
   'nav./ayarlar/fiyat-planlari': 'Rate plans',
   'nav./ayarlar/paketler': 'Packages',
+  'nav./ayarlar/paketim': 'My plan',
+  'nav./ayarlar/paketim#rol': 'My plan',
   'nav./ayarlar/dinamik-fiyat': 'Dynamic pricing',
   'nav./ayarlar/genel': 'General parameters',
   'nav./ayarlar/kullanicilar': 'Users',

@@ -2,6 +2,7 @@ import { loginSchema, myHotelsQuerySchema, refreshSchema, switchHotelSchema } fr
 import { requireAuth } from '../../lib/permissions.js';
 import { resolveEffectivePermissions } from '../roles/service.js';
 import { userPreferencesSchema } from '@hotelos/hotel-contracts';
+import { getLicense } from '../licensing/service.js';
 import * as service from './service.js';
 
 /**
@@ -26,6 +27,11 @@ const ACCESS_TOKEN_TTL = '15m';
 /** Girişe özel sıkı hız sınırı (global sınır cömerttir; burada IP başına dar). */
 const AUTH_RATE_LIMIT = { rateLimit: { max: Number(process.env.AUTH_RATE_LIMIT_MAX ?? 10), timeWindow: '1 minute' } };
 
+/** Oturum yanıtındaki kısa lisans özeti (ayrıntı `GET /license/me`). */
+function licenseSummary({ legacy, state, package: pkg, endsAt, daysLeft }) {
+  return { legacy, state, packageName: pkg?.name ?? null, endsAt, daysLeft };
+}
+
 export async function authRoutes(app) {
   /**
    * @param {{ id: string, email: string, hotelId: string }} user ana oteli kayıtta
@@ -37,12 +43,22 @@ export async function authRoutes(app) {
 
   /** Giriş / yenileme / geçiş sonrası panelin ihtiyaç duyduğu her şey (refresh hariç). */
   async function buildSession(user, hotelId, role) {
-    const [permissions, hotel, hotelCount] = await Promise.all([
+    const [permissions, hotel, hotelCount, license] = await Promise.all([
       resolveEffectivePermissions(hotelId, role),
       service.sessionHotel(hotelId),
       service.countUserHotels(user.id),
+      getLicense(hotelId),
     ]);
-    return { user: service.toUserDto({ ...user, role }), permissions, hotel, hotelCount, accessToken: signAccessToken(user, hotelId, role) };
+    // `modules`: otelin açık modül anahtarları (modül 72) — menü bununla süzülür; `license`: özet (paket, durum, kalan gün).
+    return {
+      user: service.toUserDto({ ...user, role }),
+      permissions,
+      hotel,
+      hotelCount,
+      modules: license.modules,
+      license: licenseSummary(license),
+      accessToken: signAccessToken(user, hotelId, role),
+    };
   }
 
   app.post('/login', { schema: { body: loginSchema }, config: AUTH_RATE_LIMIT }, async (request) => {
@@ -64,7 +80,11 @@ export async function authRoutes(app) {
 
   app.get('/me', { preValidation: [requireAuth] }, async (request) => {
     const user = await service.findSessionUser(request.auth.hotelId, request.auth.userId);
-    return { success: true, data: { user: service.toUserDto(user), permissions: request.auth.permissions } };
+    const license = await getLicense(request.auth.hotelId);
+    return {
+      success: true,
+      data: { user: service.toUserDto(user), permissions: request.auth.permissions, modules: license.modules, license: licenseSummary(license) },
+    };
   });
 
   /** Kişinin erişebildiği oteller (otel seçici): ana otel + erişimler, ada göre. */

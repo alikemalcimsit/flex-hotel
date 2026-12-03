@@ -11,6 +11,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const billingWorkerManifest = defineActor({
   name: 'billing-worker',
+  module: 'folios',
   title: 'Folyo aktörü',
   packageName: '@hotelos/billing-worker',
   type: 'worker',

@@ -21,6 +21,7 @@ export const CHANNEL_SYNC_WORKER_NAME = 'channel-sync-worker';
  */
 export const channelSyncWorkerManifest = defineActor({
   name: CHANNEL_SYNC_WORKER_NAME,
+  module: 'channel-manager',
   title: 'Kanal aktörü',
   packageName: '@hotelos/channel-sync-worker',
   type: 'worker',

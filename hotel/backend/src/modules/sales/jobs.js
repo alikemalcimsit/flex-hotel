@@ -2,6 +2,7 @@ import { startRecurringJobs } from '../../lib/recurring.js';
 import { prisma } from '../../db.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { sweepSales } from './service.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Satış CRM'in zamanlanmış işi (modül 36; yalnızca sunucu sürecinde).
@@ -22,7 +23,7 @@ export function startSalesJobs(logger) {
       name: 'sales-sweep',
       intervalMs: SWEEP_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } }), 'sales-crm');
         for (const hotel of hotels) {
           try {
             const result = await sweepSales(hotel.id, { raiseStaffAlert });

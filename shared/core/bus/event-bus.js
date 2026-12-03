@@ -31,11 +31,18 @@ export class InMemoryEventBus {
   #handlers = new Map();
   #persist;
   #logger;
+  #shouldDeliver;
 
   /**
-   * @param {{ persist?: (envelope: object) => Promise<void>, logger?: { info: Function, warn: Function, error: Function } }} [options]
+   * @param {{
+   *   persist?: (envelope: object) => Promise<void>,
+   *   logger?: { info: Function, warn: Function, error: Function },
+   *   shouldDeliver?: (subscriber: string, payload: object, envelope: object) => boolean | Promise<boolean>,
+   * }} [options] `shouldDeliver`: dinleyiciye ulaşmadan önce sorulur; `false` ise olay o dinleyiciye verilmez (modül 72:
+   *   lisansı olmayan otelin olayı o modülün dinleyicisine / aktörüne gitmez). Hata fırlatırsa olay verilir (fail-open).
    */
-  constructor({ persist, logger } = {}) {
+  constructor({ persist, logger, shouldDeliver } = {}) {
+    this.#shouldDeliver = shouldDeliver ?? null;
     this.#persist = persist ?? (async () => {});
     this.#logger = logger ?? { info: () => {}, warn: () => {}, error: () => {} };
   }
@@ -149,6 +156,7 @@ export class InMemoryEventBus {
       handlers.map(async ({ subscriber, handler }) => {
         const startedAt = Date.now();
         try {
+          if (this.#shouldDeliver && !(await this.#allowed(subscriber, envelope))) return;
           // Dinleyici içinde yayınlanan event'ler bu zincire bağlansın diye
           // bağlam yeniden kuruluyor: aynı correlationId, sebep bu event.
           await runWithContext(
@@ -168,6 +176,16 @@ export class InMemoryEventBus {
         }
       }),
     );
+  }
+
+  /** @param {string} subscriber @param {object} envelope */
+  async #allowed(subscriber, envelope) {
+    try {
+      return (await this.#shouldDeliver(subscriber, envelope.payload, envelope)) !== false;
+    } catch (error) {
+      this.#logger.warn({ err: error, event: envelope.name, subscriber }, 'Teslim denetimi başarısız; olay yine de verildi');
+      return true;
+    }
   }
 
   /** Test ve teşhis için: hangi event'i kim dinliyor. */

@@ -17,6 +17,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const fnbWorkerManifest = defineActor({
   name: 'fnb-worker',
+  module: 'pos',
   title: 'Restoran aktörü',
   packageName: '@hotelos/fnb-worker',
   type: 'worker',

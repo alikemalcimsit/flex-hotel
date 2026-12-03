@@ -8,6 +8,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const pricingAgentManifest = defineActor({
   name: 'pricing-agent',
+  module: 'dynamic-pricing',
   type: 'agent',
   description:
     'Doluluk, kalan gün ve geçen yıl verisinden gerekçeli fiyat önerileri üretir. ' +

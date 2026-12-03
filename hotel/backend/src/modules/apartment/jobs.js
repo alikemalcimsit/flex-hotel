@@ -1,6 +1,7 @@
 import { startRecurringJobs } from '../../lib/recurring.js';
 import { runHotelBilling } from './billing.js';
 import { prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Apart'ın zamanlanmış işi (yalnız sunucu sürecinde, modül 64).
@@ -20,7 +21,7 @@ export function startApartmentJobs(logger) {
       name: 'apartment-billing',
       intervalMs: BILLING_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { vertical: 'APARTMENT' }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { vertical: 'APARTMENT' }, select: { id: true } }), 'apartment');
         for (const hotel of hotels) {
           try {
             const { done, failed } = await runHotelBilling(hotel, { logger });

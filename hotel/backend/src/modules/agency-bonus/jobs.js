@@ -5,6 +5,7 @@ import { startRecurringJobs } from '../../lib/recurring.js';
 import { refreshProgress, settleDueRules } from './progress.js';
 import { calculateBonus } from './settlement.js';
 import { SYSTEM_ACTOR } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Acente bonusunun zamanlanmış işi (modül 35, yalnızca sunucu sürecinde).
@@ -25,7 +26,7 @@ const PROGRESS_INTERVAL_MS = 30 * 60_000;
  * @param {{ info: Function, warn: Function }} logger
  */
 export async function runAgencyBonusTick(logger) {
-  const hotels = await prisma.agencyBonusRule.findMany({ where: { status: 'ACTIVE' }, distinct: ['hotelId'], select: { hotelId: true } });
+  const hotels = await licensedHotels(await prisma.agencyBonusRule.findMany({ where: { status: 'ACTIVE' }, distinct: ['hotelId'], select: { hotelId: true } }), 'agency-bonus', (row) => row.hotelId);
   for (const { hotelId } of hotels) {
     try {
       await runWithContext({ correlationId: randomUUID(), actor: SYSTEM_ACTOR }, async () => {

@@ -16,6 +16,7 @@ import { windowOpen } from './protocol.js';
 
 export const whatsappGatewayManifest = defineActor({
   name: 'whatsapp-gateway',
+  module: 'conversational-booking',
   title: 'WhatsApp geçidi',
   packageName: '@hotelos/whatsapp-gateway',
   type: 'worker',

@@ -11,6 +11,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const routerAgentManifest = defineActor({
   name: 'router-agent',
+  module: 'conversational-booking',
   title: 'Niyet ajanı',
   packageName: '@hotelos/router-agent',
   type: 'agent',

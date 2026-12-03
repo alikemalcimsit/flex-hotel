@@ -5,6 +5,7 @@ import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { markNoShows } from './appointments.js';
 import { sendClinicNotification } from './notify.js';
 import { clinicContext, loadClinicSettings, prisma } from './shared.js';
+import { licensedHotels } from '../licensing/service.js';
 
 /**
  * Kliniğin zamanlanmış işleri (yalnız sunucu sürecinde, modül 68).
@@ -63,7 +64,7 @@ export function startClinicJobs(logger) {
       name: 'clinic-appointments',
       intervalMs: CLINIC_INTERVAL_MS,
       run: async () => {
-        const hotels = await prisma.hotel.findMany({ where: { vertical: 'CLINIC' }, select: { id: true } });
+        const hotels = await licensedHotels(await prisma.hotel.findMany({ where: { vertical: 'CLINIC' }, select: { id: true } }), 'clinic');
         for (const hotel of hotels) {
           try {
             const { marked, failed } = await markNoShows(hotel, { logger });

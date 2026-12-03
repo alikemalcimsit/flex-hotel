@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { eachNight, runWithContext } from '@hotelos/core';
 import { distributeTotal } from '../src/modules/reservations/rules.js';
+import { ensureSubscription } from '../src/modules/licensing/service.js';
 
 const prisma = new PrismaClient();
 
@@ -60,6 +61,8 @@ async function main() {
     },
   });
   const hotelId = hotel.id;
+  // Lisans (modül 72): demo otel tam paketle açılır (aboneliği olmayan otel de her modülü görür; açık olsun diye yazılır).
+  await ensureSubscription(prisma, hotelId, { updatedBy: 'seed' });
 
   const users = [
     { email: 'admin@hotel.local', password: 'admin123', name: 'Admin', role: 'ADMIN' },

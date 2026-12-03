@@ -1,10 +1,15 @@
 import { create } from 'zustand';
 import { apiPost } from '../lib/api.js';
+import { setLicensedModules } from '../lib/licensedModules.js';
 
 const STORAGE_KEY = 'hotelos.auth';
 
 /** Boş oturum. */
-const EMPTY = { user: null, permissions: [], hotel: null, hotelCount: 1, accessToken: null, refreshToken: null };
+/**
+ * `modules`: otelin açık modül anahtarları (modül 72; `null` = bilinmiyor → hepsi görünür: eski kayıtlı oturum ya da sunucu
+ * henüz göndermiyor). `license`: kısa özet (paket adı, durum, kalan gün).
+ */
+const EMPTY = { user: null, permissions: [], hotel: null, hotelCount: 1, modules: null, license: null, accessToken: null, refreshToken: null };
 
 function readStored() {
   try {
@@ -16,6 +21,8 @@ function readStored() {
       permissions: parsed.permissions ?? [],
       hotel: parsed.hotel ?? null,
       hotelCount: parsed.hotelCount ?? 1,
+      modules: Array.isArray(parsed.modules) ? parsed.modules : null,
+      license: parsed.license ?? null,
       accessToken: parsed.accessToken ?? null,
       refreshToken: parsed.refreshToken ?? null,
     };
@@ -28,18 +35,23 @@ function persist(session) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 }
 
+// Menü fonksiyonları oturumdaki lisansı buradan okur (modül 72); açılışta kayıtlı oturumdan, her yazımda yenilenir.
+const initialSession = readStored();
+setLicensedModules(initialSession.modules);
+
 /**
  * Oturum durumu (modül 2 — gerçek giriş).
  *
  * Backend `/auth/login` yanıtı `{ user, permissions, hotel, hotelCount, accessToken, refreshToken }`
  * saklanır. `hotel`: oturumun açık olduğu otel (zincirde otel seçiciyle değişir, modül 63);
  * `hotelCount`: kişinin erişebildiği otel sayısı (1'den fazlaysa üst barda seçici çıkar).
+ * `modules` / `license` (modül 72): otelin lisansı — menü ve `useModule` buna bakar.
  * `permissions` sunucudan gelir ve açık otelin rol matrisindendir — arayüzdeki
  * menü/buton gizleme buna bakar (asıl kontrol yine sunucuda). Token yenileme
  * `lib/api.js`'te.
  */
 export const useAuthStore = create((set, get) => ({
-  ...readStored(),
+  ...initialSession,
 
   /** Giriş/yenileme sonrası tam oturumu yazar. */
   setSession: (session) => {
@@ -48,10 +60,13 @@ export const useAuthStore = create((set, get) => ({
       permissions: session.permissions ?? [],
       hotel: session.hotel ?? null,
       hotelCount: session.hotelCount ?? 1,
+      modules: Array.isArray(session.modules) ? session.modules : null,
+      license: session.license ?? null,
       accessToken: session.accessToken ?? null,
       refreshToken: session.refreshToken ?? null,
     };
     persist(next);
+    setLicensedModules(next.modules);
     set(next);
   },
 
@@ -61,10 +76,10 @@ export const useAuthStore = create((set, get) => ({
    * @param {Record<string, unknown>} patch
    */
   updateUser: (patch) => {
-    const { user, permissions, hotel, hotelCount, accessToken, refreshToken } = get();
+    const { user, permissions, hotel, hotelCount, modules, license, accessToken, refreshToken } = get();
     if (!user) return;
     // Oturumun oteli de saklanır (modül 63): yoksa sayfa yenilenince üst bar ve otel seçici oteli kaybeder.
-    const next = { user: { ...user, ...patch }, permissions, hotel, hotelCount, accessToken, refreshToken };
+    const next = { user: { ...user, ...patch }, permissions, hotel, hotelCount, modules, license, accessToken, refreshToken };
     persist(next);
     set(next);
   },
@@ -74,6 +89,7 @@ export const useAuthStore = create((set, get) => ({
     // Sunucuda refresh token'ı iptal et (best-effort — ağ hatası oturumu yine kapatır).
     if (refreshToken) apiPost('/auth/logout', { refreshToken }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
+    setLicensedModules(null);
     set({ ...EMPTY });
   },
 }));

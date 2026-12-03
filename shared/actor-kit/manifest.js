@@ -15,6 +15,7 @@ import { isKnownEvent } from '@hotelos/core';
  * @param {{
  *   name: string,
  *   title?: string,
+ *   module?: string | null,
  *   packageName?: string | null,
  *   type?: ActorType,
  *   description: string,
@@ -30,6 +31,7 @@ export function defineActor(definition) {
   const {
     name,
     title,
+    module = null,
     packageName = null,
     type = 'worker',
     description,
@@ -74,6 +76,11 @@ export function defineActor(definition) {
     name,
     /** Panelde görünen kısa Türkçe ad ("Oda aktörü"); verilmezse teknik ad. */
     title: title?.trim() || name,
+    /**
+     * Aktörün ait olduğu ürün modülü (modül 72, `hotel/contracts/modules.js` anahtarı). Otelin lisansında yoksa olaylar aktöre
+     * verilmez ve manuel görev açılmaz. Boş: modülsüz altyapı. Katalogdaki `actors` ile tutarlılığı backend testi denetler.
+     */
+    module,
     /** Aktörün kodunun bulunduğu paket (`@hotelos/room-worker`); panelde "paket" sütunu. */
     packageName,
     type,

@@ -14,6 +14,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const reservationWorkerManifest = defineActor({
   name: 'reservation-worker',
+  module: 'reservations',
   title: 'Rezervasyon aktörü',
   packageName: '@hotelos/reservation-worker',
   type: 'worker',

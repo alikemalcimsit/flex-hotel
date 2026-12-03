@@ -10,6 +10,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const conciergeAgentManifest = defineActor({
   name: 'concierge-agent',
+  module: 'conversational-booking',
   title: 'Concierge ajanı',
   packageName: '@hotelos/concierge-agent',
   type: 'agent',

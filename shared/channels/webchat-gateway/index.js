@@ -13,6 +13,7 @@ import { BaseWorker, defineActor } from '@hotelos/actor-kit';
 
 export const webchatGatewayManifest = defineActor({
   name: 'webchat-gateway',
+  module: 'conversational-booking',
   title: 'Web chat geçidi',
   packageName: '@hotelos/webchat-gateway',
   type: 'worker',

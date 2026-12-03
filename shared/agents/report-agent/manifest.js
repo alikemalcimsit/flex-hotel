@@ -8,6 +8,7 @@ import { defineActor } from '@hotelos/actor-kit';
  */
 export const reportAgentManifest = defineActor({
   name: 'report-agent',
+  module: 'reports',
   title: 'Rapor ajanı',
   packageName: '@hotelos/report-agent',
   type: 'agent',
