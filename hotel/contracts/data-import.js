@@ -172,6 +172,9 @@ const boardOf = (value) => {
   return BOARD_TYPES.find((board) => board === codeOf(value)) ?? Object.entries(BOARD_TYPE_LABELS).find(([, label]) => boardName(label) === name)?.[0];
 };
 
+/** Göç sihirbazı (modül 69) aynı hücre okuyucularını kullanır: tarih, tutar, metin, pansiyon aynı kuralla okunur. */
+export const IMPORT_CELLS = Object.freeze({ cell, optionalText, requiredText, optionalDay, requiredDay, amount, integer, codeOf, boardOf });
+
 /* ─────────────── Satır şemaları ─────────────── */
 
 export const guestImportRowSchema = z
