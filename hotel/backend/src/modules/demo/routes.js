@@ -11,7 +11,7 @@ import * as service from './service.js';
  * Platform (`/platform/demo-requests`): satış ekibi; `registerPlatformDemoRoutes` platform kapsamına bağlanır.
  */
 
-// Sayaç yalnız IP'ye göre: genel anahtardaki `x-actor` başlığı istemci kontrollüdür; her istekte değiştirilip sınır sıfırlanırdı.
+// Sayaç yalnız IP'ye göre ve ayrı kovada: demo formunun sınırı genel kotadan bağımsız kalır.
 const PUBLIC_LIMIT = { rateLimit: { max: () => Number(process.env.DEMO_RATE_LIMIT_MAX ?? 10), timeWindow: '1 minute', keyGenerator: (request) => `demo|${request.ip}` } };
 const ok = (data) => ({ success: true, data });
 

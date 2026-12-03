@@ -11,7 +11,7 @@ import { AppError } from './errors.js';
  *   kalabalık bir otelin gerçek trafiğine göre yüksek tutulur; denemelerin her biri tek birincil anahtar okumasıdır ve
  *   imza 256 bit olduğundan tahmin edilemez.
  *
- * Genel sınırın anahtarındaki `x-actor` başlığı burada kullanılmaz (misafirin elinde; değiştirerek sınırdan kaçmasın).
+ * Genel sınırın anahtarı personeli doğrulanmış token'dan ayırır; misafirin token'ı olmadığından burada yalnız bağlantı / IP sayılır.
  */
 
 /** Bir IP'den kapsamdaki bütün misafir uçlarına dakikada en fazla istek (tek NAT arkasında ~2500 misafir). */

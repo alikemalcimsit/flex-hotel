@@ -277,11 +277,11 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(jwt, { secret: resolveJwtSecret(app.log) });
 
   // Tek bir istemcinin sunucuyu boğmasını engeller. Sayaç kişi başınadır
-  // (bkz. `rateLimitKey`): aynı otel ağındaki paneller birbirinin kotasını yemez.
+  // (bkz. `rateLimitKey`, doğrulanmış token'dan): aynı otel ağındaki paneller birbirinin kotasını yemez.
   await app.register(rateLimit, {
     max: maxRequests,
     timeWindow: '1 minute',
-    keyGenerator: rateLimitKey,
+    keyGenerator: rateLimitKey((token) => app.jwt.verify(token)),
     cache: RATE_LIMIT_TRACKED_KEYS,
     // Eklenti bu nesneyi hata olarak error handler'a devrediyor; `statusCode`
     // ve `message` olmazsa handler onu 500 sanıyor. Zarfı tek yerde (error

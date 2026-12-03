@@ -161,18 +161,33 @@ export function resolveTrustProxy(env = process.env) {
   return value;
 }
 
+const BEARER_PREFIX = 'Bearer ';
+
 /**
- * Hız sınırı anahtarı: istemci IP'si + personel.
+ * Hız sınırı anahtarı üreticisi: istemci IP'si + **doğrulanmış** kullanıcı.
  *
  * Yalnızca IP'ye göre sayılsaydı otelin tek dış IP'sinin (NAT) arkasındaki
- * yüzlerce panel aynı kotayı paylaşırdı; nginx gerçek IP'yi geçirmezse de
- * bütün kullanıcılar tek kişi sayılırdı. ⚠️ Personel şimdilik doğrulanmayan
- * başlıktan (modül 2 gelince JWT'deki kullanıcıdan).
+ * yüzlerce panel aynı kotayı paylaşırdı. Kullanıcı yalnız imzası doğrulanan
+ * JWT'den alınır: istemcinin yazdığı başlık (`x-actor`) ya da uydurma token
+ * anahtarı değiştirseydi, giriş denemesi gibi oturumsuz uçlarda her istek yeni
+ * bir kota açar ve sınır aşılırdı. Token yok / geçersizse yalnız IP sayılır.
  *
- * @param {{ ip: string, headers: Record<string, unknown> }} request
+ * @param {(token: string) => { userId?: string }} verifyToken imza doğrulayan (geçersizde fırlatır)
+ * @returns {(request: { ip: string, headers: Record<string, unknown> }) => string}
  */
-export function rateLimitKey(request) {
-  return `${request.ip}|${actorFrom(request.headers['x-actor'])}`;
+export function rateLimitKey(verifyToken) {
+  return (request) => `${request.ip}|${verifiedUserOf(request.headers.authorization, verifyToken) ?? 'anonim'}`;
+}
+
+/** @param {unknown} header @param {(token: string) => { userId?: string }} verifyToken */
+function verifiedUserOf(header, verifyToken) {
+  if (typeof header !== 'string' || !header.startsWith(BEARER_PREFIX)) return null;
+  try {
+    const userId = verifyToken(header.slice(BEARER_PREFIX.length).trim())?.userId;
+    return typeof userId === 'string' && userId ? userId : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

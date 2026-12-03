@@ -130,11 +130,30 @@ describe('resolveTrustProxy', () => {
 });
 
 describe('rateLimitKey', () => {
-  it('aynı IP arkasındaki farklı personel ayrı sayılır', () => {
-    const a = rateLimitKey({ ip: '85.1.2.3', headers: { 'x-actor': 'ayse@otel.com' } });
-    const b = rateLimitKey({ ip: '85.1.2.3', headers: { 'x-actor': 'mehmet@otel.com' } });
-    assert.notEqual(a, b);
-    assert.equal(rateLimitKey({ ip: '85.1.2.3', headers: {} }), '85.1.2.3|anonim');
+  const tokens = { 'gecerli-ayse': { userId: 'u-ayse' }, 'gecerli-mehmet': { userId: 'u-mehmet' } };
+  const verify = (token) => {
+    if (!tokens[token]) throw new Error('geçersiz imza');
+    return tokens[token];
+  };
+  const keyOf = rateLimitKey(verify);
+  const withToken = (token, extra = {}) => ({ ip: '85.1.2.3', headers: { authorization: `Bearer ${token}`, ...extra } });
+
+  it('aynı IP arkasındaki farklı personel (doğrulanmış token) ayrı sayılır', () => {
+    assert.notEqual(keyOf(withToken('gecerli-ayse')), keyOf(withToken('gecerli-mehmet')));
+    assert.equal(keyOf(withToken('gecerli-ayse')), '85.1.2.3|u-ayse');
+  });
+
+  it('istemcinin yazdığı x-actor başlığı anahtarı değiştirmez (giriş denemesi sınırı aşılamaz)', () => {
+    const a = keyOf({ ip: '85.1.2.3', headers: { 'x-actor': 'deneme1@otel.com' } });
+    const b = keyOf({ ip: '85.1.2.3', headers: { 'x-actor': 'deneme2@otel.com' } });
+    assert.equal(a, b);
+    assert.equal(a, '85.1.2.3|anonim');
+  });
+
+  it('geçersiz ya da uydurma token IP kotasına düşer', () => {
+    assert.equal(keyOf(withToken('uydurma-1')), '85.1.2.3|anonim');
+    assert.equal(keyOf(withToken('uydurma-2')), '85.1.2.3|anonim');
+    assert.equal(keyOf({ ip: '85.1.2.3', headers: { authorization: 'Basic abc' } }), '85.1.2.3|anonim');
   });
 });
 
