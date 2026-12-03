@@ -4442,7 +4442,7 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 ### 60. Çoklu dil & çoklu para birimi — Ali Kemal
 **Gün sonu:** Arayüz TR / EN arasında geçiyor; fiyatlar seçilen para biriminde görünüyor; günlük kur otomatik geliyor.
 - [x] Frontend: i18n altyapısı (alan alan sözlükler `src/i18n/{tr,en}`, dil seçici, tarih / sayı formatı dile duyarlı)
-- [ ] Tüm mevcut ekranların metinlerini çeviri anahtarına taşıma — **kısmi (kullanıcı kararı):** menü, giriş, üst çubuk, ön büro, rezervasyon, oda planı / odalar, folyo, kasa ve kurlar taşındı; kalanlar kademeli
+- [x] Tüm mevcut ekranların metinlerini çeviri anahtarına taşıma — *(2 Aralık 2026 tamamlandı)* bütün ekran klasörleri TR + EN (yaklaşık 17.000 anahtar, 70 alan dosyası; `i18n/{tr,en}/<alan>.js`); sözleşme etiket tabloları `fromLabels` + elle EN; sabit `tr-TR` biçimleri etkin dili izler. **Bilinçli Türkçe:** sunucu hata mesajları ve sunucunun döndürdüğü rapor sütunları, Excel şablon başlıkları (okuyucu bunlara bağlı), kılavuz içeriği. Yeni ekran yazarken ilgili alan dosyasına TR + EN anahtar eklenir (`dictionaries.test.js` denetler).
 - [x] Backend: ExchangeRate günlük çekme (TCMB), kur geçmişi (kaynak + bülten günü)
 - [x] Ekran: Para birimi seçici (kullanıcı tercihi); fiyat gösterimlerinde yaklaşık karşılık (`MoneyText`)
 - [x] Fatura ve widget'ta döviz desteği (fatura TL + döviz karşılığı notu; widget döviz seçici, yaklaşık fiyat, ön ödeme bağlantısı)
