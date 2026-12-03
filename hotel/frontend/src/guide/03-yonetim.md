@@ -632,6 +632,32 @@ Salt okunur modül tablosu: numara, ad ve anahtar, açıklama, kategori, tür (�
 - Paketim'de modül soluk ve "Paketinizde yok" yazar. Ayar yöneticisi, askı / iptal / süre bitişinde zilde uyarı alır. Kayıtlı veri silinmez.
 - Modül yeniden açılınca (aynı ekrandan) her şey eski hâlinde geri gelir.
 
+## Kurulum sihirbazı
+
+**Nerede:** `/kurulum`. Tesis henüz kurulmadıysa Panel'in üstünde "Kurulum bekliyor" bildirimi çıkar ve oradaki bağlantı sihirbazı açar. Ayarları yönetme izni ister (Yönetici).
+
+**Ne yapar:** Oda tipi ve odası olmayan **boş** bir tesisi birkaç adımda kurar: tesis türü → bilgiler → odalar → sezonlar → modüller → özet. Seçtiğiniz tür (butik otel, şehir oteli, resort, öğrenci yurdu, marina, apart) oda tiplerini, örnek fiyatları, sezonları, vergiyi ve önerilen modülleri hazır doldurur; her adımda değiştirirsiniz. Her adım sunucuya kaydedilir: sayfayı kapatıp sonra açarsanız kaldığınız adımdan devam edersiniz.
+
+### Adım adım
+
+1. **Tesis türü:** kartlardan birini seçin ve **Kaydet ve devam et**'e basın. Sonradan türü değiştirirseniz modül seçimi sıfırlanır.
+2. **Bilgiler:** tesis adı, adres, telefon, e-posta, saat dilimi, para birimi (3 harfli kod), giriş ve çıkış saati. Tesis kodu burada değişmez.
+3. **Odalar:** şablondaki oda tiplerini kendi tipinize ve fiyatınıza göre düzenleyin; sonra oda gruplarını girin. Her satır bir oda tipine bağlı numara aralığıdır: `101-120, 205` yazarsanız 21 oda kurulur. Kat, numaranın yüzler basamağından çıkar (101 → 1. kat); farklıysa "Kat" kutusuna yazın. `A101-A110` ve `001-020` biçimleri de çalışır. Altta toplam oda sayısı canlı görünür.
+4. **Sezonlar:** ay-gün aralığı (`06-15` → `09-15`) ve çarpan; çarpan taban fiyatla çarpılır (1,4 = %40 zam). Yılı aşan sezon (20 Aralık – 5 Ocak) iki parçaya bölünür. Sezon eklemeden de geçebilirsiniz.
+5. **Modüller:** kullanmak istediklerinizi işaretleyin; bağımlı modül (ör. Online rezervasyon motoru için WhatsApp / web chat) kendiliğinden eklenir, kaldırınca ona bağlılar da kalkar. Paketinizde olmayan modül seçilemez.
+6. **Özet:** gözden geçirip **Kurulumu tamamla**'ya basın.
+
+### Arka planda
+
+Kurulum tek seferde uygulanır: bir adım bile hatalıysa hiçbir şey yazılmaz. Otel bilgileri güncellenir, oda tipleri, odalar, sezonlar ve KDV (örnek olarak %10) oluşur; ayar önbellekleri tazelenir. Sihirbaz paketinizi **değiştirmez**: modül seçimi lisansınızın içinde kalır (daha fazlasını FlexAI ekibi açar). Tesiste oda tipi ya da oda varsa sihirbaz çalışmaz ("Bu tesis zaten kurulu"); oturum açıkken siz ya da başkası oda eklerse kurulum reddedilir.
+
+### Dikkat
+
+- Şablondaki fiyatlar ve vergi oranı **örnektir**; kurulumdan sonra Ayarlar'dan kendi rakamlarınızla değiştirin. Yasal oranları mali müşavirinizle teyit edin.
+- Kurulumu iptal ederseniz taslak kapanır; yeni bir oturum başlatabilirsiniz.
+
+**Örnek:** 40 odalı bir butik otel: "Butik otel" şablonu, ad ve saatler, `101-120` Standart + `201-215` Deluxe + `301-305` Süit (`40` oda), Yaz sezonu 1,4, modül önerileri aynen. Beş dakikada oda planı, fiyat ve rezervasyon ekranları kullanıma hazır.
+
 ## Ekranlar ve izinler özeti
 
 | Ekran | Adres | Görmek için | Değiştirmek için |

@@ -5,6 +5,7 @@ import { Badge, Icon } from '@hotelos/ui';
 import { api } from '../lib/api.js';
 import { formatPercent } from '../lib/format.js';
 import { PERMISSIONS, useCan } from '../lib/permissions.js';
+import { SetupNotice } from './setup/SetupNotice.jsx';
 import { socket } from '../lib/socket.js';
 import { useHotelContext } from '../lib/useHotel.js';
 import { visibleSections } from '../layout/navigation.js';
@@ -123,6 +124,7 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-7">
+      <SetupNotice />
       <section className="relative overflow-hidden rounded-card bg-ink px-7 py-8 text-white shadow-card sm:px-9 sm:py-10">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-sec/25 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">

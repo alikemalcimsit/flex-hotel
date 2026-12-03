@@ -278,6 +278,8 @@ const IntegrationsPage = lazy(() => import('./pages/integrations/IntegrationsPag
 const ApiClientsTab = lazy(() => import('./pages/integrations/ApiClientsTab.jsx').then((m) => ({ default: m.ApiClientsTab })));
 const ApiClientPage = lazy(() => import('./pages/integrations/ApiClientPage.jsx').then((m) => ({ default: m.ApiClientPage })));
 const DeliveriesTab = lazy(() => import('./pages/integrations/DeliveriesTab.jsx').then((m) => ({ default: m.DeliveriesTab })));
+// İlk kurulum sihirbazı (modül 105).
+const SetupWizardPage = lazy(() => import('./pages/setup/SetupWizardPage.jsx').then((m) => ({ default: m.SetupWizardPage })));
 // Zincir konsolu (modül 63): zincir panosu ve raporu, oteller (yeni otel sihirbazı), merkezi kullanıcı yönetimi.
 const HotelChainPage = lazy(() => import('./pages/chain/ChainPage.jsx').then((m) => ({ default: m.ChainPage })));
 const ChainDashboardTab = lazy(() => import('./pages/chain/ChainDashboardTab.jsx').then((m) => ({ default: m.ChainDashboardTab })));
@@ -501,6 +503,14 @@ export default function App() {
               <Route path="uygulamalar" element={<ApiClientsTab />} />
               <Route path="teslimatlar" element={<DeliveriesTab />} />
             </Route>
+            <Route
+              path="kurulum"
+              element={
+                <RequirePermission permission={PERMISSIONS.SETTINGS_MANAGE}>
+                  <SetupWizardPage />
+                </RequirePermission>
+              }
+            />
             <Route
               path="zincir"
               element={
