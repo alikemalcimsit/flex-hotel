@@ -157,6 +157,7 @@ const RoomServiceOrderPage = lazy(() => import('./pages/pos/RoomServiceOrderPage
 const RoomServiceTraysPage = lazy(() => import('./pages/pos/RoomServiceTraysPage.jsx').then((m) => ({ default: m.RoomServiceTraysPage })));
 const DeliveryBoardPage = lazy(() => import('./pages/pos/DeliveryBoardPage.jsx').then((m) => ({ default: m.DeliveryBoardPage })));
 const DeliveryHistoryPage = lazy(() => import('./pages/pos/DeliveryHistoryPage.jsx').then((m) => ({ default: m.DeliveryHistoryPage })));
+const OnlineOrderSettingsPage = lazy(() => import('./pages/pos/OnlineOrderSettingsPage.jsx').then((m) => ({ default: m.OnlineOrderSettingsPage })));
 const DeliveryOrderForm = lazy(() => import('./pages/pos/DeliveryOrderForm.jsx').then((m) => ({ default: m.DeliveryOrderForm })));
 const DeliveryOrderPage = lazy(() => import('./pages/pos/DeliveryOrderPage.jsx').then((m) => ({ default: m.DeliveryOrderPage })));
 const BanquetMenusTab = lazy(() => import('./pages/banquet/MenusTab.jsx').then((m) => ({ default: m.MenusTab })));
@@ -296,6 +297,20 @@ const ApartmentLeasesPage = lazy(() => import('./pages/apartment/LeasesPage.jsx'
 const ApartmentLeaseDetailPage = lazy(() => import('./pages/apartment/LeaseDetailPage.jsx').then((m) => ({ default: m.LeaseDetailPage })));
 const ApartmentMetersPage = lazy(() => import('./pages/apartment/MetersPage.jsx').then((m) => ({ default: m.MetersPage })));
 const ApartmentSettingsPage = lazy(() => import('./pages/apartment/SettingsPage.jsx').then((m) => ({ default: m.ApartmentSettingsPage })));
+const ClinicCalendarPage = lazy(() => import('./pages/clinic/CalendarPage.jsx').then((m) => ({ default: m.CalendarPage })));
+const ClinicPatientsPage = lazy(() => import('./pages/clinic/PatientsPage.jsx').then((m) => ({ default: m.PatientsPage })));
+const ClinicPatientDetailPage = lazy(() => import('./pages/clinic/PatientDetailPage.jsx').then((m) => ({ default: m.PatientDetailPage })));
+const ClinicPlansPage = lazy(() => import('./pages/clinic/PlansPage.jsx').then((m) => ({ default: m.PlansPage })));
+const ClinicPlanDetailPage = lazy(() => import('./pages/clinic/PlanDetailPage.jsx').then((m) => ({ default: m.PlanDetailPage })));
+const ClinicSetupPage = lazy(() => import('./pages/clinic/SetupPage.jsx').then((m) => ({ default: m.SetupPage })));
+const ClinicSettingsPage = lazy(() => import('./pages/clinic/SettingsPage.jsx').then((m) => ({ default: m.ClinicSettingsPage })));
+const TimeshareOwnersPage = lazy(() => import('./pages/timeshare/OwnersPage.jsx').then((m) => ({ default: m.OwnersPage })));
+const TimeshareOwnerDetailPage = lazy(() => import('./pages/timeshare/OwnerDetailPage.jsx').then((m) => ({ default: m.OwnerDetailPage })));
+const TimeshareCalendarPage = lazy(() => import('./pages/timeshare/CalendarPage.jsx').then((m) => ({ default: m.CalendarPage })));
+const TimeshareSwapsPage = lazy(() => import('./pages/timeshare/SwapsPage.jsx').then((m) => ({ default: m.SwapsPage })));
+const TimesharePointsPage = lazy(() => import('./pages/timeshare/PointsPage.jsx').then((m) => ({ default: m.PointsPage })));
+const TimeshareDuesPage = lazy(() => import('./pages/timeshare/DuesPage.jsx').then((m) => ({ default: m.DuesPage })));
+const TimeshareSettingsPage = lazy(() => import('./pages/timeshare/SettingsPage.jsx').then((m) => ({ default: m.TimeshareSettingsPage })));
 const MarinaPlanPage = lazy(() => import('./pages/marina/PlanPage.jsx').then((m) => ({ default: m.PlanPage })));
 const MarinaBoatsPage = lazy(() => import('./pages/marina/BoatsPage.jsx').then((m) => ({ default: m.BoatsPage })));
 const MarinaBoatDetailPage = lazy(() => import('./pages/marina/BoatDetailPage.jsx').then((m) => ({ default: m.BoatDetailPage })));
@@ -490,6 +505,15 @@ export default function App() {
             </Route>
             <Route path="yurt/yemek" element={<RequireAnyPermission permissions={[PERMISSIONS.DORM_VIEW, PERMISSIONS.DORM_MEALS]}><DormMealsPage /></RequireAnyPermission>} />
             <Route path="yurt/odalar" element={<RequirePermission permission={PERMISSIONS.DORM_VIEW}><DormRoomsPage /></RequirePermission>} />
+            {/* Klinik (modül 68): ekranlar tesisin türünü de denetler (klinik değilse açıklama). */}
+            <Route path="klinik" element={<Navigate to="/klinik/takvim" replace />} />
+            <Route path="klinik/takvim" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicCalendarPage /></RequirePermission>} />
+            <Route path="klinik/hastalar" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicPatientsPage /></RequirePermission>} />
+            <Route path="klinik/hastalar/:id" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicPatientDetailPage /></RequirePermission>} />
+            <Route path="klinik/tedavi-planlari" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicPlansPage /></RequirePermission>} />
+            <Route path="klinik/tedavi-planlari/:id" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicPlanDetailPage /></RequirePermission>} />
+            <Route path="klinik/tanimlar" element={<RequirePermission permission={PERMISSIONS.CLINIC_VIEW}><ClinicSetupPage /></RequirePermission>} />
+            <Route path="klinik/ayar" element={<RequirePermission permission={PERMISSIONS.CLINIC_MANAGE}><ClinicSettingsPage /></RequirePermission>} />
             {/* Apart / rezidans (modül 64): ekranlar tesisin türünü de denetler (apart değilse açıklama). */}
             <Route path="apart" element={<Navigate to="/apart/daireler" replace />} />
             <Route path="apart/daireler" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentUnitsPage /></RequirePermission>} />
@@ -497,6 +521,15 @@ export default function App() {
             <Route path="apart/sozlesmeler/:id" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentLeaseDetailPage /></RequirePermission>} />
             <Route path="apart/sayaclar" element={<RequirePermission permission={PERMISSIONS.APARTMENT_VIEW}><ApartmentMetersPage /></RequirePermission>} />
             <Route path="apart/ayar" element={<RequirePermission permission={PERMISSIONS.APARTMENT_MANAGE}><ApartmentSettingsPage /></RequirePermission>} />
+            {/* Devremülk (modül 66): ekranlar tesisin türünü de denetler (devremülk değilse açıklama). */}
+            <Route path="devremulk" element={<Navigate to="/devremulk/malikler" replace />} />
+            <Route path="devremulk/malikler" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareOwnersPage /></RequirePermission>} />
+            <Route path="devremulk/malikler/:id" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareOwnerDetailPage /></RequirePermission>} />
+            <Route path="devremulk/takvim" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareCalendarPage /></RequirePermission>} />
+            <Route path="devremulk/takas" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareSwapsPage /></RequirePermission>} />
+            <Route path="devremulk/puan" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimesharePointsPage /></RequirePermission>} />
+            <Route path="devremulk/aidat" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareDuesPage /></RequirePermission>} />
+            <Route path="devremulk/ayar" element={<RequirePermission permission={PERMISSIONS.TIMESHARE_VIEW}><TimeshareSettingsPage /></RequirePermission>} />
             {/* Marina (modül 67): ekranlar tesisin türünü de denetler (marina değilse açıklama). */}
             <Route path="marina" element={<Navigate to="/marina/plan" replace />} />
             <Route path="marina/plan" element={<RequirePermission permission={PERMISSIONS.MARINA_VIEW}><MarinaPlanPage /></RequirePermission>} />
@@ -1044,6 +1077,15 @@ export default function App() {
                 element={
                   <RequireAnyPermission permissions={[PERMISSIONS.POS_OPERATE, PERMISSIONS.POS_REPORT]}>
                     <DeliveryHistoryPage />
+                  </RequireAnyPermission>
+                }
+              />
+              {/* Online sipariş sayfasının ayarı (modül 42'nin public sayfası). */}
+              <Route
+                path="paket/online"
+                element={
+                  <RequireAnyPermission permissions={[PERMISSIONS.POS_OPERATE, PERMISSIONS.POS_REPORT, PERMISSIONS.POS_SETUP]}>
+                    <OnlineOrderSettingsPage />
                   </RequireAnyPermission>
                 }
               />

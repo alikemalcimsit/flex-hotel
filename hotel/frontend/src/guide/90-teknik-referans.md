@@ -11,7 +11,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | Sayfa | Yol | Kim görür |
 | --- | --- | --- |
 | **Panel** | `/` | herkes (giriş yapmış) |
-| **Görevler** | `/gorevler` | şunlardan biri: Oda işlemleri (atama, durum); Bildirim ayarlarını yönet; Rezervasyonları yönet; Onayla / reddet; Mesaj yaz / yönet; Folyoya harcama işle, aktar, böl, birleştir; Tahsilat / ödeme / virman fişi gir, çek / senet işlemleri, cari kartı aç ve düzenle; Temizlik görevini başlat / bitir, sorun bildir; Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Depo tanımları, minimum stok seviyesi, elle hareket (çıkış / fire / transfer), sayım, satış noktası → depo eşlemesi; Sadakat programı ayarları ve seviyeler, elle puan düzeltmesi; Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle; Misafire kart kopyala / yeniden kodla, rahatsız etmeyin ve uyandırma; yapılamayan komutu tekrar dene ya da elle yapıldı işaretle; Ayarları yönet |
+| **Görevler** | `/gorevler` | şunlardan biri: Oda işlemleri (atama, durum); Bildirim ayarlarını yönet; Rezervasyonları yönet; Onayla / reddet; Mesaj yaz / yönet; Folyoya harcama işle, aktar, böl, birleştir; Tahsilat / ödeme / virman fişi gir, çek / senet işlemleri, cari kartı aç ve düzenle; Temizlik görevini başlat / bitir, sorun bildir; Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Depo tanımları, minimum stok seviyesi, elle hareket (çıkış / fire / transfer), sayım, satış noktası → depo eşlemesi; Sadakat programı ayarları ve seviyeler, elle puan düzeltmesi; Hatalı KBS bildirimini tekrar gönder, elle bildirildi olarak işaretle; Misafire kart kopyala / yeniden kodla, rahatsız etmeyin ve uyandırma; yapılamayan komutu tekrar dene ya da elle yapıldı işaretle; POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; Ayarları yönet |
 | **Kılavuz** | `/kilavuz` | herkes (giriş yapmış) |
 
 ### Yurt
@@ -39,6 +39,27 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | **Kira sözleşmeleri** | `/apart/sozlesmeler` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör |
 | **Sayaçlar** | `/apart/sayaclar` | Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör |
 | **Apart ayarı** | `/apart/ayar` | Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır |
+
+### Klinik
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Randevu takvimi** | `/klinik/takvim` | Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç) |
+| **Hastalar** | `/klinik/hastalar` | Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç) |
+| **Tedavi planları** | `/klinik/tedavi-planlari` | Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç) |
+| **Hizmetler & hekimler** | `/klinik/tanimlar` | Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç) |
+| **Klinik ayarı** | `/klinik/ayar` | Klinik: hizmetler, hekimler ve çalışma saatleri, uzmanlık, cihaz, klinik ayarı (KVKK metni, saklama), veri imhası |
+
+### Devremülk
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Malikler** | `/devremulk/malikler` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
+| **Haklar takvimi** | `/devremulk/takvim` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
+| **Takas talepleri** | `/devremulk/takas` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
+| **Puanlı konaklamalar** | `/devremulk/puan` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
+| **Aidat** | `/devremulk/aidat` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
+| **Devremülk ayarı** | `/devremulk/ayar` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör |
 
 ### Marina
 
@@ -224,7 +245,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 153 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 160 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -620,6 +641,23 @@ Sistemde 153 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `apartment.lease` | Apart: kira sözleşmesi aç, sayaç oku (folyoya kalem) | ✓ | ✓ | ✓ |  |  |  |
 | `apartment.manage` | Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır | ✓ | ✓ |  |  |  |  |
 
+### Devremülk
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `timeshare.view` | Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör | ✓ | ✓ | ✓ |  | ✓ |  |
+| `timeshare.operate` | Devremülk: malik ve hisse kaydı, haftayı kiraya ver / geri al, takas talebi, puanla konaklama | ✓ | ✓ | ✓ |  |  |  |
+| `timeshare.manage` | Devremülk: takas onayı, yıllık dağıtım, aidat tahakkuku, puan düzeltmesi, ayar | ✓ | ✓ |  |  |  |  |
+
+### Klinik
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `clinic.view` | Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç) | ✓ | ✓ | ✓ |  | ✓ |  |
+| `clinic.schedule` | Klinik: randevu aç / taşı / durumunu değiştir, hasta kartı ve KVKK onayı, plan kabulü, turizm paketi, seans / transfer | ✓ | ✓ | ✓ |  |  |  |
+| `clinic.clinical` | Klinik: sağlık verisini (alerji, ilaç, muayene notu) gör ve yaz, tedavi planı hazırla; her okuma erişim izine yazılır | ✓ | ✓ |  |  |  |  |
+| `clinic.manage` | Klinik: hizmetler, hekimler ve çalışma saatleri, uzmanlık, cihaz, klinik ayarı (KVKK metni, saklama), veri imhası | ✓ | ✓ |  |  |  |  |
+
 ### İzleme
 
 | İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
@@ -667,6 +705,16 @@ Müsaitlik ya da fiyat değişince bağlı kanalları (Channex, iCal) işaretler
 | Dinlediği olaylar | Yayınladığı olaylar | Onaya götürdüğü işler |
 | --- | --- | --- |
 | `inventory.room.created`, `inventory.room.updated`, `inventory.room.deleted`, `room.assigned`, `room.unassigned`, `room.blocked`, `room.unblocked`, `reservation.created`, `reservation.updated`, `reservation.cancelled`, `reservation.no_show`, `reservation.reinstated`, `guest.checked_in`, `guest.checked_out`, `guest.check_in_reverted`, `guest.check_out_reverted`, `agency.allotment.changed`, `rate.changed`, `actor.setting.changed`, `channel.booking.received` | `reservation.created`, `reservation.updated`, `reservation.cancelled`, `channel.booking.changed` | — |
+
+### Restoran aktörü (`fnb-worker`)
+
+**Tür:** worker · **Paket:** `@hotelos/fnb-worker` · **Kapalıyken iş düşer:** Restoran · **Tekrar deneme:** 3 kez (400 ms artan bekleme)
+
+Online sipariş sayfasından kartla (Sanal POS) ödenen paket siparişi mutfağa düşürür: paket servis noktasının açık vardiyasında adisyon ve tur açar (kalemler müşterinin ödediği fiyatla), ön ödemeyi adisyona yazar, garsona haber verir. Sipariş bu arada iptal edildiyse mutfağa göndermez, iade için uyarı çalar. Açık vardiya yoksa ya da toplam tutmazsa iş garsonun önüne düşer. Kapalıyken ödenmiş sipariş garsona manuel görev olarak düşer (panoda "Mutfağa gönder").
+
+| Dinlediği olaylar | Yayınladığı olaylar | Onaya götürdüğü işler |
+| --- | --- | --- |
+| `fnb.online_order.paid` | `fnb.order.placed`, `pos.delivery.changed`, `pos.online_order.changed`, `staff.alert.raised` | — |
 
 ### Kat hizmeti aktörü (`housekeeping-worker`)
 
@@ -820,7 +868,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 225 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -909,6 +957,12 @@ Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `channel.booking.received` | Kanaldan rezervasyon revizyonu geldi (yeni, değişiklik ya da iptal) ve kalıcı olarak saklandı. Kanal aktörü rezervasyonu açar / değiştirir / iptal eder; yapamazsa personele görev düşer. |
 | `channel.booking.changed` | Kanal rezervasyonunun bizdeki durumu değişti (işlendi, doğrulanmalı, elle işlenmeli, kapatıldı). |
 
+### clinic.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `clinic.changed` | Klinik (modül 68): ekranlar bununla tazelenir. Hasta adı / klinik bilgi taşımaz (yalnız alan ve kimlik). |
+
 ### conversation.*
 
 | Olay | Açıklama |
@@ -967,6 +1021,7 @@ Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | --- | --- |
 | `fnb.order.charged` |  |
 | `fnb.order.status_changed` | Mutfak turunun durumu ilerledi (modül 40 KDS): garson ekranı "hazır"ı bununla görür. |
+| `fnb.online_order.paid` | Online paket sipariş Sanal POS ile ödendi (sağlayıcı sonucu doğrulandı; para bankada). Restoran aktörü (fnb-worker) siparişi mutfağa düşürür; kapalıyken "Restoran" manuel görevi. Sipariş bu arada iptal edildiyse aktör iade uyarısı çalar. |
 | `fnb.order.placed` | Sipariş turu mutfağa gönderildi ("Gönder"). Kalemler gönderildiği anki ad, adet, istasyon ve notla; mutfağa gitmeyen (istasyonu NONE) kalemler de listede (tüketici süzer). Tur bir kez yayınlanır (istek kimliğiyle tekrar gönderim yeni tur açmaz). |
 | `fnb.order.paid` | Adisyon no ("ADS-2026-000123"). */ number: z.string().min(1).max(40), /** Turun sırası (adisyon içinde 1, 2, …). */ seq: z.number().int().min(1), tableName: z.string().nullable(), /** Oda servisi turu (modül 41): teslim edilecek oda ve istenen teslim anı (hemen ise boş). Salonda yok. */ roomNumber: z.string().min(1).max(20).nullable().default(null), deliverAt: z.string().datetime().nullable().default(null), covers: z.number().int().min(1), waiterEmail: z.string().min(1), lines: z .array( z.object({ lineId: z.string().uuid(), menuItemId: z.string().uuid(), name: z.string().min(1), quantity: z.number().int().min(1), station: z.enum(['HOT', 'COLD', 'BAR', 'PASTRY', 'NONE']), note: z.string().nullable(), }), ) .min(1) .max(60), }), /** Adisyon kapandı (ödendi / odaya yazıldı): ürün başına satılan, ikram edilen ve zayi (hazırlanıp iptal edilen) adet — stok düşümü bunlardan (hazırlanmadan iptal edilen düşülmez). Adisyon yeniden açılıp tekrar kapanırsa yeniden yayınlanır: tüketici adisyon kimliğine göre **son yayını** esas alır (`closedAt` sırası; fark kadar düzeltir). |
 
@@ -1151,7 +1206,7 @@ Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 
 | Olay | Açıklama |
 | --- | --- |
-| `online_checkin.changed` | Online check-in gönderildi / onaylandı / düzeltme istendi / giriş yapıldı / belgeleri silindi. Kişisel veri taşımaz. |
+| `online_checkin.changed` | Online paket siparişin linkinde boş (modül 42'nin public sayfası). */ reservationId: z.string().uuid().nullable(), status: z.enum(['OPEN', 'PROCESSING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED']), change: z.enum(['CREATED', 'SENT', 'STARTED', 'SESSION', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'REFUND_FAILED', 'REFUND_REJECTED']), }), 'payment_gateway.settings.changed': hotelScoped.extend({ isEnabled: z.boolean(), provider: z.string() }), /* ── Temassız uygulamalar (modül 53) ── */ /** Online check-in gönderildi / onaylandı / düzeltme istendi / giriş yapıldı / belgeleri silindi. Kişisel veri taşımaz. |
 
 ### payment.*
 
@@ -1191,6 +1246,7 @@ Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `pos.shift.changed` | Garson vardiyası açıldı / kapandı. |
 | `pos.room_service.changed` | Oda servisi siparişi (modül 41) açıldı / kabul edildi / reddedildi / mutfağa düştü / adım ilerledi / teslim edildi / iptal edildi / tepsisi toplandı. Teslim panosu, hazırlık listesi ve misafir sayfası (modül 53) tazelenir. |
 | `pos.delivery.changed` | Paket sipariş (modül 42) alındı / adım ilerledi / kurye atandı / teslim edildi / iptal edildi / tur eklendi. Paket panosu ve sipariş ekranı tazelenir. |
+| `pos.online_order.changed` | Online paket sipariş (müşterinin sayfasından) geldi / ödendi / onaylandı / mutfağa düştü / iptal; ayar değişikliğinde kimlik boş. |
 
 ### pricing.*
 
@@ -1337,6 +1393,12 @@ Sistem 221 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `survey.followup.changed` | Takip açıldı / üstlenildi / not eklendi / kapandı / yeniden açıldı. |
 | `survey.settings.changed` | Ekran olayı: anket tasarımı, ayar ya da davetler değişti. |
 
+### timeshare.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `timeshare.changed` | Devremülk (modül 66): ekranlar bununla tazelenir. |
+
 ### waitlist.*
 
 | Olay | Açıklama |
@@ -1439,6 +1501,16 @@ Bu iş geride kalanları toplar:
 
 Mesaj önce sahiplenildiği için olay yolu ile bu iş aynı mesajı iki kez
 göndermez. Geçit yönetim panelinden kapatıldıysa o otelin mesajı gönderilmez.
+
+### clinic
+
+Aralık sabitleri: `CLINIC_INTERVAL_MS` = 5 * 60_000
+
+Kliniğin zamanlanmış işleri (yalnız sunucu sürecinde, modül 68).
+
+| İş                 | Sıklık | Neden |
+|--------------------|--------|-------|
+| Gelmedi + hatırlatma | 5 dk | Bitişinden ayardaki süre kadar geçmiş açık randevu "gelmedi" (+ `CLINIC` zili); yaklaşan randevuya hatırlatma |
 
 ### concierge
 
@@ -1708,9 +1780,21 @@ Anketin zamanlanmış işi (yalnızca sunucu sürecinde, modül 55).
 |-----------------|--------|-------|
 | Anket davetleri | 15 dk  | Gönderim saati otelin ayarı (ör. 11:00, ara ankette 18:00): saatin ilk çeyreğinde gider |
 
+### timeshare
+
+Aralık sabitleri: `CYCLE_INTERVAL_MS` = 60 * 60_000
+
+Devremülkün zamanlanmış işi (yalnız sunucu sürecinde, modül 66).
+
+| İş                  | Sıklık | Neden |
+|---------------------|--------|-------|
+| Devremülk döngüsü   | 60 dk  | Yıllık dağıtım (bu yıl + gelecek yıl; ayarda otomatik dağıtım açıksa, çakışanlar elle), yılın puanları, biten kiralama haftalarının malik payı, vadesi geçmiş aidat zili |
+
+Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `alertedAt`).
+
 ## Veri modeli
 
-Veritabanında 290 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 318 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1943,6 +2027,8 @@ Veritabanında 290 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `SpaPayment` | 26 | Spa kasasında alınan ödeme (modül 17 kuralları; kasada "Spa" kaynağı). |
 | `SpaRoomCharge` | 13 | Randevunun (ya da iptal bedelinin) oda hesabına yazılması: folyoya giden olayın kaydı. |
 | `DeliveryOrder` | 29 | Paket (eve teslim) sipariş (modül 42): adisyonla bire bir (sipariş alınınca mutfağa düşer); müşteri, adres, kapı ödemesi, kurye ve teslim izi. Hesap teslimde kapanır (kapı ödemesi kuryenin vardiya kasasına). |
+| `OnlineOrderSettings` | 17 | Online sipariş sayfasının ayarı (varsayılan kapalı). Bölgeler ve açık saatler JSON (sözleşmede doğrulanır). |
+| `OnlineOrder` | 34 | Online paket sipariş (müşterinin sayfasından; ödeme / onay bekler, sonra aynı numarayla paket siparişe döner). |
 | `AssetCategory` | 7 | Demirbaş kategorisi: varsayılan faydalı ömür (yıl; VUK oranı = 1 / ömür) yeni karta kopyalanır. |
 | `AssetArea` | 6 | Demirbaşın durduğu oda dışı yer: lobi, restoran, mutfak, depo… |
 | `Asset` | 33 | Demirbaş kartı. Konum bir oda ya da bir alan (tam olarak biri, kısıt); zimmet yalnız kullanımdaki kartta. Finansal alanlar (alış, tutar, ömür, açılış) kaydedilmiş amortisman varken değişmez (servis). |
@@ -1970,7 +2056,7 @@ Veritabanında 290 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `HotelGroup` | 5 | Otel zinciri: birden çok otel tek panelden (pano, rapor, otel geçişi, merkezi kullanıcı yönetimi). Son otel çıkarılınca zincir silinir. |
 | `UserHotel` | 8 | Kişinin ANA OTELİ DIŞINDAKİ bir otele erişimi, o otele özgü rolle. Otel seçici bu erişimler arasında geçirir; rol ve izinler o otelin rol matrisinden. Erişim kişiyi o otelin personel listesine eklemez. Kaldırılınca satır silinir (iz denetim kaydında). |
 | `PaymentGatewaySettings` | 14 | Otelin sanal POS ayarı. Anahtarlar secret-box ile mühürlü (JSON {apiKey, secretKey}); hiçbir cevapta dönmez. |
-| `PaymentLink` | 35 | Misafirin kartla ödeyeceği bağlantı. Tek kez ödenir; başarısız denemeden sonra yeniden denenir. Kart numarası tutulmaz (yalnız sağlayıcının verdiği kart markası ve son dört hane). |
+| `PaymentLink` | 36 | Misafirin kartla ödeyeceği bağlantı. Tek kez ödenir; başarısız denemeden sonra yeniden denenir. Kart numarası tutulmaz (yalnız sağlayıcının verdiği kart markası ve son dört hane). |
 | `PaymentLinkEvent` | 9 | Linkin izi: oluşturma, gönderim, deneme, sonuç, iade. |
 | `GatewayRefund` | 15 | Karta iade: dört gözle onaylanır, sonra sağlayıcıdan iade edilir ve folyoya eksi ödeme yazılır. |
 | `Review` | 35 | Yorum sitesindeki misafir yorumu ve AI analizi (1:1, aynı satırda). Yazanın adı modele gitmez. |
@@ -2004,6 +2090,32 @@ Veritabanında 290 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `ApartmentMeterReading` | 19 | Sayaç okuması (daire + tür); oturan kiracının folyosuna kalem. |
 | `EDefterSettings` | 28 | e-Defter ayarı (modül 49): defter sahibi (boş alanlar fatura ayarından), SM / SMMM / YMM, sağlayıcı ve kimlik bilgileri (şifreli, yalnız yazılır), başlangıç ayı ve yıl ortasında geçişte önceki sistemden devreden son numaralar. |
 | `EDefterPeriod` | 30 | Bir ayın e-Defteri: numara aralıkları (sonraki ay buradan devam eder), parçalar ve dosyaları (`file-storage`), kaynak fişlerin özeti (gönderimde yeniden hesaplanır; fiş değiştiyse gönderilmez), kontrol raporu, gönderim ve berat izi. |
+| `ClinicSettings` | 16 | Klinik ayarı (otel başına bir satır; yoksa sözleşmedeki varsayılanlar). |
+| `ClinicSequence` | 4 | Numara serileri (hasta dosya no "H-2026-00001", plan "TP-2026-0001"). |
+| `ClinicSpecialty` | 6 |  |
+| `ClinicDevice` | 7 | Cihaz (lazer, röntgen, ünit): randevuda isteğe bağlı kaynak; aynı anda iki randevuya verilemez. |
+| `ClinicDoctor` | 12 | Hekim. Personel kullanıcısına bağlanabilir (`userId`, yalnız bilgi: yetki rol matrisinden). |
+| `ClinicService` | 11 | Hizmet / işlem kataloğu: süre, fiyat (otelin vergi ayarına göre esas tutar), vergi kategorisi, isteğe bağlı cihaz. |
+| `ClinicWorkingHour` | 6 | Hekimin haftalık çalışma saati (bir günde birden çok dilim olabilir: 09:00–12:30 + 13:30–18:00). |
+| `ClinicScheduleException` | 10 | Hekimin güne özel istisnası: izin (saat boşsa bütün gün) ya da ek çalışma aralığı. |
+| `ClinicPatient` | 17 | Hasta kartı = misafir kartı (CRM, 22) + klinik bilgisi. Klinik alanlar (alerji, ilaç, kronik hastalık, kan grubu, genel not) `clinicalSealed`'da şifreli JSON; düz metin saklanmaz. |
+| `ClinicConsent` | 12 | KVKK onayı (sürümlü). Geri çekilen onay satırı silinmez (`withdrawnAt`). |
+| `ClinicNote` | 9 | Klinik not (muayene: şikâyet, bulgu, tanı, plan). İçerik `sealed`'da şifreli; satır silinmez. |
+| `ClinicAccessLog` | 8 | Klinik veriye kim, ne zaman, ne için erişti (KVKK erişim izi). Yalnız eklenir. |
+| `ClinicAccount` | 7 | Hasta hesabı: çekirdekte odasız, gecesiz bir rezervasyon (yalnız folyo / ödeme / fatura taşır). Planın hesabı (`planId`) ya da hastanın plansız işlerinin genel hesabı (`planId` boş). |
+| `ClinicAppointment` | 27 | Randevu: hekim + (isteğe bağlı) muayene odası + (isteğe bağlı) cihaz. Aynı hekim / oda / cihaz aynı ana iki açık randevuya verilemez (EXCLUDE, migration'da). Not idari nottur; klinik not `ClinicNote`'ta. |
+| `ClinicPlan` | 26 | Tedavi planı: teklif (kalemler × seans) → kabul → depozito → seanslar. Sağlık turizminde konaklama (çekirdeğin rezervasyonu), transfer ve tercüman da plana bağlanır. |
+| `ClinicPlanItem` | 9 |  |
+| `ClinicSession` | 10 | Planın seansı (kabulde kalem × seans sayısı kadar açılır). Yapılınca `amount` planın hesabına yazılır. |
+| `ClinicTransfer` | 15 | Sağlık turizmi transferi (havalimanı ↔ otel ↔ klinik). Fiyatı varsa "yapıldı"da planın hesabına yazılır. |
+| `TimeshareSettings` | 15 | Devremülk ayarı: hak modeli, hafta giriş günü, sezon takvimi, puan tablosu ve kuralları, kiralama payı, aidat. |
+| `TimeshareOwner` | 12 | Malik kartı: misafir kartı + malik carisi + yıllık puan (puan / kulüp modunda). |
+| `TimeshareShare` | 16 | Hisse / tapu: bir daire + yılın bir haftası + sezon sınıfı, başlangıç / bitiş yılı. Aynı daire + hafta için yılları çakışan iki hisse olmaz (servis daire kilidiyle denetler; açık uçlu hisse için kısmi tekil index). |
+| `TimeshareUsage` | 18 | Hissenin bir yılı: malik kullanımı rezervasyonu, kiralama havuzu, aidat engeli ya da çakışma. Takasta daire / hafta / rezervasyon el değiştirir; satır hisseye bağlı kalır. |
+| `TimeshareSwap` | 19 | Takas talebi (tesis içi): başka malikin haftasıyla (karşı malik kabul → yönetim onayı) ya da otelin boş haftasıyla (yönetim onayı). Onayda rezervasyonlar tek transaction'da değişir. |
+| `TimesharePointsEntry` | 11 | Puan hareketi: yıllık puan, konaklama, iade, elle düzeltme. Kova = puan yılı; bakiye hareketlerin toplamı. |
+| `TimesharePointsBooking` | 12 | Puanla konaklama: rezervasyon + harcanan puan. |
+| `TimeshareDues` | 10 | Aidat tahakkuku: hisse × dönem → malikin carisine borç (vadeli). |
 
 ## Modül durumu
 
@@ -2049,10 +2161,10 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 36 | Call center & satış CRM | Ali Kemal | tamamlandı |
 | 37 | Satış projeleri & banket / etkinlik | arkadaşın | tamamlandı |
 | 38 | Menü & reçete | Ali Kemal | tamamlandı |
-| 39 | Restoran POS | arkadaşın | kısmi (7/8) |
+| 39 | Restoran POS | arkadaşın | tamamlandı |
 | 40 | Mutfak ekranı (KDS) | Ali Kemal | tamamlandı |
 | 41 | Oda servisi | arkadaşın | tamamlandı |
-| 42 | Online paket sipariş | Ali Kemal | kısmi (4/5) |
+| 42 | Online paket sipariş | Ali Kemal | tamamlandı |
 | 43 | Banket F&B planlaması | arkadaşın | tamamlandı |
 | 44 | Stok & maliyet analizi | Ali Kemal | tamamlandı |
 | 45 | Satın alma | arkadaşın | tamamlandı |
@@ -2076,9 +2188,9 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 63 | Multi-tenant zincir konsolu | arkadaşın | tamamlandı |
 | 64 | Apart / rezidans | Ali Kemal | tamamlandı |
 | 65 | Yurt yönetimi | arkadaşın | tamamlandı |
-| 66 | Devremülk | Ali Kemal | planlı |
+| 66 | Devremülk | Ali Kemal | tamamlandı |
 | 67 | Marina | arkadaşın | tamamlandı |
-| 68 | Klinik | Ali Kemal | planlı |
+| 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | planlı |
 | 70 | Kesintisiz çalışma | Ali Kemal | planlı |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |

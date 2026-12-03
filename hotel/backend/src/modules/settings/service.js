@@ -30,6 +30,18 @@ const VERTICAL_LIVE_RECORDS = Object.freeze({
     count: (tx, hotelId) => tx.lease.count({ where: { hotelId, reservation: { deletedAt: null, status: { in: VERTICAL_LIVE_STATUSES } } } }),
     label: (active) => `Apartta süren ya da başlayacak ${active} kira sözleşmesi var`,
   },
+  TIMESHARE: {
+    // Devremülk (modül 66): bu yıl ya da sonrası geçerli hisse (tapu) varken tür değişmez (dağıtım, aidat ve takas dururdu).
+    count: (tx, hotelId) => tx.timeshareShare.count({ where: { hotelId, OR: [{ endYear: null }, { endYear: { gte: new Date().getUTCFullYear() } }] } }),
+    label: (active) => `Devremülkte geçerli ${active} hisse (tapu) var`,
+  },
+  CLINIC: {
+    // Klinik (modül 68): gelmemiş randevu ya da süren tedavi planı varken tür değişmez.
+    count: async (tx, hotelId) =>
+      (await tx.clinicAppointment.count({ where: { hotelId, status: { in: ['PLANNED', 'CONFIRMED', 'ARRIVED', 'IN_PROGRESS'] } } })) +
+      (await tx.clinicPlan.count({ where: { hotelId, status: { in: ['QUOTED', 'ACCEPTED'] } } })),
+    label: (active) => `Klinikte açık ${active} randevu / tedavi planı var`,
+  },
 });
 
 /**

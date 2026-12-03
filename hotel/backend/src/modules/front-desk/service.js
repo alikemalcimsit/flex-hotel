@@ -1296,6 +1296,8 @@ export async function listArrivals(hotelId, query, { now = new Date() } = {}) {
   } else {
     const where = await scoped(hotelId, query.search, [
       { status: { in: ['PENDING', 'CONFIRMED'] } },
+      // Klinik hasta hesabı (modül 68) odasız bir folyo taşıyıcısıdır; gelecek misafir değildir.
+      { clinicAccount: { is: null } },
       // Gün düzeyinde (saat içeren kayıt da doğru sayılsın): girişi yarından önce, çıkışı yarın ya da sonra.
       ...stayCoversNight(businessDate),
     ]);
@@ -1385,7 +1387,7 @@ export async function getFrontDeskSummary(hotelId, { now = new Date() } = {}) {
     const { start, end } = hotelDayRange(clock.day, hotel.timezone);
     const count = (where) => prisma.reservation.count({ where: { hotelId, ...where }, take: RESERVATION_COUNT_CAP + 1 });
     const [coversIn, coversOut] = stayCoversNight(businessDate);
-    const expectedArrival = { status: { in: ['PENDING', 'CONFIRMED'] }, ...coversIn, ...coversOut };
+    const expectedArrival = { status: { in: ['PENDING', 'CONFIRMED'] }, clinicAccount: { is: null }, ...coversIn, ...coversOut };
     const [arrivalsExpected, arrivalsUnassigned, checkedInToday, departuresExpected, departuresOverdue, checkedOutToday, inHouse] =
       await Promise.all([
         count(expectedArrival),

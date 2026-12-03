@@ -2044,14 +2044,17 @@ export async function autoAssignBatch(hotelId, reservationIds) {
  *
  * @param {string} hotelId
  * @param {string} reservationId
- * @returns {Promise<{ assigned: boolean, alreadyAssigned?: boolean, room?: { id: string, number: string }, reason?: string }>}
+ * Klinik hasta hesabı (modül 68) odasız bir folyo taşıyıcısıdır: atanmaz (`skipped`).
+ *
+ * @returns {Promise<{ assigned: boolean, alreadyAssigned?: boolean, skipped?: boolean, room?: { id: string, number: string }, reason?: string }>}
  */
 export async function autoAssignRoom(hotelId, reservationId) {
   for (let attempt = 1; attempt <= AUTO_ASSIGN_MAX_ATTEMPTS; attempt += 1) {
     const current = await prisma.reservation.findFirst({
       where: { id: reservationId, hotelId },
-      select: { roomId: true, room: { select: { number: true } } },
+      select: { roomId: true, room: { select: { number: true } }, clinicAccount: { select: { id: true } } },
     });
+    if (current?.clinicAccount) return { assigned: false, skipped: true, reason: 'Klinik hasta hesabı (odasız); oda atanmaz' };
     if (current?.roomId) {
       return { assigned: false, alreadyAssigned: true, room: { id: current.roomId, number: current.room?.number ?? '' } };
     }

@@ -2979,7 +2979,21 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 - [x] Ekran: Adisyon (kalemler, böl, ikram, indirim, kapat)
 - [x] Ekran: Ödeme (nakit / kart / odaya yaz; oda seçimi)
 - [x] Ekran: Garson vardiya raporu
-- [ ] Aktör: fnb-worker paketi (`order.placed` → mutfak; `order.paid` → stok düşümü event'i; `fnb.order.charged` → billing-worker folyo kalemi) — **kullanıcı kararı:** olaylar yayında (`fnb.order.placed`, `fnb.order.paid`; `fnb.order.charged` billing-worker'da işleniyor); paket tüketicileriyle (40 KDS, 44 stok) kurulacak
+- [x] Aktör: fnb-worker paketi (`order.placed` → mutfak; `order.paid` → stok düşümü event'i; `fnb.order.charged` → billing-worker folyo kalemi) — **kullanıcı kararı:** olaylar yayında (`fnb.order.placed`, `fnb.order.paid`; `fnb.order.charged` billing-worker'da işleniyor); paket tüketicileriyle (40 KDS, 44 stok) kurulacak — **2 Aralık 2026** (aşağıdaki not)
+
+> **📌 Not (2 Aralık 2026 — modül 39'un aktör maddesi tamamlandı, Ali Kemal).** `hotel/workers/fnb-worker` ("Restoran aktörü",
+> BaseWorker; servis dışarıdan, birim + sahte bus testli; kayıt `lib/actors.js`, panelde açılıp kapanır, manuel görev modülü
+> **"Restoran"** → `pos.operate`). **Karar — kim neyi işler (çift işlem yok):** (1) `fnb.order.placed` → **dinlenmez**: mutfak fişi
+> turun kendisidir (`PosOrder` NEW, POS aynı transaction'da yazar), KDS (40) onu okur, olay yalnız `kitchen.changed` kanalını
+> tazeler; fişi olaydan sonra aktörle açmak gecikme + kayıp fiş riski olurdu. (2) `fnb.order.paid` → **inventory-worker'ın** (44,
+> son yayın esaslı düşüm) — fnb-worker dinlemez; 74'ün yazarkasa (mali fiş) kuralı geldiğinde buraya eklenir. (3)
+> `fnb.order.charged` → **billing-worker** (folyo kalemi, olay kimliği anahtarlı) — doğrulandı, dokunulmadı. **fnb-worker'ın işi:**
+> `fnb.online_order.paid` (42'nin public sayfası, Sanal POS ödemesi doğrulandı) → `releasePaidOnlineOrder`: paket noktasının
+> vardiyasında adisyon + tur + aynı numaralı paket sipariş + `VIRTUAL_POS` ön ödeme; sipariş bu arada iptal edildiyse mutfağa
+> göndermez, iade için kritik zil. İş kuralı hatası (vardiya yok, toplam tutmadı — 4xx) tekrar denenmez → "Restoran" görevi;
+> kapalıyken de görev + panoda "Mutfağa gönder". Olay kimliği (`ProcessedEvent`) + siparişin durumu (RELEASED ise aynı sonuç) ile
+> idempotent. Test: `fnb-worker.test.js` (7: manifest, iş, iptal edilmişe ödeme, iş kuralı hatası → görev, geçici hata → yeniden
+> deneme, kapalı → görev, sahte bus + aynı olay kimliği tek iş). Kılavuz: 02 (aktör listesi), 21 (online sipariş).
 
 > **📌 Modül 39 tamamlandı (20 Ekim 2026 — Ahmet).**
 >
@@ -3187,7 +3201,38 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 - [x] Ekran: Dış sipariş formu (müşteri, adres, ürünler, ödeme tipi)
 - [x] Ekran: Sipariş panosu (hazırlanıyor / yolda / teslim)
 - [x] Ekran: Kurye atama
-- [ ] (opsiyonel) Public sipariş sayfası — **kullanıcı kararı:** şimdilik yok (personel girer); yol haritasında
+- [x] (opsiyonel) Public sipariş sayfası — **kullanıcı kararı:** şimdilik yok (personel girer); yol haritasında — **2 Aralık 2026 yapıldı** (aşağıdaki not)
+
+> **📌 Not (2 Aralık 2026 — public sipariş sayfası, Ali Kemal).** Misafir uygulamasında `/misafir/siparis/<otel kodu>` (menü →
+> sepet → bölge / adres → kapıda nakit / kart ya da **Sanal POS ile online ödeme**) ve imzalı takip sayfası
+> `/misafir/siparis/takip/<kimlik>.<imza>` (4 dil). **Veri** (migration `20261202230000_online_order` + `…230100_online_order_amounts`):
+> `OnlineOrderSettings` (varsayılan kapalı; paket noktası, ödeme seçenekleri, haftalık saatler, dilim + dilim sınırı, bölgeler JSON —
+> kod / ad / ücret / en az / süre, ödeme ve onay süreleri, telefon başına açık sipariş, müşteriye not; CHECK'li), `OnlineOrder`
+> (PS numarası paket siparişle ortak seri; kalem kopyası + sipariş anındaki fiyat, toplamlar POS vergi motoruyla, istek kimliği ve
+> işlem sorusu tekil, takip değeri, dilim, süre; durum PENDING_PAYMENT / PAID / PENDING_CONFIRMATION / RELEASED / CANCELLED — durum
+> izi CHECK'leri), `PaymentLink.reservationId` boş olabilir + `onlineOrderId` (tam biri CHECK), köken `ONLINE_ORDER`;
+> `PosPayment.method` CHECK'ine `VIRTUAL_POS`. **Kurallar:** fiyat / bölge ücreti / en az tutar / vergi (servis dahil) sunucuda;
+> kapıda ödemeli sipariş **personel onayı** bekler (garson arar → "Onayla" → mutfağa; süresinde onaylanmazsa iptal + zil);
+> online ödemeli sipariş Sanal POS'un mevcut akışıyla (link siparişle aynı transaction'da, başlat → sağlayıcı → geri dönüş **takip
+> sayfasına**, sonuç sunucuda doğrulanır) "ödendi" olur → `fnb.online_order.paid` → **fnb-worker** mutfağa düşürür (adisyona
+> `VIRTUAL_POS` ön ödeme, büyük ödeme onayına gitmez — test ortamında eşik üstü online sipariş alınmaz). Süresinde ödenmezse iptal
+> (dakikalık iş). Kalemler adisyona **müşterinin ödediği fiyatla** yazılır; toplam tutmazsa (vergi ayarı değişti) düşmez.
+> **İptal / iade:** düşmeden önce müşteri / garson / süre; ödenmiş + mutfakta: "İptal et ve karta iade et" (şef garson; ters
+> kayıt + paket iptal + zayi + adisyon 0'la kapanır + 50'nin dört gözlü iade isteği; iade folyoya değil linke yazılır); düz paket
+> iptali online ödenmişte reddedilir (`ONLINE_PREPAID`); iptal edilmiş siparişe gelen ödeme → kritik zil (iade). **Güvenlik:**
+> misafir kapsamı (IP tavanı), IP başına sipariş 5/dk, takip bağlantı başına sınır, `no-store` + `no-referrer`, **işlem sorusu**
+> (captcha yerine SHA-256 16 bit, tek kullanımlık, otel koduna bağlı, 15 dk), görünmez tuzak alanı, telefon başına açık sipariş,
+> dilim sınırı; **SMS OTP yok** (bildirim kanalı konaklamaya bağlı; kod personelin bildirim listesine düşerdi; kapıda ödemede
+> telefonla onay aynı işi görür) — 2.0'da sipariş doğrulama kanalıyla eklenebilir. Sayfa maliyet / kod / istasyon / vergi kategorisi
+> / otel kimliği göstermez. **Personel:** paket panosunda "Online siparişler" şeridi (onayla / reddet / mutfağa gönder), Paket servis →
+> **Online sipariş** sekmesi (ayar, bağlantı + QR, platform kaydı), paket sipariş ekranında online kaynak kartı + iade. Sanal POS link
+> listesinde "Online PS-…". Muhasebe: POS kanalı yöntemlerine `VIRTUAL_POS` (eşleme → banka). **Yemek platformları**
+> (Yemeksepeti, Getir Yemek, Trendyol Yemek, Migros Yemek) sözleşmede kayıt olarak `DOCS_PENDING` — uydurma API yok; TEST
+> platform siparişi enjeksiyonu **sonraya** (platform adaptörü geldiğinde fnb-worker'ın ikinci işi olur). **Yan düzeltme:** paket /
+> oda servisi iptalinde `voidCheckLines` iptal edilmiş ödemenin ters kaydını da "ödeme var" sayıyordu (önce ödeme iptali → sonra
+> sipariş iptali yolu tıkalıydı) — yalnız iptal edilmemiş tahsilat sayılır. **Testler:** contracts `online-order.test.js` (12),
+> backend `pos/online-order-rules.test.js` (9: toplam + servis vergisi, vardiya seçimi, açık mı, takip imzası, işlem sorusu),
+> ön yüz `onlineOrder.test.js` (4) + `guestOnlineOrder.test.js` (3), entegrasyon `pos/online-order.integration.test.js` (8 senaryo).
 
 > **📌 Modül 42 tamamlandı (16 Kasım 2026 — Ali Kemal).**
 >
@@ -4665,10 +4710,36 @@ Hepsi aynı çekirdeği kullanır. Her paket: kendi manifest'i, birkaç ek tablo
 
 ### 66. Devremülk — Ali Kemal
 **Gün sonu:** Malikler ve dönem hakları kayıtlı; dönem takası ve aidat takibi yapılıyor.
-- [ ] Oda → hisse / dönem; malik kartı
-- [ ] Hak sahipliği takvimi (hangi hafta kimin)
-- [ ] Dönem takas talebi + onay
-- [ ] Aidat tahakkuk ve tahsilat
+- [x] Oda → hisse / dönem; malik kartı
+- [x] Hak sahipliği takvimi (hangi hafta kimin)
+- [x] Dönem takas talebi + onay
+- [x] Aidat tahakkuk ve tahsilat
+
+> **Yapıldı (2 Aralık 2026):** dördüncü dikey paket (64 / 65 / 67 deseni): `Hotel.vertical = TIMESHARE`, bildirge (menü
+> "Devremülk", "Odalar" → "Daireler", gecelik kalem "Konaklama", konaklama temizliği otel gibi). **Daire = çekirdeğin odası.**
+> **Malik** = misafir kartı + malik carisi (şahıs, KIS-…) + malik no (M-0001) + yıllık puan. **Hisse (tapu)** = daire + hafta
+> (1–53) + sezon sınıfı (Kırmızı / Beyaz / Mavi) + başlangıç / bitiş yılı + tapu no + özel aidat; aynı daire + haftada yılları
+> çakışan hisse reddedilir (daire kilidi + açık uçlu hisse için kısmi tekil index), devir sonraki dağıtımlara. **Devremülk
+> haftası:** ayardaki giriş günü (varsayılan cumartesi); 1. hafta yılın ilk giriş günü, N. hafta + 7 × (N − 1); giriş günü yılda
+> 53 kez geçiyorsa 53. hafta (`timeshareWeekDates`). **Hak modeli ikisi de:** sabit hafta + daire (varsayılan), sabit hafta +
+> puan, yalnız puan. **Yıllık dağıtım** (`allocation.js`, saatlik iş: bu yıl + gelecek yıl; elle "yılı dağıt"): her hisse
+> yılına `TimeshareUsage`; malik adına 0 TL "Malik kullanımı" rezervasyonu (`createReservation` + `onCreated`, hisse kilidi,
+> tekrar güvenli); 53. hafta yoksa SKIPPED, aidat engeli BLOCKED, daire doluysa CONFLICT. Malik kullanımının tarih / fiyat
+> düzenlemesi ve çekirdekten iptali 409 `TIMESHARE_MANAGED` (çekirdeğe `cancelReservationLocked` açıldı). **Kiraya ver**
+> (rezervasyon iptal → RENTAL, otel satar; hafta bitip konaklamalar çıkınca gece gelirinin ayardaki %'si malik carisine alacak,
+> `rental.js`) / **geri al**. **Takas** (tesis içi; onay kuyruğu yerine modülün kendi durum makinesi — iki aşamalı, karşı malik
+> personel değil, onay anında rezervasyonlar tek transaction): malikle (PENDING_OWNER → karşı malik kabul → PENDING_APPROVAL →
+> yönetim onayı: iki rezervasyonun malikleri yer değiştirir, kullanım satırları da) ya da otelin boş haftasıyla (yönetim onayı:
+> yeni 0 TL rezervasyon + eskisi iptal); yönetim onayı bekleyen talep zil. **Puan:** puan tablosu (oda tipi × sezon, gece
+> başına), 53 haftalık sezon takvimi, yıllık puan kovası, geçerlilik yılı, harcama en eski geçerli kovadan, iptalde girişe ≥ N gün
+> varsa aynı kovalara iade, elle düzeltme. **Aidat:** dönem (yıllık / 6 aylık / 3 aylık) × hisse (özel aidat ya da sezon aidatı)
+> → malik carisine vadeli borç (yeni `LedgerSource` / `JournalSource` TIMESHARE; yevmiyede 120 / 600 diğer gelir); tahsilat ön
+> muhasebe tahsilat fişiyle; ödenmemiş kısım cari bakiyesinden (en eski aidat önce); vadesi geçince TIMESHARE zili (bir kez) ve
+> ayar açıksa dağıtım / takas / puanla konaklama engeli. **Portal:** "Devremülk haklarım" kartı (salt okunur; 4 dil). İzinler
+> `timeshare.view / operate / manage`; olay `timeshare.changed`; misafir birleştirmede malik kartı taşınır (ikisinde de varsa
+> red); tesis türü geçerli hisse varken değişmez. Bilinen sınırlar: aidat KDV'siz cari tahakkuku (fatura gerekirse serbest
+> fatura); takas aynı yılın haftaları arasında ve yalnız tesis içi; portal salt okunur (takas / kiralama resepsiyondan);
+> kiralama payı daireye atanmış rezervasyonların gece tutarından. Kılavuz: `18-devremulk.md`.
 
 ### 67. Marina — arkadaşın
 **Gün sonu:** Bağlama yerleri iskele bazında tanımlı; tekneler sözleşmeyle bağlanıyor; elektrik-su ve kara hizmetleri faturalanıyor.
@@ -4725,10 +4796,36 @@ Hepsi aynı çekirdeği kullanır. Her paket: kendi manifest'i, birkaç ek tablo
 
 ### 68. Klinik — Ali Kemal
 **Gün sonu:** Hasta kartı, randevu, hekim takvimi ve tedavi faturası aynı çekirdek üstünde çalışıyor (`clinic/` paketi).
-- [ ] Oda → muayene odası / yatak; hasta kartı (22'nin uyarlaması)
-- [ ] Hekim takvimi + randevu (57'nin uyarlaması)
-- [ ] Tedavi planı ve seans takibi
-- [ ] Fatura (16) ve ödeme (17) aynen kullanılır
+- [x] Oda → muayene odası / yatak; hasta kartı (22'nin uyarlaması)
+- [x] Hekim takvimi + randevu (57'nin uyarlaması)
+- [x] Tedavi planı ve seans takibi
+- [x] Fatura (16) ve ödeme (17) aynen kullanılır
+
+> **Yapıldı (2 Aralık 2026):** dördüncü dikey paket (64 / 65 / 67 deseni; kullanıcı kararı: **ayakta tedavi + sağlık turizmi**).
+> Kod `hotel/backend/src/modules/clinic/` + `contracts/clinic.js` + `frontend/src/pages/clinic/` — diğer dikey paketler gibi
+> `hotel/` içinde (çekirdeğin rezervasyon / folyo / ödeme / fatura servislerini doğrudan çağırır; üst düzey `clinic/` klasörü
+> boş iskelet olarak kaldı). `Hotel.vertical = CLINIC`, bildirge (menü "Klinik", "Odalar" → "Muayene odaları", gecelik kalem
+> "Hizmet bedeli", konaklama temizliği yok). **Hasta = misafir kartı** + `ClinicPatient` (dosya no H-YYYY-NNNNN, doğum günü,
+> turist / tercüman, idari not); birleştirmede ikisinde de hasta kartı varsa red. **KVKK:** klinik veri (kan grubu, alerji,
+> ilaç, kronik hastalık, genel not, muayene notu + ICD-10) `secret-box` (AES-256-GCM, `SETTINGS_SECRET_KEY`) ile şifreli;
+> her okuma / yazma `ClinicAccessLog`'a; denetim izine içerik yazılmaz; yazmak güncel sürümde aydınlatma + açık rıza ister
+> (409 `CONSENT_REQUIRED`; metin değişince sürüm artar; geri çekme); saklama yılı + elle imha. **Hekim takvimi:** haftalık
+> dilimler + istisna (izin / ek çalışma; açık randevulu aralığa izin verilmez), randevu hekim + oda (çekirdeğin odası) +
+> cihaz; çakışma önce okunur, son savunma EXCLUDE (iptal / gelmedi yer tutmaz); çalışma saati dışı yalnız onayla; durumlar
+> planlandı → teyit → geldi → muayenede → tamamlandı / gelmedi / iptal; 5 dk'lık iş: bekleme süresi dolan randevu gelmedi
+> (+ ayardaki bedel, `CLINIC` zili) ve hatırlatma (`CLINIC_BOOKED` / `CLINIC_REMINDER` şablonları). **Tedavi planı:** taslak
+> → teklif (geçerlilik) → kabul (seanslar açılır; kalem tutarı seanslara eşit, kuruş farkı son seansta) → depozito → seans
+> "yapıldı" (randevuyla ya da elle; depozitosuz 409 `DEPOSIT_REQUIRED`) → tamamlandı. **Para:** her plan (ve hastanın
+> plansız işleri için genel hesap) çekirdekte **odasız, opsiyonlu, 0 TL'lik bir hesap rezervasyonu** açar (`ClinicAccount`,
+> "KLINIK-HESAP" oda tipi, odası yok); seans / muayene / gelmedi / transfer bu folyoya `CLINIC` kaynaklı kalem; depozito ve
+> ödeme çekirdeğin ödeme ucuyla (17), folyo kapanınca fatura taslağı çekirdekten (16). Çekirdekte iki süzgeç: hesap
+> rezervasyonu gün kapanışında gelmedi sayılmaz, ön büronun gelecekler listesinde ve özetinde yok. **Sağlık turizmi:** plana
+> konaklama (hastanın kartıyla çekirdeğin onaylı rezervasyonu), transfer (yapılınca fiyatı plan hesabına), tercüman. Portalda
+> "Randevularım ve tedavi planım" kartı (tıbbi bilgi yok). İzinler `clinic.view / schedule / clinical / manage` (müdür hepsi,
+> ön büro view + schedule, muhasebe view; ayrı "hekim" rolü yok — roller sabit, hekimlerin rolüne matristen
+> `clinic.clinical`). Olay `clinic.changed`. Bilinen sınırlar: Medula / SGK / e-Nabız / e-Reçete yok; portaldan randevu
+> alınmaz; hesap rezervasyonu çekirdeğin rezervasyon ekranından korunmaz (iptal edilirse sonraki işte yeni genel hesap açılır).
+> Kılavuz `19-klinik.md`.
 
 ---
 

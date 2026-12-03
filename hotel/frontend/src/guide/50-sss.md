@@ -542,10 +542,10 @@ Durum sözlüğü: **Tamam** = görev listesindeki maddelerin tümü işaretli v
 | No | Modül | Aktör | Durum | Not |
 | --- | --- | --- | --- | --- |
 | 38 | Menü & reçete | manuel | Kısmi | Menü 39'da, reçete / maliyet 43'te yapıldı; **ürün görseli ve QR menü JSON'u yok** (QR menü sayfası 41 / 53 ile var) |
-| 39 | Restoran POS | fnb-worker | Tamam | Olaylar yayında; tüketicileri 40 ve 44; mali fiş / ÖKC yok (74) |
+| 39 | Restoran POS | fnb-worker | Tamam | Olaylar yayında; tüketicileri 40 (KDS) ve 44 (stok aktörü), odaya yaz → folyo aktörü; **Restoran aktörü (fnb-worker)** online ödenen paket siparişi mutfağa düşürür (2 Aralık 2026); mali fiş / ÖKC yok (74) |
 | 40 | Mutfak ekranı (KDS) | fnb-worker | Tamam | |
 | 41 | Oda servisi | fnb + billing-worker | Tamam | Misafir QR siparişi dahil |
-| 42 | Online paket sipariş | fnb-worker | Kısmi | Personel girişi, kurye, pano tamam; **public sipariş sayfası ve platform entegrasyonu yok** (kullanıcı kararı) |
+| 42 | Online paket sipariş | fnb-worker | Tamam | Personel girişi, kurye, pano; **public sipariş sayfası** (bölgeler, kapıda ödeme + personel onayı, Sanal POS ile online ödeme, takip sayfası — 2 Aralık 2026); yemek platformları doküman bekliyor |
 | 43 | Banket F&B planlaması | manuel | Tamam | |
 
 ### 6. Stok & satın alma
@@ -589,9 +589,9 @@ Durum sözlüğü: **Tamam** = görev listesindeki maddelerin tümü işaretli v
 | 63 | Multi-tenant zincir konsolu | Tamam | Çok otelli oturum ve geçiş, zincir panosu ve raporu, şablondan yeni otel sihirbazı, merkezi kullanıcı erişimi |
 | 64 | Apart / rezidans | Tamam | Dikey paket: daire bilgileri, en çok 12 aylık kira sözleşmesi (daireye rezervasyon, kira ay ay), aylık döngü (aidat, kiracının carisine aktarım, folyo kapanışı → fatura taslağı, fazla ödemede zil), sayaç (elektrik, su, doğalgaz, ısınma) folyoya, kiracı portalı. Yeni kiracının kartı sözleşmeyle açılır (aynı telefon / e-postada başka ad varsa aday kart seçimi) |
 | 65 | Öğrenci yurdu | Tamam | Dikey paket: yatak = oda, dönemlik kayıt + taksit, kapı ve yoklama, yemek listesi |
-| 66 | Devremülk | **Planlı** | |
+| 66 | Devremülk | Tamam | Dikey paket: malik kartı + malik carisi, hisse / tapu (daire + hafta, sezon sınıfı), cumartesi girişli devremülk haftası (52 / 53 haftalık yıl), yıllık dağıtım (malik adına 0 TL rezervasyon), haklar takvimi, kiralama havuzu (gelir payı malik carisine), tesis içi takas (karşı malik + yönetim onayı), puan / kulüp (puan tablosu, kova, iade kuralı), aidat tahakkuku, gecikme zili ve kullanım engeli, malik portalı |
 | 67 | Marina | Tamam | Dikey paket: iskele / bağlama yeri, tekne kartı, bağlama sözleşmesi, sayaç ve kara hizmetleri |
-| 68 | Klinik | **Planlı** | |
+| 68 | Klinik | Tamam | Dikey paket (ayakta tedavi + sağlık turizmi): hasta kartı, KVKK onayı (sürümlü) + şifreli klinik veri + erişim izi, hekim takvimi ve randevu (hekim / oda / cihaz çakışması, gelmedi, hatırlatma), tedavi planı (teklif → kabul → depozito → seanslar → folyo → fatura), sağlık turizmi (konaklama + transfer + tercüman), hasta portalı. Medula / SGK / e-Nabız bağlantısı yok |
 
 ### FLEXAI 2.0 (69–104)
 
@@ -599,6 +599,6 @@ Tamamı **planlı**dır; kod yok. Başlıklar: 69–74 sağlam zemin (göç sihi
 
 ### Özet sayılar
 
-- 1–68 arası: **59 tamam**, **6 kısmi** (9, 38, 42, 49, 53 ve e-posta bağımlılığıyla 32'nin bildirim adımı), **3 planlı** (62 donanım, 66 devremülk, 68 klinik). 58 (KBS) tamam sayılır ama gerçek Emniyet / Jandarma servis bağlantısını bekler; 50 (Sanal POS) tamam sayılır ama iyzico sandbox'ında uçtan uca denemeyi ve canlı için üye iş yeri sözleşmesini bekler; 54 (misafir yorumları) tamam sayılır ama yorumları Google / Booking'den otomatik çekmez, elle ya da dosyayla alır ve cevabı platforma göndermez; 60 (çoklu dil & para birimi) tamam sayılır ama arayüzün İngilizcesi şimdilik ana ekranlardadır (menü, giriş, ön büro, rezervasyon, oda planı, folyo, kasa ve kurlar), diğer ekranlar kademeli çevrilecek; fatura dövizle değil TL kesilir, döviz karşılığı not olarak yazılır.
+- 1–68 arası: **61 tamam**, **6 kısmi** (9, 38, 42, 49, 53 ve e-posta bağımlılığıyla 32'nin bildirim adımı), **1 planlı** (62 donanım). 68 (klinik) tamam sayılır ama Medula / SGK / e-Nabız / e-Reçete bağlantısı yoktur (ücretli hasta ve sağlık turizmi içindir). 58 (KBS) tamam sayılır ama gerçek Emniyet / Jandarma servis bağlantısını bekler; 50 (Sanal POS) tamam sayılır ama iyzico sandbox'ında uçtan uca denemeyi ve canlı için üye iş yeri sözleşmesini bekler; 54 (misafir yorumları) tamam sayılır ama yorumları Google / Booking'den otomatik çekmez, elle ya da dosyayla alır ve cevabı platforma göndermez; 60 (çoklu dil & para birimi) tamam sayılır ama arayüzün İngilizcesi şimdilik ana ekranlardadır (menü, giriş, ön büro, rezervasyon, oda planı, folyo, kasa ve kurlar), diğer ekranlar kademeli çevrilecek; fatura dövizle değil TL kesilir, döviz karşılığı not olarak yazılır.
 - Otelin **günlük operasyonu** (rezervasyon → giriş → folyo → ödeme → çıkış → fatura → muhasebe; restoran → stok → satın alma; kat hizmetleri, teknik servis, anket, misafir yorumları, spa) uçtan uca çalışır.
 - **Dış dünyaya bağlanan** parçaların bir kısmı taslaktır: e-posta gönderimi, e-belge entegratörü, online kart ödemesi (iyzico bağlantısı yazıldı ve imzaları resmî test vektörleriyle sınandı, ama sandbox'ta uçtan uca denenmedi; bugün uçtan uca Test ortamı çalışır), KBS (gerçek servis bağlantısı; bugün test ortamı, otel resmî ekrandan elle bildirip işaretler), misafir yorumları (Google / Booking API bağlantısı yok; elle / dosya, cevap elle yayınlanır). Ekranlar bunu açıkça söyler; "gönderildi" gibi görünen ama gitmeyen hiçbir şey yoktur.

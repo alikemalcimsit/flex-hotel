@@ -83,7 +83,7 @@ async function lockedDelivery(tx, hotelId, orderId, { expectedUpdatedAt = null }
 }
 
 /** Sıradaki paket numarası (otel × yıl). @param {any} tx @param {string} hotelId @param {number} year */
-async function nextDeliveryNumber(tx, hotelId, year) {
+export async function nextDeliveryNumber(tx, hotelId, year) {
   const [row] = await tx.$queryRaw`
     INSERT INTO "PosSequence" ("hotelId", "kind", "year", "last") VALUES (${hotelId}, 'DELIVERY', ${year}, 1)
     ON CONFLICT ("hotelId", "kind", "year") DO UPDATE SET "last" = "PosSequence"."last" + 1
@@ -140,11 +140,14 @@ function alertCourier(tx, stage, order, courier) {
 
 /**
  * Siparişi mutfağa düşürür: girenin vardiyasında masasız adisyon ve tur (kalemler + paket ücreti).
+ *
+ * Online sipariş (public sayfa) kalemleri sipariş anındaki fiyatla gelir (`pricedLines`; müşteri o tutarı gördü /
+ * ödedi) ve bölgenin ücretiyle (`fee`); personelin girdiği sipariş ürünün o anki fiyatını ve politikadaki ücreti alır.
  * @param {any} tx @param {Function} stage
- * @param {{ hotelId: string, today: string, outletId: string, shift: { id: string, waiterEmail: string }, settings: any, order: { id: string, number: string, customerName: string }, lines: any[] }} input
+ * @param {{ hotelId: string, today: string, outletId: string, shift: { id: string, waiterEmail: string }, settings: any, order: { id: string, number: string, customerName: string }, lines: any[], pricedLines?: any[], fee?: string | null }} input
  * @returns {Promise<string>} adisyon kimliği
  */
-async function fireDelivery(tx, stage, { hotelId, today, outletId, shift, settings, order, lines }) {
+export async function fireDelivery(tx, stage, { hotelId, today, outletId, shift, settings, order, lines, pricedLines = [], fee = null }) {
   const actor = currentActor();
   const number = await nextCheckNumber(tx, hotelId, Number(today.slice(0, 4)));
   const created = await tx.posCheck.create({
@@ -164,10 +167,11 @@ async function fireDelivery(tx, stage, { hotelId, today, outletId, shift, settin
   await recordAudit(tx, { hotelId, entity: 'PosCheck', entityId: created.id, action: 'CREATE', after: { number, outletId, delivery: order.number, waiter: shift.waiterEmail } });
   await stage('pos.check.changed', { hotelId, checkId: created.id, outletId, tableId: null, change: 'OPENED' });
   const check = await lockedCheck(tx, hotelId, created.id);
-  const systemLines = [];
-  if (Number(settings.deliveryFee) > 0) {
-    const fee = await ensureSystemItem(tx, hotelId, 'DELIVERY_FEE', settings.deliveryFee, { lockHotel: true });
-    systemLines.push({ menuItemId: fee.id, name: fee.name, unitPrice: settings.deliveryFee, quantity: 1, taxCategory: fee.taxCategory, station: 'NONE' });
+  const systemLines = [...pricedLines];
+  const feeAmount = fee ?? settings.deliveryFee;
+  if (Number(feeAmount) > 0) {
+    const feeItem = await ensureSystemItem(tx, hotelId, 'DELIVERY_FEE', feeAmount, { lockHotel: true });
+    systemLines.push({ menuItemId: feeItem.id, name: feeItem.name, unitPrice: feeAmount, quantity: 1, taxCategory: feeItem.taxCategory, station: 'NONE' });
   }
   await addOrderRound(tx, stage, { hotelId, check, lines, sourceKey: `delivery:${order.id}`, systemLines });
   return created.id;
@@ -382,6 +386,10 @@ export async function cancelDeliveryOrder(hotelId, orderId, input, { canSupervis
     const order = await lockedDelivery(tx, hotelId, orderId, { expectedUpdatedAt: input.expectedUpdatedAt });
     if (!DELIVERY_ACTIVE_STATUSES.includes(order.status)) throw new ConflictError(`Sipariş ${DELIVERY_STATUS_LABELS[order.status].toLocaleLowerCase('tr-TR')}; iptal edilemez.`, 'INVALID_TRANSITION');
     if (check.status !== 'OPEN') throw new ConflictError('Siparişin adisyonu kapanmış; adisyon ekranından bakın.', 'CHECK_CLOSED');
+    // Online ödenmiş sipariş (Sanal POS): para karta iade edilmeli — "İptal et ve iade et" yolu (online sipariş ekranı).
+    if (await tx.posPayment.count({ where: { checkId: check.id, method: 'VIRTUAL_POS', kind: 'PAYMENT', status: 'POSTED', voidedAt: null } })) {
+      throw new ConflictError('Bu sipariş online ödendi; "İptal et ve karta iade et" ile iptal edin (iade dört gözle onaylanır).', 'ONLINE_PREPAID');
+    }
     const started = kitchenStarted(order.status);
     if (started && !canSupervise) throw new ForbiddenError('Mutfakta hazırlanan siparişi yalnızca şef garson iptal eder (kalemler zayi).');
     // Önce iptal: sipariş bitince adisyon sıfır bakiyeyle kapanabilir (`deliveryHoldsCheck`).

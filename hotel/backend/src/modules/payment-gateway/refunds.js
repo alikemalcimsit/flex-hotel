@@ -66,12 +66,30 @@ export async function applyGatewayRefundDecision(payload, envelope) {
       const { count } = await tx.gatewayRefund.updateMany({ where: { id: refund.id, status: 'PENDING_APPROVAL' }, data: { status: 'REJECTED', decidedBy } });
       const link = await tx.paymentLink.findUnique({ where: { id: refund.linkId } });
       if (count) await logLinkEvent(tx, stage, link, { kind: 'REFUND_REJECTED', ok: false, message: envelope.name === 'approval.denied' ? 'İade onaylanmadı' : 'İade onayının süresi doldu', actor: decidedBy });
+      // Online sipariş iptal edildi ama iade onaylanmadı: müşterinin parası hâlâ otelde.
+      if (count && link.onlineOrderId) {
+        await raiseStaffAlert(tx, stage, { hotelId: link.hotelId, kind: 'PAYMENT_GATEWAY', severity: 'CRITICAL', title: 'Online sipariş iadesi yapılmadı', body: `${link.description ?? ''}: iptal edilen siparişin ${money(refund.amount)} ${link.currency} iadesi onaylanmadı. Müşteriye iade edilmedi; Sanal POS → link → İade ile yeniden isteyin ya da müşteriyle görüşün.`, link: `/sanal-pos/linkler/${link.id}`, permission: PERMISSIONS.PAYMENT_GATEWAY_SEND, entityType: 'GatewayRefund', entityId: refund.id, dedupeKey: `gateway-refund:${refund.id}:rejected` });
+      }
     });
     return { handled: true, applied: false };
   }
   const { count } = await prisma.gatewayRefund.updateMany({ where: { id: refund.id, status: 'PENDING_APPROVAL' }, data: { status: 'PROCESSING', decidedBy } });
   if (count === 0) return { handled: true, applied: false };
   return runWithContext({ correlationId: `refund:${refund.id}`, actor: decidedBy }, () => executeRefund(refund.id, decidedBy));
+}
+
+/**
+ * Online paket siparişin iadesi (modül 42'nin public sayfası): folyo yok. POS tarafı iptalde ters kayıtla düştü
+ * ("İptal et ve karta iade et"); burada yalnız link ve iade kaydı kapanır.
+ * @param {any} refund @param {any} link @param {string} ref @param {string} decidedBy
+ */
+async function finishOnlineOrderRefund(refund, link, ref, decidedBy) {
+  await writeWithEvents(async (tx, stage) => {
+    await tx.gatewayRefund.update({ where: { id: refund.id }, data: { status: 'DONE', providerRefundId: ref } });
+    await tx.paymentLink.update({ where: { id: link.id }, data: { refundedAmount: { increment: refund.amount } } });
+    await logLinkEvent(tx, stage, link, { kind: 'REFUNDED', ok: true, message: `${money(refund.amount)} ${link.currency} karta iade edildi (${ref}) — online sipariş`, actor: decidedBy });
+  });
+  return { handled: true, applied: true };
 }
 
 /** Sağlayıcıdan iade ve folyoya yazım. @param {string} refundId @param {string} decidedBy */
@@ -100,6 +118,7 @@ async function executeRefund(refundId, decidedBy) {
     });
     return { handled: true, applied: false };
   }
+  if (link.onlineOrderId) return finishOnlineOrderRefund(refund, link, ref, decidedBy);
   try {
     await writeWithEvents(async (tx, stage) => {
       const paymentId = await recordGatewayRefundInTx(tx, stage, { hotelId: link.hotelId, paymentId: link.paymentId, refundId: refund.id, approvalId: refund.approvalId, amount: money(refund.amount), reference: String(ref).slice(0, 60), note: `Sanal POS iadesi: ${refund.reason}`, decidedBy });

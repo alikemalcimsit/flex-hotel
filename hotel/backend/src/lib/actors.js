@@ -17,6 +17,7 @@ import { parseToolArguments } from '@hotelos/llm';
 import { createNotificationWorker, NOTIFICATION_WORKER_NAME } from '@hotelos/notification-worker';
 import { createReservationWorker } from '@hotelos/reservation-worker';
 import { createHousekeepingWorker } from '@hotelos/housekeeping-worker';
+import { createFnbWorker } from '@hotelos/fnb-worker';
 import { createInventoryWorker } from '@hotelos/inventory-worker';
 import { createRoomWorker } from '@hotelos/room-worker';
 import { createRouterAgent, routerAgentManifest } from '@hotelos/router-agent';
@@ -42,6 +43,7 @@ import { createLoyaltyWorker } from '@hotelos/loyalty-worker';
 import { createKbsWorker } from '@hotelos/kbs-worker';
 import { onCheckInReverted, onCheckOutReverted, onCheckedIn, onCheckedOut, onRoomAssigned } from '../modules/kbs/queue.js';
 import { onFolioItemVoided, syncFolioPoints, syncSpaPoints } from '../modules/loyalty/earning.js';
+import { releasePaidOnlineOrder } from '../modules/pos/online-order.js';
 import { consumeSale } from '../modules/stock/sales.js';
 import { suggestPurchases } from '../modules/stock/suggestions.js';
 import * as invoiceService from '../modules/invoicing/invoices.js';
@@ -374,6 +376,10 @@ export function registerActors() {
   // Stok aktörü (modül 44): kapanan adisyon → reçeteden düşüm; miktarı düşen malzeme minimum altındaysa → stok talebi.
   if (!actorRegistry.get('inventory-worker')) {
     actorRegistry.register(createInventoryWorker({ consumeSale, suggestPurchases }, deps));
+  }
+  // Restoran aktörü (modül 39): Sanal POS ile ödenen online paket sipariş → mutfağa (modül 42'nin public sayfası).
+  if (!actorRegistry.get('fnb-worker')) {
+    actorRegistry.register(createFnbWorker({ releasePaidOnlineOrder }, deps));
   }
   // Kanal aktörü (modül 33): envanter / fiyat değişikliğini kanallara işaretler, kanal rezervasyonunu işler.
   if (!actorRegistry.get(CHANNEL_SYNC_WORKER_NAME)) {

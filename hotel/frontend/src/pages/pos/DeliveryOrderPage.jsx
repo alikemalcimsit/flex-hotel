@@ -13,6 +13,7 @@ import { dayClockText, dueState } from '../../lib/roomService.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { useNow } from '../../lib/useNow.js';
 import { AssignCourierDialog, DeliveryCancelDialog, DeliveryDeliverDialog, DeliveryDispatchDialog } from './DeliveryDialogs.jsx';
+import { OnlineOrderPanel } from './OnlineOrderPanel.jsx';
 
 const ACTION_LABELS = Object.freeze({
   preparing: ['Hazırlanıyor', 'utensils', 'outline'],
@@ -102,6 +103,7 @@ function OrderScreen({ order }) {
           )}
         </div>
         <div className="flex flex-col gap-4">
+          <OnlineOrderPanel order={order} money={money} />
           <TrailCard order={order} timeZone={timeZone} />
           <AccountCard order={order} active={active} money={money} timeZone={timeZone} />
         </div>

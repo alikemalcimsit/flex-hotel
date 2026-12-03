@@ -15,9 +15,10 @@ export const GUEST_REASSIGN_MODELS = Object.freeze([
 ]);
 /**
  * `mergeGuests`'in ayrıca (çakışma temizliğiyle) taşıdığı tablolar; sadakat hesabı birleştirilir (modül 56); öğrenci
- * kartı (modül 65) hedefte yoksa taşınır, iki kartta da varsa birleştirme reddedilir (iki ayrı yurt geçmişi).
+ * kartı (modül 65), devremülk malik kartı (modül 66) ve hasta kartı (modül 68) hedefte yoksa taşınır, iki kartta da varsa
+ * birleştirme reddedilir.
  */
-export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent']);
+export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent', 'timeshareOwner', 'clinicPatient']);
 
 /**
  * Misafir kartına `guestId` dışında bir alanla bağlı, çakışmasız taşınan tablolar (tablo → alan). Teknenin sahibi

@@ -1396,6 +1396,10 @@ async function planUpdate(db, context, current, input) {
   if ((changedStay || input.price !== undefined) && (await db.lease.count({ where: { hotelId, reservationId: current.id } })) > 0) {
     throw new ConflictError('Bu rezervasyon bir kira sözleşmesi: tarih, tip ve fiyat Apart → Kira sözleşmeleri ekranından yönetilir (uzatma = yeni ardışık sözleşme, erken bitiş = çıkış).', 'LEASE_MANAGED');
   }
+  // Devremülk (modül 66): malik haftası / puanla konaklama — tarih ve hafta takasla, fiyat (0) devremülkten yönetilir.
+  if ((changedStay || input.price !== undefined) && (await timeshareManaged(db, hotelId, current.id))) {
+    throw new ConflictError('Bu rezervasyon bir devremülk kullanımı: tarih, tip ve fiyat Devremülk ekranlarından yönetilir (hafta değişikliği = takas).', 'TIMESHARE_MANAGED');
+  }
   const roomTypeIds = [...new Set([current.roomTypeId, next.roomTypeId])];
   if (changedStay && lock) await lockRoomTypes(db, hotelId, roomTypeIds);
 
@@ -1658,8 +1662,35 @@ export async function confirmReservation(hotelId, reservationId, { expectedUpdat
  */
 export async function cancelReservation(hotelId, reservationId, input) {
   const [hotel, businessDate] = await Promise.all([getHotelSettings(hotelId), getBusinessDate(hotelId)]);
+  // Devremülk (modül 66): malik haftası kiraya verilerek, puanla konaklama puan iadesiyle Devremülk ekranından iptal edilir.
+  if (await timeshareManaged(prisma, hotelId, reservationId)) {
+    throw new ConflictError('Bu rezervasyon bir devremülk kullanımı: Devremülk ekranından iptal edin (malik haftası "kiraya ver", puanla konaklama "iptal ve puan iadesi").', 'TIMESHARE_MANAGED');
+  }
   await writeWithEvents((tx, stage) => cancelLocked(tx, stage, { hotelId, reservationId, input, hotel, businessDate }));
   return getReservation(hotelId, reservationId);
+}
+
+/**
+ * Devremülk kullanımı mı (modül 66: malik haftası ya da puanla konaklama).
+ * @param {any} db @param {string} hotelId @param {string} reservationId
+ */
+async function timeshareManaged(db, hotelId, reservationId) {
+  const [usage, booking] = await Promise.all([
+    db.timeshareUsage.count({ where: { hotelId, reservationId } }),
+    db.timesharePointsBooking.count({ where: { hotelId, reservationId } }),
+  ]);
+  return usage + booking > 0;
+}
+
+/**
+ * İptal, çağıranın transaction'ında (devremülk, modül 66: haftayı kiraya verme, takas, puanlı konaklamanın iptali). Kurallar
+ * personelin iptaliyle aynı (durum, ceza — çağıran `waiveFee` verir).
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {Function} stage
+ * @param {{ hotelId: string, reservationId: string, reason: string, waiveFee: boolean }} input
+ */
+export async function cancelReservationLocked(tx, stage, { hotelId, reservationId, reason, waiveFee }) {
+  const [hotel, businessDate] = await Promise.all([getHotelSettings(hotelId), getBusinessDate(hotelId)]);
+  return cancelLocked(tx, stage, { hotelId, reservationId, input: { reason, waiveFee }, hotel, businessDate });
 }
 
 /**

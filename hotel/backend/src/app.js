@@ -63,6 +63,7 @@ import { registerSpaSubscribers } from './modules/spa/subscribers.js';
 import { recipeRoutes } from './modules/recipes/routes.js';
 import { publicRoomServiceRoutes } from './modules/pos/room-service-routes.js';
 import { publicMenuRoutes } from './modules/pos/menu-public-routes.js';
+import { publicOnlineOrderRoutes } from './modules/pos/online-order-routes.js';
 import { registerPosSubscribers } from './modules/pos/subscribers.js';
 import { promotionRoutes } from './modules/promotions/routes.js';
 import { channelManagerRoutes, channexWebhookRoutes, icalExportRoutes } from './modules/channel-manager/routes.js';
@@ -96,6 +97,8 @@ import { chainRoutes } from './modules/chain/routes.js';
 import { dormitoryRoutes } from './modules/dormitory/routes.js';
 import { marinaRoutes } from './modules/marina/routes.js';
 import { apartmentRoutes } from './modules/apartment/routes.js';
+import { timeshareRoutes } from './modules/timeshare/routes.js';
+import { clinicRoutes } from './modules/clinic/routes.js';
 import { messagingChannelRoutes, webchatWidgetRoutes, webhookRoutes } from './modules/channels/routes.js';
 import { publicBookingRoutes } from './modules/public-booking/routes.js';
 import { webchatOrigins } from './modules/channels/service.js';
@@ -463,6 +466,10 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(dormitoryRoutes, { prefix: '/dormitory' });
   await app.register(marinaRoutes, { prefix: '/marina' });
   await app.register(apartmentRoutes, { prefix: '/apartment' });
+  // Devremülk (modül 66): yalnız türü "devremülk" olan tesiste çalışır.
+  await app.register(timeshareRoutes, { prefix: '/timeshare' });
+  // Klinik (modül 68): yalnız türü "klinik" olan tesiste çalışır.
+  await app.register(clinicRoutes, { prefix: '/clinic' });
   await app.register(publicApiRoutes);
   await app.register(conciergeRoutes, { prefix: '/ai' });
   await app.register(messagingChannelRoutes, { prefix: '/messaging-channels' });
@@ -479,6 +486,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
     await guestApp.register(publicRoomServiceRoutes, { prefix: '/public/room-service' });
     // QR menü (modül 38): otel koduyla herkese açık menü ve ürün görselleri.
     await guestApp.register(publicMenuRoutes, { prefix: '/public/menu' });
+    // Online paket sipariş sayfası (modül 42): otel koduyla menü + sipariş, imzalı bağlantıyla takip.
+    await guestApp.register(publicOnlineOrderRoutes, { prefix: '/public/online-order' });
     // Misafir portalı (modül 53): online check-in, folyo, istek, oda servisine geçiş.
     await guestApp.register(publicGuestPortalRoutes, { prefix: '/public/portal' });
     // Spa (modül 57): portaldan randevu ve ders kaydı (aynı portal bağlantısıyla).

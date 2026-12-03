@@ -47,7 +47,7 @@ async function allergensOf(hotelId, itemIds) {
  */
 export async function getPublicMenu(hotelCode, query) {
   const hotelId = await resolveHotel(hotelCode);
-  const [hotel, outlets, categories, items] = await Promise.all([
+  const [hotel, outlets, { categories, items }] = await Promise.all([
     getHotelSettings(hotelId),
     prisma.posOutlet.findMany({
       where: { hotelId, isActive: true, kind: { in: [...PUBLIC_OUTLET_KINDS] } },
@@ -55,6 +55,17 @@ export async function getPublicMenu(hotelCode, query) {
       take: MAX_POS_OUTLETS,
       select: { id: true, code: true, name: true },
     }),
+    menuRows(hotelId),
+  ]);
+  const outlet = query.outlet ? (outlets.find((row) => row.code === query.outlet) ?? null) : null;
+  if (query.outlet && !outlet) throw new NotFoundError('Satış noktası bulunamadı');
+  const allergens = await allergensOf(hotelId, items.map((item) => item.id));
+  return buildPublicMenu({ hotel, outlets, outlet, categories, items, allergens, money });
+}
+
+/** Satıştaki gruplar ve ürünler (sistem ürünü / pasif hariç; sıralı, sınırlı). @param {string} hotelId */
+async function menuRows(hotelId) {
+  const [categories, items] = await Promise.all([
     prisma.menuCategory.findMany({ where: { hotelId, isActive: true, system: false }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], take: MAX_MENU_CATEGORIES, select: { id: true, name: true, outletIds: true } }),
     prisma.menuItem.findMany({
       where: { hotelId, isActive: true, system: null, category: { isActive: true } },
@@ -63,8 +74,16 @@ export async function getPublicMenu(hotelCode, query) {
       select: { id: true, categoryId: true, name: true, description: true, price: true, soldOut: true, imageId: true },
     }),
   ]);
-  const outlet = query.outlet ? (outlets.find((row) => row.code === query.outlet) ?? null) : null;
-  if (query.outlet && !outlet) throw new NotFoundError('Satış noktası bulunamadı');
+  return { categories, items };
+}
+
+/**
+ * Bir satış noktasının herkese açık menüsü (online paket sipariş sayfası, modül 42): QR menüyle aynı biçim ve süzgeç
+ * (POS'taki gibi grup → satış noktası); QR menü anahtarından bağımsızdır (online siparişin kendi ayarı var).
+ * @param {string} hotelId @param {{ name: string, currency: string }} hotel @param {{ id: string, code: string, name: string }} outlet
+ */
+export async function outletPublicMenu(hotelId, hotel, outlet) {
+  const { categories, items } = await menuRows(hotelId);
   const allergens = await allergensOf(hotelId, items.map((item) => item.id));
-  return buildPublicMenu({ hotel, outlets, outlet, categories, items, allergens, money });
+  return buildPublicMenu({ hotel, outlets: [], outlet, categories, items, allergens, money });
 }

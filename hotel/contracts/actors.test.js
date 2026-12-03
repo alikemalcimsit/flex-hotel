@@ -55,9 +55,10 @@ describe('manuel görev kimi ilgilendirir', () => {
     assert.deepEqual([...scope.modules], ['Folyo', 'Ön muhasebe', 'Rapor talebi']);
   });
 
-  it('yiyecek-içecek hiçbir aktör görevini görmez (boş kapsam)', () => {
+  it('yiyecek-içecek yalnız restoran aktörünün görevini görür (ödenmiş online sipariş, modül 42)', () => {
     const scope = manualTaskScope(DEFAULT_ROLE_PERMISSIONS.FNB);
-    assert.equal(scope.empty, true);
+    assert.deepEqual(scope.modules, ['Restoran']);
+    assert.equal(scope.others, false);
   });
 
   it('görevi kapatabilmek aynı izne bağlı', () => {

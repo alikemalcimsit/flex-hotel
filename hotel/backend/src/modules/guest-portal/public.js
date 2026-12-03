@@ -26,6 +26,8 @@ import { resolvePortalToken, touchPortalLink } from './links.js';
 import { loadSpaSettings } from '../spa/shared.js';
 import { surveyPath } from '../surveys/shared.js';
 import { portalLease } from '../apartment/portal.js';
+import { portalTimeshare } from '../timeshare/portal.js';
+import { portalClinic } from '../clinic/portal.js';
 import { portalLoyalty } from '../loyalty/accounts.js';
 import { portalPayOnline } from '../payment-gateway/integrations.js';
 import { iso, prisma, shortGuestName } from './shared.js';
@@ -66,7 +68,7 @@ async function webchatKeyFor(hotelId, publicBaseUrl) {
 export async function portalOverview(token) {
   const { link, reservation, settings, today } = await resolvePortalToken(prisma, token);
   const hotelId = link.hotelId;
-  const [hotel, submission, posSettings, webchatKey, survey, spaSettings, loyalty, payOnline, lease] = await Promise.all([
+  const [hotel, submission, posSettings, webchatKey, survey, spaSettings, loyalty, payOnline, lease, timeshare, clinic] = await Promise.all([
     getHotelSettings(hotelId),
     prisma.onlineCheckin.findUnique({ where: { reservationId: reservation.id }, select: { status: true, rejectReason: true, submittedAt: true } }),
     loadPosSettings(prisma, hotelId),
@@ -80,6 +82,10 @@ export async function portalOverview(token) {
     portalPayOnline(hotelId, reservation.status),
     // Apart (64): kiracının sözleşmesi, dönemleri, cari bakiyesi, sayaçları.
     portalLease(hotelId, reservation.id),
+    // Devremülk (66): malikin hisseleri, haftaları, puanı, aidat borcu.
+    portalTimeshare(hotelId, reservation.guestId),
+    // Klinik (68): hastanın randevuları ve tedavi planı (klinik bilgi yok).
+    portalClinic(hotelId, reservation.guestId),
   ]);
   const days = reservationDays(reservation);
   const window = onlineCheckinWindow(days, { today, openDays: settings.checkinOpenDays, submission, enabled: settings.enabled });
@@ -103,6 +109,8 @@ export async function portalOverview(token) {
     },
     loyalty,
     lease,
+    timeshare,
+    clinic,
     checkin: { ...window, status: submission?.status ?? null, rejectReason: submission?.status === 'REJECTED' ? submission.rejectReason : null, submittedAt: iso(submission?.submittedAt) },
     features: {
       checkin: !['CHECKED_IN', 'CHECKED_OUT'].includes(reservation.status),

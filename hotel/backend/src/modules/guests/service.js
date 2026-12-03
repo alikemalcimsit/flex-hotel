@@ -337,6 +337,24 @@ export async function mergeGuests(hotelId, input) {
       await tx.dormStudent.updateMany({ where: { hotelId, guestId: sourceId }, data: { guestId: targetId } });
     }
 
+    // Devremülk malik kartı (modül 66): misafir başına bir kart; ikisinde de varsa hisseler, puan ve cari ayrı — birleştirilmez.
+    const owners = await tx.timeshareOwner.findMany({ where: { hotelId, guestId: { in: [sourceId, targetId] } }, select: { guestId: true } });
+    if (owners.length === 2) {
+      throw new ConflictError('İki misafirin de devremülk malik kartı var: hisseleri, puanları ve carileri kendiliğinden birleştirilemez; bu iki kartı birleştirmeyin.', 'TIMESHARE_OWNER_CONFLICT');
+    }
+    if (owners.length === 1 && owners[0].guestId === sourceId) {
+      await tx.timeshareOwner.updateMany({ where: { hotelId, guestId: sourceId }, data: { guestId: targetId } });
+    }
+
+    // Hasta kartı (modül 68): misafir başına bir kart; ikisinde de varsa iki ayrı dosya (klinik veri, onay, plan) birleştirilmez.
+    const clinicPatients = await tx.clinicPatient.findMany({ where: { hotelId, guestId: { in: [sourceId, targetId] } }, select: { guestId: true } });
+    if (clinicPatients.length === 2) {
+      throw new ConflictError('İki misafirin de hasta kartı (klinik dosyası) var: klinik veri, onay ve planlar kendiliğinden birleştirilemez; bu iki kartı birleştirmeyin.', 'CLINIC_PATIENT_CONFLICT');
+    }
+    if (clinicPatients.length === 1 && clinicPatients[0].guestId === sourceId) {
+      await tx.clinicPatient.updateMany({ where: { hotelId, guestId: sourceId }, data: { guestId: targetId } });
+    }
+
     // ReservationGuest: aynı rezervasyonda hedef zaten varsa kaynağın satırı çakışır → sil, kalanı taşı.
     await tx.$executeRaw`
       DELETE FROM "ReservationGuest" sg

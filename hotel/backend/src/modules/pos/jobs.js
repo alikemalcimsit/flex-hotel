@@ -5,6 +5,7 @@ import { startRecurringJobs } from '../../lib/recurring.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { ROOM_SERVICE_SWEEP_INTERVAL_MS, runRoomServiceSweep } from './room-service-jobs.js';
+import { expireOnlineOrders } from './online-order.js';
 import { iso, prisma } from './shared.js';
 
 /**
@@ -118,5 +119,7 @@ export function startPosJobs(logger) {
     { name: 'pos-sweep', intervalMs: SWEEP_INTERVAL_MS, run: () => runPosSweep(logger) },
     // Oda servisi (modül 41): planlı siparişin mutfağa düşmesi dakika hassasiyetinde.
     { name: 'room-service-sweep', intervalMs: ROOM_SERVICE_SWEEP_INTERVAL_MS, run: () => runRoomServiceSweep(logger) },
+    // Online paket sipariş (modül 42): süresinde ödenmeyen / onaylanmayan sipariş iptal (dakikalık).
+    { name: 'online-order-expire', intervalMs: 60_000, run: () => expireOnlineOrders() },
   ]);
 }

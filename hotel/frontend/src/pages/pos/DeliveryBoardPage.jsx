@@ -14,6 +14,7 @@ import { useHotelToday } from '../../lib/useHotel.js';
 import { useNow } from '../../lib/useNow.js';
 import { AssignCourierDialog, DeliveryCancelDialog, DeliveryDeliverDialog, DeliveryDispatchDialog } from './DeliveryDialogs.jsx';
 import { DeliveryTabs } from './DeliveryTabs.jsx';
+import { OnlineOrderStrip } from './OnlineOrderStrip.jsx';
 import { ShiftBar } from './ShiftBar.jsx';
 
 /** Kartlardaki süre yazısı yarım dakikada bir tazelenir. */
@@ -75,6 +76,8 @@ export function DeliveryBoardPage() {
           onChange={(value) => setParams(value ? { nokta: value } : {}, { replace: true })}
         />
       )}
+      {/* Online sipariş sayfasından gelen, mutfağa düşmemiş siparişler (modül 42'nin public sayfası). */}
+      <OnlineOrderStrip outletId={outletId} currency={board.data?.currency ?? terminal.data?.currency ?? ''} canOperate={operate} refetchInterval={isLive ? false : OFFLINE_REFRESH_MS} now={Number(now)} />
       {board.isPending || board.isError ? (
         <QueryFallback query={board} errorTitle="Pano yüklenemedi" />
       ) : (

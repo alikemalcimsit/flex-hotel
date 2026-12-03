@@ -40,6 +40,8 @@ function loadNoShowCandidates(hotelId, businessDate) {
       status: { in: ['CONFIRMED', 'PENDING'] },
       checkIn: { lte: businessDate },
       deletedAt: null,
+      // Klinik hasta hesabı (modül 68): odasız folyo taşıyıcısı, gelmesi beklenen konaklama değil.
+      clinicAccount: { is: null },
     },
     select: { id: true, confirmationCode: true, checkIn: true, updatedAt: true },
     orderBy: { checkIn: 'asc' },

@@ -561,6 +561,8 @@ export const EVENT_CATALOG = Object.freeze({
       'DORMITORY',
       'MARINA',
       'APARTMENT',
+      'TIMESHARE',
+      'CLINIC',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1137,7 +1139,8 @@ export const EVENT_CATALOG = Object.freeze({
      Ödeme folyoya düşünce ayrıca `payment.received` (yöntem VIRTUAL_POS). */
   'payment_gateway.link.changed': hotelScoped.extend({
     linkId: z.string().uuid(),
-    reservationId: z.string().uuid(),
+    /** Online paket siparişin linkinde boş (modül 42'nin public sayfası). */
+    reservationId: z.string().uuid().nullable(),
     status: z.enum(['OPEN', 'PROCESSING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED']),
     change: z.enum(['CREATED', 'SENT', 'STARTED', 'SESSION', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED', 'REFUND_REQUESTED', 'REFUNDED', 'REFUND_FAILED', 'REFUND_REJECTED']),
   }),
@@ -1174,6 +1177,16 @@ export const EVENT_CATALOG = Object.freeze({
   /** Apart / rezidans (modül 64): ekranlar bununla tazelenir. */
   'apartment.changed': hotelScoped.extend({
     area: z.enum(['UNIT', 'LEASE', 'PERIOD', 'METER', 'SETTINGS']),
+    entityId: z.string().uuid().nullable().default(null),
+  }),
+  /** Klinik (modül 68): ekranlar bununla tazelenir. Hasta adı / klinik bilgi taşımaz (yalnız alan ve kimlik). */
+  'clinic.changed': hotelScoped.extend({
+    area: z.enum(['APPOINTMENT', 'PATIENT', 'CONSENT', 'CLINICAL', 'PLAN', 'SESSION', 'TRANSFER', 'DOCTOR', 'SERVICE', 'SETUP', 'SETTINGS']),
+    entityId: z.string().uuid().nullable().default(null),
+  }),
+  /** Devremülk (modül 66): ekranlar bununla tazelenir. */
+  'timeshare.changed': hotelScoped.extend({
+    area: z.enum(['OWNER', 'SHARE', 'USAGE', 'SWAP', 'POINTS', 'DUES', 'SETTINGS']),
     entityId: z.string().uuid().nullable().default(null),
   }),
   /** Marina (modül 67): ekranlar bununla tazelenir. */
@@ -1269,6 +1282,24 @@ export const EVENT_CATALOG = Object.freeze({
     outletId: z.string().uuid(),
     status: z.enum(['RECEIVED', 'PREPARING', 'READY', 'ON_THE_WAY', 'DELIVERED', 'CANCELLED']),
     change: z.enum(['CREATED', 'ADVANCED', 'ASSIGNED', 'DELIVERED', 'CANCELLED', 'UPDATED']),
+  }),
+  /** Online paket sipariş (müşterinin sayfasından) geldi / ödendi / onaylandı / mutfağa düştü / iptal; ayar değişikliğinde kimlik boş. */
+  'pos.online_order.changed': hotelScoped.extend({
+    onlineOrderId: z.string().uuid().nullable(),
+    status: z.enum(['PENDING_PAYMENT', 'PAID', 'PENDING_CONFIRMATION', 'RELEASED', 'CANCELLED']).nullable(),
+    change: z.enum(['CREATED', 'PAID', 'RELEASED', 'CANCELLED', 'SETTINGS']),
+  }),
+  /**
+   * Online paket sipariş Sanal POS ile ödendi (sağlayıcı sonucu doğrulandı; para bankada). Restoran aktörü
+   * (fnb-worker) siparişi mutfağa düşürür; kapalıyken "Restoran" manuel görevi. Sipariş bu arada iptal edildiyse
+   * aktör iade uyarısı çalar.
+   */
+  'fnb.online_order.paid': hotelScoped.extend({
+    onlineOrderId: z.string().uuid(),
+    linkId: z.string().uuid(),
+    number: z.string().min(1).max(40),
+    amount: moneyText,
+    currency: z.string().length(3),
   }),
 
   /* ── Restoran siparişinin iş olayları (yayıncı modül 39; tüketiciler: fnb-worker, mutfak ekranı 40,
@@ -1691,6 +1722,7 @@ export const POS_EVENTS = Object.freeze([
   'pos.shift.changed',
   'pos.room_service.changed',
   'pos.delivery.changed',
+  'pos.online_order.changed',
   'fnb.order.status_changed',
 ]);
 
@@ -1760,6 +1792,10 @@ export const DORM_EVENTS = Object.freeze(['dormitory.changed']);
 export const MARINA_EVENTS = Object.freeze(['marina.changed']);
 /** Apart (modül 64). */
 export const APARTMENT_EVENTS = Object.freeze(['apartment.changed']);
+/** Devremülk (modül 66). */
+export const TIMESHARE_EVENTS = Object.freeze(['timeshare.changed']);
+/** Klinik (modül 68). */
+export const CLINIC_EVENTS = Object.freeze(['clinic.changed']);
 export const SURVEY_EVENTS = Object.freeze(['survey.response.submitted', 'survey.analysis.completed', 'survey.insight.requested', 'survey.insight.completed', 'survey.followup.changed', 'survey.settings.changed']);
 
 /** Acente bonusu (modül 35): ekranlar bunlarla tazelenir (`agency-bonus.changed` kanalı). */

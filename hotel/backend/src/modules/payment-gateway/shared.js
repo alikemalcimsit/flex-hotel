@@ -3,6 +3,7 @@ import { PAYMENT_LINK_CODE_LENGTH, PAYMENT_LINK_PATH } from '@hotelos/hotel-cont
 import { prisma } from '../../db.js';
 import { openSecret } from '../../lib/secret-box.js';
 import { loadPortalSettings } from '../guest-portal/shared.js';
+import { trackingUrl } from '../pos/online-order-links.js';
 import { GatewayProviderError } from './providers/index.js';
 
 /**
@@ -65,6 +66,20 @@ export async function payPageUrl(hotelId, code) {
   return portal.publicBaseUrl ? `${portal.publicBaseUrl.replace(/\/+$/, '')}${PAYMENT_LINK_PATH}/${code}` : null;
 }
 
+/**
+ * Ödeme bitince misafirin döneceği sayfa: konaklama linkinde ödeme sayfası, online paket siparişin linkinde siparişin
+ * takip sayfası (modül 42'nin public sayfası). Portal adresi yoksa boş.
+ * @param {{ hotelId: string, code: string, onlineOrderId?: string | null }} link
+ */
+export async function resultPageUrl(link) {
+  if (!link.onlineOrderId) return payPageUrl(link.hotelId, link.code);
+  const [portal, order] = await Promise.all([
+    loadPortalSettings(prisma, link.hotelId),
+    prisma.onlineOrder.findFirst({ where: { id: link.onlineOrderId, hotelId: link.hotelId }, select: { id: true, trackingNonce: true } }),
+  ]);
+  return portal.publicBaseUrl && order ? trackingUrl(portal.publicBaseUrl, order) : null;
+}
+
 /** Sağlayıcının döneceği sunucu adresi. @param {any} settings @param {string} code */
 export const callbackUrl = (settings, code) => `${settings.apiPublicUrl}/public/pay/${code}/callback`;
 /** Test ortamının taklit ödeme sayfası. @param {any} settings @param {string} code */
@@ -75,7 +90,10 @@ export const linkView = (row) => ({
   id: row.id,
   reservationId: row.reservationId,
   confirmationCode: row.reservation?.confirmationCode ?? null,
-  guestName: row.reservation?.guest ? `${row.reservation.guest.firstName} ${row.reservation.guest.lastName}` : null,
+  /** Online paket siparişin linki (modül 42'nin public sayfası): sipariş numarası ve müşteri. */
+  onlineOrderId: row.onlineOrderId ?? null,
+  onlineOrderNumber: row.onlineOrder?.number ?? null,
+  guestName: row.reservation?.guest ? `${row.reservation.guest.firstName} ${row.reservation.guest.lastName}` : (row.onlineOrder?.customerName ?? null),
   folioId: row.folioId,
   code: row.code,
   purpose: row.purpose,
@@ -104,7 +122,10 @@ export const linkView = (row) => ({
   createdAt: row.createdAt.toISOString(),
 });
 
-export const LINK_INCLUDE = Object.freeze({ reservation: { select: { confirmationCode: true, guest: { select: { firstName: true, lastName: true } } } } });
+export const LINK_INCLUDE = Object.freeze({
+  reservation: { select: { confirmationCode: true, guest: { select: { firstName: true, lastName: true } } } },
+  onlineOrder: { select: { number: true, customerName: true } },
+});
 
 /**
  * Linkin izine satır + canlı haber.

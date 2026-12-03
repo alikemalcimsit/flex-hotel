@@ -355,7 +355,7 @@ Sipariş günü aralığı (en fazla 31 gün): sipariş sayıları, zamanında t
 
 **Ne yapar:** Dışarıdan telefonla / mesajla / web platformundan gelen siparişi personel girer; aynı POS zincirinden geçer (adisyon, mutfak ekranı, stok); kurye atanır; kapıda ya da önceden ödenir.
 
-Kararlar: kurye **otel personelidir** (açık vardiyası olan); ödeme **kapıda (nakit / kart)** ya da **önceden** (kart / havale referansıyla; gerçek online tahsilat yok); public sipariş sayfası **şimdilik yok**; **sabit paket ücreti + en az sipariş tutarı** politikadan.
+Kararlar: kurye **otel personelidir** (açık vardiyası olan); personelin girdiği siparişte ödeme **kapıda (nakit / kart)** ya da **önceden** (kart / havale referansıyla); **sabit paket ücreti + en az sipariş tutarı** politikadan. Müşterinin kendisinin sipariş verdiği **online sipariş sayfası** (bölgeli ücret, kapıda ödeme ya da Sanal POS ile online ödeme) aşağıda ayrı bölümde (**Online sipariş sayfası**).
 
 ### Yeni sipariş
 
@@ -378,6 +378,192 @@ Kararlar: kurye **otel personelidir** (açık vardiyası olan); ödeme **kapıda
 Pano günün özetini (teslim, iptal, zamanında %) verir; gecikme kırmızıyla gösterilir (ayrı zil bilinçli olarak yok). Paket raporu ayrı yoktur; satış raporu paket noktasını kapsar.
 
 **Örnek:** Politika: paket ücreti 30 TL, en az sipariş 300 TL. Telefonla 2 × köfte (760) + 1 × pide (220) = 980 TL + 30 = **1.010 TL**, kapıda nakit, "500'lük bozacak". Kurye Mehmet (vardiyası açık) atanır. Teslimde 1.010 TL nakit Mehmet'in kasasına yazılır; adisyon kapanır; stok aktörü 2 köfte + 1 pide reçetesini düşer, paket ücretini atlar.
+
+## Online sipariş sayfası
+
+**Nerede:** Restoran → Paket servis → **Online sipariş** sekmesi (`/pos/paket/online`) — ayar, sayfanın bağlantısı ve QR'ı.
+Gelen siparişler **paket panosunun** (`/pos/paket`) en üstündeki **"Online siparişler"** şeridine düşer. Müşterinin
+gördüğü sayfa misafir uygulamasındadır: `https://<misafir portalı adresi>/misafir/siparis/<otel kodu>`; siparişin takip
+sayfası `…/misafir/siparis/takip/<imzalı bağlantı>`.
+
+**Ne yapar:** Dışarıdaki müşteri (otelin sitesi, sosyal medya, broşürdeki QR) paket servis noktasının menüsünü görür,
+sepetini doldurur, adresini ve **teslim bölgesini** seçer, kapıda nakit / kapıda kart ya da **şimdi kartla öde (Sanal POS)**
+der. Sipariş, personelin girdiği paket siparişle **aynı zincirden** geçer: adisyon, mutfak ekranı, kurye, teslim, stok.
+
+Üç kural bütün akışı belirler:
+
+- **Fiyat sunucudadır.** Ekrandaki tutar önizlemedir; sunucu ürün fiyatını, bölgenin paket ücretini, en az tutarı ve
+  otelin vergisini (varsa servis ücreti dahil) kendisi hesaplar. Müşterinin tarayıcısından gelen fiyat **yok sayılır**.
+- **Kapıda ödemeli sipariş sizin onayınızı bekler.** Mutfağa doğrudan düşmez: garson müşteriyi arar, doğrular, **Onayla**
+  der. Onay süresinde (varsayılan 20 dk) onaylanmazsa sipariş kendiliğinden iptal olur, garsona zil düşer.
+- **Online ödemeli sipariş ödenince kendiliğinden mutfağa düşer.** Ödeme Sanal POS'tan (modül 50) gelir, sonucu sunucu
+  sağlayıcıya sorup doğrular; **Restoran aktörü** (fnb-worker) siparişi mutfağa gönderir. Ödeme süresinde (varsayılan
+  15 dk) yapılmazsa sipariş iptal olur.
+
+### Online siparişi açmak — adım adım
+
+Önkoşullar: türü **"Paket servis"** olan aktif bir satış noktası (Menü ve tanımlar → Satış noktaları), o noktada satılan
+menü grupları (grubun "satıldığı satış noktaları" listesinde paket noktası ya da liste boş), misafir portalı ayarında
+**dış adres** (sayfa ve takip bağlantısı orada açılır). Online ödeme için ayrıca **Sanal POS açık** (Sanal POS → Ayarlar:
+sağlayıcı, sunucunun dış adresi; iyzico'da anahtarlar).
+
+1. Restoran → Paket servis → **Online sipariş** sekmesini açın (ayarı yalnız tanım yetkisi olan değiştirir; garson okur).
+2. **Online sipariş açık** anahtarını açın, **Paket servis noktası**nı seçin.
+3. **Ödeme seçenekleri:** kapıda nakit, kapıda kart, online ödeme. Online ödeme kutusunun altında "şu an açılamaz:
+   Sanal POS ayarlarda kapalı" gibi bir yazı varsa önce o eksiği giderin; kaydederken sistem de reddeder.
+4. **Sipariş saatleri:** "Saat aralığı ekle" → günleri seçin (Pzt…Paz düğmeleri), başlangıç / bitiş. Ör. Pzt–Cum 11:00–22:00
+   ve Cmt, Paz 12:00–23:00 iki satırdır. Boş bırakırsanız **açık garson vardiyası olduğu sürece** her zaman açıktır.
+   Gece yarısını geçen saat iki aralıktır (22:00–23:59 ve ertesi gün 00:00–01:00).
+5. **Teslim bölgeleri:** her bölge için kod (LARA), ad (Lara), paket ücreti, en az tutar (paket ücreti hariç ürün toplamı)
+   ve teslim süresi (dk). Bölge yoksa tek bölge sayılır: paket politikasındaki ücret / en az tutar / teslim hedefi.
+6. **Zaman dilimi ve dilim başına en fazla sipariş:** mutfağın kaldırabileceği kadar (ör. 30 dakikada 12). 0 = sınırsız.
+7. **Online ödeme süresi** (5–60 dk), **kapıda ödemeli onay süresi** (5–120 dk), **telefon başına açık sipariş** (1–10).
+8. **Müşteriye not:** sayfanın en üstünde görünür ("Siparişler ortalama 45 dakikada kapınızda").
+9. **Kaydet.** Sağdaki **Sayfanın bağlantısı** kartından bağlantıyı kopyalayın ya da QR'ı broşüre / siteye koyun.
+
+Sayfa kapalıyken bağlantı müşteriye "bulunamadı" der (otelin var olduğu da söylenmez). Sayfa açık ama saat dışındaysa ya
+da **hiç açık garson vardiyası yoksa** müşteri menüyü görür, "Şu an sipariş alınmıyor" yazar, sepet düğmesi çıkmaz.
+
+### Müşteri ne görür — ekran ekran
+
+1. **Menü ekranı.** Üstte otelin adı, "Paket sipariş · Paket Servis", dil seçici (Türkçe, English, Deutsch, Русский),
+   varsa müşteriye not ve sipariş saatleri. Grupların kısayolları; her üründe görsel, ad, açıklama, fiyat (vergi dahil),
+   alerjen çipleri, tükendi rozeti. Ürünün altında **Ekle**; eklenen üründe − / adet / + düğmeleri. Altta sabit çubuk:
+   "Siparişi tamamla · 3 ürün · 485,00 ₺".
+2. **Sepet ve teslim ekranı.** Sepetteki her ürün (adet, tutar, "Not (ör. acısız)" kutusu, −), ürünler / paket ücreti /
+   toplam ve "Kesin tutar siparişte hesaplanır" notu. En az tutarın altındaysa sarı uyarı: "En az sipariş 300,00 ₺ (paket
+   ücreti hariç)" ve gönder düğmesi kapalı. **Teslim bölgesi** seçimi (altında "Paket ücreti 35,00 ₺ · en az 300,00 ₺ ·
+   yaklaşık 50 dk"), ad soyad, telefon, adres, adres tarifi, sipariş notu.
+3. **Ödeme.** Açık seçenekler radyo düğmeleriyle; kapıda nakitte "Hangi tutarla ödeyeceksiniz?" (kurye para üstü
+   getirir). Kapıda ödemede "Restoran telefonla arayıp onaylar", online ödemede "Güvenli ödeme sayfasına
+   yönlendirileceksiniz" yazar; Sanal POS test ortamındaysa "Test ortamı: gerçek ödeme alınmaz".
+4. **Onay kutusu** (adın, telefonun, adresin teslim için işlenmesi) ve **Siparişi gönder · 520,00 ₺**. Basınca düğme
+   bir an "Güvenlik doğrulaması yapılıyor…" der (tarayıcı işlem sorusunu çözer, ~1 sn), sonra "Gönderiliyor…".
+5. **Online ödemede** müşteri sağlayıcının sayfasına (iyzico; test ortamında taklit sayfa) gider, kartla öder, otomatik olarak
+   **takip sayfasına** döner: "Ödemeniz alındı. Teşekkür ederiz!".
+6. **Takip sayfası:** "Sipariş PS-2026-000042", durum rozeti ve beş adımlı çizgi (Alındı → Mutfakta → Hazırlanıyor →
+   Yolda → Teslim), tahmini teslim saati, ödeme / onay için son saat, kalemler ve toplam, **Restoranı ara**. Ödeme
+   bekleyen siparişte **Kartla öde** (yarıda kaldıysa tekrar), ödeme ya da onay öncesi **Siparişi iptal et**. Sayfa 20
+   saniyede bir kendiliğinden tazelenir. Müşteri bağlantıyı saklarsa siparişini istediği an izler.
+
+### Personel ne yapar — paket panosu
+
+Panonun üstündeki **Online siparişler** şeridi (yalnız bekleyen varsa görünür). Her kartta müşteri, numara, ödeme türü,
+bölge, adres + tarif, telefon (dokununca arar), kalemler + notlar, toplam, bozuk para, "12 dk içinde onaylanmazsa iptal".
+
+| Kart durumu | Ne demek | Düğmeler |
+|-------------|----------|----------|
+| **Onay bekliyor** (sarı) | Kapıda ödemeli; mutfağa düşmedi | **Onayla — mutfağa gönder**, **Reddet** |
+| **Ödeme bekleniyor** | Müşteri kartla ödemedi (ya da ödüyor: "müşteri şu an ödüyor") | **İptal et** (ödeme sürerken de; geç gelen ödeme iade zili çaldırır) |
+| **Ödendi — mutfağa gönderilecek** | Ödeme alındı ama aktör gönderemedi (kapalı / vardiya yoktu) | **Mutfağa gönder** |
+
+**Onayla / Mutfağa gönder** siparişi mutfağa düşürür: adisyon onaylayan garsonun açık vardiyasında (yoksa paket noktasının
+en erken açılmış vardiyasında) açılır, aynı numarayla paket sipariş panonun "Mutfakta" sütununa geçer, kaynağı
+**"Web / platform"**, mutfak ekranına "Paket · müşteri" kartı düşer. Bundan sonrası personelin girdiği paket siparişle
+aynıdır: hazırlanıyor, hazır, kurye ata, yola çıkar, teslim.
+
+Kalemler **müşterinin gördüğü fiyatla** adisyona yazılır (menü fiyatı sipariş ile onay arasında değişse de). Vergi ayarı
+bu arada değişip adisyon toplamı siparişin toplamından farklı çıkarsa sipariş düşmez, "toplam farklı" uyarısı verir:
+müşteriyle görüşüp siparişi iptal edin, yeniden verdirin.
+
+### Online ödeme — sayılarla örnek
+
+Ayar: bölge **Lara** — paket ücreti 35 TL, en az 300 TL, 50 dk; bölge **Merkez** — ücret 0, en az 150 TL, 40 dk. Vergi: KDV
+%10 dahil. Garson Mehmet 18:00'de paket noktasında 500 TL avansla vardiya açmış.
+
+1. 19:12 Ayşe Demir sayfadan 2 × Izgara köfte (225) + 1 × Ayran (35) seçer: ürünler **485,00**; bölge Lara: paket ücreti
+   **35,00**; toplam **520,00 TL**. "Şimdi kartla öde" → Gönder.
+2. Sunucu toplamı kendisi hesaplar (485 + 35 = 520), **PS-2026-000042** numaralı online siparişi "ödeme bekleniyor"
+   açar, aynı işlemde **520,00 TL'lik Sanal POS linki** (19:27'ye kadar geçerli) oluşturur, müşteriyi ödeme sayfasına
+   yönlendirir. Panoda kart: "Ödeme bekleniyor · 15 dk içinde ödenmezse iptal".
+3. Ayşe kartla öder; sağlayıcı müşteriyi takip sayfasına döndürür. Sunucu sonucu sağlayıcıya sorar: imza, tutar (520,00),
+   para birimi, sepet kimliği tutuyor → link **Ödendi**, sipariş **Ödendi**, `fnb.online_order.paid` olayı.
+4. **Restoran aktörü** olayı alır: Mehmet'in vardiyasında **ADS-2026-001187** açılır: Izgara köfte 2 × 225 = 450,
+   Ayran 35, Paket servis ücreti 35 → **520,00**; adisyona **Sanal POS 520,00** ön ödeme yazılır; paket sipariş
+   PS-2026-000042 "Mutfakta", teslim hedefi 20:04 (50 dk). Mehmet'in ziline "Online sipariş PS-2026-000042 mutfakta".
+5. Takip sayfası: "Mutfakta" → "Hazırlanıyor" → "Yolda" → "Teslim edildi". Kurye kapıda **hiçbir şey almaz** (kartta
+   "Ödendi"); teslimde adisyon kapanır, stok aktörü 2 köfte reçetesini düşer.
+6. **Kasa:** Sanal POS ödemesi Mehmet'in vardiyasına bağlıdır ama **nakit değildir**: vardiya kapanışında beklenen nakit
+   = 500 avans + nakit tahsilatlar; 520 TL "Sanal POS" satırında ayrı görünür. Muhasebede para **bankaya** gider:
+   Muhasebe → Yöntem eşlemesi'nde "Restoran ve oda servisi → Sanal POS" satırını iyzico'nun bağlı olduğu banka hesabına
+   eşleyin; eşleme yoksa kayıt "Ön muhasebe" görevine düşer.
+
+### Kapıda ödeme — sayılarla örnek
+
+19:40 Can Yıldız, bölge Merkez, 2 × Lahmacun (95) + 1 × Künefe (190) = **380,00 TL** (Merkez'de ücret 0, en az 150 tuttu),
+"Kapıda nakit", "500 TL ile ödeyeceğim". Panoda sarı kart: "**Onay bekliyor** · 20 dk içinde onaylanmazsa iptal · 500,00
+bozuk". Garson telefona dokunur, Can'ı arar, adresi doğrular, **Onayla — mutfağa gönder** der. Paket sipariş kapıda nakit
+380,00, "500,00 bozuk" notuyla mutfağa düşer; kurye 120 TL para üstü götürür; teslimde 380 TL kuryenin kasasına girer.
+
+### İptal ve iade
+
+| Durum | Kim, nasıl | Sonuç |
+|-------|-----------|-------|
+| Ödeme / onay bekliyor | **Müşteri:** takip sayfasında "Siparişi iptal et". **Garson:** panoda "Reddet / İptal et" + sebep | Sipariş iptal, açık ödeme linki iptal; müşteri "Restoran siparişi iptal etti" görür (gerekçe gösterilmez) |
+| Süre doldu | Dakikalık iş | Ödenmeyen: "Ödeme süresinde yapılmadı"; onaylanmayan: "Restoran süresinde onaylayamadı" + garsona zil |
+| Ödeme sürüyor (müşteri ödeme sayfasında) | Müşteri ya da garson yine iptal edebilir | Link de iptal olur; müşteri sonradan ödemeyi tamamlarsa sipariş mutfağa düşmez, **kritik zil** çalar → iade edin |
+| Kapıda ödemeli, mutfağa düşmüş | Paket sipariş ekranından normal **İptal et** (mutfak başladıysa şef garson + zayi) | Para alınmadığı için iade yok |
+| **Online ödenmiş, mutfağa düşmüş, teslim edilmemiş** | Paket sipariş ekranı → "Online sipariş sayfasından" kartı → **İptal et ve karta iade et** (şef garson) | Tek işlemde: Sanal POS ön ödemesinin ters kaydı (−520), paket sipariş iptal, kalemler iptal (hazırlanmışsa zayi), adisyon 0 ile kapanır. **Karta iade isteği** ikinci bir yetkilinin onayına gider (Onaylar); onaylanınca sağlayıcıdan iade edilir, link "İade: 520,00" olur |
+| Online ödenmiş ve **teslim edilmiş** | Sanal POS → Linkler → link → **İade** (dört göz) | Para karta döner; POS / muhasebe kaydını muhasebe elle düzeltir |
+| Sipariş iptalken ödeme geldi (müşteri eski sekmeden ödedi) | — | Mutfağa gönderilmez; **kritik zil**: "İptal edilmiş online siparişe ödeme" → link ekranından iade edin |
+
+Online ödenmiş siparişte paket ekranındaki düz **İptal et** reddedilir ("online ödendi; İptal et ve karta iade et ile iptal
+edin"): para karta dönmeden sipariş kapanmasın diye.
+
+**İade örneği:** PS-2026-000042 hazırlanırken Ayşe arar, vazgeçer. Şef garson "İptal et ve karta iade et", sebep "Müşteri
+vazgeçti", "hazırlanan ürünler zayi" işaretli. Adisyonda Sanal POS 520,00 ve ters kayıt −520,00; köfteler zayi (stoktan
+düşer); adisyon 0 ile kapanır. Onaylar ekranına "Karta iade: 520,00 TRY — Online sipariş PS-2026-000042" düşer; müdür
+onaylar → iyzico iadesi → link "İade edildi 520,00". Takip sayfası "İptal edildi — kartla ödediyseniz tutar kartınıza
+iade edilir" der.
+
+### Kötüye kullanıma karşı
+
+- **Hız sınırı:** aynı IP'den dakikada en fazla 5 sipariş, 60 menü okuması; takip bağlantısı başına dakikada 120 okuma, 10
+  işlem. Üstünde misafir uçlarının ortak IP tavanı.
+- **İşlem sorusu (captcha yerine):** tarayıcı her siparişte sunucunun verdiği soruyu ~65 bin SHA-256 denemesiyle çözer
+  (telefonda ~1 sn). Soru 15 dk geçerli, **tek kullanımlıktır**, otel koduna bağlıdır. Üçüncü taraf captcha, çerez, iz
+  sürme yoktur.
+- **Görünmez tuzak alanı:** insan görmez; bot doldurursa sipariş alınmaz.
+- **Telefon başına açık sipariş** ve **dilim başına sipariş** sınırları; kapıda ödemede **personel onayı**.
+- **SMS doğrulama kodu yoktur:** otelin bildirim kanalı konaklamaya bağlıdır ve kod metni personelin bildirim listesine
+  düşerdi; kapıda ödemede telefonla onay aynı işi görür, online ödemede kart doğrulaması zaten vardır.
+- Takip bağlantısı imzalıdır (otel sırrından türetilen anahtarla); numara tahmin edilerek başkasının siparişi görülemez.
+  Sayfalar maliyet, ürün kodu, istasyon, vergi kategorisi, otel kimliği göstermez.
+
+### Yemek platformları
+
+Ayar ekranının sağında **Yemek platformları**: Yemeksepeti, Getir Yemek, Trendyol Yemek, Migros Yemek — hepsi
+**"Doküman bekleniyor"**. Resmî entegrasyon dokümanı ve üye iş yeri anahtarı gelince her biri kendi bağlantısıyla eklenecek
+(uydurma bağlantı yazılmadı). O güne kadar platform siparişini **Yeni paket sipariş**ten "Web / platform" kaynağıyla girin.
+
+### Arka planda
+
+- Olaylar: **online sipariş değişti** (`pos.online_order.changed` — panonun canlı tazelenmesi), **online sipariş ödendi**
+  (`fnb.online_order.paid` — Restoran aktörü). Mutfağa düşünce olağan paket olayları (`pos.delivery.changed`,
+  `fnb.order.placed`).
+- **Restoran aktörü** (Yönetim → Aktörler → "Restoran aktörü", fnb-worker): ödenmiş siparişi mutfağa düşürür. Kapalıysa
+  ya da açık vardiya yoksa iş **"Restoran" görevine** düşer (garson görür) ve şeritte "Mutfağa gönder" çıkar. Ayrıntı:
+  "Arka planda ne oluyor" bölümünde **Restoran aktörü**.
+- **Dakikalık iş:** süresi dolan ödeme / onay bekleyen siparişleri iptal eder (ödemesi sürmekte olanı atlar).
+- Sanal POS linki listede "Online PS-2026-000042" diye görünür; konaklamanın ödeme sayfasında açılmaz.
+
+### Sık yapılan hatalar (online sipariş)
+
+- **Vardiya açmadan sayfayı açık bırakmak.** Açık vardiya yoksa sayfa "sipariş alınmıyor" der; müşteri kaybedersiniz.
+  Paket noktasında ya da noktasız bir garson vardiyası açık olmalı.
+- **Paket noktasında satılan menü grubu tanımlamamak.** Grupların "satıldığı satış noktaları" yalnız salonu içeriyorsa
+  online menü boş görünür.
+- **Misafir portalı dış adresini girmemek.** Bağlantı / QR yanlış adresle kurulur; online ödeme açılamaz (ödeme sonrası
+  takip sayfasına dönüş orada).
+- **Kapıda ödemeli siparişi aramadan onaylamak.** Onay, sahte siparişe karşı tek güvencedir; adres bölgesi de burada
+  doğrulanır (müşteri yanlış bölge seçtiyse reddedip doğru bölgeyle yeniden verdirin).
+- **Online ödenmiş siparişi düz iptal etmeye çalışmak.** "İptal et ve karta iade et"i kullanın; iadenin onayını bekletmeyin
+  (Onaylar ekranı).
+- **Sanal POS test ortamındayken sayfayı müşteriye açmak.** Test ortamında para alınmaz; ödeme seçeneklerinin altında
+  "test ortamında" uyarısı varken canlıya geçmeden duyurmayın. Test ortamında büyük ödeme eşiğini aşan online sipariş
+  alınmaz.
+- **Yöntem eşlemesini unutmak.** "Restoran ve oda servisi → Sanal POS" eşlemesi yoksa her online ödeme muhasebecinin
+  önüne görev olarak düşer.
 
 ## Satış raporu
 
@@ -515,6 +701,9 @@ Etkinlikler → **Mutfak planı** (≤ 7 gün): kesin menülerden, servis saatin
 | Eşik üstü düzeltme / tahsilat onayı | Onay karar yetkisi olan **başka** kişi (dört göz) |
 | Menü, masa, satış noktası, politika tanımları; ürün görseli; QR menüyü açmak / kapatmak, masa kartı | Müdür ("tanım" yetkisi) |
 | QR menüyü görmek | Herkes (giriş gerekmez) — politikada açıksa |
+| Online siparişi onaylamak / reddetmek / mutfağa göndermek | Garson ("işletme" yetkisi) |
+| Online ödenmiş siparişi iptal edip karta iade istemek | Şef garson ("gözetim" yetkisi); iadenin onayı başka bir yetkili (dört göz) |
+| Online sipariş sayfasını açmak / ayarlamak | Müdür ("tanım" yetkisi) |
 | Satış raporu, oda servisi raporu, vardiyaların tamamı | Muhasebe ve müdür ("rapor" yetkisi) |
 | Mutfak ekranı | Garsonla aynı yetki (mutfak tableti) |
 | Tepsi toplama, oda servisi bağlantısı verme | Garson **veya** istek yönetimi (kat hizmetleri, ön büro) |
@@ -582,6 +771,7 @@ Etkinlikler → **Mutfak planı** (≤ 7 gün): kesin menülerden, servis saatin
 - **Her masa için ayrı QR basmaya çalışmak.** QR satış noktasına bağlıdır, masaya değil; aynı kart bütün masalarda kullanılır.
 - **Tepsi ücretini elle ürün olarak eklemek.** Sistem ücreti kendisi ekler; elle eklemek çift ücret yazar.
 - **Kahvaltı kartına geçmiş saat ya da çıkış sonrası saat yazmak.** Sistem reddeder (en az 10 dk sonra, en fazla 3 gün, çıkış gününden önce).
+- **Online sipariş şeridini izlememek.** Kapıda ödemeli online sipariş onaylanmadan mutfağa düşmez; süresi dolunca iptal olur ve müşteri "restoran onaylayamadı" görür. Panoyu açık tutun, zili sessize almayın.
 - **Kuryeye vardiya açtırmadan "yola çıkar" demek.** Kapıda para varsa kuryenin açık vardiyası şarttır; para onun kasasına girer.
 - **Reçetesiz ürün satmak ve stok düşmediğine şaşırmak.** Her satılan yiyecek-içeceğe reçete bağlayın; aksi halde stok düşmez, maliyet raporu eksik çıkar.
 - **Fire yüzdesini net miktara önceden ekleyip bir de fire yazmak.** Net miktar temizlenmiş halidir; fire ayrı alandadır. İkisini birden yapmak maliyeti şişirir.

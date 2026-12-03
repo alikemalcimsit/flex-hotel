@@ -7,7 +7,8 @@ import { errorText, useI18n } from '../i18n.jsx';
 
 /**
  * Portalın ana sayfası: karşılama, rezervasyon özeti, online check-in durumu ve konaklamaya göre açılan kutular
- * (hesap, istek, oda servisi, sohbet, kartla ödeme; dijital anahtar "yakında"). Apart'ta (modül 64) kiracının sözleşme kartı.
+ * (hesap, istek, oda servisi, sohbet, kartla ödeme; dijital anahtar "yakında"). Apart'ta (modül 64) kiracının sözleşme kartı;
+ * devremülkte (modül 66) malikin hakları.
  */
 export function HomePage() {
   const { token, overview } = usePortal();
@@ -83,6 +84,10 @@ export function HomePage() {
 
       {overview.lease && <LeaseCard lease={overview.lease} currency={hotel.currency} />}
 
+      {overview.clinic && <ClinicCard clinic={overview.clinic} currency={hotel.currency} />}
+
+      {overview.timeshare && <TimeshareCard timeshare={overview.timeshare} currency={hotel.currency} />}
+
       {overview.loyalty && <LoyaltyCard loyalty={overview.loyalty} currency={hotel.currency} />}
 
       <section className="grid grid-cols-2 gap-3">
@@ -153,6 +158,52 @@ function CheckinCard({ checkin, token }) {
           {action.label} <Icon name="arrowRight" className="size-4" />
         </Link>
       )}
+    </section>
+  );
+}
+
+/** Klinik hastası (modül 68): yaklaşan randevular ve tedavi planı (seans ilerlemesi, toplam, ödenen, kalan depozito). Tıbbi bilgi yok. */
+function ClinicCard({ clinic, currency }) {
+  const { t, fmt } = useI18n();
+  const upcoming = clinic.appointments.filter((row) => row.upcoming);
+  return (
+    <section className="rounded-card border border-line bg-surface p-5 shadow-soft">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Icon name="calendar" className="size-5" />
+          <h2 className="font-bold text-ink">{t('clinic.title')}</h2>
+        </div>
+        <Badge tone="info">{t('clinic.file', { number: clinic.fileNo })}</Badge>
+      </div>
+      <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('clinic.appointments')}</h3>
+      {upcoming.length === 0 ? (
+        <p className="mt-2 text-sm text-ink-muted">{t('clinic.noAppointments')}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line text-sm">
+          {upcoming.map((row) => (
+            <li key={row.id} className="flex items-center justify-between gap-3 py-2">
+              <span>
+                <span className="font-semibold text-ink">{fmt.day(row.day)} · {row.time}</span>
+                <span className="block text-xs text-ink-muted">{row.doctor}{row.service ? ` · ${row.service}` : ''}</span>
+              </span>
+              <Badge tone={row.status === 'CONFIRMED' ? 'success' : 'neutral'}>{row.statusLabel}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      {clinic.plans.map((plan) => (
+        <div key={plan.id} className="mt-4 rounded-item bg-surface-muted px-3 py-2 text-sm">
+          <p className="font-semibold text-ink">{t('clinic.plans')}: {plan.title} <span className="text-xs text-ink-muted">({plan.code} · {plan.statusLabel})</span></p>
+          {plan.progress.total > 0 && <p className="text-xs text-ink-soft">{t('clinic.sessions', { done: plan.progress.done, total: plan.progress.total })}</p>}
+          <dl className="mt-2 grid grid-cols-3 gap-2">
+            <div><dt className="text-xs text-ink-muted">{t('clinic.total')}</dt><dd className="font-semibold tabular-nums">{fmt.money(plan.total, currency)}</dd></div>
+            <div><dt className="text-xs text-ink-muted">{t('clinic.paid')}</dt><dd className="font-semibold tabular-nums">{fmt.money(plan.paid, currency)}</dd></div>
+            <div><dt className="text-xs text-ink-muted">{t('clinic.depositDue')}</dt><dd className="font-semibold tabular-nums">{fmt.money(plan.depositDue, currency)}</dd></div>
+          </dl>
+          {plan.status === 'QUOTED' && plan.validUntil && <p className="mt-1 text-xs text-ink-muted">{t('clinic.validUntil', { date: fmt.day(plan.validUntil) })}</p>}
+        </div>
+      ))}
+      <p className="mt-3 text-xs text-ink-muted">{t('clinic.hint')}</p>
     </section>
   );
 }
@@ -246,6 +297,61 @@ function LeaseCard({ lease, currency }) {
         </>
       )}
       <p className="mt-3 text-xs text-ink-muted">{t('lease.hint')}</p>
+    </section>
+  );
+}
+
+const TIMESHARE_TONES = Object.freeze({ RESERVED: 'success', RENTAL: 'warning', BLOCKED: 'danger', CONFLICT: 'danger', SKIPPED: 'neutral' });
+
+/** Devremülk malikinin hakları (modül 66, salt okunur): hisseler, bu ve gelecek yılın haftaları, puan, aidat borcu, açık takaslar. */
+function TimeshareCard({ timeshare, currency }) {
+  const { t, fmt } = useI18n();
+  const overdue = Number(timeshare.dues.overdue);
+  const open = Number(timeshare.dues.open);
+  return (
+    <section className="rounded-card border border-line bg-surface p-5 shadow-soft">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Icon name="key" className="size-5" />
+          <h2 className="font-bold text-ink">{t('timeshare.title')}</h2>
+        </div>
+        <Badge tone="info">{t('timeshare.owner', { number: timeshare.ownerNo })}</Badge>
+      </div>
+      <ul className="mt-3 divide-y divide-line text-sm">
+        {timeshare.shares.map((share) => (
+          <li key={`${share.unit}-${share.weekNumber}`} className="py-2">
+            <span className="font-semibold text-ink">{t('timeshare.week', { unit: share.unit, week: share.weekNumber })}</span>
+            <span className="ml-2 text-xs text-ink-muted">{t(`timeshare.season.${share.season}`)}</span>
+            {share.usages.map((usage) => (
+              <span key={usage.year} className="mt-1 flex items-center justify-between gap-3">
+                <span className="text-xs text-ink-soft">
+                  {usage.year}: {usage.checkIn ? t('home.dates', { from: fmt.day(usage.checkIn), to: fmt.day(usage.checkOut) }) : '—'}
+                  {(usage.unit !== share.unit || usage.weekNumber !== share.weekNumber) && ` · ${t('timeshare.week', { unit: usage.unit, week: usage.weekNumber })}`}
+                  {usage.ownerShare && ` · ${t('timeshare.share', { amount: fmt.money(usage.ownerShare, currency) })}`}
+                </span>
+                <Badge tone={TIMESHARE_TONES[usage.status] ?? 'neutral'}>{t(`timeshare.status.${usage.status}`)}</Badge>
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+        {timeshare.points && (
+          <div>
+            <dt className="text-xs text-ink-muted">{t('timeshare.points')}</dt>
+            <dd className="font-semibold tabular-nums">{timeshare.points.available.toLocaleString()}</dd>
+          </div>
+        )}
+        <div>
+          <dt className="text-xs text-ink-muted">{t('timeshare.dues')}</dt>
+          <dd className={`font-semibold tabular-nums ${overdue > 0 ? 'text-danger-ink' : ''}`}>
+            {open > 0 ? fmt.money(timeshare.dues.open, currency) : t('timeshare.duesNone')}
+            {overdue > 0 && <span className="block text-xs">{t('timeshare.overdue')}: {fmt.money(timeshare.dues.overdue, currency)}</span>}
+          </dd>
+        </div>
+      </dl>
+      {timeshare.openSwaps > 0 && <p className="mt-2 text-xs text-ink-soft">{t('timeshare.swaps', { count: timeshare.openSwaps })}</p>}
+      <p className="mt-3 text-xs text-ink-muted">{t('timeshare.hint')}</p>
     </section>
   );
 }

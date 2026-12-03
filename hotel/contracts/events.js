@@ -225,6 +225,8 @@ export const EVENT_LABELS = Object.freeze({
   'reviews.changed': 'Misafir yorumları değişti (yorum, yükleme, anomali)',
   'dormitory.changed': 'Yurt değişti (oda / yatak, öğrenci, dönem, kayıt, kapı, izin, yemek, ayar)',
   'apartment.changed': 'Apart değişti (daire, kira sözleşmesi, aylık dönem, sayaç, ayar)',
+  'timeshare.changed': 'Devremülk değişti (malik, hisse, yıllık dağıtım, kiralama, takas, puan, aidat, ayar)',
+  'clinic.changed': 'Klinik değişti (randevu, hasta, onay, tedavi planı, seans, transfer, hekim, hizmet, ayar)',
   'marina.changed': 'Marina değişti (iskele / bağlama yeri, tekne, tarife, sözleşme, sayaç, kara hizmeti, ayar)',
   'online_checkin.changed': 'Online check-in değişti (gönderildi, onaylandı, düzeltme, giriş)',
   'guest_portal.link.changed': 'Misafir portalı bağlantısı verildi / iptal edildi / davet gönderildi',
@@ -243,6 +245,8 @@ export const EVENT_LABELS = Object.freeze({
   'spa.charged': 'Spa ücreti odaya yazıldı (iş olayı)',
   'fnb.order.placed': 'Restoran siparişi mutfağa gitti (iş olayı)',
   'fnb.order.paid': 'Restoran adisyonu kapandı: satılanlar (iş olayı)',
+  'fnb.online_order.paid': 'Online paket sipariş Sanal POS ile ödendi (iş olayı; mutfağa gönderilecek)',
+  'pos.online_order.changed': 'Online paket sipariş (geldi, ödendi, onaylandı, mutfağa düştü, iptal) ya da ayarı değişti',
 
   'promotion.changed': 'Promosyon değişti',
   'promotion.coupons.changed': 'Kuponlar değişti',

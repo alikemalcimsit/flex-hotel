@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@hotelos/ui';
 import { TabNav } from '../../components/TabNav.jsx';
 import { DELIVERY_HISTORY_PATH, DELIVERY_PATH, NEW_DELIVERY_PATH } from '../../lib/delivery.js';
+import { ONLINE_ORDER_SETTINGS_PATH } from '../../lib/onlineOrder.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 
 /**
@@ -13,6 +14,8 @@ export function DeliveryTabs() {
   const tabs = [
     { to: DELIVERY_PATH, label: 'Pano', icon: 'dashboard', end: true },
     { to: DELIVERY_HISTORY_PATH, label: 'Geçmiş', icon: 'list' },
+    // Online sipariş sayfasının ayarı ve bağlantısı (modül 42'nin public sayfası).
+    { to: ONLINE_ORDER_SETTINGS_PATH, label: 'Online sipariş', icon: 'globe' },
   ];
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

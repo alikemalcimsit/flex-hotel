@@ -52,6 +52,10 @@ export function triggerSkipReason(trigger, reservation, businessDate) {
     case 'SPA_REMINDER':
       // Spa randevusu gelecek ya da içerideki misafirin olabilir (gelmeden önce de alınır).
       return ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(reservation.status) ? null : `Rezervasyon durumu uygun değil (${reservation.status})`;
+    case 'CLINIC_BOOKED':
+    case 'CLINIC_REMINDER':
+      // Klinik (modül 68): hastanın hesabı odasız, opsiyonlu bir rezervasyondur; iptal edilmemiş hesaba gider.
+      return ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(reservation.status) ? null : `Hasta hesabı uygun değil (${reservation.status})`;
     case 'PAYMENT_LINK':
       // Sanal POS ödeme linki (modül 50): personel gönderir; iptal edilmiş konaklamaya gitmez.
       return reservation.status === 'CANCELLED' ? 'Rezervasyon iptal edilmiş' : null;

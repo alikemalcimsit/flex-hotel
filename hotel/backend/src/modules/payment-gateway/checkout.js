@@ -7,7 +7,7 @@ import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { recordGatewayPaymentInTx } from '../payments/service.js';
 import { getHotelSettings } from '../settings/service.js';
 import { GatewayProviderError, gatewayProviderFor } from './providers/index.js';
-import { callbackUrl, loadGatewaySettings, logLinkEvent, money, payPageUrl, prisma, providerContext, testCheckoutUrl } from './shared.js';
+import { callbackUrl, loadGatewaySettings, logLinkEvent, money, prisma, providerContext, resultPageUrl, testCheckoutUrl } from './shared.js';
 
 /**
  * Misafirin ödemesi (modül 50), oturumsuz `/public/pay/:code`.
@@ -39,9 +39,25 @@ const cents = (value) => Math.round(Number(value ?? 0) * 100);
 
 /** @param {string} code */
 async function findByCode(code) {
-  const link = await prisma.paymentLink.findFirst({ where: { code, reservation: { deletedAt: null } } });
+  // Online paket siparişin linkinde konaklama yoktur (modül 42'nin public sayfası).
+  const link = await prisma.paymentLink.findFirst({ where: { code, OR: [{ reservationId: null }, { reservation: { deletedAt: null } }] } });
   if (!link) throw new NotFoundError('Ödeme bağlantısı bulunamadı');
   return link;
+}
+
+/**
+ * Sağlayıcıya giden alıcı: konaklamanın misafiri ya da online siparişin müşterisi (kimlik / e-posta yok; sağlayıcı
+ * adaptörü otelin e-postasına ve genel kimlik numarasına düşer).
+ * @param {any} link
+ */
+async function buyerOf(link) {
+  if (link.onlineOrderId) {
+    const order = await prisma.onlineOrder.findFirst({ where: { id: link.onlineOrderId }, select: { id: true, customerName: true, phone: true } });
+    const [firstName, ...rest] = order.customerName.split(/\s+/);
+    return { id: order.id, firstName, lastName: rest.join(' ') || firstName, email: null, phone: `+${order.phone.replace(/^\+/, '')}`, idType: null, idNumber: null, nationality: null };
+  }
+  const reservation = await prisma.reservation.findFirst({ where: { id: link.reservationId }, select: { guest: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, idType: true, idNumber: true, nationality: true } } } });
+  return reservation.guest;
 }
 
 /** Link açıldığı sağlayıcı / ortamla hâlâ geçerli mi? @param {any} link @param {any} settings */
@@ -53,6 +69,8 @@ const GUEST_ERROR_TEXT = Object.freeze({ 'T-DECLINED': 'Kart reddedildi; başka 
 /** Misafirin gördüğü özet (en az veri). @param {string} code */
 export async function publicPaymentLink(code) {
   const link = await findByCode(code);
+  // Online siparişin ödemesi sipariş takip sayfasından yapılır.
+  if (link.onlineOrderId) throw new NotFoundError('Ödeme bağlantısı bulunamadı');
   const [hotel, settings, reservation] = await Promise.all([
     getHotelSettings(link.hotelId),
     loadGatewaySettings(prisma, link.hotelId),
@@ -108,13 +126,10 @@ export async function startPayment(code, meta = {}) {
     try {
       const provider = gatewayProviderFor(current.provider);
       if (!provider) throw new GatewayProviderError('Sağlayıcı tanımsız', { code: 'GATEWAY_CONFIG' });
-      const [hotel, reservation] = await Promise.all([
-        getHotelSettings(current.hotelId),
-        prisma.reservation.findFirst({ where: { id: current.reservationId }, select: { guest: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, idType: true, idNumber: true, nationality: true } } } }),
-      ]);
+      const [hotel, buyer] = await Promise.all([getHotelSettings(current.hotelId), buyerOf(current)]);
       const session = await provider.initialize(providerContext(current.hotelId, { ...settings, environment: current.environment }), {
         link: { id: current.id, amount: money(current.amount), currency: current.currency, description: current.description },
-        guest: reservation.guest,
+        guest: buyer,
         hotel: { name: hotel.name, address: hotel.address ?? null, city: null, country: 'Turkey' },
         conversationId: current.conversationId,
         callbackUrl: callbackUrl(settings, current.code),
@@ -202,6 +217,10 @@ async function postPaid(link, token, result, actor) {
     await tx.$executeRaw`SELECT "id" FROM "PaymentLink" WHERE "id" = ${link.id} FOR UPDATE`;
     const row = await tx.paymentLink.findUnique({ where: { id: link.id } });
     const duplicate = row.status === 'PAID' && row.providerPaymentId && row.providerPaymentId !== result.paymentId;
+    if (row.onlineOrderId) {
+      await settleOnlineOrderLink(tx, stage, { row, token, result, actor, duplicate });
+      return;
+    }
     if (row.status === 'PAID' && !duplicate && row.paymentId) return;
     const paymentId = await recordGatewayPaymentInTx(tx, stage, {
       hotelId: row.hotelId,
@@ -227,6 +246,32 @@ async function postPaid(link, token, result, actor) {
     await logLinkEvent(tx, stage, row, { kind: 'PAID', ok: true, code: result.code, message: `${money(result.paidPrice)} ${row.currency} · ${result.cardBrand ?? 'kart'} •••• ${result.last4 ?? '—'} · ödeme ${result.paymentId}`, actor, status: 'PAID' });
     await raiseStaffAlert(tx, stage, { hotelId: row.hotelId, kind: 'PAYMENT_GATEWAY', severity: 'INFO', title: `Online ödeme alındı: ${money(result.paidPrice)} ${row.currency}`, body: `${row.description ?? ''} — folyoya sanal POS ödemesi olarak yazıldı.`, link: `/sanal-pos/linkler/${row.id}`, permission: PERMISSIONS.PAYMENT_GATEWAY_VIEW, entityType: 'PaymentLink', entityId: row.id, dedupeKey: `gateway:${row.id}:paid` });
   });
+}
+
+/**
+ * Online paket siparişin ödemesi (modül 42'nin public sayfası): folyo yok. Link "ödendi", sipariş "ödendi" olur ve
+ * `fnb.online_order.paid` yayınlanır — restoran aktörü (fnb-worker) mutfağa düşürür; POS ödemesi o an adisyona yazılır.
+ * Sipariş bu arada iptal edildiyse (eski sekmeden ödeme) olay yine gider: aktör iade uyarısı çalar. Aynı linke ikinci
+ * gerçek ödeme yazılmaz, iade zili çalar.
+ * @param {any} tx @param {Function} stage @param {{ row: any, token: string, result: any, actor: string, duplicate: boolean }} input
+ */
+async function settleOnlineOrderLink(tx, stage, { row, token, result, actor, duplicate }) {
+  if (duplicate) {
+    await logLinkEvent(tx, stage, row, { kind: 'PAID', ok: false, code: 'DUPLICATE', message: `Aynı siparişe ikinci ödeme (${result.paymentId}); müşteriye iade edin`, actor });
+    await raiseStaffAlert(tx, stage, { hotelId: row.hotelId, kind: 'PAYMENT_GATEWAY', severity: 'CRITICAL', title: 'Online siparişe ikinci ödeme', body: `${row.description ?? ''}: müşteri iki kez ödedi (${money(result.paidPrice)} ${row.currency}). Sağlayıcı panelinden ikinci ödemeyi iade edin.`, link: `/sanal-pos/linkler/${row.id}`, permission: PERMISSIONS.PAYMENT_GATEWAY_SEND, entityType: 'PaymentLink', entityId: row.id, dedupeKey: `gateway:${row.id}:dup:${result.paymentId}` });
+    return;
+  }
+  // Önceki tur yazamadıysa (NOT_POSTED) yeniden işlenir; yoksa sonuç zaten yazılı.
+  if (row.status === 'PAID' && row.failureCode !== 'NOT_POSTED') return;
+  await tx.paymentLink.update({
+    where: { id: row.id },
+    data: { status: 'PAID', paidAt: row.paidAt ?? new Date(), paidAmount: money(result.paidPrice), providerPaymentId: result.paymentId, providerItems: result.items ?? [], cardBrand: result.cardBrand, cardLast4: result.last4, installment: result.installment, failureCode: null, failureMessage: null, providerToken: token },
+  });
+  await logLinkEvent(tx, stage, row, { kind: 'PAID', ok: true, code: result.code, message: `${money(result.paidPrice)} ${row.currency} · ${result.cardBrand ?? 'kart'} •••• ${result.last4 ?? '—'} · ödeme ${result.paymentId}`, actor, status: 'PAID' });
+  const order = await tx.onlineOrder.findFirst({ where: { id: row.onlineOrderId }, select: { id: true, number: true } });
+  const { count } = await tx.onlineOrder.updateMany({ where: { id: order.id, status: 'PENDING_PAYMENT' }, data: { status: 'PAID', paidAt: new Date() } });
+  if (count) await stage('pos.online_order.changed', { hotelId: row.hotelId, onlineOrderId: order.id, status: 'PAID', change: 'PAID' });
+  await stage('fnb.online_order.paid', { hotelId: row.hotelId, onlineOrderId: order.id, linkId: row.id, number: order.number, amount: money(row.amount), currency: row.currency });
 }
 
 /**
@@ -272,7 +317,7 @@ async function retrieveAndSettle(link, token, callbackFields, actor) {
  */
 export async function handleCallback(code, fields) {
   const link = await findByCode(code);
-  const page = (await payPageUrl(link.hotelId, code)) ?? '/';
+  const page = (await resultPageUrl(link)) ?? '/';
   const token = String(fields?.token ?? '');
   if (!token) return `${page}?sonuc=hata`;
   try {
@@ -325,7 +370,7 @@ export async function testCheckoutPage(code, token) {
   const settings = await loadGatewaySettings(prisma, link.hotelId);
   const action = callbackUrl(settings, code);
   const safe = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-  const page = (await payPageUrl(link.hotelId, code)) ?? '/';
+  const page = (await resultPageUrl(link)) ?? '/';
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test ödeme sayfası</title>
 <style>body{font-family:system-ui,sans-serif;background:#f4f4f5;margin:0;padding:24px;color:#18181b}main{max-width:420px;margin:0 auto;background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 3px #0002}
 .warn{background:#fef3c7;color:#92400e;padding:10px 12px;border-radius:8px;font-size:14px}button{width:100%;padding:12px;border:0;border-radius:8px;font-size:16px;margin-top:12px;cursor:pointer}

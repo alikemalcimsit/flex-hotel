@@ -23,6 +23,7 @@ export default Object.freeze({
   'folio.itemSource.SPA': 'Spa appointment',
   'folio.itemSource.MARINA': 'Marina (meter / yard service)',
   'folio.itemSource.APARTMENT': 'Apartment (dues / meter)',
+  'folio.itemSource.CLINIC': 'Clinic (session / visit / transfer)',
   'folio.listView.IN_HOUSE': 'In-house',
   'folio.listView.OPEN_BALANCE': 'Open balance',
   'folio.listView.OPEN': 'All open',

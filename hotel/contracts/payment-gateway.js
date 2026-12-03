@@ -27,8 +27,8 @@ export const WIDGET_PREPAYMENT_LABELS = Object.freeze({ NONE: 'Ön ödeme yok', 
 
 export const PAYMENT_LINK_PURPOSES = Object.freeze(['PREPAYMENT', 'BALANCE', 'OTHER']);
 export const PAYMENT_LINK_PURPOSE_LABELS = Object.freeze({ PREPAYMENT: 'Ön ödeme', BALANCE: 'Bakiye', OTHER: 'Diğer' });
-export const PAYMENT_LINK_ORIGINS = Object.freeze(['STAFF', 'PORTAL', 'WIDGET']);
-export const PAYMENT_LINK_ORIGIN_LABELS = Object.freeze({ STAFF: 'Personel', PORTAL: 'Misafir portalı', WIDGET: 'Rezervasyon widget\'ı' });
+export const PAYMENT_LINK_ORIGINS = Object.freeze(['STAFF', 'PORTAL', 'WIDGET', 'ONLINE_ORDER']);
+export const PAYMENT_LINK_ORIGIN_LABELS = Object.freeze({ STAFF: 'Personel', PORTAL: 'Misafir portalı', WIDGET: 'Rezervasyon widget\'ı', ONLINE_ORDER: 'Online paket sipariş' });
 
 export const PAYMENT_LINK_STATUSES = Object.freeze(['OPEN', 'PROCESSING', 'PAID', 'FAILED', 'EXPIRED', 'CANCELLED']);
 export const PAYMENT_LINK_STATUS_LABELS = Object.freeze({

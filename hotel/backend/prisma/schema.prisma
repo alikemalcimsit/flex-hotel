@@ -110,6 +110,8 @@ enum FolioItemSource {
   MARINA
   /// Apart: aidat ve sayaç (modül 64).
   APARTMENT
+  /// Klinik: seans, randevu, transfer, gelmedi bedeli (modül 68).
+  CLINIC
 }
 
 enum PaymentMethod {
@@ -196,6 +198,8 @@ enum NotificationSource {
   SPA_BOOKED
   SPA_REMINDER
   PAYMENT_LINK
+  CLINIC_BOOKED
+  CLINIC_REMINDER
 }
 
 /// Şablonu olan olaylar.
@@ -210,6 +214,8 @@ enum NotificationTrigger {
   SPA_BOOKED
   SPA_REMINDER
   PAYMENT_LINK
+  CLINIC_BOOKED
+  CLINIC_REMINDER
 }
 
 /// Personel uyarısı türleri (üst bardaki zil).
@@ -275,6 +281,10 @@ enum StaffAlertKind {
   MARINA
   /// Modül 64: aylık dönem elle bakılmalı, biten kira sözleşmesi.
   APARTMENT
+  /// Modül 66: vadesi geçmiş devremülk aidatı, yönetim onayı bekleyen takas.
+  TIMESHARE
+  /// Klinik (modül 68): gelmedi işaretlenen randevular, depozitosu gecikmiş plan.
+  CLINIC
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -927,6 +937,8 @@ model Hotel {
   roomServiceOrders      RoomServiceOrder[]
   roomServiceLinks       RoomServiceLink[]
   deliveryOrders         DeliveryOrder[]
+  onlineOrders           OnlineOrder[]
+  onlineOrderSettings    OnlineOrderSettings?
   posChecks              PosCheck[]
   posPayments            PosPayment[]
   stockItems             StockItem[]
@@ -1022,6 +1034,26 @@ model Hotel {
   leases              Lease[]
   leasePeriods        LeaseBillingPeriod[]
   apartmentReadings   ApartmentMeterReading[]
+  /// Modül 66: devremülk.
+  timeshareSettings   TimeshareSettings?
+  timeshareOwners     TimeshareOwner[]
+  timeshareShares     TimeshareShare[]
+  timeshareUsages     TimeshareUsage[]
+  timeshareSwaps      TimeshareSwap[]
+  timesharePoints     TimesharePointsEntry[]
+  timeshareBookings   TimesharePointsBooking[]
+  timeshareDues       TimeshareDues[]
+  /// Klinik (modül 68).
+  clinicSettings      ClinicSettings?
+  clinicSpecialties   ClinicSpecialty[]
+  clinicDevices       ClinicDevice[]
+  clinicDoctors       ClinicDoctor[]
+  clinicServices      ClinicService[]
+  clinicPatients      ClinicPatient[]
+  clinicAccessLogs    ClinicAccessLog[]
+  clinicAccounts      ClinicAccount[]
+  clinicAppointments  ClinicAppointment[]
+  clinicPlans         ClinicPlan[]
 
   @@index([groupId, name])
 }
@@ -1626,6 +1658,10 @@ model Room {
   assetCounts         AssetCount[]
   apartmentUnit       ApartmentUnit?
   apartmentReadings   ApartmentMeterReading[]
+  timeshareShares     TimeshareShare[]
+  timeshareUsages     TimeshareUsage[]
+  /// Klinikte (modül 68) muayene odasının randevuları.
+  clinicAppointments  ClinicAppointment[]
 
   // Oda numarası benzersizliği de kısmi index ile (bkz. RoomType açıklaması):
   // silinen 101 numaralı oda sonradan tekrar açılabilmeli.
@@ -1743,6 +1779,9 @@ model Guest {
   dormStudent       DormStudent?
   marinaBoats       MarinaBoat[]
   leases            Lease[]
+  timeshareOwner    TimeshareOwner?
+  /// Klinikte (modül 68) hasta kartı.
+  clinicPatient     ClinicPatient?
 
   @@index([phone])
   @@index([email])
@@ -1923,6 +1962,12 @@ model Reservation {
   /// Marinada (modül 67) bu rezervasyon bir bağlama sözleşmesidir.
   marinaContract         MarinaContract?
   lease                  Lease?
+  /// Devremülkte (modül 66) malik kullanımı ya da puanla konaklama.
+  timeshareUsage         TimeshareUsage?
+  timesharePointsBooking TimesharePointsBooking?
+  /// Klinikte (modül 68) bu rezervasyon bir hasta hesabıdır (odasız; yalnız folyo) ya da tedavi planının konaklamasıdır.
+  clinicAccount          ClinicAccount?
+  clinicStayPlans        ClinicPlan[]            @relation("ClinicPlanStay")
 
   // Müsaitlik sorgusunun sıcak yolu: "şu otelde, şu oda tipinde, şu tarihlerde
   // envanteri tüketen rezervasyonlar". Dolu bir otelde saniyede onlarca kez çalışır.
@@ -4806,6 +4851,7 @@ model PosOutlet {
   orders            PosOrder[]
   roomServiceOrders RoomServiceOrder[]
   deliveryOrders    DeliveryOrder[]
+  onlineOrders      OnlineOrder[]
 
   @@unique([hotelId, code])
   @@index([hotelId, isActive, sortOrder])
@@ -6031,6 +6077,8 @@ enum LedgerSource {
   PAYROLL
   PAYROLL_PAYMENT
   EMPLOYEE_ADVANCE
+  /// Devremülk (modül 66): aidat tahakkuku (borç) ve kiralama payı (alacak).
+  TIMESHARE
 }
 
 enum TreasuryKind {
@@ -6192,6 +6240,7 @@ model LedgerAccount {
   payments          Payment[]
   journalLines      JournalLine[]
   leases            Lease[]
+  timeshareOwners   TimeshareOwner[]
 
   @@unique([hotelId, code])
   // Cari listesi: türe ve duruma göre ada göre; bakiyeye göre sıralı (en borçlu).
@@ -6535,6 +6584,7 @@ enum JournalSource {
   PAYROLL
   PAYROLL_PAYMENT
   EMPLOYEE_ADVANCE
+  TIMESHARE
   DAILY_REVENUE
   MANUAL
   REVERSAL
@@ -8815,9 +8865,11 @@ model DeliveryOrder {
   cancelReason String?
   updatedAt    DateTime            @updatedAt
 
-  hotel  Hotel     @relation(fields: [hotelId], references: [id])
-  outlet PosOutlet @relation(fields: [outletId], references: [id], onDelete: Restrict)
-  check  PosCheck  @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  hotel       Hotel        @relation(fields: [hotelId], references: [id])
+  outlet      PosOutlet    @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  check       PosCheck     @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  /// Müşterinin online sipariş sayfasından geldiyse (modül 42'nin public sayfası).
+  onlineOrder OnlineOrder?
 
   @@unique([hotelId, number])
   @@unique([hotelId, sourceKey])
@@ -8827,6 +8879,115 @@ model DeliveryOrder {
   @@index([hotelId, createdAt, id])
   // Tekrar gelen müşteri: telefonla son adresler.
   @@index([hotelId, phone, createdAt])
+}
+
+/// Online sipariş (modül 42'nin public sayfası): müşteri ödemesi / onay beklerken. Ödenince (Sanal POS) ya da
+/// personel onaylayınca mutfağa düşer: aynı numarayla paket sipariş (`DeliveryOrder`, kaynak ONLINE) açılır.
+enum OnlineOrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PENDING_CONFIRMATION
+  RELEASED
+  CANCELLED
+}
+
+/// Müşterinin seçtiği ödeme: kapıda nakit / kart (personel telefonla onaylar) ya da online ön ödeme (Sanal POS).
+enum OnlineOrderPayment {
+  DOOR_CASH
+  DOOR_CARD
+  ONLINE
+}
+
+/// Online sipariş sayfasının ayarı (varsayılan kapalı). Bölgeler ve açık saatler JSON (sözleşmede doğrulanır).
+model OnlineOrderSettings {
+  hotelId           String   @id
+  isEnabled         Boolean  @default(false)
+  /// Siparişin düştüğü paket servis noktası (menü bu noktada satılan gruplardır).
+  outletId          String?
+  allowDoorCash     Boolean  @default(true)
+  allowDoorCard     Boolean  @default(true)
+  allowOnlinePay    Boolean  @default(false)
+  /// Haftalık açık saatler [{ day: 1-7 (Pzt=1), from: "11:00", to: "22:30" }]; boş = açık vardiya varken her zaman.
+  hours             Json     @default("[]")
+  slotMinutes       Int      @default(30)
+  /// Bir zaman diliminde en fazla sipariş (0 = sınır yok).
+  maxOrdersPerSlot  Int      @default(0)
+  /// Teslim bölgeleri [{ code, name, fee, minOrder, minutes }]; boş = tek bölge (paket politikası).
+  zones             Json     @default("[]")
+  /// Online ödemenin süresi (dakika); dolunca sipariş iptal.
+  paymentMinutes    Int      @default(15)
+  /// Kapıda ödemeli siparişin onay süresi (dakika); dolunca sipariş iptal.
+  confirmMinutes    Int      @default(20)
+  /// Aynı telefondan aynı anda en fazla açık sipariş.
+  maxActivePerPhone Int      @default(2)
+  notice            String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  updatedBy         String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/// Online paket sipariş (müşterinin sayfasından; ödeme / onay bekler, sonra aynı numarayla paket siparişe döner).
+model OnlineOrder {
+  id              String             @id @default(uuid())
+  hotelId         String
+  outletId        String
+  /// Paket sipariş numarası ("PS-2026-000123"); mutfağa düşünce paket sipariş aynı numarayı alır.
+  number          String
+  status          OnlineOrderStatus
+  payment         OnlineOrderPayment
+  customerName    String
+  /// Otelin ülke koduyla rakam (paket siparişle aynı biçim).
+  phone           String
+  address         String
+  addressNote     String?
+  note            String?
+  zoneCode        String?
+  zoneName        String?
+  /// Kalem kopyası [{ menuItemId, name, unitPrice, quantity, note, station, taxCategory }] — fiyat sipariş anındaki.
+  items           Json
+  itemsTotal      Decimal            @db.Decimal(12, 2)
+  deliveryFee     Decimal            @db.Decimal(12, 2)
+  grandTotal      Decimal            @db.Decimal(12, 2)
+  currency        String
+  changeFor       Decimal?           @db.Decimal(12, 2)
+  /// Teslim hedefi (dakika; bölgenin ya da politikanın).
+  targetMinutes   Int
+  /// İstemcinin istek kimliği (çift gönderimde aynı sipariş) ve tek kullanımlık doğrulama sorusu.
+  requestId       String
+  challengeKey    String
+  /// Takip bağlantısının rastgele değeri (imza bununla).
+  trackingNonce   String
+  /// Siparişin zaman dilimi (dilim başına sınır için).
+  slotStart       DateTime
+  /// Ödeme / onay süresi.
+  expiresAt       DateTime
+  paidAt          DateTime?
+  deliveryOrderId String?            @unique
+  releasedAt      DateTime?
+  releasedBy      String?
+  cancelledAt     DateTime?
+  cancelledBy     String?
+  cancelReason    String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  hotel         Hotel          @relation(fields: [hotelId], references: [id])
+  outlet        PosOutlet      @relation(fields: [outletId], references: [id], onDelete: Restrict)
+  deliveryOrder DeliveryOrder? @relation(fields: [deliveryOrderId], references: [id], onDelete: Restrict)
+  paymentLink   PaymentLink?
+
+  @@unique([hotelId, number])
+  @@unique([hotelId, requestId])
+  @@unique([hotelId, challengeKey])
+  // Pano (bekleyenler) ve süre dolumu işi.
+  @@index([hotelId, status, expiresAt])
+  @@index([status, expiresAt])
+  // Telefon başına açık sipariş.
+  @@index([hotelId, phone, createdAt])
+  // Dilim sınırı.
+  @@index([hotelId, slotStart])
 }
 
 /**
@@ -9667,6 +9828,7 @@ enum PaymentLinkOrigin {
   STAFF
   PORTAL
   WIDGET
+  ONLINE_ORDER
 }
 
 enum PaymentLinkStatus {
@@ -9711,7 +9873,9 @@ model PaymentGatewaySettings {
 model PaymentLink {
   id                String                    @id @default(uuid())
   hotelId           String
-  reservationId     String
+  /// Konaklamanın linki; online paket siparişin linkinde boş (`onlineOrderId` dolu — tam biri, CHECK).
+  reservationId     String?
+  onlineOrderId     String?                   @unique
   folioId           String?
   /// Bağlantıdaki rastgele kod (tahmin edilemez).
   code              String                    @unique
@@ -9750,7 +9914,8 @@ model PaymentLink {
   updatedAt         DateTime                  @updatedAt
 
   hotel       Hotel              @relation(fields: [hotelId], references: [id])
-  reservation Reservation        @relation(fields: [reservationId], references: [id])
+  reservation Reservation?       @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  onlineOrder OnlineOrder?       @relation(fields: [onlineOrderId], references: [id], onDelete: Restrict)
   events      PaymentLinkEvent[]
   refunds     GatewayRefund[]
 
@@ -9962,6 +10127,10 @@ enum HotelVertical {
   MARINA
   /// Apart / rezidans (modül 64).
   APARTMENT
+  /// Devremülk (modül 66).
+  TIMESHARE
+  /// Klinik (modül 68).
+  CLINIC
 }
 
 enum DormRoomGender {
@@ -10758,4 +10927,736 @@ model EDefterPeriod {
   hotel Hotel @relation(fields: [hotelId], references: [id])
 
   @@unique([hotelId, period])
+}
+
+/**
+ * ══════════════════ Klinik (modül 68, dördüncü dikey paket) ══════════════════
+ * Ayakta tedavi + sağlık turizmi. Muayene odası / yatak = çekirdeğin odası; hasta = misafir kartı + `ClinicPatient`;
+ * hekim takvimi + randevu (57'nin deseni, çakışma veritabanında EXCLUDE); tedavi planı (teklif → kabul → depozito →
+ * seanslar). Para: her plan (ve hastanın plansız işleri) bir "hasta hesabı"na (`ClinicAccount` = çekirdekte odasız,
+ * gecesiz bir rezervasyon) bağlanır; kalemler o rezervasyonun folyosuna, ödeme / fatura çekirdeğin 17 / 16'sıyla.
+ * Klinik veri (şikâyet, tanı, not, alerji, ilaç) `secret-box` ile şifreli (`sealed`), okuması `ClinicAccessLog`'a yazılır.
+ */
+
+enum ClinicAppointmentStatus {
+  PLANNED
+  CONFIRMED
+  ARRIVED
+  IN_PROGRESS
+  DONE
+  NO_SHOW
+  CANCELLED
+}
+
+enum ClinicPlanStatus {
+  DRAFT
+  QUOTED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum ClinicSessionStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+/// KVKK: aydınlatma metninin okunduğu (bilgilendirme) ve özel nitelikli veri için açık rıza.
+enum ClinicConsentKind {
+  KVKK_NOTICE
+  KVKK_EXPLICIT
+}
+
+enum ClinicConsentMethod {
+  WET_SIGNATURE
+  DIGITAL
+}
+
+/// Hekimin takvim istisnası: izin (gün ya da saat aralığı kapalı) ya da ek çalışma aralığı.
+enum ClinicExceptionKind {
+  OFF
+  EXTRA
+}
+
+enum ClinicTransferDirection {
+  ARRIVAL
+  DEPARTURE
+  OTHER
+}
+
+enum ClinicTransferStatus {
+  PLANNED
+  DONE
+  CANCELLED
+}
+
+/// Klinik verisine erişim kaydının türü (KVKK erişim izi).
+enum ClinicAccessAction {
+  VIEW_CLINICAL
+  UPDATE_CLINICAL
+  ADD_NOTE
+  PURGE
+}
+
+/// Klinik ayarı (otel başına bir satır; yoksa sözleşmedeki varsayılanlar).
+model ClinicSettings {
+  hotelId             String   @id
+  /// Takvimin adımı ve görünen saat aralığı (dakika).
+  slotMinutes         Int      @default(15)
+  dayStartMinute      Int      @default(480)
+  dayEndMinute        Int      @default(1200)
+  /// Hatırlatma: randevudan kaç saat önce (0 = gönderilmez).
+  reminderHours       Int      @default(24)
+  /// Bitişten bu kadar dakika sonra gelmeyen randevu kendiliğinden "gelmedi" olur (0 = kapalı).
+  noShowGraceMinutes  Int      @default(30)
+  /// Gelmedi bedeli (esas tutar, 0 = yok): hastanın genel hesabına yazılır.
+  noShowFee           Decimal  @default(0) @db.Decimal(12, 2)
+  /// Tedavi planı varsayılan depozito yüzdesi ve teklifin geçerlilik günü.
+  depositPct          Decimal  @default(30) @db.Decimal(5, 2)
+  quoteValidDays      Int      @default(30)
+  /// Klinik verinin son işlemden sonra saklanacağı yıl.
+  retentionYears      Int      @default(15)
+  /// KVKK metinlerinin sürümü: metin değişince artırılır, hastadan yeni sürüme onay istenir.
+  consentVersion      Int      @default(1)
+  consentNoticeText   String?
+  consentExplicitText String?
+  /// Hasta hesaplarının (odasız rezervasyon) oda tipi; kendiliğinden açılır.
+  accountRoomTypeId   String?
+  updatedAt           DateTime @updatedAt
+  updatedBy           String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/// Numara serileri (hasta dosya no "H-2026-00001", plan "TP-2026-0001").
+model ClinicSequence {
+  hotelId String
+  kind    String
+  year    Int
+  last    Int    @default(0)
+
+  @@id([hotelId, kind, year])
+}
+
+model ClinicSpecialty {
+  id        String   @id @default(uuid())
+  hotelId   String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hotel    Hotel           @relation(fields: [hotelId], references: [id])
+  doctors  ClinicDoctor[]
+  services ClinicService[]
+
+  @@unique([hotelId, name])
+}
+
+/// Cihaz (lazer, röntgen, ünit): randevuda isteğe bağlı kaynak; aynı anda iki randevuya verilemez.
+model ClinicDevice {
+  id        String   @id @default(uuid())
+  hotelId   String
+  name      String
+  note      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  hotel        Hotel               @relation(fields: [hotelId], references: [id])
+  services     ClinicService[]
+  appointments ClinicAppointment[]
+
+  @@unique([hotelId, name])
+}
+
+/// Hekim. Personel kullanıcısına bağlanabilir (`userId`, yalnız bilgi: yetki rol matrisinden).
+model ClinicDoctor {
+  id            String   @id @default(uuid())
+  hotelId       String
+  name          String
+  /// "Dr.", "Uzm. Dr.", "Dt.", "Fzt." …
+  title         String?
+  specialtyId   String?
+  userId        String?
+  /// Varsayılan muayene odası (çekirdeğin odası).
+  defaultRoomId String?
+  color         String?
+  sortOrder     Int      @default(0)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  hotel        Hotel                     @relation(fields: [hotelId], references: [id])
+  specialty    ClinicSpecialty?          @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  hours        ClinicWorkingHour[]
+  exceptions   ClinicScheduleException[]
+  appointments ClinicAppointment[]
+  plans        ClinicPlan[]
+  notes        ClinicNote[]
+
+  @@index([hotelId, active, sortOrder])
+}
+
+/// Hizmet / işlem kataloğu: süre, fiyat (otelin vergi ayarına göre esas tutar), vergi kategorisi, isteğe bağlı cihaz.
+model ClinicService {
+  id              String   @id @default(uuid())
+  hotelId         String
+  name            String
+  specialtyId     String?
+  durationMinutes Int
+  price           Decimal  @db.Decimal(12, 2)
+  taxCategory     String   @default("OTHER")
+  deviceId        String?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  hotel        Hotel               @relation(fields: [hotelId], references: [id])
+  specialty    ClinicSpecialty?    @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  device       ClinicDevice?       @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  appointments ClinicAppointment[]
+  planItems    ClinicPlanItem[]
+
+  @@index([hotelId, active, name])
+}
+
+/// Hekimin haftalık çalışma saati (bir günde birden çok dilim olabilir: 09:00–12:30 + 13:30–18:00).
+model ClinicWorkingHour {
+  id          String @id @default(uuid())
+  hotelId     String
+  doctorId    String
+  /// 1 = Pazartesi … 7 = Pazar.
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  doctor ClinicDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, weekday])
+}
+
+/// Hekimin güne özel istisnası: izin (saat boşsa bütün gün) ya da ek çalışma aralığı.
+model ClinicScheduleException {
+  id          String              @id @default(uuid())
+  hotelId     String
+  doctorId    String
+  day         DateTime            @db.Date
+  kind        ClinicExceptionKind
+  startMinute Int?
+  endMinute   Int?
+  note        String?
+  createdBy   String
+  createdAt   DateTime            @default(now())
+
+  doctor ClinicDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, day])
+}
+
+/// Hasta kartı = misafir kartı (CRM, 22) + klinik bilgisi. Klinik alanlar (alerji, ilaç, kronik hastalık, kan grubu,
+/// genel not) `clinicalSealed`'da şifreli JSON; düz metin saklanmaz.
+model ClinicPatient {
+  id                  String    @id @default(uuid())
+  hotelId             String
+  guestId             String    @unique
+  fileNo              String
+  birthDate           DateTime? @db.Date
+  gender              String?
+  /// Sağlık turizmi hastası (yurt dışından; tercüman / konaklama / transfer).
+  isTourist           Boolean   @default(false)
+  interpreterLanguage String?
+  /// İdari not (refakatçi, ulaşım): klinik bilgi buraya yazılmaz.
+  adminNote           String?
+  clinicalSealed      String?
+  clinicalUpdatedAt   DateTime?
+  clinicalUpdatedBy   String?
+  lastVisitAt         DateTime?
+  /// Saklama süresi dolup klinik verisi imha edildiyse.
+  purgedAt            DateTime?
+  createdBy           String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  hotel        Hotel               @relation(fields: [hotelId], references: [id])
+  guest        Guest               @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  consents     ClinicConsent[]
+  notes        ClinicNote[]
+  accessLogs   ClinicAccessLog[]
+  accounts     ClinicAccount[]
+  appointments ClinicAppointment[]
+  plans        ClinicPlan[]
+
+  @@unique([hotelId, fileNo])
+  @@index([hotelId, createdAt])
+}
+
+/// KVKK onayı (sürümlü). Geri çekilen onay satırı silinmez (`withdrawnAt`).
+model ClinicConsent {
+  id             String              @id @default(uuid())
+  hotelId        String
+  patientId      String
+  kind           ClinicConsentKind
+  version        Int
+  method         ClinicConsentMethod
+  givenAt        DateTime            @default(now())
+  recordedBy     String
+  note           String?
+  withdrawnAt    DateTime?
+  withdrawnBy    String?
+  withdrawReason String?
+
+  patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, kind, version])
+}
+
+/// Klinik not (muayene: şikâyet, bulgu, tanı, plan). İçerik `sealed`'da şifreli; satır silinmez.
+model ClinicNote {
+  id            String    @id @default(uuid())
+  hotelId       String
+  patientId     String
+  appointmentId String?
+  doctorId      String?
+  sealed        String
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  purgedAt      DateTime?
+
+  patient     ClinicPatient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointment ClinicAppointment? @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  doctor      ClinicDoctor?      @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@index([appointmentId])
+}
+
+/// Klinik veriye kim, ne zaman, ne için erişti (KVKK erişim izi). Yalnız eklenir.
+model ClinicAccessLog {
+  id        String             @id @default(uuid())
+  hotelId   String
+  patientId String
+  action    ClinicAccessAction
+  actor     String
+  userId    String?
+  detail    String?
+  at        DateTime           @default(now())
+
+  hotel   Hotel         @relation(fields: [hotelId], references: [id])
+  patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, patientId, at])
+  @@index([hotelId, at])
+}
+
+/// Hasta hesabı: çekirdekte odasız, gecesiz bir rezervasyon (yalnız folyo / ödeme / fatura taşır). Planın hesabı
+/// (`planId`) ya da hastanın plansız işlerinin genel hesabı (`planId` boş).
+model ClinicAccount {
+  id            String   @id @default(uuid())
+  hotelId       String
+  patientId     String
+  planId        String?  @unique
+  reservationId String   @unique
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  hotel       Hotel         @relation(fields: [hotelId], references: [id])
+  patient     ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  plan        ClinicPlan?   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  reservation Reservation   @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, patientId])
+}
+
+/// Randevu: hekim + (isteğe bağlı) muayene odası + (isteğe bağlı) cihaz. Aynı hekim / oda / cihaz aynı ana iki açık
+/// randevuya verilemez (EXCLUDE, migration'da). Not idari nottur; klinik not `ClinicNote`'ta.
+model ClinicAppointment {
+  id             String                  @id @default(uuid())
+  hotelId        String
+  patientId      String
+  doctorId       String
+  roomId         String?
+  deviceId       String?
+  serviceId      String?
+  /// Tedavi planının seansı (varsa): randevu bitince seans "yapıldı" olur ve ücreti planın hesabına yazılır.
+  sessionId      String?
+  startsAt       DateTime
+  endsAt         DateTime
+  status         ClinicAppointmentStatus @default(PLANNED)
+  /// Plansız randevunun fiyatı (açılıştaki hizmet fiyatı; esas tutar). Plan seansında boş (plan fiyatlar).
+  price          Decimal?                @db.Decimal(12, 2)
+  note           String?
+  cancelReason   String?
+  requestId      String?
+  /// Bitince (ya da gelmedi bedeliyle) folyoya yazılan kalem.
+  folioItemId    String?
+  arrivedAt      DateTime?
+  startedAt      DateTime?
+  doneAt         DateTime?
+  noShowAt       DateTime?
+  cancelledAt    DateTime?
+  statusBy       String?
+  bookedSentAt   DateTime?
+  reminderSentAt DateTime?
+  createdBy      String
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  hotel   Hotel          @relation(fields: [hotelId], references: [id])
+  patient ClinicPatient  @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor  ClinicDoctor   @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  room    Room?          @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  device  ClinicDevice?  @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  service ClinicService? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  session ClinicSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  notes   ClinicNote[]
+
+  @@unique([hotelId, requestId])
+  // Takvim (günün randevuları), hekimin günü, hastanın randevuları, açık randevu işleri (gelmedi / hatırlatma).
+  @@index([hotelId, startsAt])
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+  @@index([hotelId, status, endsAt])
+  @@index([sessionId])
+}
+
+/// Tedavi planı: teklif (kalemler × seans) → kabul → depozito → seanslar. Sağlık turizminde konaklama (çekirdeğin
+/// rezervasyonu), transfer ve tercüman da plana bağlanır.
+model ClinicPlan {
+  id                  String           @id @default(uuid())
+  hotelId             String
+  patientId           String
+  doctorId            String?
+  code                String
+  title               String
+  status              ClinicPlanStatus @default(DRAFT)
+  discountPct         Decimal          @default(0) @db.Decimal(5, 2)
+  depositPct          Decimal          @default(0) @db.Decimal(5, 2)
+  /// İndirimli esas toplam (kalemler × seans − indirim) ve vergili toplam (hastanın ödeyeceği).
+  subtotal            Decimal          @default(0) @db.Decimal(12, 2)
+  total               Decimal          @default(0) @db.Decimal(12, 2)
+  depositAmount       Decimal          @default(0) @db.Decimal(12, 2)
+  validUntil          DateTime?        @db.Date
+  quotedAt            DateTime?
+  acceptedAt          DateTime?
+  acceptedBy          String?
+  completedAt         DateTime?
+  cancelledAt         DateTime?
+  cancelReason        String?
+  stayReservationId   String?
+  interpreterLanguage String?
+  interpreterNote     String?
+  note                String?
+  createdBy           String
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  hotel           Hotel            @relation(fields: [hotelId], references: [id])
+  patient         ClinicPatient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor          ClinicDoctor?    @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  stayReservation Reservation?     @relation("ClinicPlanStay", fields: [stayReservationId], references: [id], onDelete: Restrict)
+  items           ClinicPlanItem[]
+  sessions        ClinicSession[]
+  transfers       ClinicTransfer[]
+  account         ClinicAccount?
+
+  @@unique([hotelId, code])
+  @@index([hotelId, status, createdAt])
+  @@index([patientId, createdAt])
+}
+
+model ClinicPlanItem {
+  id          String  @id @default(uuid())
+  hotelId     String
+  planId      String
+  serviceId   String?
+  description String
+  sessions    Int
+  /// Seans başı esas tutar (indirim öncesi).
+  unitPrice   Decimal @db.Decimal(12, 2)
+  taxCategory String  @default("OTHER")
+  sortOrder   Int     @default(0)
+
+  plan         ClinicPlan      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  service      ClinicService?  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  sessionsList ClinicSession[]
+
+  @@index([planId, sortOrder])
+}
+
+/// Planın seansı (kabulde kalem × seans sayısı kadar açılır). Yapılınca `amount` planın hesabına yazılır.
+model ClinicSession {
+  id          String              @id @default(uuid())
+  hotelId     String
+  planId      String
+  itemId      String
+  number      Int
+  status      ClinicSessionStatus @default(PLANNED)
+  /// Seansın esas tutarı (indirimli; kuruş farkı son seansta).
+  amount      Decimal             @db.Decimal(12, 2)
+  doneAt      DateTime?
+  doneBy      String?
+  folioItemId String?
+
+  plan         ClinicPlan          @relation(fields: [planId], references: [id], onDelete: Cascade)
+  item         ClinicPlanItem      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  appointments ClinicAppointment[]
+
+  @@unique([itemId, number])
+  @@index([planId, status])
+}
+
+/// Sağlık turizmi transferi (havalimanı ↔ otel ↔ klinik). Fiyatı varsa "yapıldı"da planın hesabına yazılır.
+model ClinicTransfer {
+  id          String                  @id @default(uuid())
+  hotelId     String
+  planId      String
+  direction   ClinicTransferDirection
+  at          DateTime
+  fromPlace   String
+  toPlace     String
+  flightNo    String?
+  price       Decimal                 @default(0) @db.Decimal(12, 2)
+  status      ClinicTransferStatus    @default(PLANNED)
+  note        String?
+  folioItemId String?
+  createdBy   String
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  plan ClinicPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, at])
+  @@index([hotelId, at])
+}
+
+/**
+ * ══════════════════ Devremülk (modül 66) ══════════════════
+ */
+
+/// Devremülk ayarı: hak modeli, hafta giriş günü, sezon takvimi, puan tablosu ve kuralları, kiralama payı, aidat.
+model TimeshareSettings {
+  hotelId             String   @id
+  /// FIXED | FIXED_POINTS | POINTS
+  mode                String   @default("FIXED")
+  /// Devremülk haftasının giriş günü (0 pazar … 6 cumartesi).
+  weekStartDay        Int      @default(6)
+  /// 53 hafta → sezon sınıfı (RED / WHITE / BLUE).
+  weekSeasons         Json     @default("[]")
+  /// { [roomTypeId]: { RED, WHITE, BLUE } } gece başına puan.
+  pointsChart         Json     @default("{}")
+  pointsValidityYears Int      @default(2)
+  pointsRefundMinDays Int      @default(14)
+  rentalSharePercent  Decimal  @default(50) @db.Decimal(5, 2)
+  /// { RED, WHITE, BLUE } hisse başına yıllık aidat.
+  duesRates           Json     @default("{}")
+  duesFrequency       String   @default("YEARLY")
+  duesBlocksUsage     Boolean  @default(true)
+  autoAllocate        Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  updatedBy           String?
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/// Malik kartı: misafir kartı + malik carisi + yıllık puan (puan / kulüp modunda).
+model TimeshareOwner {
+  id              String   @id @default(uuid())
+  hotelId         String
+  guestId         String   @unique
+  ledgerAccountId String
+  /// "M-0001": tesis içinde tekil malik no.
+  ownerNo         String
+  annualPoints    Int      @default(0)
+  notes           String?
+  requestId       String
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  updatedBy       String?
+
+  hotel          Hotel                    @relation(fields: [hotelId], references: [id])
+  guest          Guest                    @relation(fields: [guestId], references: [id])
+  ledgerAccount  LedgerAccount            @relation(fields: [ledgerAccountId], references: [id])
+  shares         TimeshareShare[]
+  pointsEntries  TimesharePointsEntry[]
+  pointsBookings TimesharePointsBooking[]
+  dues           TimeshareDues[]
+
+  @@unique([hotelId, ownerNo])
+  @@unique([hotelId, requestId])
+}
+
+/// Hisse / tapu: bir daire + yılın bir haftası + sezon sınıfı, başlangıç / bitiş yılı. Aynı daire + hafta için yılları
+/// çakışan iki hisse olmaz (servis daire kilidiyle denetler; açık uçlu hisse için kısmi tekil index).
+model TimeshareShare {
+  id         String   @id @default(uuid())
+  hotelId    String
+  ownerId    String
+  roomId     String
+  weekNumber Int
+  season     String
+  deedNumber String?
+  startYear  Int
+  endYear    Int?
+  /// Hisseye özel yıllık aidat (boşsa sezon sınıfının ayardaki aidatı).
+  annualDues Decimal? @db.Decimal(12, 2)
+  notes      String?
+  requestId  String
+  createdBy  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  updatedBy  String?
+
+  hotel  Hotel            @relation(fields: [hotelId], references: [id])
+  owner  TimeshareOwner   @relation(fields: [ownerId], references: [id])
+  room   Room             @relation(fields: [roomId], references: [id])
+  usages TimeshareUsage[]
+  dues   TimeshareDues[]
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, ownerId])
+  @@index([roomId, weekNumber])
+}
+
+/// Hissenin bir yılı: malik kullanımı rezervasyonu, kiralama havuzu, aidat engeli ya da çakışma. Takasta daire / hafta /
+/// rezervasyon el değiştirir; satır hisseye bağlı kalır.
+model TimeshareUsage {
+  id            String    @id @default(uuid())
+  hotelId       String
+  shareId       String
+  year          Int
+  /// RESERVED | RENTAL | BLOCKED | CONFLICT | SKIPPED
+  status        String
+  roomId        String
+  weekNumber    Int
+  checkIn       DateTime? @db.Date
+  checkOut      DateTime? @db.Date
+  reservationId String?   @unique
+  message       String?
+  /// Son onaylanan takas.
+  swapId        String?
+  rentalRevenue Decimal?  @db.Decimal(12, 2)
+  ownerShare    Decimal?  @db.Decimal(12, 2)
+  settledAt     DateTime?
+  createdBy     String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  hotel       Hotel          @relation(fields: [hotelId], references: [id])
+  share       TimeshareShare @relation(fields: [shareId], references: [id])
+  room        Room           @relation(fields: [roomId], references: [id])
+  reservation Reservation?   @relation(fields: [reservationId], references: [id])
+
+  @@unique([shareId, year])
+  @@index([hotelId, year, roomId])
+  @@index([hotelId, status])
+}
+
+/// Takas talebi (tesis içi): başka malikin haftasıyla (karşı malik kabul → yönetim onayı) ya da otelin boş haftasıyla
+/// (yönetim onayı). Onayda rezervasyonlar tek transaction'da değişir.
+model TimeshareSwap {
+  id                 String    @id @default(uuid())
+  hotelId            String
+  /// OWNER | HOTEL
+  kind               String
+  /// PENDING_OWNER | PENDING_APPROVAL | APPROVED | REJECTED | DECLINED | CANCELLED
+  status             String
+  year               Int
+  usageId            String
+  counterpartUsageId String?
+  targetRoomId       String?
+  targetWeek         Int?
+  note               String?
+  requestId          String
+  requestedBy        String
+  ownerDecidedAt     DateTime?
+  ownerDecidedBy     String?
+  decidedAt          DateTime?
+  decidedBy          String?
+  reason             String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@unique([hotelId, requestId])
+  @@index([hotelId, status])
+  @@index([usageId])
+  @@index([counterpartUsageId])
+}
+
+/// Puan hareketi: yıllık puan, konaklama, iade, elle düzeltme. Kova = puan yılı; bakiye hareketlerin toplamı.
+model TimesharePointsEntry {
+  id        String   @id @default(uuid())
+  hotelId   String
+  ownerId   String
+  /// ALLOCATION | SPEND | REFUND | ADJUST
+  kind      String
+  pointYear Int
+  points    Int
+  bookingId String?
+  note      String?
+  sourceKey String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  hotel   Hotel                   @relation(fields: [hotelId], references: [id])
+  owner   TimeshareOwner          @relation(fields: [ownerId], references: [id])
+  booking TimesharePointsBooking? @relation(fields: [bookingId], references: [id])
+
+  @@unique([hotelId, sourceKey])
+  @@index([ownerId, pointYear])
+  @@index([bookingId])
+}
+
+/// Puanla konaklama: rezervasyon + harcanan puan.
+model TimesharePointsBooking {
+  id             String    @id @default(uuid())
+  hotelId        String
+  ownerId        String
+  reservationId  String    @unique
+  points         Int
+  refundedPoints Int       @default(0)
+  /// ACTIVE | CANCELLED
+  status         String    @default("ACTIVE")
+  requestId      String
+  createdBy      String
+  createdAt      DateTime  @default(now())
+  cancelledAt    DateTime?
+  cancelledBy    String?
+
+  hotel       Hotel                  @relation(fields: [hotelId], references: [id])
+  owner       TimeshareOwner         @relation(fields: [ownerId], references: [id])
+  reservation Reservation            @relation(fields: [reservationId], references: [id])
+  entries     TimesharePointsEntry[]
+
+  @@unique([hotelId, requestId])
+  @@index([ownerId])
+}
+
+/// Aidat tahakkuku: hisse × dönem → malikin carisine borç (vadeli).
+model TimeshareDues {
+  id        String    @id @default(uuid())
+  hotelId   String
+  shareId   String
+  ownerId   String
+  /// "2027", "2027-H1", "2027-Q3"
+  period    String
+  amount    Decimal   @db.Decimal(12, 2)
+  dueDate   DateTime  @db.Date
+  alertedAt DateTime?
+  createdBy String
+  createdAt DateTime  @default(now())
+
+  hotel Hotel          @relation(fields: [hotelId], references: [id])
+  share TimeshareShare @relation(fields: [shareId], references: [id])
+  owner TimeshareOwner @relation(fields: [ownerId], references: [id])
+
+  @@unique([shareId, period])
+  @@index([hotelId, period])
+  @@index([hotelId, dueDate])
+  @@index([ownerId, dueDate])
 }

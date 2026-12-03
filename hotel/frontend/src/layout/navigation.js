@@ -83,6 +83,33 @@ export const NAV_SECTIONS = Object.freeze([
     ],
   },
   {
+    // Klinik (modül 68, dikey paket): yalnız türü "klinik" olan tesiste görünür (`verticals`).
+    id: 'clinic',
+    title: 'Klinik',
+    verticals: ['CLINIC'],
+    items: [
+      { label: 'Randevu takvimi', to: '/klinik/takvim', icon: 'calendar', permission: PERMISSIONS.CLINIC_VIEW },
+      { label: 'Hastalar', to: '/klinik/hastalar', icon: 'users', permission: PERMISSIONS.CLINIC_VIEW },
+      { label: 'Tedavi planları', to: '/klinik/tedavi-planlari', icon: 'clipboard', permission: PERMISSIONS.CLINIC_VIEW },
+      { label: 'Hizmetler & hekimler', to: '/klinik/tanimlar', icon: 'list', permission: PERMISSIONS.CLINIC_VIEW },
+      { label: 'Klinik ayarı', to: '/klinik/ayar', icon: 'settings', permission: PERMISSIONS.CLINIC_MANAGE },
+    ],
+  },
+  {
+    // Devremülk (modül 66, dikey paket): yalnız türü "devremülk" olan tesiste görünür (`verticals`).
+    id: 'timeshare',
+    title: 'Devremülk',
+    verticals: ['TIMESHARE'],
+    items: [
+      { label: 'Malikler', to: '/devremulk/malikler', icon: 'users', permission: PERMISSIONS.TIMESHARE_VIEW },
+      { label: 'Haklar takvimi', to: '/devremulk/takvim', icon: 'calendar', permission: PERMISSIONS.TIMESHARE_VIEW },
+      { label: 'Takas talepleri', to: '/devremulk/takas', icon: 'rotateCcw', permission: PERMISSIONS.TIMESHARE_VIEW },
+      { label: 'Puanlı konaklamalar', to: '/devremulk/puan', icon: 'star', permission: PERMISSIONS.TIMESHARE_VIEW },
+      { label: 'Aidat', to: '/devremulk/aidat', icon: 'wallet', permission: PERMISSIONS.TIMESHARE_VIEW },
+      { label: 'Devremülk ayarı', to: '/devremulk/ayar', icon: 'settings', permission: PERMISSIONS.TIMESHARE_VIEW },
+    ],
+  },
+  {
     // Marina (modül 67, dikey paket): yalnız türü "marina" olan tesiste görünür (`verticals`).
     id: 'marina',
     title: 'Marina',

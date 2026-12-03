@@ -12,6 +12,9 @@ export const PORTAL_LANGUAGES = Object.freeze(['tr', 'en', 'de', 'ru']);
 export const PAYMENT_PREFERENCES = Object.freeze(['CARD_AT_DESK', 'CASH_AT_DESK', 'PREPAID', 'COMPANY']);
 export const REQUEST_CATEGORIES = Object.freeze(['HOUSEKEEPING', 'AMENITY', 'MAINTENANCE', 'ROOM_SERVICE', 'WAKE_UP', 'TRANSPORT', 'INFORMATION', 'COMPLAINT', 'OTHER']);
 export const ID_TYPES = Object.freeze(['NATIONAL_ID', 'PASSPORT', 'OTHER']);
+/** Online paket sipariş (42'nin public sayfası): bir siparişte en fazla kalem, bir kalemde en fazla adet. */
+export const MAX_ONLINE_ORDER_LINES = 30;
+export const MAX_ONLINE_LINE_QUANTITY = 99;
 /** Oda servisi (41): bir siparişte en fazla kalem, aynı anda en fazla açık sipariş. */
 export const MAX_ORDER_LINES = 15;
 export const MAX_ACTIVE_ORDERS = 3;

@@ -35,6 +35,8 @@ const COLUMNS = [
         <Link to={`/rezervasyonlar/${row.reservationId}`} className="font-mono text-xs font-semibold text-ink hover:underline">
           {row.confirmationCode}
         </Link>
+      ) : row.onlineOrderNumber ? (
+        <span className="font-mono text-xs font-semibold text-ink">Online {row.onlineOrderNumber}</span>
       ) : (
         '—'
       ),

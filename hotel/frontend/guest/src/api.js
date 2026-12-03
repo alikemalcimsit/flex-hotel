@@ -60,3 +60,8 @@ export const assetUrl = (path) => `${API_URL}${path}`;
 
 /** Web sohbeti balonunun betiği (8) — aynı API sunucusundan. */
 export const webchatScriptUrl = () => `${API_URL}/webchat/widget.js`;
+
+/** Online paket sipariş (42'nin public sayfası): otel koduyla dükkân / sipariş. @param {string} hotelCode */
+export const onlineShopPath = (hotelCode, rest = '') => `/public/online-order/${encodeURIComponent(hotelCode)}${rest}`;
+/** Online siparişin takibi (imzalı bağlantı). @param {string} token */
+export const onlineTrackPath = (token, rest = '') => `/public/online-order/track/${encodeURIComponent(token)}${rest}`;

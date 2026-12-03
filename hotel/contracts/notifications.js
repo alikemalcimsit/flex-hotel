@@ -84,7 +84,7 @@ export function notificationRetryAt(attemptsMade, now) {
 /* ─────────────── Tetikleyiciler ve şablonlar ─────────────── */
 
 /** Şablonu olan olaylar. */
-export const NOTIFICATION_TRIGGERS = Object.freeze(['RESERVATION_CONFIRMED', 'ROOM_ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT', 'CHECKIN_INVITE', 'SURVEY_POST_STAY', 'SURVEY_MID_STAY', 'SPA_BOOKED', 'SPA_REMINDER', 'PAYMENT_LINK']);
+export const NOTIFICATION_TRIGGERS = Object.freeze(['RESERVATION_CONFIRMED', 'ROOM_ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT', 'CHECKIN_INVITE', 'SURVEY_POST_STAY', 'SURVEY_MID_STAY', 'SPA_BOOKED', 'SPA_REMINDER', 'PAYMENT_LINK', 'CLINIC_BOOKED', 'CLINIC_REMINDER']);
 
 /** Geçmişte görünen bütün kaynaklar (şablonlu olaylar + kanal testi). */
 export const NOTIFICATION_SOURCES = Object.freeze([...NOTIFICATION_TRIGGERS, 'CHANNEL_TEST']);
@@ -100,6 +100,8 @@ export const NOTIFICATION_SOURCE_LABELS = Object.freeze({
   SPA_BOOKED: 'Spa randevu onayı',
   SPA_REMINDER: 'Spa randevu hatırlatması',
   PAYMENT_LINK: 'Ödeme linki',
+  CLINIC_BOOKED: 'Klinik randevu bildirimi',
+  CLINIC_REMINDER: 'Klinik randevu hatırlatması',
   CHANNEL_TEST: 'Kanal testi',
 });
 
@@ -120,6 +122,10 @@ export const NOTIFICATION_TRIGGER_HINTS = Object.freeze({
     'Konaklamaya bağlı spa randevusu ya da ders kaydı kesinleşince gönderilir (personel açınca, misafir portaldan alınca, yedekten asıla geçince). {hizmetAdi}, {randevuTarihi} ve {randevuSaati} randevunun bilgileridir.',
   SPA_REMINDER:
     'Randevudan, spa ayarındaki saat kadar önce gönderilir (konaklamaya bağlı açık randevuya; ayarda 0 ise gönderilmez).',
+  CLINIC_BOOKED:
+    'Klinikte (modül 68) randevu açılınca gönderilir (hastanın hesabı üzerinden). {hizmetAdi}, {hekimAdi}, {randevuTarihi} ve {randevuSaati} randevunun bilgileridir. Klinik bilgi (tanı, not) yazılmaz.',
+  CLINIC_REMINDER:
+    'Klinik randevusundan, klinik ayarındaki saat kadar önce gönderilir (açık randevuya; ayarda 0 ise gönderilmez).',
   PAYMENT_LINK:
     'Personel rezervasyondan / folyodan sanal POS ödeme linkini gönderince gider. {odemeLinki} misafirin ödeme bağlantısı, {odemeTutari} tutarı, {odemeSonTarihi} son geçerlilik günüdür.',
 });
@@ -174,6 +180,7 @@ export const TEMPLATE_VARIABLES = Object.freeze({
   hizmetAdi: 'Spa hizmetinin / dersin adı',
   randevuTarihi: 'Spa randevusunun günü',
   randevuSaati: 'Spa randevusunun saati',
+  hekimAdi: 'Klinik randevusunun hekimi',
   odemeLinki: 'Sanal POS ödeme bağlantısı',
   odemeTutari: 'Ödenecek tutar (para birimiyle)',
   odemeSonTarihi: 'Ödeme bağlantısının son geçerlilik günü',
@@ -208,6 +215,8 @@ export const TRIGGER_VARIABLES = Object.freeze({
   SPA_BOOKED: Object.freeze([...STAY_VARIABLES, 'hizmetAdi', 'randevuTarihi', 'randevuSaati']),
   SPA_REMINDER: Object.freeze([...STAY_VARIABLES, 'hizmetAdi', 'randevuTarihi', 'randevuSaati']),
   PAYMENT_LINK: Object.freeze([...STAY_VARIABLES, 'odemeLinki', 'odemeTutari', 'odemeSonTarihi']),
+  CLINIC_BOOKED: Object.freeze(['misafirAdi', 'otelAdi', 'otelTelefonu', 'tarih', 'hizmetAdi', 'hekimAdi', 'randevuTarihi', 'randevuSaati']),
+  CLINIC_REMINDER: Object.freeze(['misafirAdi', 'otelAdi', 'otelTelefonu', 'tarih', 'hizmetAdi', 'hekimAdi', 'randevuTarihi', 'randevuSaati']),
 });
 
 /** Önizleme ve uzunluk denetimi için gerçekçi (uzunca) örnek değerler. */
@@ -229,6 +238,7 @@ export const TEMPLATE_SAMPLE_VALUES = Object.freeze({
   hizmetAdi: 'Aromaterapi Masajı (60 dk)',
   randevuTarihi: '16.09.2026',
   randevuSaati: '15:30',
+  hekimAdi: 'Uzm. Dr. Mehmet Karaosmanoğlu',
   odemeLinki: 'https://hotel.flexai.tr/misafir/o/q8Zr2LwX5aTn0bK3vYcP7dJ1sMhE4uGf',
   odemeTutari: '2.480,00 TL',
   odemeSonTarihi: '19.09.2026',
@@ -536,6 +546,34 @@ export const DEFAULT_NOTIFICATION_TEMPLATES = Object.freeze([
     'Dear {misafirAdi},\n\nYou can pay {odemeTutari} for reservation {onayKodu} by card through the secure link below. Your card details are entered on the payment provider\'s page and are never shared with the hotel.\n\nPay: {odemeLinki}\n\nThe link is valid until {odemeSonTarihi} and is personal. Questions: {otelTelefonu}\n{otelAdi}',
   ),
   en('PAYMENT_LINK', 'SMS', null, '{otelAdi}: secure link to pay {odemeTutari} (valid until {odemeSonTarihi}): {odemeLinki}'),
+  tr(
+    'CLINIC_BOOKED',
+    'EMAIL',
+    'Randevunuz — {otelAdi}',
+    'Sayın {misafirAdi},\n\n{hekimAdi} ile {hizmetAdi} randevunuz {randevuTarihi} günü saat {randevuSaati} için alındı. Lütfen 10 dakika önce kayıt bankosunda olun; varsa önceki tetkiklerinizi ve kullandığınız ilaçların listesini getirin.\n\nDeğişiklik ya da iptal için: {otelTelefonu}\n{otelAdi}',
+  ),
+  tr('CLINIC_BOOKED', 'SMS', null, '{otelAdi}: {randevuTarihi} {randevuSaati} randevunuz alındı ({hekimAdi}). Bilgi: {otelTelefonu}'),
+  en(
+    'CLINIC_BOOKED',
+    'EMAIL',
+    'Your appointment — {otelAdi}',
+    'Dear {misafirAdi},\n\nYour {hizmetAdi} appointment with {hekimAdi} is booked for {randevuTarihi} at {randevuSaati}. Please arrive at the front desk 10 minutes early and bring any previous test results and a list of your medications.\n\nTo change or cancel: {otelTelefonu}\n{otelAdi}',
+  ),
+  en('CLINIC_BOOKED', 'SMS', null, '{otelAdi}: your appointment on {randevuTarihi} at {randevuSaati} is booked ({hekimAdi}). Info: {otelTelefonu}'),
+  tr(
+    'CLINIC_REMINDER',
+    'EMAIL',
+    'Randevu hatırlatması — {otelAdi}',
+    'Sayın {misafirAdi},\n\n{hekimAdi} ile {hizmetAdi} randevunuzu hatırlatırız: {randevuTarihi}, saat {randevuSaati}. Gelemeyecekseniz lütfen bize haber verin; saatiniz başka bir hastaya verilebilsin.\n\n{otelAdi} · {otelTelefonu}',
+  ),
+  tr('CLINIC_REMINDER', 'SMS', null, '{otelAdi}: {randevuTarihi} {randevuSaati} randevunuzu hatırlatırız. Gelemezseniz lütfen arayın: {otelTelefonu}'),
+  en(
+    'CLINIC_REMINDER',
+    'EMAIL',
+    'Appointment reminder — {otelAdi}',
+    'Dear {misafirAdi},\n\nThis is a reminder of your {hizmetAdi} appointment with {hekimAdi} on {randevuTarihi} at {randevuSaati}. If you cannot make it, please let us know so the slot can be offered to another patient.\n\n{otelAdi} · {otelTelefonu}',
+  ),
+  en('CLINIC_REMINDER', 'SMS', null, '{otelAdi}: reminder of your appointment on {randevuTarihi} at {randevuSaati}. If you cannot come, please call {otelTelefonu}'),
 ]);
 
 /* ─────────────── Personel uyarıları ─────────────── */
@@ -576,6 +614,8 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'DORMITORY',
   'MARINA',
   'APARTMENT',
+  'TIMESHARE',
+  'CLINIC',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -614,6 +654,8 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   DORMITORY: 'Yurt (yoklamada eksik öğrenci, gecikmiş taksit)',
   MARINA: 'Marina (biten sözleşme, sigortası bitmiş tekne)',
   APARTMENT: 'Apart (aylık dönem elle bakılmalı, biten kira sözleşmesi)',
+  TIMESHARE: 'Devremülk (vadesi geçmiş aidat, yönetim onayı bekleyen takas)',
+  CLINIC: 'Klinik (kendiliğinden gelmedi işaretlenen randevular)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

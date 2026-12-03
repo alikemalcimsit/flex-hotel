@@ -324,6 +324,22 @@ export const PERMISSIONS = Object.freeze({
   /** Daire bilgileri, sayaç birim fiyatları, otomatik döngü ayarı, döngüyü elle çalıştırma. */
   APARTMENT_MANAGE: 'apartment.manage',
 
+  /** Devremülk (modül 66, yalnız türü "devremülk" olan tesiste): malikler, hisseler, haklar takvimi, takas, puan, aidat. */
+  TIMESHARE_VIEW: 'timeshare.view',
+  /** Malik kartı ve hisse kaydı, haftayı kiraya verme / geri alma, takas talebi ve karşı malik cevabı, puanla konaklama. */
+  TIMESHARE_OPERATE: 'timeshare.operate',
+  /** Takas onayı / reddi, yıllık dağıtım, aidat tahakkuku, puan düzeltmesi, devremülk ayarı. */
+  TIMESHARE_MANAGE: 'timeshare.manage',
+
+  /** Klinik (modül 68, yalnız türü "klinik" olan tesiste): takvim, randevular, hastalar (idari), planlar, hizmet / hekim listesi. */
+  CLINIC_VIEW: 'clinic.view',
+  /** Randevu aç / taşı / durum değiştir, hasta kartı (idari), KVKK onayı kaydı, plan kabulü, sağlık turizmi paketi, seans / transfer işleme. */
+  CLINIC_SCHEDULE: 'clinic.schedule',
+  /** Klinik veri (özel nitelikli): alerji, ilaç, kronik hastalık, muayene notları; tedavi planı yazma; erişim izi. */
+  CLINIC_CLINICAL: 'clinic.clinical',
+  /** Hizmetler, hekimler ve çalışma saatleri, uzmanlıklar, cihazlar, klinik ayarı (KVKK metni, saklama süresi), veri imhası. */
+  CLINIC_MANAGE: 'clinic.manage',
+
   /** Aktör paneli (modül 12): aktörlerin durumu, bildirgesi, LLM harcaması. */
   ACTORS_VIEW: 'actors.view',
   /** Aktörü bu otelde açmak / kapatmak (kapalı aktörün işi personele düşer). */
@@ -514,6 +530,13 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.APARTMENT_VIEW]: 'Apart: daireleri, kira sözleşmelerini, aylık dönemleri ve sayaç okumalarını gör',
   [PERMISSIONS.APARTMENT_LEASE]: 'Apart: kira sözleşmesi aç, sayaç oku (folyoya kalem)',
   [PERMISSIONS.APARTMENT_MANAGE]: 'Apart: daire bilgileri, sayaç fiyatları, otomatik döngü, döngüyü elle çalıştır',
+  [PERMISSIONS.TIMESHARE_VIEW]: 'Devremülk: malikleri, hisseleri, haklar takvimini, takasları, puanları ve aidatları gör',
+  [PERMISSIONS.TIMESHARE_OPERATE]: 'Devremülk: malik ve hisse kaydı, haftayı kiraya ver / geri al, takas talebi, puanla konaklama',
+  [PERMISSIONS.TIMESHARE_MANAGE]: 'Devremülk: takas onayı, yıllık dağıtım, aidat tahakkuku, puan düzeltmesi, ayar',
+  [PERMISSIONS.CLINIC_VIEW]: 'Klinik: randevu takvimini, hastaların idari kartını, tedavi planlarını ve hizmet / hekim listesini gör (klinik not hariç)',
+  [PERMISSIONS.CLINIC_SCHEDULE]: 'Klinik: randevu aç / taşı / durumunu değiştir, hasta kartı ve KVKK onayı, plan kabulü, turizm paketi, seans / transfer',
+  [PERMISSIONS.CLINIC_CLINICAL]: 'Klinik: sağlık verisini (alerji, ilaç, muayene notu) gör ve yaz, tedavi planı hazırla; her okuma erişim izine yazılır',
+  [PERMISSIONS.CLINIC_MANAGE]: 'Klinik: hizmetler, hekimler ve çalışma saatleri, uzmanlık, cihaz, klinik ayarı (KVKK metni, saklama), veri imhası',
   [PERMISSIONS.ACTORS_VIEW]: 'Aktör panelini görüntüle',
   [PERMISSIONS.ACTORS_MANAGE]: 'Aktörleri aç / kapat',
 });
@@ -654,6 +677,8 @@ export const PERMISSION_GROUPS = Object.freeze([
     permissions: [PERMISSIONS.MARINA_VIEW, PERMISSIONS.MARINA_CONTRACT, PERMISSIONS.MARINA_OPERATE, PERMISSIONS.MARINA_MANAGE],
   },
   { key: 'apartment', label: 'Apart / rezidans', permissions: [PERMISSIONS.APARTMENT_VIEW, PERMISSIONS.APARTMENT_LEASE, PERMISSIONS.APARTMENT_MANAGE] },
+  { key: 'timeshare', label: 'Devremülk', permissions: [PERMISSIONS.TIMESHARE_VIEW, PERMISSIONS.TIMESHARE_OPERATE, PERMISSIONS.TIMESHARE_MANAGE] },
+  { key: 'clinic', label: 'Klinik', permissions: [PERMISSIONS.CLINIC_VIEW, PERMISSIONS.CLINIC_SCHEDULE, PERMISSIONS.CLINIC_CLINICAL, PERMISSIONS.CLINIC_MANAGE] },
   { key: 'monitoring', label: 'İzleme', permissions: [PERMISSIONS.ACTIVITY_VIEW, PERMISSIONS.AUDIT_VIEW] },
   { key: 'actors', label: 'Aktörler', permissions: [PERMISSIONS.ACTORS_VIEW, PERMISSIONS.ACTORS_MANAGE] },
 ]);
@@ -854,11 +879,26 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.APARTMENT_VIEW,
     PERMISSIONS.APARTMENT_LEASE,
     PERMISSIONS.APARTMENT_MANAGE,
+    // Devremülk (modül 66): müdür her şeyi yapar.
+    PERMISSIONS.TIMESHARE_VIEW,
+    PERMISSIONS.TIMESHARE_OPERATE,
+    PERMISSIONS.TIMESHARE_MANAGE,
+    // Klinik (modül 68): müdür her şeyi yapar (klinik veri dahil; hekimin rolüne `clinic.clinical` matristen verilir).
+    PERMISSIONS.CLINIC_VIEW,
+    PERMISSIONS.CLINIC_SCHEDULE,
+    PERMISSIONS.CLINIC_CLINICAL,
+    PERMISSIONS.CLINIC_MANAGE,
   ]),
   FRONT_DESK: Object.freeze([
     // Apart (modül 64): sözleşme açar, sayaç okur.
     PERMISSIONS.APARTMENT_VIEW,
     PERMISSIONS.APARTMENT_LEASE,
+    // Devremülk (modül 66): malik / hisse kaydı, kiraya verme, takas talebi, puanla konaklama.
+    PERMISSIONS.TIMESHARE_VIEW,
+    PERMISSIONS.TIMESHARE_OPERATE,
+    // Klinik (modül 68): sekreterya randevu ve hasta kartını yönetir; klinik notları görmez.
+    PERMISSIONS.CLINIC_VIEW,
+    PERMISSIONS.CLINIC_SCHEDULE,
     // Sadakat (modül 56): misafirin puanını görür, folyoda kullanır, üye yapar.
     PERMISSIONS.KBS_VIEW,
     PERMISSIONS.KBS_SEND,
@@ -970,6 +1010,10 @@ export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
   ]),
   ACCOUNTING: Object.freeze([
     PERMISSIONS.APARTMENT_VIEW,
+    // Devremülk (modül 66): aidat ve malik carilerini izler.
+    PERMISSIONS.TIMESHARE_VIEW,
+    // Klinik (modül 68): plan tutarlarını ve hesapları izler (klinik veri yok).
+    PERMISSIONS.CLINIC_VIEW,
     PERMISSIONS.PAYMENT_GATEWAY_VIEW,
     // Sadakat (modül 56): puan yükümlülüğünü ve indirimleri izler.
     PERMISSIONS.LOYALTY_VIEW,

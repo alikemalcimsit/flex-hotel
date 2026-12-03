@@ -149,6 +149,9 @@ describe('marina (modül 67) — katalog', () => {
     assert.ok(FOLIO_ITEM_SOURCES.includes('MARINA'));
     assert.ok(HOTEL_VERTICALS.includes('MARINA'));
     assert.equal(VERTICAL_MANIFESTS.MARINA.skipsStayoverCleaning, true, 'bağlama yerinin günlük temizliği yok; ayrılışta yer kontrolü görevi açılır');
-    assert.deepEqual(Object.fromEntries(Object.entries(VERTICAL_MANIFESTS).map(([key, manifest]) => [key, manifest.chargeLabel])), { HOTEL: 'Oda ücreti', DORMITORY: 'Yurt ücreti', MARINA: 'Bağlama ücreti', APARTMENT: 'Kira' });
+    // Diğer paketler kendi testlerinde; burada her paketin gecelik kalem adının ayrı olduğu ve ilk dördünün adı.
+    const labels = Object.fromEntries(Object.entries(VERTICAL_MANIFESTS).map(([key, manifest]) => [key, manifest.chargeLabel]));
+    assert.deepEqual({ HOTEL: labels.HOTEL, DORMITORY: labels.DORMITORY, MARINA: labels.MARINA, APARTMENT: labels.APARTMENT }, { HOTEL: 'Oda ücreti', DORMITORY: 'Yurt ücreti', MARINA: 'Bağlama ücreti', APARTMENT: 'Kira' });
+    assert.equal(labels.CLINIC, 'Hizmet bedeli');
   });
 });

@@ -68,7 +68,7 @@ export function LinkPage() {
           <PayUrl url={link.url} />
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
             <Field label="Rezervasyon">
-              {link.confirmationCode ? <Link to={`/rezervasyonlar/${link.reservationId}`} className="font-mono font-semibold hover:underline">{link.confirmationCode}</Link> : '—'}
+              {link.confirmationCode ? <Link to={`/rezervasyonlar/${link.reservationId}`} className="font-mono font-semibold hover:underline">{link.confirmationCode}</Link> : link.onlineOrderNumber ? <span className="font-mono font-semibold">Online sipariş {link.onlineOrderNumber}</span> : '—'}
               {link.guestName && <span className="block text-xs text-ink-muted">{link.guestName}</span>}
             </Field>
             <Field label="Amaç">{PAYMENT_LINK_PURPOSE_LABELS[link.purpose] ?? link.purpose}</Field>

@@ -121,6 +121,9 @@ export const MANUAL_TASK_MODULE_PERMISSIONS = Object.freeze({
   KBS: PERMISSIONS.KBS_SEND,
   // Modül 62: kart kodlanamadı / hat açılamadı (yeniden denemeler bitti) → resepsiyon elle yapar ya da tekrar dener.
   Donanım: PERMISSIONS.DEVICES_OPERATE,
+  // Modül 39 / 42: restoran aktörü (fnb-worker) kapalıyken / gönderemeyince ödenmiş online sipariş garsonun önüne düşer;
+  // paket panosunda "Mutfağa gönder" ile tamamlanır.
+  Restoran: PERMISSIONS.POS_OPERATE,
 });
 
 export const MANUAL_TASK_KNOWN_MODULES = Object.freeze(Object.keys(MANUAL_TASK_MODULE_PERMISSIONS));

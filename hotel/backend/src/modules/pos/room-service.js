@@ -584,7 +584,7 @@ export async function cancelOrder(hotelId, orderId, input, { canSupervise }) {
 export async function voidCheckLines(tx, stage, { hotelId, check, today, reason, waste }) {
   const [pending, settled, lines] = await Promise.all([
     pendingState(tx, check.id),
-    Promise.all([tx.posPayment.count({ where: { checkId: check.id, status: { in: ['POSTED', 'PENDING'] }, voidedAt: null } }), tx.posRoomCharge.count({ where: { checkId: check.id } })]),
+    Promise.all([tx.posPayment.count({ where: { checkId: check.id, kind: 'PAYMENT', status: { in: ['POSTED', 'PENDING'] }, voidedAt: null } }), tx.posRoomCharge.count({ where: { checkId: check.id } })]),
     tx.posOrderLine.findMany({ where: { checkId: check.id }, select: { id: true, name: true, station: true, unitPrice: true, quantity: true, voidedQuantity: true, compedQuantity: true } }),
   ]);
   if (pending.adjustments) throw new ConflictError('Onay bekleyen düzeltme var; karar gelmeden iptal edilmez.', 'PENDING_ADJUSTMENT');

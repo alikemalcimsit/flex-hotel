@@ -51,6 +51,10 @@ class RoomWorker extends BaseWorker {
             throw markBusinessErrorsFinal(error);
           }
 
+          if (result.skipped) {
+            // Odası olmayan kayıt (klinik hasta hesabı, modül 68): yapılacak iş yok.
+            return { message: result.reason ?? 'Oda atanmaz, dokunulmadı', meta: {} };
+          }
           if (result.alreadyAssigned) {
             // Aktör işe başlamadan personel odayı elle vermiş: iş zaten yapılmış.
             return {

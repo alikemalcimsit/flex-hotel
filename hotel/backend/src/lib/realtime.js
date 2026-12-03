@@ -25,6 +25,8 @@ import {
   DORM_EVENTS,
   MARINA_EVENTS,
   APARTMENT_EVENTS,
+  TIMESHARE_EVENTS,
+  CLINIC_EVENTS,
   GUEST_PORTAL_EVENTS,
   SURVEY_EVENTS,
   SPA_EVENTS,
@@ -183,6 +185,10 @@ export const DORMITORY_CHANNEL = 'dormitory.changed';
 export const MARINA_CHANNEL = 'marina.changed';
 /** Apart / rezidans (modül 64). */
 export const APARTMENT_CHANNEL = 'apartment.changed';
+/** Devremülk (modül 66). */
+export const TIMESHARE_CHANNEL = 'timeshare.changed';
+/** Klinik (modül 68): yalnız alan ve kimlik (hasta adı / klinik bilgi yok). */
+export const CLINIC_CHANNEL = 'clinic.changed';
 
 /** Misafir portalı ve online check-in (modül 53). */
 export const GUEST_PORTAL_CHANNEL = 'guest-portal.changed';
@@ -249,6 +255,8 @@ const CHANNEL_EVENTS = Object.freeze({
   [DORMITORY_CHANNEL]: DORM_EVENTS,
   [MARINA_CHANNEL]: MARINA_EVENTS,
   [APARTMENT_CHANNEL]: APARTMENT_EVENTS,
+  [TIMESHARE_CHANNEL]: TIMESHARE_EVENTS,
+  [CLINIC_CHANNEL]: CLINIC_EVENTS,
   [GUEST_PORTAL_CHANNEL]: GUEST_PORTAL_EVENTS,
   [SURVEY_CHANNEL]: SURVEY_EVENTS,
   [SPA_CHANNEL]: SPA_EVENTS,

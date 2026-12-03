@@ -52,6 +52,7 @@ import { PERMISSIONS, requireAnyPermission, requirePermission } from '../../lib/
 import { withHotelContext } from '../../lib/tenant.js';
 import * as checks from './checks.js';
 import { deliveryRoutes } from './delivery-routes.js';
+import { onlineOrderRoutes } from './online-order-routes.js';
 import * as kitchen from './kitchen.js';
 import * as menuImages from './menu-images.js';
 import * as payments from './payments.js';
@@ -322,4 +323,6 @@ export async function posRoutes(app) {
   /* ── Paket servis (modül 42) ── */
 
   await app.register(deliveryRoutes, { prefix: '/delivery' });
+  // Online paket sipariş sayfası (modül 42'nin public sayfası): bekleyenler, onay, iade, ayar.
+  await app.register(onlineOrderRoutes, { prefix: '/online-orders' });
 }

@@ -7,6 +7,8 @@ import {
   ID_DOCUMENT_TYPES,
   MAX_GUEST_ACTIVE_ORDERS,
   MAX_GUEST_ORDER_LINES,
+  MAX_ONLINE_ORDER_LINES,
+  MAX_POS_LINE_QUANTITY,
   ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON,
   ONLINE_CHECKIN_PAYMENT_PREFERENCES,
   ONLINE_CHECKIN_PHOTO_MAX_BYTES,
@@ -30,6 +32,8 @@ import { MESSAGES } from '../../guest/src/messages.js';
 describe('misafir uygulaması ↔ sözleşme', () => {
   it('sınırlar ve listeler sözleşmeyle aynı', () => {
     assert.equal(limits.PHOTO_MAX_EDGE, ONLINE_CHECKIN_PHOTO_MAX_EDGE);
+    assert.equal(limits.MAX_ONLINE_ORDER_LINES, MAX_ONLINE_ORDER_LINES);
+    assert.equal(limits.MAX_ONLINE_LINE_QUANTITY, MAX_POS_LINE_QUANTITY);
     assert.equal(limits.PHOTO_MAX_BYTES, ONLINE_CHECKIN_PHOTO_MAX_BYTES);
     assert.equal(limits.THUMB_MAX_EDGE, ONLINE_CHECKIN_THUMB_MAX_EDGE);
     assert.equal(limits.THUMB_MAX_BYTES, ONLINE_CHECKIN_THUMB_MAX_BYTES);

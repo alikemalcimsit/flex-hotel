@@ -1,0 +1,14 @@
+{
+  "name": "@hotelos/fnb-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "Restoran aktörü: Sanal POS ile ödenen online paket siparişi mutfağa düşürür; restoranın kural tabanlı işlerinin sahibi",
+  "scripts": {
+    "test": "node --test \"*.test.js\""
+  },
+  "dependencies": {
+    "@hotelos/actor-kit": "*"
+  }
+}

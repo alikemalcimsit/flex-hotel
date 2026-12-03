@@ -47,6 +47,9 @@ export async function counterWeights(tx, hotelId, group) {
       return invoiceWeights(tx, hotelId, sourceId);
     case 'AGENCY_BONUS':
       return [{ source: 'AGENCY_BONUS', key: '', weight: '1' }];
+    // Devremülk (modül 66): aidat tahakkuku gelire, malikin kiralama payı gelirden düşer (diğer folyo gelirleri anahtarı).
+    case 'TIMESHARE':
+      return [{ source: 'REVENUE', key: 'OTHER', weight: '1' }];
     case 'OPENING':
       return [{ source: 'OPENING', key: '', weight: '1' }];
     case 'VOUCHER':

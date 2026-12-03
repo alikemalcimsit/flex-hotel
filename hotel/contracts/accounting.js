@@ -31,7 +31,7 @@ export const MANUAL_LEDGER_ACCOUNT_TYPES = Object.freeze(['COMPANY', 'PERSON', '
 export const LEDGER_ACCOUNT_CODE_PREFIXES = Object.freeze({ AGENCY: 'ACN', SUPPLIER: 'TED', COMPANY: 'SRK', PERSON: 'KIS', OTHER: 'DGR', EMPLOYEE: 'PRS' });
 
 /** Prisma `LedgerSource` ile birebir: cari hareketin kaynağı. */
-export const LEDGER_SOURCES = Object.freeze(['OPENING', 'FOLIO_TRANSFER', 'EVENT_CHARGE', 'EVENT_PAYMENT', 'GOODS_RECEIPT', 'AGENCY_BONUS', 'VOUCHER', 'INSTRUMENT', 'INVOICE', 'PAYROLL', 'PAYROLL_PAYMENT', 'EMPLOYEE_ADVANCE']);
+export const LEDGER_SOURCES = Object.freeze(['OPENING', 'FOLIO_TRANSFER', 'EVENT_CHARGE', 'EVENT_PAYMENT', 'GOODS_RECEIPT', 'AGENCY_BONUS', 'VOUCHER', 'INSTRUMENT', 'INVOICE', 'PAYROLL', 'PAYROLL_PAYMENT', 'EMPLOYEE_ADVANCE', 'TIMESHARE']);
 export const LEDGER_SOURCE_LABELS = Object.freeze({
   OPENING: 'Açılış bakiyesi',
   FOLIO_TRANSFER: 'Folyo aktarımı',
@@ -45,6 +45,7 @@ export const LEDGER_SOURCE_LABELS = Object.freeze({
   PAYROLL: 'Bordro',
   PAYROLL_PAYMENT: 'Maaş ödemesi',
   EMPLOYEE_ADVANCE: 'Personel avansı',
+  TIMESHARE: 'Devremülk (aidat / kiralama payı)',
 });
 
 /** Folyoda cariye aktaran ödeme yöntemleri: tutar kasaya değil seçilen cariye borç yazılır. */
@@ -78,7 +79,8 @@ export const TREASURY_CHANNEL_LABELS = Object.freeze({ FRONT_DESK: 'Ön büro (f
 export const TREASURY_CHANNEL_METHODS = Object.freeze({
   FRONT_DESK: Object.freeze(['CASH', 'CARD', 'TRANSFER', 'VIRTUAL_POS']),
   BANQUET: Object.freeze(['CASH', 'CARD', 'TRANSFER', 'VIRTUAL_POS']),
-  POS: Object.freeze(['CASH', 'CARD']),
+  // Online paket siparişin Sanal POS ön ödemesi (modül 42'nin public sayfası) bankaya.
+  POS: Object.freeze(['CASH', 'CARD', 'VIRTUAL_POS']),
   SPA: Object.freeze(['CASH', 'CARD']),
 });
 /** Yöntem başına önerilen hesap türü (nakit kasaya, diğerleri bankaya). */

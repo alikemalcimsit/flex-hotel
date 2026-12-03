@@ -194,6 +194,22 @@ Kural tabanlı. Kapalıyken satış düşümü **"Stok"** modülüne düşer (el
 | Adisyon ödendi (kapandı) | Satılan, ikram edilen ve hazırlanıp iptal edilen ürünleri reçetelerinden malzemeye açar, satış noktasının deposundan düşer; adisyon yeniden açılıp kapanırsa farkı düzeltir; reçetesi olmayan ürünü atlar; tepsi / paket ücretini düşmez | Stok değişti | "Adisyon 1187 stoktan düşülecek (4 ürün)" |
 | Stok değişti (çıkış, fire, transfer, sayım) | Minimumun altına inen malzeme için (yoldaki ve talepteki düşüldükten sonra) satın alma talebi açar, satın alma yetkilisine zil | Satın alma talebi değişti, personel uyarısı | **Atlanır** — satın alma ekranındaki öneri listesi aynı hesabı her an gösterir |
 
+#### Restoran aktörü (fnb-worker)
+
+Kural tabanlı (modül 39'un aktörü; 2 Aralık 2026). Restoranın kural tabanlı işlerinin sahibidir; bugün tek işi **online
+sipariş sayfasından kartla ödenen paket siparişi mutfağa düşürmektir**. Kapalıyken iş **"Restoran"** modülüne manuel görev
+olarak düşer (`pos.operate` — garson görür) ve paket panosundaki online sipariş şeridinden **Mutfağa gönder** ile tamamlanır.
+3 deneme, 400 ms. İş kuralı hatası (açık vardiya yok, toplam tutmadı) yeniden denenmez, doğrudan göreve düşer. Aynı olay iki
+kez gelse de sipariş bir kez düşer (olay kimliği defteri + siparişin kendi durumu).
+
+| Tetikleyen olay | Yaptığı iş | Ürettiği olay | Kapalıysa (görev başlığı) |
+| --- | --- | --- | --- |
+| Online sipariş ödendi (`fnb.online_order.paid`, Sanal POS sonucu doğrulandı) | Paket servis noktasının açık vardiyasında adisyon + tur açar (kalemler müşterinin ödediği fiyatla, bölgenin paket ücretiyle), aynı numarayla paket sipariş (kaynak "Web / platform") yazar, Sanal POS ön ödemesini adisyona işler, garsona zil. Sipariş bu arada iptal edildiyse (müşteri eski sekmeden ödedi) mutfağa göndermez, iade için **kritik zil** çalar | Mutfağa sipariş gitti (`fnb.order.placed`), paket sipariş değişti, online sipariş değişti, personel uyarısı | "Online sipariş PS-2026-000042 ödendi (520,00 TRY); mutfağa gönderin" |
+
+**Bilinçli olarak dinlemedikleri** (çift işlem olmasın): *mutfağa sipariş gitti* — mutfak fişi turun kendisidir, POS aynı
+işlemde yazar, mutfak ekranı okur; *adisyon kapandı* — stok düşümü **Stok aktörünün**; ileride yazarkasa (ÖKC) fişi kuralı
+(modül 74) bu aktöre eklenecek; *restoran siparişi odaya yazıldı* — folyo kalemi **Folyo aktörünün**.
+
 #### Sadakat aktörü (loyalty-worker)
 
 Kural tabanlı (modül 56). Misafire puan kazandırır ve kazanılanı düzeltir. Puan kullanma (folyoya indirim) aktörün işi değildir; resepsiyon rezervasyon ayrıntısından yapar. Kapalıyken iş **"Sadakat"** modülüne manuel görev olarak düşer (`loyalty.manage` sahibi görür) ve hesap sayfasında elle düzeltmeyle tamamlanır. Her kaynakta puan "hak edilen − yazılmış = fark" mantığıyla yazıldığı için aktör yeniden açılıp aynı olay gelse de puan iki kez yazılmaz. 3 deneme, 400 ms. İş kuralı hatası (ör. hesap kapalı) yeniden denenmez, doğrudan göreve düşer.

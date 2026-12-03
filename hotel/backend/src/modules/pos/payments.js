@@ -174,7 +174,7 @@ export async function receivePayment(hotelId, checkId, input) {
  * @param {{ hotelId: string, hotel: any, today: string, shift: { id: string }, check: any, input: { method: 'CASH' | 'CARD', amount: string, reference?: string | null }, sourceKey: string }} context
  * @returns {Promise<{ paymentId: string, pending: boolean }>}
  */
-export async function takePayment(tx, stage, { hotelId, hotel, today, shift, check, input, sourceKey }) {
+export async function takePayment(tx, stage, { hotelId, hotel, today, shift, check, input, sourceKey, settled = false }) {
   const actor = currentActor();
   const checkId = check.id;
   const [pending, current] = await Promise.all([
@@ -190,7 +190,8 @@ export async function takePayment(tx, stage, { hotelId, hotel, today, shift, che
     throw new ValidationError(`En fazla ${priced(toMoneyString(balance), hotel.currency)} alınır (kalan); para üstünü ekranda verin.`, { field: 'amount', limit: toMoneyString(balance) });
   }
 
-  const approval = needsLargePaymentApproval(input.amount, String(hotel.largePaymentThreshold ?? 0));
+  // Sanal POS'tan gelen (para bankada, sağlayıcı doğruladı) ön ödeme büyük ödeme onayına gitmez (modül 50'nin kuralı).
+  const approval = !settled && needsLargePaymentApproval(input.amount, String(hotel.largePaymentThreshold ?? 0));
   const paymentId = randomUUID();
   let approvalId = null;
   if (approval) {

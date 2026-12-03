@@ -7,13 +7,15 @@
  * enum'una aynı değer migration ile eklenir. Bu dosya tarayıcıda da çalışır.
  */
 
-export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY', 'MARINA', 'APARTMENT']);
+export const HOTEL_VERTICALS = Object.freeze(['HOTEL', 'DORMITORY', 'MARINA', 'APARTMENT', 'TIMESHARE', 'CLINIC']);
 
 export const HOTEL_VERTICAL_LABELS = Object.freeze({
   HOTEL: 'Otel',
   DORMITORY: 'Öğrenci yurdu',
   MARINA: 'Marina',
   APARTMENT: 'Apart / rezidans',
+  TIMESHARE: 'Devremülk',
+  CLINIC: 'Klinik',
 });
 
 export const HOTEL_VERTICAL_HINTS = Object.freeze({
@@ -27,6 +29,14 @@ export const HOTEL_VERTICAL_HINTS = Object.freeze({
   APARTMENT:
     'Uzun dönem kiralık daireler: daire bilgileri, en çok 12 aylık kira sözleşmesi (kira ay ay), her ay aidat + sayaç ve ' +
     'kiracının carisine aktarılıp faturalanan aylık dönem, kiracı portalı. Rezervasyon, folyo, kasa, fatura ve KBS aynen çalışır.',
+  TIMESHARE:
+    'Devremülk tesisi: malik kartı, hisse (daire + yılın haftası, sezon sınıfı), her yıl malikin haftasına 0 TL rezervasyon, ' +
+    'kiralama havuzu (gelir payı malikin carisine), tesis içi hafta takası (onaylı), isteğe bağlı puan / kulüp sistemi, yıllık aidat ' +
+    've gecikme engeli, malik portalı. Rezervasyon, folyo, kasa, fatura ve KBS aynen çalışır.',
+  CLINIC:
+    'Ayakta tedavi + sağlık turizmi (muayenehane, poliklinik, diş, estetik, fizik tedavi): muayene odaları / yataklar, hasta ' +
+    'kartı (klinik bilgi şifreli, KVKK onayı ve erişim izi), hekim takvimi ve randevu, tedavi planı (teklif → kabul → depozito ' +
+    '→ seanslar), sağlık turizminde konaklama + transfer. Folyo, ödeme ve fatura aynen çalışır. Medula / e-Nabız bağlantısı yok.',
 });
 
 /**
@@ -81,6 +91,28 @@ export const VERTICAL_MANIFESTS = Object.freeze({
     unit: 'Daire',
     units: 'Daireler',
     chargeLabel: 'Kira',
+    skipsStayoverCleaning: true,
+  }),
+  TIMESHARE: Object.freeze({
+    navSection: 'timeshare',
+    navLabels: Object.freeze({
+      '/odalar': 'Daireler',
+      '/oda-plani': 'Daire takvimi',
+    }),
+    unit: 'Daire',
+    units: 'Daireler',
+    chargeLabel: 'Konaklama',
+    skipsStayoverCleaning: false,
+  }),
+  CLINIC: Object.freeze({
+    navSection: 'clinic',
+    navLabels: Object.freeze({
+      '/odalar': 'Muayene odaları',
+      '/oda-plani': 'Oda / yatak planı',
+    }),
+    unit: 'Oda',
+    units: 'Muayene odaları',
+    chargeLabel: 'Hizmet bedeli',
     skipsStayoverCleaning: true,
   }),
 });
