@@ -20,7 +20,9 @@ import {
 import { Alert, Button, Icon, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { getCurrentLocale } from '../../i18n/current.js';
 import { useT } from '../../i18n/index.jsx';
+import { formatAmountInput } from '../../lib/amountInput.js';
 import { api, apiPost } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PAYMENT_METHOD_ICONS, absolute, cashKeys, formatRate, kindLabel, methodLabel } from '../../lib/payments.js';
@@ -59,7 +61,7 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
   const methods = refund ? REFUND_METHODS : PAYMENT_METHODS;
   const [method, setMethod] = useState('CASH');
   const [currency, setCurrency] = useState(target.currency);
-  const [amount, setAmount] = useState(() => suggestedAmount(mode, target) ?? '');
+  const [amount, setAmount] = useState(() => formatAmountInput(suggestedAmount(mode, target), getCurrentLocale()));
   // Personel tutarı elle yazdıysa para birimi değişince tutara dokunulmaz; yazmadıysa önerilen tutar yeni paraya çevrilir.
   const [amountTouched, setAmountTouched] = useState(false);
   const [reference, setReference] = useState('');
@@ -85,7 +87,7 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
     if (amountTouched) return;
     const suggested = suggestedAmount(mode, target);
     const rate = usableRates.find((row) => row.currency === next)?.rate;
-    setAmount(next === target.currency ? (suggested ?? '') : (foreignAmountWithin(suggested ?? 0, rate) ?? ''));
+    setAmount(formatAmountInput(next === target.currency ? suggested : foreignAmountWithin(suggested ?? 0, rate), getCurrentLocale()));
   }
   // Döviz kabul etmeyen yönteme geçilince folyonun parasına döner.
   useEffect(() => {
