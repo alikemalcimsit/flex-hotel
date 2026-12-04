@@ -41,7 +41,7 @@ export function TicketDetailPage() {
     [t('maintenance.col.category'), categoryLabel(ticket.category)],
     [t('maintenance.col.priority'), priorityLabel(ticket.priority)],
     [t('maintenance.detail.reportedBy'), ticket.reportedBy],
-    [t('maintenance.detail.assignedTo'), ticket.assignedTo ?? '—'],
+    [t('maintenance.detail.assignedTo'), ticket.assignedTo ? (ticket.assigneeName ?? '—') : '—'],
     [t('maintenance.col.createdAt'), formatDateTime(ticket.createdAt)],
     [t('maintenance.detail.startedAt'), ticket.startedAt ? formatDateTime(ticket.startedAt) : '—'],
     [t('maintenance.detail.resolvedAt'), ticket.resolvedAt ? formatDateTime(ticket.resolvedAt) : '—'],

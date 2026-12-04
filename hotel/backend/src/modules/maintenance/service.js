@@ -17,7 +17,19 @@ const TICKET_INCLUDE = { room: { select: { number: true } }, photos: { where: { 
 
 /* ───────────────────────── DTO ───────────────────────── */
 
-function toTicketDto(row) {
+/** Atanan kullanıcıların adları (`assignedTo` ilişkisiz kullanıcı id'si). @returns {Promise<Map<string, string>>} */
+async function userNames(hotelId, ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return new Map();
+  const users = await prisma.user.findMany({ where: { hotelId, id: { in: unique } }, select: { id: true, name: true, email: true } });
+  return new Map(users.map((user) => [user.id, user.name || user.email]));
+}
+
+/**
+ * @param {object} row
+ * @param {Map<string, string>} [names] kullanıcı id → ad (atanan kişi ham kimlikle değil adıyla gösterilir)
+ */
+function toTicketDto(row, names = new Map()) {
   return {
     id: row.id,
     roomId: row.roomId,
@@ -31,6 +43,7 @@ function toTicketDto(row) {
     source: row.source,
     reportedBy: row.reportedBy,
     assignedTo: row.assignedTo,
+    assigneeName: row.assignedTo ? (names.get(row.assignedTo) ?? null) : null,
     assignedAt: row.assignedAt?.toISOString() ?? null,
     startedAt: row.startedAt?.toISOString() ?? null,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
@@ -71,14 +84,15 @@ export async function listTickets(hotelId, query) {
     prisma.maintenanceTicket.findMany({ where, include: TICKET_INCLUDE, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], skip, take }),
     prisma.maintenanceTicket.count({ where }),
   ]);
-  return buildPage(rows.map(toTicketDto), total, query);
+  const names = await userNames(hotelId, rows.map((row) => row.assignedTo));
+  return buildPage(rows.map((row) => toTicketDto(row, names)), total, query);
 }
 
 /** @param {string} hotelId @param {string} id */
 export async function getTicket(hotelId, id) {
   const row = await prisma.maintenanceTicket.findFirst({ where: { id, hotelId, deletedAt: null }, include: TICKET_INCLUDE });
   if (!row) throw new NotFoundError('Arıza bileti bulunamadı');
-  return toTicketDto(row);
+  return toTicketDto(row, await userNames(hotelId, [row.assignedTo]));
 }
 
 /** Bilet servisinin içinden bilet kaydını kilitleyip getirir. */

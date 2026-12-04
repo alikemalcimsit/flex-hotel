@@ -134,6 +134,8 @@ describe('teknik servis (entegrasyon)', { skip }, () => {
     const started = await as(TECH, () => maintenance.startTicket(hotelId, ticket.id));
     assert.equal(started.status, 'IN_PROGRESS');
     assert.ok(started.startedAt);
+    assert.equal(started.assigneeName, 'Teknisyen', 'atanan kişi adıyla gösterilir (ham kimlik değil)');
+    assert.equal((await maintenance.getTicket(hotelId, ticket.id)).assigneeName, 'Teknisyen');
     const done = await as(TECH, () => maintenance.resolveTicket(hotelId, ticket.id, {}));
     assert.equal(done.status, 'DONE');
     // Kapanmış bilete işlem yapılamaz.
