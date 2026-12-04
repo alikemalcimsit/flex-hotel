@@ -30,6 +30,19 @@ export { PERMISSIONS };
 /** Kimlik/yetki guard'ı işareti (bkz. `assertGuardsBeforeValidation`). */
 const AUTH_GUARD = Symbol('hotelos.authGuard');
 
+/** İzin guard'ının istediği izinler (`{ mode, permissions }`): kayıtlı uçların yetki taraması okur. */
+const REQUIRED_PERMISSIONS = Symbol('hotelos.requiredPermissions');
+
+/**
+ * Route'un `preValidation` guard'larından istenen izinler; izin guard'ı yoksa null.
+ * @param {unknown} preValidation
+ * @returns {{ mode: 'all' | 'any', permissions: string[] } | null}
+ */
+export function requiredPermissionsOf(preValidation) {
+  const guard = [preValidation].flat().find((fn) => typeof fn === 'function' && /** @type {any} */ (fn)[REQUIRED_PERMISSIONS]);
+  return guard ? /** @type {any} */ (guard)[REQUIRED_PERMISSIONS] : null;
+}
+
 /**
  * Bir hook fonksiyonunu kimlik/yetki guard'ı olarak işaretler. İşaretli
  * fonksiyon route'un `preHandler`'ında bulunursa route kaydı hata verir.
@@ -41,6 +54,12 @@ const AUTH_GUARD = Symbol('hotelos.authGuard');
 export function markAuthGuard(fn) {
   Object.defineProperty(fn, AUTH_GUARD, { value: true });
   return fn;
+}
+
+/** @template {Function} T @param {{ mode: 'all' | 'any', permissions: string[] }} required @param {T} fn @returns {T} */
+function markPermissions(required, fn) {
+  Object.defineProperty(fn, REQUIRED_PERMISSIONS, { value: Object.freeze(required) });
+  return markAuthGuard(fn);
 }
 
 /**
@@ -103,7 +122,7 @@ export function permissionsForRole(role) {
  * @returns {(request: import('fastify').FastifyRequest) => Promise<void>} Fastify preValidation guard'ı
  */
 export function requirePermission(permission) {
-  return markAuthGuard(async function permissionGuard(request) {
+  return markPermissions({ mode: 'all', permissions: [permission] }, async function permissionGuard(request) {
     // Denetim izi için: audit ve modül 10 zincir ekranı bunu okur.
     request.requiredPermission = permission;
 
@@ -123,7 +142,7 @@ export function requirePermission(permission) {
  * @returns {(request: import('fastify').FastifyRequest) => Promise<void>} Fastify preValidation guard'ı
  */
 export function requireAnyPermission(...permissions) {
-  return markAuthGuard(async function anyPermissionGuard(request) {
+  return markPermissions({ mode: 'any', permissions }, async function anyPermissionGuard(request) {
     request.requiredPermission = permissions[0];
     const auth = request.auth;
     if (!auth) throw new UnauthorizedError();

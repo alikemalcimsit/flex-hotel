@@ -7,7 +7,7 @@ import { enterContext } from '@hotelos/core';
 import { checkDb, disconnectDb } from './db.js';
 import { asBusyError } from './lib/errors.js';
 import { applyGuestIpCeiling } from './lib/guest-rate-limit.js';
-import { assertGuardsBeforeValidation } from './lib/permissions.js';
+import { assertGuardsBeforeValidation, requiredPermissionsOf } from './lib/permissions.js';
 import { cache } from './lib/cache.js';
 import { actorRegistry, registerActors, setActorLogger } from './lib/actors.js';
 import { registerCoreSubscribers, setEventLogger } from './lib/events.js';
@@ -256,7 +256,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   const registeredRoutes = [];
   app.decorate('registeredRoutes', registeredRoutes);
   app.addHook('onRoute', (route) => {
-    registeredRoutes.push({ method: route.method, url: route.url });
+    registeredRoutes.push({ method: route.method, url: route.url, required: requiredPermissionsOf(route.preValidation) });
   });
 
   const origins = allowedOrigins();
