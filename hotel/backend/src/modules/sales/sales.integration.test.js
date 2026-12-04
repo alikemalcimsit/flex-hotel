@@ -166,6 +166,8 @@ describe('Satış CRM (modül 36)', { skip }, () => {
       const guest = await db.guest.findFirst({ where: { id: reservation.guestId } });
       assert.equal(guest.firstName, 'Mehmet');
       assert.equal(guest.lastName, 'Deniz');
+      // Fırsat açılan karta bağlanır: dosyadan misafir kartına gidilir.
+      assert.equal(wonLead.guestId, reservation.guestId);
     });
 
     it('taslak doğrudan kabul edilemez; gönderilen reddedilir; kapanmış fırsata teklif açılamaz', async () => {

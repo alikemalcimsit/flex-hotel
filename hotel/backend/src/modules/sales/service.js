@@ -677,7 +677,8 @@ export async function acceptQuote(hotelId, quoteId, input) {
     });
     await tx.lead.update({
       where: { id: lead.id },
-      data: { status: 'WON', wonReservationId: result.reservation.id },
+      // Fırsatın kartı yoksa kabulde açılan karta bağlanır (dosyadan misafir kartına gidilsin).
+      data: { status: 'WON', wonReservationId: result.reservation.id, ...(lead.guestId ? {} : { guestId: result.reservation.guest?.id ?? null }) },
     });
     const after = await tx.quote.findFirst({ where: { id: quoteId }, select: QUOTE_SELECT });
     const dto = toQuoteDto(after);
