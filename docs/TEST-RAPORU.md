@@ -20,7 +20,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 | 12 | Günlük durum ve tahmin (çekirdek) | / | ⏳ | |
 | 13 | Misafir kartı (CRM) (çekirdek) | /misafirler | ⏳ | |
 | 14 | Misafir mesajları ve istekleri | /mesajlar /istekler | ⏳ | |
-| 15 | WhatsApp / web chat ve AI asistan | /ayarlar/ai /ayarlar/mesaj-kanallari | ⏳ | |
+| 15 | WhatsApp / web chat ve AI asistan | /ayarlar/ai /ayarlar/mesaj-kanallari | ❌→✅ | Gerçek OpenAI (gpt-4.1 / 4.1-mini) ile web chat: müsaitlik + fiyat doğru, havuz sorusu yalnız otel bilgisinden, "evet" ile rezervasyon (WEBCHAT kaynaklı, oda atandı). Onay mesajında tutar "10500.00" yazıyordu → Türkçe biçim (düzeltildi). |
 | 16 | Kat hizmetleri | /kat-hizmetleri | ⏳ | |
 | 17 | Fatura ve e-belge | /faturalar | ⏳ | |
 | 18 | Minibar ve çamaşırhane | /ek-hizmetler | ⏳ | |
@@ -68,7 +68,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### Genel (ilk tur, 4 Ara)
 
 - ❌→✅ **Girişten sonra kalınan sayfaya dönülmüyordu**: oturum düşünce kullanıcı panele atılıyordu. Düzeltildi (`lib/returnTo.js`, yalnız site içi yol).
-- ⚠️ **Yan menü**: "Ön büro" başlığı altında 40'tan fazla madde (restoran, muhasebe, İK, bordro, stok…). Bölümlere ayırma kararı kullanıcıda.
+- ✅ **Yan menü** bölümlere ayrıldı (kullanıcı kararı): Ön büro · Kat ve teknik · Satış ve pazarlama · Yiyecek, içecek ve etkinlik · Finans ve raporlar · Satın alma ve stok · Personel · Yönetim.
 - ⚠️ Ödeme penceresinde tutar kutusu "11546.25" gösteriyor; başka yerlerde Türkçe biçim (11.546,25).
 - ℹ️ Kasa vardiyası açık değilken nakit ödeme alınabiliyor — Kasa modülünde bakılacak.
 - ℹ️ Yerel kopyanın verisi eski: 46 gecikmiş çıkış, bazı odalarda misafirsiz "dolu" işareti (demo tohumu). Yazılım hatası değil.
@@ -78,3 +78,14 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### 3. Odalar — otomatik oda atama
 
 - ❌→✅ Bugün girecek misafire, çıkış günü geçmiş ama hâlâ içeride olan misafirin odası atanıyordu (envanter o geceyi boş sayıyor). Giriş ekranı engelliyordu ama resepsiyon her seferinde oda değiştirmek zorunda kalırdı. Düzeltildi: bugünkü gelişte içeride misafiri olan oda aday değil; regresyon testi eklendi (oda servisi 60/60).
+
+### 6. Kasa — döviz kurları
+
+- ✅ "TCMB'den şimdi çek": 03.12.2026 bülteni, USD 50,7936 · EUR 54,9925 · GBP 65,7879 yazıldı.
+- ⚠️ "TCMB'den otomatik çek" yeni otelde **kapalı** geliyor; açılmazsa kur her gün elle çekilmeli / girilmeli. Varsayılanın açık olması önerilir (karar kullanıcıda).
+
+### 15. AI asistan (gerçek model)
+
+- Ayar: AI açık, sınıflandırma gpt-4.1-mini, konuşma gpt-4.1, günlük bütçe 3 $, otel bilgisi girildi. Web chat balonu + rezervasyon motoru açık, izinli site http://localhost:8765.
+- Konuşma: "20–23 Aralık 2 yetişkin, fiyat, havuz?" → üç oda tipi ve doğru 3 gecelik fiyatlar; "açık havuz bu dönemde kapalı" (otel bilgisinden). Ad / telefon / e-posta → özet + onay sorusu; "Evet" → DEMO-VJEYFX, kesin, oda 201.
+- ❌→✅ Onay mesajında tutar "10500.00 TRY" → "10.500,00 TRY" (İngilizcede 10,500.00).
