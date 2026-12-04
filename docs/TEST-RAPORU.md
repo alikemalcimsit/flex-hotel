@@ -260,3 +260,27 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ❌→✅ Yeni rezervasyonda gönderim reddedilince hatalı alan (ör. telefon) sayfanın 1.000 px yukarısında kalıyordu; düğmeye basan kullanıcı "hiçbir şey olmadı" görüyordu. İlk hatalı alana kayılıp odaklanılıyor.
 - ✅ (karar) Acente satışında yeni misafir yalnız ad soyadla açılır — iletişim acentede; diğer kaynaklarda telefon ya da e-posta zorunlu kalır (sözleşme ve entegrasyon testi; ekranda iletişimsiz acente rezervasyonu açıldı).
 - ℹ️ Cari özeti "bu yıl" dönemini, liste ise bütün rezervasyonları gösteriyor (tarih süzgeci boşken); cariye aktarılan ekstralar dahil olduğu için satıştan büyük olabilir.
+
+### Promosyonlar
+
+- ✅ Erken rezervasyon %15 (≥ 45 gün, ≥ 2 gece) telefon satışında kendiliğinden: Deluxe 3 gece 10.500 → 8.925.
+- ✅ HOSGELDIN (%20) daha avantajlı → kupon uygulanır: 8.400, "324 kullanım hakkı var" (500 − 176). Sadık Misafir 750 TL kuponu daha az avantajlı → "Kupon geçerli ama Erken Rezervasyon %15 daha avantajlı; kupon kullanılmaz". Olmayan kod → "kupon bulunamadı". Kupon "×" ile kaldırılır.
+
+### Zincir
+
+- ✅ Zincir kuruldu → yeni otel (DEMO-KAP; küçük harf kod büyütüldü) sihirbazı: kopyalanacaklar açıkça listeli (odalar, kullanıcılar, şifreler kopyalanmaz) → 3 oda tipi, 1 vergi, 1 sezon kopyalandı → otele geçiş → rezervasyon, misafir, folyo, acente, fiş listeleri boş (veri ayrık) → otel seçiciyle geri dönüş.
+- ❌→✅ Zincir panosunda otel satırının doluluğu "%8,0", toplam kart "%7,7" (4 / 52) gösteriyordu: satır ana sayfanın tam sayı yuvarlamasını alıyordu. Aynı tek ondalıklı oran (test eklendi).
+
+### Entegrasyon (genel API)
+
+- ✅ Uygulama + 30 günlük anahtar (yalnız bir kez gösterilir, e-postayla gönderme uyarısı). Gerçek çağrılar: otel / rezervasyon / müsaitlik 200; kapsam dışı misafir okuma ve rezervasyon açma 403 "SCOPE_REQUIRED"; anahtarsız ve sahte anahtar 401; dakikada 10 sınırında 11. istek 429 "21 sn sonra tekrar deneyin". Rezervasyon okuma misafirin yalnız adını verir (telefon / e-posta sızmıyor).
+
+### Aktörler / görevler
+
+- ✅ Aktör paneli sağlıklı; LLM günlük maliyeti ($0,28 / $3) görünüyor. Hata sayıları açıklanabilir: fiyat ajanının 8 hatası düzeltilen onay süresi hatası (görevler gerekçeyle kapatılabilir); stok aktörünün 1 hatası depo tanımlanmadan kapanan sabahki adisyon (iş kaybolmamış, göreve düşmüş).
+- 💡 Fiyat ajanı panelde "pricing-agent" olarak görünüyor (diğer ajanların Türkçe adı var).
+
+### Donanım
+
+- ✅ Test kapı kilidi eklendi → giriş penceresinde kart sayısı ve kodlayıcı çıktı → giriş (Defne Arslan, oda 312) → komut DONE: "2 yeni kart kodlandı (oda 312, geçerlilik 6 Ara 12:00)". Odada önceki misafir içerideyken giriş penceresi uyardı, başka oda seçildi.
+- ℹ️ Demo verisinde 4 oda içeride misafir olmadan "dolu" işaretli (üretici çıkışları doğrudan veritabanına yazmış); oda önerisi bunlardan birini (205, dolu-kirli) aynı tip diye boş-temiz üst sınıfın önüne koydu. Gerçek kullanımda bayrak çıkışla düzelir; öneri sıralaması "dolu" bayrağını da cezalandırabilir.
