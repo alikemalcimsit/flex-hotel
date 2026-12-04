@@ -21,18 +21,23 @@ export const mappingKey = (domain, value) => {
   return domain === 'AGENCY' ? text.slice(0, 120) : codeOf(text);
 };
 
-/** Dosyadaki farklı kaynak kodları (alan başına). @param {string} projectId */
+/** Dosyalardaki farklı kaynak kodları (eşleme alanı başına; varlıkların eşlenen alanlarından). @param {string} projectId */
 async function distinctSourceCodes(projectId) {
-  const fields = MIGRATION_MAPPED_FIELDS.RESERVATIONS;
-  const result = {};
-  for (const [field, domain] of Object.entries(fields)) {
-    const rows = await prisma.$queryRaw`
-      SELECT DISTINCT "data"->>${field} AS value FROM "MigrationRow"
-       WHERE "projectId" = ${projectId} AND "entity" = 'RESERVATIONS' AND coalesce("data"->>${field}, '') <> ''
-       LIMIT ${MAX_DISTINCT}`;
-    result[domain] = [...new Set(rows.map((row) => mappingKey(domain, row.value)).filter(Boolean))].sort();
+  /** @type {Record<string, Set<string>>} */
+  const result = { ROOM_TYPE: new Set(), BOARD: new Set(), AGENCY: new Set() };
+  for (const [entity, fields] of Object.entries(MIGRATION_MAPPED_FIELDS)) {
+    for (const [field, domain] of Object.entries(fields)) {
+      const rows = await prisma.$queryRaw`
+        SELECT DISTINCT "data"->>${field} AS value FROM "MigrationRow"
+         WHERE "projectId" = ${projectId} AND "entity" = ${entity}::"MigrationEntity" AND coalesce("data"->>${field}, '') <> ''
+         LIMIT ${MAX_DISTINCT}`;
+      for (const row of rows) {
+        const key = mappingKey(domain, row.value);
+        if (key) result[domain].add(key);
+      }
+    }
   }
-  return result;
+  return Object.fromEntries(Object.entries(result).map(([domain, codes]) => [domain, [...codes].sort()]));
 }
 
 /** Eşleme hedefleri: oda tipleri, acenteler, pansiyonlar. @param {string} hotelId */

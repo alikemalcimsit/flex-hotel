@@ -116,6 +116,8 @@ enum FolioItemSource {
   CLINIC
   /// Santralden gelen konuşma ücreti (modül 62).
   PHONE
+  /// Eski sistemden devir bakiyesi (modül 69): gelir değil; yevmiyede açılış hesabına.
+  MIGRATION
 }
 
 enum PaymentMethod {
@@ -11905,6 +11907,8 @@ enum MigrationStatus {
 enum MigrationEntity {
   GUESTS
   RESERVATIONS
+  IN_HOUSE
+  AGENCY_BALANCES
 }
 
 /// Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun

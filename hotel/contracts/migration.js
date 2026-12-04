@@ -17,8 +17,11 @@ export const MIGRATION_SOURCE_LABELS = Object.freeze({ GENERIC: 'Genel Excel / C
 /** Bugün seçilebilen kaynaklar (Elektraweb dosya biçimi örnek dosya gelince eklenir). */
 export const MIGRATION_SELECTABLE_SOURCES = Object.freeze(['GENERIC']);
 
-export const MIGRATION_ENTITIES = Object.freeze(['GUESTS', 'RESERVATIONS']);
-export const MIGRATION_ENTITY_LABELS = Object.freeze({ GUESTS: 'Misafirler', RESERVATIONS: 'Gelecek rezervasyonlar' });
+/** Aktarım sırası: misafir → gelecek rezervasyon → içerideki konaklama. */
+export const MIGRATION_ENTITIES = Object.freeze(['GUESTS', 'RESERVATIONS', 'IN_HOUSE', 'AGENCY_BALANCES']);
+export const MIGRATION_ENTITY_LABELS = Object.freeze({ GUESTS: 'Misafirler', RESERVATIONS: 'Gelecek rezervasyonlar', IN_HOUSE: 'İçerideki konaklamalar', AGENCY_BALANCES: 'Acente cari bakiyeleri' });
+/** Rezervasyon biçimindeki varlıklar (oda tipi / pansiyon / acente eşlemesi, rezervasyon servisinden aktarım). */
+export const MIGRATION_STAY_ENTITIES = Object.freeze(['RESERVATIONS', 'IN_HOUSE']);
 
 export const MIGRATION_STATUSES = Object.freeze(['DRAFT', 'VALIDATING', 'VALIDATED', 'IMPORTING', 'IMPORTED', 'COMMITTED', 'CANCELLED']);
 export const MIGRATION_STATUS_LABELS = Object.freeze({
@@ -49,6 +52,23 @@ export const MIGRATION_ROW_RETENTION_DAYS = 30;
 
 const { cell, optionalText, requiredText, requiredDay, amount, integer, codeOf, boardOf } = IMPORT_CELLS;
 
+/** Gelecek rezervasyonun alanları (içerideki konaklama bunları + oda no + açık bakiye taşır). */
+const RESERVATION_FIELDS = Object.freeze([
+  { key: 'sourceRef', label: 'Kaynak rezervasyon no', required: true, aliases: ['rezervasyon no', 'rez no', 'voucher', 'voucher no', 'reservation no', 'confirmation', 'onay no'] },
+  { key: 'firstName', label: 'Misafir adı', required: true, aliases: ['ad', 'adı', 'misafir adı', 'first name', 'name'] },
+  { key: 'lastName', label: 'Misafir soyadı', required: true, aliases: ['soyad', 'soyadı', 'misafir soyadı', 'last name', 'surname'] },
+  ...IMPORT_FIELDS.GUESTS.filter((field) => ['phone', 'email', 'nationality'].includes(field.key)),
+  { key: 'roomType', label: 'Oda tipi', required: true, hint: 'Eski sistemin kodu; kod eşleştirmede bizdeki oda tipine bağlanır', aliases: ['oda tipi', 'oda tipi kodu', 'room type', 'roomtype'] },
+  { key: 'board', label: 'Pansiyon', required: true, hint: 'Eski sistemin kodu (BB, HB…)', aliases: ['pansiyon', 'pansiyon tipi', 'board', 'board type', 'konsept'] },
+  { key: 'checkIn', label: 'Giriş', required: true, hint: 'GG.AA.YYYY', aliases: ['giriş', 'giris', 'giriş tarihi', 'check in', 'checkin', 'arrival'] },
+  { key: 'checkOut', label: 'Çıkış', required: true, hint: 'GG.AA.YYYY', aliases: ['çıkış', 'cikis', 'çıkış tarihi', 'check out', 'checkout', 'departure'] },
+  { key: 'adults', label: 'Yetişkin', required: true, aliases: ['yetişkin', 'yetiskin', 'yetişkin sayısı', 'adult', 'adults', 'pax'] },
+  { key: 'children', label: 'Çocuk', aliases: ['çocuk', 'cocuk', 'çocuk sayısı', 'child', 'children'] },
+  { key: 'total', label: 'Toplam tutar', required: true, hint: 'Konaklamanın toplam fiyatı (eski sistemdeki gibi)', aliases: ['tutar', 'toplam', 'toplam tutar', 'fiyat', 'total', 'amount', 'price'] },
+  { key: 'agency', label: 'Acente', hint: 'Boşsa doğrudan satış', aliases: ['acente', 'acenta', 'agency', 'tour operator', 'kaynak'] },
+  { key: 'notes', label: 'Not', aliases: ['not', 'notlar', 'açıklama', 'notes'] },
+]);
+
 /**
  * Alanlar ve dosya başlığı eş anlamlıları (26'nın sihirbazıyla aynı biçim: `{ key, label, required, aliases, hint }`).
  * Misafir alanları misafir yüklemesiyle aynı; rezervasyonda misafir bilgisi satırın içinde.
@@ -59,20 +79,18 @@ export const MIGRATION_FIELDS = Object.freeze({
     { key: 'sourceRef', label: 'Kaynak misafir no', required: true, hint: 'Eski sistemdeki misafir / kart numarası', aliases: ['misafir no', 'kart no', 'müşteri no', 'guest id', 'guest no', 'id'] },
     ...IMPORT_FIELDS.GUESTS.filter((field) => field.key !== 'tags'),
   ]),
-  RESERVATIONS: Object.freeze([
-    { key: 'sourceRef', label: 'Kaynak rezervasyon no', required: true, aliases: ['rezervasyon no', 'rez no', 'voucher', 'voucher no', 'reservation no', 'confirmation', 'onay no'] },
-    { key: 'firstName', label: 'Misafir adı', required: true, aliases: ['ad', 'adı', 'misafir adı', 'first name', 'name'] },
-    { key: 'lastName', label: 'Misafir soyadı', required: true, aliases: ['soyad', 'soyadı', 'misafir soyadı', 'last name', 'surname'] },
-    ...IMPORT_FIELDS.GUESTS.filter((field) => ['phone', 'email', 'nationality'].includes(field.key)),
-    { key: 'roomType', label: 'Oda tipi', required: true, hint: 'Eski sistemin kodu; kod eşleştirmede bizdeki oda tipine bağlanır', aliases: ['oda tipi', 'oda tipi kodu', 'room type', 'roomtype'] },
-    { key: 'board', label: 'Pansiyon', required: true, hint: 'Eski sistemin kodu (BB, HB…)', aliases: ['pansiyon', 'pansiyon tipi', 'board', 'board type', 'konsept'] },
-    { key: 'checkIn', label: 'Giriş', required: true, hint: 'GG.AA.YYYY', aliases: ['giriş', 'giris', 'giriş tarihi', 'check in', 'checkin', 'arrival'] },
-    { key: 'checkOut', label: 'Çıkış', required: true, hint: 'GG.AA.YYYY', aliases: ['çıkış', 'cikis', 'çıkış tarihi', 'check out', 'checkout', 'departure'] },
-    { key: 'adults', label: 'Yetişkin', required: true, aliases: ['yetişkin', 'yetiskin', 'yetişkin sayısı', 'adult', 'adults', 'pax'] },
-    { key: 'children', label: 'Çocuk', aliases: ['çocuk', 'cocuk', 'çocuk sayısı', 'child', 'children'] },
-    { key: 'total', label: 'Toplam tutar', required: true, hint: 'Konaklamanın toplam fiyatı (eski sistemdeki gibi)', aliases: ['tutar', 'toplam', 'toplam tutar', 'fiyat', 'total', 'amount', 'price'] },
-    { key: 'agency', label: 'Acente', hint: 'Boşsa doğrudan satış', aliases: ['acente', 'acenta', 'agency', 'tour operator', 'kaynak'] },
-    { key: 'notes', label: 'Not', aliases: ['not', 'notlar', 'açıklama', 'notes'] },
+  RESERVATIONS: RESERVATION_FIELDS,
+  IN_HOUSE: Object.freeze([
+    ...RESERVATION_FIELDS.slice(0, 6),
+    { key: 'roomNumber', label: 'Oda no', required: true, hint: 'Misafirin şu an kaldığı oda (bizdeki oda numarası)', aliases: ['oda', 'oda no', 'oda numarası', 'room', 'room no', 'room number'] },
+    { key: 'balance', label: 'Açık bakiye', required: true, hint: 'Eski sistemde folyonun kesme günündeki bakiyesi (harcama − ödeme; fazla ödeme eksi)', aliases: ['bakiye', 'açık bakiye', 'folyo bakiyesi', 'kalan', 'balance', 'open balance'] },
+    ...RESERVATION_FIELDS.slice(6),
+  ]),
+  // Acente cari bakiyesi (kesme günü): muhasebeye cari açılış fişi olarak. Kaynak no = eski sistemdeki acente adı / kodu.
+  AGENCY_BALANCES: Object.freeze([
+    { key: 'sourceRef', label: 'Acente', required: true, hint: 'Eski sistemdeki acente adı ya da kodu; kod eşleştirmede bizdeki acenteye bağlanır', aliases: ['acente', 'acenta', 'acente adı', 'acente kodu', 'agency', 'cari', 'cari adı', 'firma'] },
+    { key: 'balance', label: 'Bakiye', required: true, hint: 'Artı: acente bize borçlu (alacağımız); eksi: biz borçluyuz', aliases: ['bakiye', 'cari bakiye', 'borç', 'balance', 'tutar'] },
+    { key: 'dueDate', label: 'Vade', hint: 'GG.AA.YYYY (boşsa vadesiz)', aliases: ['vade', 'vade tarihi', 'due date'] },
   ]),
 });
 
@@ -123,6 +141,30 @@ export const migrationReservationRowSchema = z
 
 const refSchema = z.object({ sourceRef });
 
+/** Eksi olabilen tutar ("-1.250,50" → "-1250.50"): fazla ödenmiş folyonun bakiyesi eksidir. */
+const signedAmount = (label) =>
+  cell
+    .transform((value) => {
+      const negative = value.startsWith('-');
+      const text = IMPORT_CELLS.amount(label).safeParse(negative ? value.slice(1) : value);
+      return { negative, ok: text.success, value: text.success ? text.data : null };
+    })
+    .refine((parsed) => parsed.ok && parsed.value !== null, { message: `${label} geçersiz (ör. 1250,50 ya da -300)` })
+    .transform((parsed) => (parsed.negative && Number(parsed.value) !== 0 ? `-${parsed.value}` : parsed.value));
+
+/** Acente bakiyesinin satırı. */
+const agencyBalanceSchema = z.object({
+  sourceRef: requiredText(120, 'Acente').transform((value) => value.trim()),
+  balance: signedAmount('Bakiye'),
+  dueDate: IMPORT_CELLS.optionalDay('Vade'),
+});
+
+/** İçerideki konaklamanın ek alanları. */
+const inHouseExtraSchema = z.object({
+  roomNumber: requiredText(20, 'Oda no').transform((value) => value.trim()),
+  balance: signedAmount('Açık bakiye'),
+});
+
 /** @param {import('zod').ZodError} error */
 const issuesOf = (error) => error.issues.map((issue) => ({ field: String(issue.path[0] ?? ''), message: issue.message }));
 
@@ -133,7 +175,8 @@ const issuesOf = (error) => error.issues.map((issue) => ({ field: String(issue.p
  * @returns {{ data: any, errors: Array<{ field: string, message: string }> }}
  */
 export function parseMigrationRow(entity, raw) {
-  const parts = entity === 'GUESTS' ? [refSchema.safeParse(raw), guestImportRowSchema.safeParse(raw)] : [migrationReservationRowSchema.safeParse(raw)];
+  const schemas = { GUESTS: [refSchema, guestImportRowSchema], RESERVATIONS: [migrationReservationRowSchema], IN_HOUSE: [migrationReservationRowSchema, inHouseExtraSchema], AGENCY_BALANCES: [agencyBalanceSchema] }[entity];
+  const parts = schemas.map((schema) => schema.safeParse(raw));
   const errors = parts.flatMap((part) => (part.success ? [] : issuesOf(part.error)));
   const fields = new Set();
   const unique = errors.filter((error) => !fields.has(error.field) && fields.add(error.field));
@@ -142,7 +185,27 @@ export function parseMigrationRow(entity, raw) {
 }
 
 /** Satırın hangi alanı hangi eşleme alanına bağlı. */
-export const MIGRATION_MAPPED_FIELDS = Object.freeze({ RESERVATIONS: Object.freeze({ roomType: 'ROOM_TYPE', board: 'BOARD', agency: 'AGENCY' }) });
+const STAY_MAPPED_FIELDS = Object.freeze({ roomType: 'ROOM_TYPE', board: 'BOARD', agency: 'AGENCY' });
+export const MIGRATION_MAPPED_FIELDS = Object.freeze({ RESERVATIONS: STAY_MAPPED_FIELDS, IN_HOUSE: STAY_MAPPED_FIELDS, AGENCY_BALANCES: Object.freeze({ sourceRef: 'AGENCY' }) });
+
+const DAY_MS = 86_400_000;
+const nightsBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
+/**
+ * İçerideki konaklamanın bizdeki kısmı: kesme gününden çıkışa kalan geceler ve toplam tutarın bu gecelere düşen payı
+ * (gece başı eşit; kuruş yuvarlaması son geceye kalır gibi toplamda kayıp olmaz). Kesme günü girişten önceyse ya da
+ * çıkış kesme gününden sonra değilse null (içeride değil).
+ * @param {{ checkIn: string, checkOut: string, total: string }} stay @param {string} cutover "YYYY-AA-GG" (otelin bugünü)
+ * @returns {{ checkIn: string, nights: number, totalNights: number, amount: string } | null}
+ */
+export function inHouseRemaining(stay, cutover) {
+  if (stay.checkIn > cutover || stay.checkOut <= cutover) return null;
+  const totalNights = nightsBetween(stay.checkIn, stay.checkOut);
+  const nights = nightsBetween(cutover, stay.checkOut);
+  const totalMinor = Math.round(Number(stay.total) * 100);
+  const minor = nights === totalNights ? totalMinor : Math.round((totalMinor * nights) / totalNights);
+  return { checkIn: cutover, nights, totalNights, amount: (minor / 100).toFixed(2) };
+}
 
 /**
  * Kaynak kodu için eşleşme önerisi: oda tipi / acente kod ya da adla (büyük-küçük harf, Türkçe karakter duyarsız),

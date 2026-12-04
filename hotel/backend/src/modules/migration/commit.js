@@ -18,6 +18,12 @@ import { loadProject, projectView } from './service.js';
 const DAY_MS = 86_400_000;
 const APPROVAL_TTL_MS = 7 * DAY_MS;
 
+/** Aktarımın kesme günü (son aktarım işinin girdisi; yoksa mutabakatta kayıtlı olan). @param {any} project */
+async function cutoverOf(project) {
+  const job = project.jobId ? await prisma.backgroundJob.findUnique({ where: { id: project.jobId }, select: { kind: true, input: true } }) : null;
+  return job?.kind === 'migration.import' && job.input?.cutover ? job.input.cutover : project.reconciliation?.cutover;
+}
+
 /** Açık canlıya alma onayı. @param {any} client @param {string} hotelId @param {string} projectId */
 const pendingCommit = (client, hotelId, projectId) =>
   client.approval.findFirst({ where: { hotelId, type: 'MIGRATION_COMMIT', entityType: 'MigrationProject', entityId: projectId, status: 'PENDING' }, select: { id: true } });
@@ -29,7 +35,7 @@ const pendingCommit = (client, hotelId, projectId) =>
 export async function refreshReconciliation(hotelId, projectId) {
   const project = await loadProject(hotelId, projectId);
   if (project.status !== 'IMPORTED') throw new ConflictError('Mutabakat aktarımdan sonra hesaplanır', 'MIGRATION_NOT_IMPORTED');
-  const reconciliation = await computeReconciliation(hotelId, projectId);
+  const reconciliation = await computeReconciliation(hotelId, projectId, await cutoverOf(project));
   const updated = await prisma.migrationProject.update({ where: { id: projectId }, data: { reconciliation } });
   return { ...projectView(updated), pendingCommitApprovalId: (await pendingCommit(prisma, hotelId, projectId))?.id ?? null };
 }
@@ -41,7 +47,7 @@ export async function refreshReconciliation(hotelId, projectId) {
 export async function requestCommit(hotelId, projectId) {
   const project = await loadProject(hotelId, projectId);
   if (project.status !== 'IMPORTED') throw new ConflictError('Önce aktarımı tamamlayın', 'MIGRATION_NOT_IMPORTED');
-  const reconciliation = await computeReconciliation(hotelId, projectId);
+  const reconciliation = await computeReconciliation(hotelId, projectId, await cutoverOf(project));
   if (!reconciliation.balanced) throw new ConflictError('Mutabakat tutmuyor; farkları giderip mutabakatı yeniden hesaplayın', 'MIGRATION_UNBALANCED');
   const actor = currentActor();
   const hotel = await prisma.hotel.findUnique({ where: { id: hotelId }, select: { currency: true } });

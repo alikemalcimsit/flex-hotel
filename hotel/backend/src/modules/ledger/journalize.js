@@ -195,15 +195,17 @@ async function dailyRevenueTarget(tx, hotelId, dayText, context, book) {
   };
   let guest = 0n;
 
-  // Folyo kalemleri: tür bazında net gelir, vergi dökümü oran bazında.
-  const items = /** @type {Array<{ type: string, net: string, total: string }>} */ (
+  // Folyo kalemleri: tür bazında net gelir, vergi dökümü oran bazında. Eski sistemden devir (modül 69) gelir değil:
+  // misafir alacağı açılış hesabına karşı (eski sistemde gelir yazıldı; vergisizdir).
+  const items = /** @type {Array<{ type: string, opening: boolean, net: string, total: string }>} */ (
     await tx.$queryRaw`
-      SELECT i."type"::text AS "type", COALESCE(SUM(i."netAmount"), 0)::text AS "net", COALESCE(SUM(i."total"), 0)::text AS "total"
+      SELECT i."type"::text AS "type", (i."source" = 'MIGRATION') AS "opening",
+             COALESCE(SUM(i."netAmount"), 0)::text AS "net", COALESCE(SUM(i."total"), 0)::text AS "total"
       FROM "FolioItem" i WHERE i."hotelId" = ${hotelId} AND i."serviceDate" = ${dayText}::date AND i."deletedAt" IS NULL
-      GROUP BY i."type"`
+      GROUP BY i."type", (i."source" = 'MIGRATION')`
   );
   for (const row of items) {
-    add(resolveRule(book, 'REVENUE', row.type), -toCents(money(row.net)));
+    add(row.opening ? resolveRule(book, 'OPENING', '') : resolveRule(book, 'REVENUE', row.type), -toCents(money(row.net)));
     guest += toCents(money(row.total));
   }
   const taxes = /** @type {Array<{ rate: string, amount: string }>} */ (

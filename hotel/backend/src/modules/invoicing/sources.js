@@ -152,7 +152,8 @@ export async function folioSource(client, hotelId, folioId) {
   });
   if (!folio) throw new NotFoundError('Folyo bulunamadı');
   const items = await client.folioItem.findMany({
-    where: { hotelId, folioId },
+    // Eski sistemden devir (modül 69) faturaya girmez: o kısmın belgesi eski sistemde / muhasebede.
+    where: { hotelId, folioId, source: { not: 'MIGRATION' } },
     select: { type: true, taxCategory: true, netAmount: true, taxAmount: true, total: true, taxLines: true, serviceDate: true, quantity: true },
   });
   assertTaxBreakdown(items, 'folyo');

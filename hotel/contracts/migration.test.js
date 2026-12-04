@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   MIGRATION_FIELDS,
+  inHouseRemaining,
   migrationMappingSaveSchema,
   migrationRowsUploadSchema,
   parseMigrationRow,
@@ -64,5 +65,25 @@ describe('göç sihirbazı (modül 69)', () => {
     assert.equal(migrationRowsUploadSchema.safeParse({ offset: 0, rows: [] }).success, false);
     assert.equal(migrationRowsUploadSchema.parse({ offset: 0, rows: [{ a: '1' }] }).replace, false);
     assert.equal(migrationMappingSaveSchema.safeParse({ mappings: [{ domain: 'AGENCY', sourceCode: 'TUI', target: null }] }).success, true);
+  });
+
+  it('içerideki konaklama: rezervasyon alanları + oda no + eksi olabilen açık bakiye', () => {
+    const base = { sourceRef: 'H1', firstName: 'Anna', lastName: 'Schmidt', roomType: 'std', board: 'BB', checkIn: '01.12.2026', checkOut: '06.12.2026', adults: '2', total: '5.000,00', roomNumber: ' 101 ' };
+    assert.deepEqual([parseMigrationRow('IN_HOUSE', { ...base, balance: '-1.250,50' }).data.balance, parseMigrationRow('IN_HOUSE', { ...base, balance: '0' }).data.roomNumber], ['-1250.50', '101']);
+    assert.equal(parseMigrationRow('IN_HOUSE', { ...base, balance: '-0' }).data.balance, '0');
+    assert.deepEqual(parseMigrationRow('IN_HOUSE', { ...base, balance: 'yok', roomNumber: '' }).errors.map((error) => error.field).sort(), ['balance', 'roomNumber']);
+    assert.deepEqual(MIGRATION_FIELDS.IN_HOUSE.filter((field) => field.required).map((field) => field.key), ['sourceRef', 'firstName', 'lastName', 'roomNumber', 'balance', 'roomType', 'board', 'checkIn', 'checkOut', 'adults', 'total']);
+  });
+
+  it('kalan geceler ve tutar payı: kuruş kaybı yok; içeride değilse null', () => {
+    assert.deepEqual(inHouseRemaining({ checkIn: '2026-12-01', checkOut: '2026-12-04', total: '1000' }, '2026-12-02'), { checkIn: '2026-12-02', nights: 2, totalNights: 3, amount: '666.67' });
+    assert.equal(inHouseRemaining({ checkIn: '2026-12-04', checkOut: '2026-12-06', total: '900.10' }, '2026-12-04').amount, '900.10', 'bugün giren: tutarın tamamı');
+    assert.equal(inHouseRemaining({ checkIn: '2026-12-05', checkOut: '2026-12-06', total: '100' }, '2026-12-04'), null, 'giriş gelecekte');
+    assert.equal(inHouseRemaining({ checkIn: '2026-12-01', checkOut: '2026-12-04', total: '100' }, '2026-12-04'), null, 'bugün çıkıyor');
+  });
+
+  it('acente cari bakiyesi: ad / kod, işaretli bakiye, vade', () => {
+    assert.deepEqual(parseMigrationRow('AGENCY_BALANCES', { sourceRef: ' TUI ', balance: '-12.500,00', dueDate: '31.01.2027' }).data, { sourceRef: 'TUI', balance: '-12500.00', dueDate: '2027-01-31' });
+    assert.deepEqual(parseMigrationRow('AGENCY_BALANCES', { sourceRef: '', balance: 'x' }).errors.map((error) => error.field).sort(), ['balance', 'sourceRef']);
   });
 });

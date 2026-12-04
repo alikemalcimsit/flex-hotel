@@ -179,8 +179,8 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     assert.equal(await db.guest.count({ where: { hotelId, email: 'ayse@test.local' } }), 1);
 
     const { reconciliation } = current;
-    assert.deepEqual(reconciliation.reservations.source, { count: 5, nights: 15, total: '37500.00' });
-    assert.deepEqual(reconciliation.reservations.target, { count: 3, nights: 9, total: '19500.00' });
+    assert.deepEqual(reconciliation.reservations.source, { count: 5, nights: 15, total: '37500.00', balance: '0.00' });
+    assert.deepEqual(reconciliation.reservations.target, { count: 3, nights: 9, total: '19500.00', balance: '0.00' });
     assert.equal(reconciliation.balanced, false, 'aktarılamayan satır varken dengesiz');
 
     // Aynı satır yeniden işlenirse (parti yarıda kesildi) çift kayıt açılmaz.
@@ -231,5 +231,97 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     await db.migrationProject.update({ where: { id: project.id }, data: { closedAt: new Date(Date.now() - 31 * 86_400_000) } });
     assert.deepEqual(await purgeExpiredRows(), { projects: 1, deleted: 3 });
     assert.equal(await db.migrationRecord.count({ where: { projectId: project.id } }), 3, 'aktarım kayıtları kalır');
+  });
+
+  it('içerideki konaklama: sessiz giriş (olay yok), kalan gece payı, oda dolu, vergisiz devir; prova oda / tarih hataları; mutabakat', async () => {
+    const project = data(await call('POST', '/migration/projects', { name: 'İçeridekiler' }));
+    const base = `/migration/projects/${project.id}`;
+    const stay = (patch) => reservation({ checkIn: dotted(-2), checkOut: dotted(2), total: '4.000,00', roomNumber: '101', balance: '1.250,50', ...patch });
+    data(await call('POST', `${base}/rows/IN_HOUSE`, {
+      fileName: 'iceride.csv',
+      replace: true,
+      offset: 0,
+      rows: [
+        stay({ sourceRef: 'H1' }),
+        stay({ sourceRef: 'H2', roomNumber: '102', email: '', balance: '-300', total: '1000' }),
+        stay({ sourceRef: 'H3', roomNumber: '999' }),
+        stay({ sourceRef: 'H4', roomNumber: '201' }),
+        stay({ sourceRef: 'H5', roomNumber: '102', checkIn: dotted(1), checkOut: dotted(3) }),
+      ],
+    }));
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'ROOM_TYPE', sourceCode: 'STD', target: types.std.id }, { domain: 'BOARD', sourceCode: 'ODA_KAHVALTI', target: 'BB' }] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    const errors = data(await call('GET', `${base}/rows?entity=IN_HOUSE&status=ERROR`)).items;
+    assert.deepEqual(errors.map((row) => [row.sourceRef, row.errors[0].field]), [['H2', 'roomNumber'], ['H3', 'roomNumber'], ['H4', 'roomNumber'], ['H5', 'checkIn']], 'H2 ve H5 aynı oda; 999 yok; 201 Deluxe');
+
+    data(await call('POST', `${base}/rows/IN_HOUSE`, { fileName: 'iceride2.csv', replace: true, offset: 0, rows: [stay({ sourceRef: 'H1' }), stay({ sourceRef: 'H2', roomNumber: '102', email: '', balance: '-300', total: '1000' })] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    data(await call('POST', `${base}/import`));
+    await runner.drainJobs({ budgetMs: 120_000 });
+    const current = data(await call('GET', base));
+    assert.equal(current.status, 'IMPORTED');
+
+    const stays = await db.reservation.findMany({ where: { hotelId }, orderBy: { totalPrice: 'desc' }, include: { room: true, folios: { include: { items: true } } } });
+    assert.deepEqual(stays.map((row) => [row.status, core.toIsoDay(row.checkIn), Number(row.totalPrice), row.room.number, row.room.occupancy]), [
+      ['CHECKED_IN', day(0), 2000, '101', 'OCCUPIED'],
+      ['CHECKED_IN', day(0), 500, '102', 'OCCUPIED'],
+    ], 'bizde bugünden: 4 gecenin kalan 2 gecesi');
+    assert.match(stays[0].notes, new RegExp(`Eski sistemde giriş: ${dotted(-2).replace(/\./g, '\\.')}`));
+    const devir = stays.flatMap((row) => row.folios.flatMap((folio) => folio.items)).filter((item) => item.source === 'MIGRATION');
+    assert.deepEqual(devir.map((item) => [Number(item.total), Number(item.taxAmount), item.type]).sort((a, b) => b[0] - a[0]), [[1250.5, 0, 'OTHER'], [-300, 0, 'DISCOUNT']]);
+    assert.equal(await db.eventLog.count({ where: { hotelId, name: 'guest.checked_in' } }), 0, 'giriş olayı yok: KBS, kapı, santral, giriş ücreti tetiklenmez');
+    assert.equal(await db.deviceCommand.count({ where: { hotelId } }), 0);
+
+    const { inHouse } = current.reconciliation;
+    assert.deepEqual(inHouse.source, { count: 2, nights: 4, total: '2500.00', balance: '950.50' });
+    assert.deepEqual(inHouse.target, inHouse.source);
+    assert.equal(current.reconciliation.balanced, true);
+  });
+
+  it('acente cari bakiyeleri: açılış fişi (artı borç, eksi alacak), eşlenmemiş hata, sıfır atlanır, zaten girilmiş açılış hata; mutabakat', async () => {
+    const atlas = await db.agency.create({ data: { hotelId, code: 'ATLAS', name: 'Atlas Tur', createdBy: 'test' } });
+    const project = data(await call('POST', '/migration/projects', { name: 'Cari devir' }));
+    const base = `/migration/projects/${project.id}`;
+    data(await call('POST', `${base}/rows/AGENCY_BALANCES`, {
+      fileName: 'cari.csv',
+      replace: true,
+      offset: 0,
+      rows: [
+        { sourceRef: 'TUI', balance: '12.500,00', dueDate: dotted(30) },
+        { sourceRef: 'Atlas Tur', balance: '-2.000' },
+        { sourceRef: 'Sıfır Acente', balance: '0' },
+        { sourceRef: 'Bilinmeyen', balance: '100' },
+      ],
+    }));
+    const agencyDomain = data(await call('GET', `${base}/mappings`)).domains.find((domain) => domain.domain === 'AGENCY');
+    assert.deepEqual(agencyDomain.rows.map((row) => [row.sourceCode, row.target]), [['Atlas Tur', atlas.id], ['Bilinmeyen', null], ['Sıfır Acente', null], ['TUI', agency.id]]);
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'AGENCY', sourceCode: 'TUI', target: agency.id }, { domain: 'AGENCY', sourceCode: 'Atlas Tur', target: atlas.id }, { domain: 'AGENCY', sourceCode: 'Sıfır Acente', target: atlas.id }] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    let current = data(await call('GET', base));
+    assert.deepEqual(current.report.counts.AGENCY_BALANCES, { OK: 2, SKIP: 1, ERROR: 1 });
+
+    data(await call('POST', `${base}/rows/AGENCY_BALANCES`, { fileName: 'cari2.csv', replace: true, offset: 0, rows: [{ sourceRef: 'TUI', balance: '12.500,00', dueDate: dotted(30) }, { sourceRef: 'Atlas Tur', balance: '-2.000' }] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    data(await call('POST', `${base}/import`));
+    await runner.drainJobs({ budgetMs: 120_000 });
+    current = data(await call('GET', base));
+    assert.equal(current.status, 'IMPORTED');
+    const vouchers = await db.accountingVoucher.findMany({ where: { hotelId, type: 'OPENING' }, include: { ledgerAccount: true }, orderBy: { amount: 'desc' } });
+    assert.deepEqual(vouchers.map((row) => [row.ledgerAccount.agencyId, row.openingSide, Number(row.amount)]), [[agency.id, 'DEBIT', 12500], [atlas.id, 'CREDIT', 2000]]);
+    assert.deepEqual(current.reconciliation.agencyBalances, { source: { count: 2, total: '10500.00' }, target: { count: 2, total: '10500.00' }, diff: { count: 0, totalMinor: 0 } });
+    assert.equal(current.reconciliation.balanced, true);
+
+    // Aynı acenteye ikinci proje: açılış zaten girilmiş.
+    const second = data(await call('POST', '/migration/projects', { name: 'Tekrar' }));
+    data(await call('POST', `/migration/projects/${second.id}/rows/AGENCY_BALANCES`, { replace: true, offset: 0, rows: [{ sourceRef: 'TUI', balance: '5' }] }));
+    data(await call('PUT', `/migration/projects/${second.id}/mappings`, { mappings: [{ domain: 'AGENCY', sourceCode: 'TUI', target: agency.id }] }));
+    data(await call('POST', `/migration/projects/${second.id}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    const errors = data(await call('GET', `/migration/projects/${second.id}/rows?entity=AGENCY_BALANCES&status=ERROR`)).items;
+    assert.match(errors[0].errors[0].message, /açılış bakiyesi muhasebede zaten girilmiş/);
   });
 });

@@ -4860,7 +4860,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] Altyapı: **uzun iş çerçevesi** — `BackgroundJob` (tür, otel, durum, ilerleme, imleç, son hata, deneme), üstlenme `FOR UPDATE SKIP LOCKED`, süre bütçeli tur + kaldığı yerden devam, iptal; ilerleme `jobs.changed` kanalından. Genel yazılır: 77, 88, 90, 91, 92, 96, 104 kullanır
 - [x] Backend: `MigrationProject`, `MigrationFile` (şifreli saklanır, proje kapanınca 30 gün sonra silinir), `MigrationMapping` (kaynak kod → bizim kayıt: oda tipi, pansiyon, vergi, acente, ödeme tipi), `MigrationRecord` (kaynak kimlik → bizim kimlik; tekrar çalıştırmada aynı kayıt güncellenir, ikinci kez açılmaz)
 - [ ] Adaptör: kaynak biçimleri (`detect`, `readBatch`, `mapRow`) — Elektraweb dışa aktarım dosyaları + genel Excel/CSV şablonu (26'nın sihirbazıyla aynı kolon eşleştirme bileşeni)
-- [ ] Aktarım sırası: ayarlar (oda tipi, oda, vergi, sezon, pansiyon) → acente + kontrat → misafir (TCKN / pasaport / telefon ile mükerrer birleştirme, 22'nin `mergeGuests` kuralı) → gelecek rezervasyonlar (`reservations/service.js` üzerinden, envanter kilidiyle; tabloya doğrudan yazılmaz) → içerideki konaklamalar → açık folyolar (devir bakiyesi kalemi) → cari bakiyeler (47 açılış fişi) → çek / senet
+- [x] Aktarım sırası: ayarlar (oda tipi, oda, vergi, sezon, pansiyon) → acente + kontrat → misafir (TCKN / pasaport / telefon ile mükerrer birleştirme, 22'nin `mergeGuests` kuralı) → gelecek rezervasyonlar (`reservations/service.js` üzerinden, envanter kilidiyle; tabloya doğrudan yazılmaz) → içerideki konaklamalar → açık folyolar (devir bakiyesi kalemi) → cari bakiyeler (47 açılış fişi) → çek / senet
 - [x] Prova: hiçbir şey yazmadan doğrulama raporu (hatalı satır, eşleşmeyen kod, kapasite aşımı, geçmiş tarihli açık rezervasyon, para birimi)
 - [ ] Mutabakat: kaynak / hedef kayıt sayısı, gelecek oda-gece, açık folyo toplamı, cari bakiye toplamı — para birimi bazında; fark sıfır değilse "canlıya al" kapalı
 - [ ] Kesme günü: son gün delta aktarımı, kanal yöneticisi (33) kısa süreli durdurulur ve tam senkronlanır; canlıya alma onay türü `MIGRATION_COMMIT` (dört göz)
@@ -4875,9 +4875,15 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > tarih, mevcut misafir, kapasite uyarısı, kanal açık uyarısı), aktarım işi (misafir → gelecek rezervasyon; rezervasyon
 > servisi üzerinden, kaynak tutarı elle fiyat, yer yoksa onaya gitmez "aktarılamadı", iletişimsiz misafire kart,
 > acente kaynağı korunur, doğrudan satış yeni kaynak `MIGRATION`), mutabakat (adet / oda-gece / tutar + misafir).
-> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); içerideki
-> konaklamalar, açık folyo bakiyesi, cari bakiye, çek / senet; kesme günü delta (son gün farkı) + kanal duraklatma; ölçek / perf
-> betiği. **Yapıldı (4 Ara, ikinci dilim):** `MIGRATION_COMMIT` (dört göz) ile canlıya alma — mutabakat taze hesaplanır ve
+> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); çek / senet; kesme
+> günü delta otomatiği + kanal duraklatma (bugün: ikinci dosya, aktarılanlar atlanır); ölçek / perf betiği. Ayarlar
+> (oda tipi / oda / vergi / sezon) sihirbazın değil kurulum sihirbazının (105) işi; acente kartları elle / Excel.
+> **Yapıldı (4 Ara, üçüncü dilim):** içerideki konaklamalar — **sessiz giriş** (`guest.checked_in` yok: KBS, kapı,
+> santral, giriş ücreti tetiklenmez), rezervasyon kesme gününden, fiyat kalan gecelerin payı (kuruş kaybı yok), oda dolu,
+> folyoya vergisiz **devir bakiyesi** (`FolioItemSource.MIGRATION`; eksi bakiye DISCOUNT türünde — `FolioItem_amount_sign`).
+> Devir gelir değil: rapor / bütçe / sadakat / acente primi / fatura dışı, yevmiyede misafir alacağı ↔ `OPENING` (500).
+> Acente cari bakiyeleri → muhasebe açılış fişi (`createOpening`, artı borç / eksi alacak, vade; muhasebe yoksa kesme
+> gününden başlar). Mutabakat dört tür için. **Yapıldı (4 Ara, ikinci dilim):** `MIGRATION_COMMIT` (dört göz) ile canlıya alma — mutabakat taze hesaplanır ve
 > tutmalı, onaylanınca proje kapanır; "mutabakatı yeniden hesapla"; hatalı / aktarılamayan satırların Excel çıktısı;
 > satır saklama işi (kapanıştan 30 gün sonra satırlar silinir, aktarım kayıtları kalır).
 > **Ekran (4 Ara):** `/goc` (Yönetim → Eski sistemden geçiş) — proje, dosya (xlsx / csv, tarayıcıda okunur, 2000'lik partiler), sütun eşleştirme (26'nın tablosu), kod eşleştirme, prova raporu (sayılar, kapasite, kanal uyarısı, hatalı satırlar), aktarım ilerlemesi (canlı), mutabakat tablosu. Tarayıcıda 40 misafir + 25 rezervasyonla (Türkçe başlıklı `;` CSV) uçtan uca denendi: mutabakat tuttu.

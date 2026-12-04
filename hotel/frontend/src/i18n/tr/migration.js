@@ -31,7 +31,7 @@ export default Object.freeze({
   'migration.col.createdAt': 'Açılış',
 
   'migration.step.files': '1. Dosyalar',
-  'migration.step.filesHint': 'Her veri türü için eski sistemden aldığınız dosyayı seçin, sütunları alanlarla eşleştirin ve yükleyin. Aynı türe yeni dosya yüklemek eskisinin yerine geçer.',
+  'migration.step.filesHint': 'Her veri türü için eski sistemden aldığınız dosyayı seçin, sütunları alanlarla eşleştirin ve yükleyin. Aynı türe yeni dosya yüklemek eskisinin yerine geçer. İçerideki konaklamalar kesme günü otelde olan misafirlerdir (oda no ve açık bakiyeyle).',
   'migration.step.mappings': '2. Kod eşleştirme',
   'migration.step.mappingsHint': 'Eski sistemin oda tipi, pansiyon ve acente kodlarını bizdekilere bağlayın. Öneriler kod ya da ada göre.',
   'migration.step.validate': '3. Prova',
@@ -96,5 +96,11 @@ export default Object.freeze({
   'migration.reconcile.nights': 'Oda-gece',
   'migration.reconcile.total': 'Toplam tutar',
   'migration.reconcile.guests': 'Misafir kartı',
+  'migration.reconcile.inHouseCount': 'İçerideki konaklama',
+  'migration.reconcile.inHouseNights': 'İçeride: kalan oda-gece',
+  'migration.reconcile.inHouseTotal': 'İçeride: kalan tutar',
+  'migration.reconcile.inHouseBalance': 'İçeride: devir bakiyesi',
+  'migration.reconcile.agencyCount': 'Acente cari bakiyesi',
+  'migration.reconcile.agencyTotal': 'Acente bakiyeleri toplamı (artı: alacağımız)',
   'migration.reconcile.failed': '{count} rezervasyon aktarılamadı (aşağıda). Yer açıp ya da elle açıp mutabakatı yeniden kontrol edin.',
 });

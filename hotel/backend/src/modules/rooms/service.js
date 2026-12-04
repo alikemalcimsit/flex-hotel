@@ -806,16 +806,22 @@ export async function setHousekeepingStatus(hotelId, id, { status, expectedUpdat
  * @returns {Promise<{ changed: string[] }>}
  */
 export async function applySystemRoomState(hotelId, roomId, state, reason) {
-  return writeWithEvents(async (tx, stage) => {
-    if (!(await lockRooms(tx, hotelId, [roomId])).has(roomId)) throw new NotFoundError('Oda bulunamadı');
+  return writeWithEvents((tx, stage) => applySystemRoomStateInTransaction(tx, stage, hotelId, roomId, state, reason));
+}
 
-    const before = await tx.room.findFirst({
-      where: { id: roomId, hotelId },
-      select: { id: true, number: true, occupancy: true, housekeepingStatus: true },
-    });
-
-    return writeRoomState(tx, stage, hotelId, before, state, reason);
+/**
+ * `applySystemRoomState`'in çağıranın transaction'ındaki hâli (göçte içerideki konaklama: oda, konaklamayla aynı
+ * transaction'da dolu olur — modül 69).
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {string} hotelId @param {string} roomId @param {{ occupancy?: 'VACANT' | 'OCCUPIED', housekeepingStatus?: 'DIRTY' | 'CLEANING' | 'CLEAN' | 'INSPECTED' }} state @param {string} reason
+ */
+export async function applySystemRoomStateInTransaction(tx, stage, hotelId, roomId, state, reason) {
+  if (!(await lockRooms(tx, hotelId, [roomId])).has(roomId)) throw new NotFoundError('Oda bulunamadı');
+  const before = await tx.room.findFirst({
+    where: { id: roomId, hotelId },
+    select: { id: true, number: true, occupancy: true, housekeepingStatus: true },
   });
+  return writeRoomState(tx, stage, hotelId, before, state, reason);
 }
 
 /**

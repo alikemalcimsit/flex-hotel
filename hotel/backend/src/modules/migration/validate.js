@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_MAPPED_FIELDS, parseMigrationRow } from '@hotelos/hotel-contracts';
+import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_MAPPED_FIELDS, inHouseRemaining, parseMigrationRow } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { checkGuests } from '../data-import/guests.js';
@@ -55,27 +55,85 @@ async function checkGuestRows(hotelId, rows) {
 }
 
 /**
- * Rezervasyon partisi: satır şeması, kod eşlemeleri, geçmiş tarih; geçerli satırların gecelerini yüke ekler.
- * @param {any[]} rows @param {Map<string, string | null>} mappings @param {string} today @param {Record<string, Record<string, number>>} load
+ * İçerideki konaklamanın oda denetimi: oda bizde var, tipi eşlenen tiple aynı, dosyada tek, bizde şu an boş.
+ * @param {any} data @param {string | undefined} roomTypeId @param {{ byNumber: Map<string, any>, occupied: Set<string>, repeated: Set<string> }} rooms
  */
-function checkReservationRows(rows, mappings, today, load) {
+function roomProblems(data, roomTypeId, rooms) {
+  const room = rooms.byNumber.get(data.roomNumber);
+  if (!room) return [{ field: 'roomNumber', message: `Oda ${data.roomNumber} bizde yok (Ayarlar → Odalar)` }];
+  if (roomTypeId && room.roomTypeId !== roomTypeId) return [{ field: 'roomNumber', message: `Oda ${data.roomNumber} bizde ${room.roomType.code} tipinde; dosyadaki oda tipiyle uyuşmuyor` }];
+  if (rooms.repeated.has(data.roomNumber)) return [{ field: 'roomNumber', message: `Oda ${data.roomNumber} dosyada birden çok konaklamada` }];
+  if (rooms.occupied.has(room.id)) return [{ field: 'roomNumber', message: `Oda ${data.roomNumber} bizde şu an dolu` }];
+  return [];
+}
+
+/**
+ * Rezervasyon / içerideki konaklama partisi: satır şeması, kod eşlemeleri, tarih (gelecek rezervasyon bugünden önce
+ * başlayamaz; içerideki konaklama bugünü kapsamalı), oda; geçerli satırların (bizdeki) gecelerini yüke ekler.
+ * @param {string} entity @param {any[]} rows @param {Map<string, string | null>} mappings @param {string} today
+ * @param {Record<string, Record<string, number>>} load @param {Awaited<ReturnType<typeof roomContext>> | null} rooms
+ */
+function checkStayRows(entity, rows, mappings, today, load, rooms) {
   return rows.map((row) => {
-    const { data, errors } = parseMigrationRow('RESERVATIONS', row.data);
+    const { data, errors } = parseMigrationRow(entity, row.data);
     if (!data) return { status: 'ERROR', errors, note: null };
     const problems = [];
-    for (const [field, domain] of Object.entries(MIGRATION_MAPPED_FIELDS.RESERVATIONS)) {
+    for (const [field, domain] of Object.entries(MIGRATION_MAPPED_FIELDS[entity])) {
       const key = mappingKey(domain, data[field]);
       if (!key) continue;
       const target = mappings.get(`${domain}:${key}`);
       if (target === undefined || (target === null && domain !== 'AGENCY')) problems.push({ field, message: `${key}: eşleme yok (Kod eşleştirme adımında seçin)` });
     }
-    if (data.checkIn < today) problems.push({ field: 'checkIn', message: 'Giriş geçmiş tarihte; içerideki / geçmiş konaklamalar bu aktarıma girmez' });
+    const roomTypeId = mappings.get(`ROOM_TYPE:${mappingKey('ROOM_TYPE', data.roomType)}`) ?? undefined;
+    let from = data.checkIn;
+    if (entity === 'RESERVATIONS' && data.checkIn < today) problems.push({ field: 'checkIn', message: 'Giriş geçmiş tarihte; şu an içerideyse "İçerideki konaklamalar" dosyasına alın' });
+    if (entity === 'IN_HOUSE') {
+      const remaining = inHouseRemaining(data, today);
+      if (!remaining) problems.push({ field: 'checkIn', message: `Kesme günü (${today}) içeride değil: giriş bugün ya da önce, çıkış bugünden sonra olmalı` });
+      else from = remaining.checkIn;
+      problems.push(...roomProblems(data, roomTypeId, rooms));
+    }
     if (problems.length) return { status: 'ERROR', errors: problems, note: null };
-    const roomTypeId = mappings.get(`ROOM_TYPE:${mappingKey('ROOM_TYPE', data.roomType)}`);
     const perDay = (load[roomTypeId] ??= {});
-    for (const day of nightsOf(data.checkIn, data.checkOut)) perDay[day] = (perDay[day] ?? 0) + 1;
+    for (const day of nightsOf(from, data.checkOut)) perDay[day] = (perDay[day] ?? 0) + 1;
     return { status: 'OK', errors: [], note: null };
   });
+}
+
+/**
+ * Acente bakiyesi partisi: acente eşlemesi (doğrudan satış olamaz), sıfır bakiye atlanır, açılış bakiyesi zaten girilmiş
+ * acente hatadır (muhasebede cari başına tek açılış).
+ * @param {string} hotelId @param {any[]} rows @param {Map<string, string | null>} mappings
+ */
+async function checkAgencyRows(hotelId, rows, mappings) {
+  const opened = new Set(
+    (await prisma.accountingVoucher.findMany({ where: { hotelId, type: 'OPENING', status: { not: 'VOIDED' }, ledgerAccount: { agencyId: { not: null } } }, select: { ledgerAccount: { select: { agencyId: true } } } })).map((row) => row.ledgerAccount.agencyId),
+  );
+  return rows.map((row) => {
+    const { data, errors } = parseMigrationRow('AGENCY_BALANCES', row.data);
+    if (!data) return { status: 'ERROR', errors, note: null };
+    const agencyId = mappings.get(`AGENCY:${mappingKey('AGENCY', data.sourceRef)}`);
+    if (!agencyId) return { status: 'ERROR', errors: [{ field: 'sourceRef', message: `${data.sourceRef}: bizdeki acenteyi seçin (Kod eşleştirme)` }], note: null };
+    if (opened.has(agencyId)) return { status: 'ERROR', errors: [{ field: 'sourceRef', message: `${data.sourceRef}: bu acentenin açılış bakiyesi muhasebede zaten girilmiş` }], note: null };
+    if (Number(data.balance) === 0) return { status: 'SKIP', errors: [], note: 'Bakiye sıfır' };
+    return { status: 'OK', errors: [], note: null };
+  });
+}
+
+/**
+ * Odalar (numaraya göre), bizde şu an dolu odalar, projede birden çok konaklamada geçen oda numaraları.
+ * @param {string} hotelId @param {string} projectId
+ */
+async function roomContext(hotelId, projectId) {
+  const [rooms, occupied, repeated] = await Promise.all([
+    prisma.room.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, number: true, roomTypeId: true, roomType: { select: { code: true } } } }),
+    prisma.reservation.findMany({ where: { hotelId, status: 'CHECKED_IN', roomId: { not: null } }, select: { roomId: true } }),
+    prisma.$queryRaw`
+      SELECT trim("data"->>'roomNumber') AS "number" FROM "MigrationRow"
+       WHERE "projectId" = ${projectId} AND "entity" = 'IN_HOUSE' AND coalesce(trim("data"->>'roomNumber'), '') <> ''
+       GROUP BY trim("data"->>'roomNumber') HAVING count(*) > 1`,
+  ]);
+  return { byNumber: new Map(rooms.map((room) => [room.number, room])), occupied: new Set(occupied.map((row) => row.roomId)), repeated: new Set(repeated.map((row) => row.number)) };
 }
 
 /**
@@ -123,7 +181,12 @@ export async function runValidation({ hotelId, input, cursor }) {
   const refs = rows.map((row) => row.sourceRef).filter(Boolean);
   const [repeated, imported] = await Promise.all([repeatedRefs(projectId, entity, refs), importedRefs(projectId, entity, refs)]);
   const today = isoDay(await getBusinessDate(hotelId));
-  const results = entity === 'GUESTS' ? await checkGuestRows(hotelId, rows) : checkReservationRows(rows, await mappingTable(projectId), today, state.load);
+  const results =
+    entity === 'GUESTS'
+      ? await checkGuestRows(hotelId, rows)
+      : entity === 'AGENCY_BALANCES'
+        ? await checkAgencyRows(hotelId, rows, await mappingTable(projectId))
+        : checkStayRows(entity, rows, await mappingTable(projectId), today, state.load, entity === 'IN_HOUSE' ? await roomContext(hotelId, projectId) : null);
 
   await prisma.$transaction(
     rows.map((row, index) => {

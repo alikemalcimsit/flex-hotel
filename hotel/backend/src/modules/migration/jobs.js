@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PERMISSIONS } from '../../lib/permissions.js';
 import { ConflictError } from '../../lib/errors.js';
+import { getBusinessDate } from '../../lib/business-date.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { enqueueJob } from '../jobs/queue.js';
 import { registerJobKind } from '../jobs/registry.js';
@@ -42,7 +43,7 @@ export function registerMigrationJobs() {
         await tx.migrationProject.updateMany({ where: { id: projectId, status: 'IMPORTING' }, data: { status: 'VALIDATED' } });
         return;
       }
-      const reconciliation = await computeReconciliation(job.hotelId, projectId);
+      const reconciliation = await computeReconciliation(job.hotelId, projectId, job.input.cutover);
       await tx.migrationProject.updateMany({ where: { id: projectId, status: 'IMPORTING' }, data: { status: 'IMPORTED', reconciliation } });
     },
   });
@@ -68,7 +69,9 @@ export async function startProjectJob(hotelId, projectId, what) {
       data: { status: what === 'VALIDATE' ? 'VALIDATING' : 'IMPORTING' },
     });
     if (locked.count === 0) throw new ConflictError('Proje bu sırada değişti; sayfayı yenileyin', 'STALE');
-    const { job } = await enqueueJob(tx, stage, { hotelId, kind, input: { projectId }, dedupeKey: projectId }, afterCommit);
+    // Kesme günü aktarım başlarken sabitlenir (içerideki konaklamaların kalan geceleri ve mutabakat bu güne göre).
+    const input = what === 'IMPORT' ? { projectId, cutover: (await getBusinessDate(hotelId)).toISOString().slice(0, 10) } : { projectId };
+    const { job } = await enqueueJob(tx, stage, { hotelId, kind, input, dedupeKey: projectId }, afterCommit);
     const updated = await tx.migrationProject.update({ where: { id: projectId }, data: { jobId: job.id } });
     return { project: projectView(updated), jobId: job.id };
   });

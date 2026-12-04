@@ -2258,7 +2258,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 66 | Devremülk | Ali Kemal | tamamlandı |
 | 67 | Marina | arkadaşın | tamamlandı |
 | 68 | Klinik | Ali Kemal | tamamlandı |
-| 69 | Göç sihirbazı | arkadaşın | kısmi (5/10) |
+| 69 | Göç sihirbazı | arkadaşın | kısmi (6/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | planlı |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |

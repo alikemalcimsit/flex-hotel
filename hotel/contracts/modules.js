@@ -79,6 +79,8 @@ const CORE = [
     description: 'Otel bilgileri, oda tipleri, vergiler, sezonlar, fiyat planları, paketler, genel parametreler, dil / para birimi, veri aktarımı, kılavuz.',
     core: true, permissionGroups: ['settings'], routePrefixes: ['/settings', '/pricing', '/imports', '/setup', '/jobs', '/migration'],
     navPaths: ['/ayarlar', '/ice-aktar', '/kilavuz', '/kurulum', '/goc'], eventPrefixes: ['settings', 'pricing', 'rate', 'data', 'setup', 'job'],
+    // Göçü canlıya alma onayının sonucu (modül 69).
+    subscribers: ['migration:commit-decision'],
   }),
   defineModule({
     key: 'access', number: 2, name: 'Kullanıcı, rol ve yetki', nameEn: 'Users, roles and permissions',

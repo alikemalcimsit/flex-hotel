@@ -36,6 +36,8 @@ export function loadOtherRevenue(tx, hotelId, { year, businessDate, currency }) 
     CROSS JOIN LATERAL (
       SELECT CASE
         WHEN COALESCE(o."source", i."source") IN ('ROOM_NIGHT', 'EARLY_CHECK_IN', 'LATE_CHECK_OUT', 'CANCELLATION', 'NO_SHOW') THEN NULL
+        -- Eski sistemden devir (modül 69) gelir değildir: eski sistemde gelir yazıldı.
+        WHEN COALESCE(o."source", i."source") = 'MIGRATION' THEN NULL
         WHEN COALESCE(o."source", i."source") = 'MANUAL' AND i."taxCategory" = 'ROOM' THEN NULL
         WHEN i."type" = 'TAX' THEN NULL
         WHEN i."type" = 'FNB' OR (i."type" = 'DISCOUNT' AND i."taxCategory" = 'FNB') THEN 'FNB_REVENUE'

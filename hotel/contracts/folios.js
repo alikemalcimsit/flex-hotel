@@ -75,6 +75,7 @@ export const FOLIO_ITEM_SOURCES = Object.freeze([
   'APARTMENT',
   'CLINIC',
   'PHONE',
+  'MIGRATION',
 ]);
 
 export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
@@ -93,6 +94,7 @@ export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
   APARTMENT: 'Apart (aidat / sayaç)',
   CLINIC: 'Klinik (seans / muayene / transfer)',
   PHONE: 'Telefon konuşması (santral)',
+  MIGRATION: 'Eski sistemden devir bakiyesi',
 });
 
 /**

@@ -25,6 +25,7 @@ export default Object.freeze({
   'folio.itemSource.APARTMENT': 'Apartment (dues / meter)',
   'folio.itemSource.CLINIC': 'Clinic (session / visit / transfer)',
   'folio.itemSource.PHONE': 'Phone call (PBX)',
+  'folio.itemSource.MIGRATION': 'Balance carried over from previous system',
   'folio.listView.IN_HOUSE': 'In-house',
   'folio.listView.OPEN_BALANCE': 'Open balance',
   'folio.listView.OPEN': 'All open',

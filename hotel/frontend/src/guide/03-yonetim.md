@@ -417,7 +417,7 @@ Canlıya alırken nginx `/webhooks/`, `/webchat/` ve `/socket.io/` yollarını b
 
 **Nerede:** Yönetim → Eski sistemden geçiş, `/goc`. Yalnız ayar yönetimi izni (otelin bütün verisini yazar).
 
-Başka bir otel programından (Elektraweb vb.) **misafirleri** ve **gelecek rezervasyonları** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
+Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezervasyonları**, **içerideki konaklamaları** (açık folyo bakiyesiyle) ve **acente cari bakiyelerini** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
 
 > Elektraweb'in dışa aktarım biçimi herkese açık değil: örnek bir dosya gelince otomatik tanıma eklenecek. Bugün dosya **genel şablonla** yüklenir — sütunları alanlarla siz eşleştirirsiniz.
 
@@ -427,6 +427,8 @@ Başka bir otel programından (Elektraweb vb.) **misafirleri** ve **gelecek reze
 2. **Dosyalar:** Misafirler ve Gelecek rezervasyonlar için ayrı dosya (.xlsx ya da .csv; CSV'de `;` `,` ya da sekme ayırıcı kendiliğinden tanınır, en çok 40 MB / 300.000 satır). Dosya tarayıcıda okunur, sütunlar başlıklardan **önerilir** ("Rez No" → Kaynak rezervasyon no, "Konsept" → Pansiyon, "Pax" → Yetişkin), 2.000'lik partilerle yüklenir. Aynı türe yeni dosya yüklemek eskisinin yerine geçer ve provayı sıfırlar.
    - Misafir alanları: **Kaynak misafir no\***, Ad\*, Soyad\*, telefon, e-posta, uyruk, belge türü / no, doğum tarihi, not.
    - Rezervasyon alanları: **Kaynak rezervasyon no\***, misafir adı\* / soyadı\*, telefon, e-posta, uyruk, **Oda tipi\***, **Pansiyon\***, **Giriş\*** / **Çıkış\*** (GG.AA.YYYY), **Yetişkin\***, çocuk, **Toplam tutar\*** (eski sistemdeki fiyat, "12.500,00" olabilir), acente, not.
+   - **İçerideki konaklamalar** (kesme günü otelde olan misafirler): rezervasyonun alanları + **Oda no\*** (bizdeki oda numarası) + **Açık bakiye\*** (eski sistemde folyonun o günkü bakiyesi: harcama − ödeme; fazla ödeme eksi, ör. "-300").
+   - **Acente cari bakiyeleri:** **Acente\*** (eski sistemdeki ad / kod), **Bakiye\*** (artı: acente bize borçlu; eksi: biz borçluyuz), vade.
 3. **Kod eşleştirme:** dosyadaki her oda tipi, pansiyon ve acente kodu bizdeki karşılığına bağlanır. Kod ya da adla **öneri** gelir (büyük-küçük harf ve Türkçe karakter fark etmez: "TUI" = "tui", "İstanbul Tur" = "ISTANBUL TUR"). Acentede boş bırakmak "doğrudan satış" demektir. Kaydedince prova yeniden gerekir.
 4. **Prova:** hiçbir kayıt açılmadan her satır denetlenir ve **Hazır / Atlanacak / Hatalı** olur:
    - eksik ya da biçimi bozuk alan (tarih, tutar, yetişkin sayısı);
@@ -446,7 +448,26 @@ Başka bir otel programından (Elektraweb vb.) **misafirleri** ve **gelecek reze
 
 Prova ve aktarım **arka planda** sürer (sayfayı kapatabilirsiniz; ilerleme çubuğu canlı). Aktarım yarıda kalırsa (sunucu yeniden başladı) **kaldığı yerden** devam eder; aynı kaynak kaydı **iki kez açılmaz**. "Durdur" işi bir sonraki parti sınırında durdurur; aktarılanlar kalır, yeniden başlatınca atlanır.
 
-**Henüz yok (sonraki adım):** içerideki konaklamalar, açık folyo bakiyesi, acente cari bakiyesi, çek / senet; kesme günü (son günün farkını ikinci kez aktarma).
+### İçerideki konaklamalar (sessiz giriş)
+
+Kesme günü (aktarımın başladığı gün, otelin bugünü) otelde kalan misafir **zaten içeridedir**: KBS bildirimi eski sistemden yapıldı, kapı kartı ve oda telefonu çalışıyor. Bu yüzden aktarım normal girişi **tetiklemez** — KBS'ye bildirim, kapı kartı kodlama, santral hattı açma, erken giriş ücreti ve teminat **olmaz**. Yalnızca:
+
+- rezervasyon **bugünden** çıkış gününe açılır ve "içeride" olur; eski sistemdeki giriş tarihi notta ("Eski sistemde giriş: 01.12.2026");
+- fiyat **kalan gecelerin payıdır**: 4 gecelik 4.000 TL'lik konaklamanın 2 gecesi kaldıysa 2.000 TL (geçmiş geceleri eski sistem ücretlendirdi; bizde iki kez ücretlenmez). Bundan sonraki geceler gün kapanışında normal işlenir;
+- oda **dolu** olur;
+- folyo eski sistemdeki **açık bakiyeyle** açılır: "Eski sistemden devir bakiyesi (R-1001)" kalemi, **vergisiz** (vergisi eski sistemde hesaplandı). Bu kalem **gelir değildir**: gelir raporlarına, bütçe gerçekleşenine, sadakat puanına, acente primine ve **faturaya girmez** (o kısmın belgesi eski sistemde / muhasebede); yevmiyede misafir alacağı ↔ **açılış hesabı (500)** olarak yazılır. Fazla ödeme (eksi bakiye) alacak kalemi olarak geçer.
+
+Prova ayrıca denetler: oda bizde var mı, tipi dosyadaki oda tipiyle aynı mı, aynı oda dosyada iki kez mi geçiyor, oda bizde şu an dolu mu, konaklama kesme gününü kapsıyor mu (giriş bugün ya da önce, çıkış bugünden sonra).
+
+> Misafir çıkışta FlexHotel'den çıkış yapar. KBS çıkış bildirimi FlexHotel'den gider; giriş bildirimini eski sistem yaptığı için KBS ekranında bu konaklamanın giriş kaydı görünmez — çıkışta KBS'yi kontrol edin.
+
+### Acente cari bakiyeleri
+
+Her satır muhasebede acentenin cari hesabına **açılış fişi** olur (artı: borç — alacağımız; eksi: alacak — borcumuz), vadesiyle. Muhasebe henüz başlamamışsa kesme gününden başlar (açılış fişi bir önceki güne düşer). Acentenin carisi yoksa açılır. Sıfır bakiye atlanır; açılış bakiyesi muhasebede **zaten girilmiş** acente hatadır (cari başına tek açılış — düzeltmek için önce o fişi iptal edin). Eşlemede acentenin karşılığı seçilmeli ("doğrudan satış" olamaz).
+
+**Mutabakat** bu iki tür için ayrıca: içerideki konaklama adedi, kalan oda-gece, kalan tutar ve devir bakiyesi; acente bakiyesi adedi ve işaretli toplamı.
+
+**Henüz yok (sonraki adım):** çek / senet; kesme günü sonrası fark aktarımı (prova ile kesme arasında eski sistemde açılan rezervasyonları ikinci bir dosyayla yükleyin — daha önce aktarılanlar atlanır).
 
 ## Raporlar
 

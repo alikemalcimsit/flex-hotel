@@ -73,7 +73,8 @@ export async function syncFolioPoints(hotelId, folioId) {
   let reason = 'folyo açık';
   if (folio.status === 'CLOSED' && settings.isEnabled) {
     const [sum, ledgerPaid] = await Promise.all([
-      prisma.folioItem.aggregate({ where: { folioId, hotelId, deletedAt: null, type: { not: 'TAX' } }, _sum: { total: true } }),
+      // Eski sistemden devir (modül 69) bizde yapılan harcama değil: puan kazandırmaz.
+      prisma.folioItem.aggregate({ where: { folioId, hotelId, deletedAt: null, type: { not: 'TAX' }, source: { not: 'MIGRATION' } }, _sum: { total: true } }),
       settings.excludeLedgerPaid ? prisma.payment.findFirst({ where: { folioId, hotelId, status: 'POSTED', method: { in: [...LEDGER_PAYMENT_METHODS] }, kind: 'PAYMENT' }, select: { id: true } }) : null,
     ]);
     spend = String(sum._sum.total ?? '0');

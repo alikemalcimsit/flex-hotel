@@ -47,6 +47,7 @@ const COLUMNS = {
         APARTMENT: 'Apartment (dues / meter)',
         CLINIC: 'Clinic (session / consultation / transfer)',
         PHONE: 'Phone call (PBX)',
+        MIGRATION: 'Balance carried over from previous system',
       },
     ],
     description: 'Description',

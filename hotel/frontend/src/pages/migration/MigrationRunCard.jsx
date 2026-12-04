@@ -106,6 +106,22 @@ function Reconciliation({ reconciliation, currency }) {
     [t('migration.reconcile.total'), formatMoney(source.total, currency), formatMoney(target.total, currency), formatMoney(diff.totalMinor / 100, currency)],
     [t('migration.reconcile.guests'), reconciliation.guests.planned, reconciliation.guests.created, reconciliation.guests.created - reconciliation.guests.planned],
   ];
+  const inHouse = reconciliation.inHouse;
+  if (inHouse) {
+    lines.push(
+      [t('migration.reconcile.inHouseCount'), inHouse.source.count, inHouse.target.count, inHouse.diff.count],
+      [t('migration.reconcile.inHouseNights'), inHouse.source.nights, inHouse.target.nights, inHouse.diff.nights],
+      [t('migration.reconcile.inHouseTotal'), formatMoney(inHouse.source.total, currency), formatMoney(inHouse.target.total, currency), formatMoney(inHouse.diff.totalMinor / 100, currency)],
+      [t('migration.reconcile.inHouseBalance'), formatMoney(inHouse.source.balance, currency), formatMoney(inHouse.target.balance, currency), formatMoney(inHouse.diff.balanceMinor / 100, currency)],
+    );
+  }
+  const agencies = reconciliation.agencyBalances;
+  if (agencies) {
+    lines.push(
+      [t('migration.reconcile.agencyCount'), agencies.source.count, agencies.target.count, agencies.diff.count],
+      [t('migration.reconcile.agencyTotal'), formatMoney(agencies.source.total, currency), formatMoney(agencies.target.total, currency), formatMoney(agencies.diff.totalMinor / 100, currency)],
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
