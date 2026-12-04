@@ -74,7 +74,10 @@ export const Topbar = forwardRef(function Topbar(
   const t = useT();
   const nav = useNavText();
   const crumbs = location
-    ? [nav.section(location.section), nav.item(location.item), location.child ? nav.child(location.child, location.item) : null].filter(Boolean)
+    ? [nav.section(location.section), nav.item(location.item), location.child ? nav.child(location.child, location.item) : null]
+        .filter(Boolean)
+        // Bölümle aynı adlı madde ("Personel › Personel") tek yazılır.
+        .filter((crumb, index, all) => crumb !== all[index - 1])
     : [];
 
   return (
@@ -110,7 +113,7 @@ export const Topbar = forwardRef(function Topbar(
                 const isLast = index === crumbs.length - 1;
                 return (
                   <li
-                    key={crumb}
+                    key={`${index}-${crumb}`}
                     aria-current={isLast ? 'page' : undefined}
                     className={`flex min-w-0 items-center gap-2 ${isLast ? '' : 'hidden sm:flex'}`}
                   >
