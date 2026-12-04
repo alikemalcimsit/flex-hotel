@@ -289,3 +289,19 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ✅ (yeni) "Gönder" penceresi: **E-postayla gönder (PDF ekli)** — fırsatın adresi dolu gelir — ya da **Yalnız gönderildi işaretle**. E-posta otelin e-posta kanalından gider; teklifin "gönderildi" olması ile e-postanın kuyruğa yazılması aynı işlemde (biri olmazsa ikisi de olmaz). Kanal kapalıysa reddedilir, teklif taslakta kalır. PDF gönderim anında üretilir (veritabanında kopya tutulmaz); "Yeniden gönder" eki de yeniden üretir. Gönderim geçmişinde "Satış teklifi" kaynağıyla görünür. Uçtan uca doğrulandı: yerel SMTP'ye Türkçe kapak metni + 22 KB geçerli PDF eki geldi.
 - ✅ (karar) Teklif fiyatı doğrudan satıştaki en avantajlı otomatik promosyonu kilitler: aynı Mart Suit 3 gece 18.000 yerine 15.300 (Erken Rezervasyon %15, resepsiyonla aynı). PDF'te liste fiyatı / indirim / toplam, e-postada indirim notu, ekranda indirim satırı. Kabulde rezervasyon indirimli toplamla açılır. Kupon teklifte yok.
+
+### Kalan testler (9 madde) — 1. Roller ve yetkiler
+
+- Hazırlık: altı rolün her biri için kullanıcı (kat, muhasebe, garson ekrandan / API'den açıldı).
+- ❌→✅ **Zayıf şifre**: yalnız uzunluk denetleniyordu; "12345678" kabul edildi. Çok bilinen şifreler, tek karakter tekrarı, ardışık diziler (12345678, abcdefgh, 87654321) ve e-postayla aynı şifre reddediliyor (kullanıcı, sıfırlama, zincir kullanıcısı; test eklendi). Eski kuralla açılan kat görevlisi şifresi sıfırlandı.
+- ✅ Okuma taraması: yöneticinin gezdiği 230 sayfadaki 107 okuma isteği beş rolle tekrarlandı (rol × modül tablosu). Kat görevlisi kasa, folyo, misafir CRM, muhasebe, bordro görmüyor; garson rezervasyon / misafir görmüyor; resepsiyon muhasebe, bordro, İK görmüyor. Müdürün bordro dönemlerini görmemesi tasarım (bordro muhasebede; onay kuyruktan).
+- ❌→✅ **KVKK**: kat görevlisi geliş / gidiş / konaklayan listesinde misafirin telefonunu, kimlik özetini, plakasını ve konaklama tutarını görüyordu (liste ona "hangi oda boşalıyor" için açık). Satırlar görenin iznine göre ayıklanıyor: kişisel ayrıntı yalnız ön büro / misafir CRM yetkisine, tutarlar yalnız folyo / ödeme / kasa yetkisine (muhasebe tutarı görür, telefonu görmez). Ekranda bakiye hücresi "—".
+- ✅ **Yazma taraması (kalıcı test)**: 1.175 uçtan 1.072'si izinli; her izinli uç × her rol için yetkisi olmayan istek denendi — **3.308 isteğin hepsi 403** (müdür 112, resepsiyon 660, kat 972, muhasebe 639, garson 925). İzin guard'ı artık istediği izni taşıyor; yeni bir uç yanlış korunursa test kırmızı olur.
+- ✅ İzin guard'ı olmayan 103 uç kimliksiz denendi: yalnız 5'i 200 (sağlık, demo doğrulama sorusu, API dokümanı, iki widget betiği — kasıtlı); platform, görevler, işler 401; misafir bağlantıları belirteç denetimine takılıyor.
+- ✅ Görevler (modül izniyle): garson fiyatlandırma görevini listede görmüyor, okuyamıyor, üstlenemiyor, kapatamıyor (403).
+
+### 3. Sadakat (uçtan uca)
+
+- ✅ Çıkış (kart ödemesi slip numarası zorunlu) → folyo kapandı → otomatik üyelik SDK-000001 (Klasik).
+- ❌→✅ **Puan vergiler dahil hesaplanıyordu**: kural "vergiler hariç harcama ÷ 10" ama fiyata dahil KDV düşülmüyordu (3.934 TL folyo → 393 puan; doğrusu 3.576,36 → 357). Puan kalemlerin vergi hariç tutarından; spa kasası ödemesi de vergi hariç (test eklendi). Yerel kayıt eşitlemeyle 357'ye düzeldi (−36 düzeltme kaydıyla iz kaldı). **Canlıda program açık otelde daha önce yazılmış puanlar fazla olabilir** — gerekirse aynı eşitleme çalıştırılır.
+- ℹ️ Ödeme penceresinde tutar "3934.00" (makine biçimi) dolu geliyor; Türkçe ekranda "3.934,00" beklenir (okuma iki yazımı da doğru anlar).
