@@ -92,6 +92,16 @@ describe('createReservationSchema', () => {
     assert.ok(parsed.checkIn instanceof Date);
   });
 
+  it('yeni misafirde iletişim şart; acente satışında ad soyad yeter (iletişim acentede)', () => {
+    const nameOnly = { firstName: 'Kemal', lastName: 'Aksoy' };
+    const direct = createReservationSchema.safeParse({ ...base, guest: nameOnly });
+    assert.equal(direct.success, false);
+    assert.equal(direct.error.issues[0].path.join('.'), 'guest.phone');
+    const agency = { ...base, guest: nameOnly, source: 'AGENCY', agencyId: '44444444-4444-4444-8444-444444444444' };
+    assert.equal(createReservationSchema.safeParse(agency).success, true);
+    assert.equal(createGroupReservationSchema.safeParse({ ...agency, groupName: 'Tur', lines: [{ roomTypeId: base.roomTypeId, adults: 2, boardType: 'BB', quantity: 2 }] }).success, true);
+  });
+
   it('misafir: ya kart ya yeni bilgi; ikisi birden ya da hiçbiri olmaz', () => {
     assert.equal(createReservationSchema.safeParse({ ...base, guest: null }).success, false);
     assert.equal(

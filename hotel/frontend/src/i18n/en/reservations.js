@@ -207,7 +207,7 @@ export default Object.freeze({
   'reservations.guestPicker.phone': 'Phone',
   'reservations.guestPicker.email': 'Email',
   'reservations.guestPicker.nationality': 'Nationality (country code)',
-  'reservations.guestPicker.contactHint': 'Either phone or email is required. If a profile with the same contact details exists, the system will ask you.',
+  'reservations.guestPicker.contactHint': 'Either phone or email is required (optional for agency sales: the agency holds the contact). If a profile with the same contact details exists, the system will ask you.',
   'reservations.guestPicker.searchExisting': 'Search existing guest',
   'reservations.guestPicker.searchLabel': 'Search guest',
   'reservations.guestPicker.searchPlaceholder': 'Full name, phone or email',

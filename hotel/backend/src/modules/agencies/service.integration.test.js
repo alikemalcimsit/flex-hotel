@@ -473,6 +473,15 @@ describe('acente ve kontrat (entegrasyon)', { skip }, () => {
       assert.equal(plain.reservation.agency, null);
     });
 
+    it('acente satışında misafir yalnız ad soyadla açılır (iletişim acentede); kart iletişimsiz', async () => {
+      const agency = await makeAgency();
+      await liveContract(agency);
+      const result = await book(agency, { guest: { firstName: 'Kemal', lastName: 'Aksoy', phone: null, email: null, nationality: 'TR' } });
+      assert.equal(result.outcome, 'CREATED');
+      const guest = await db.guest.findFirst({ where: { id: (await db.reservation.findFirst({ where: { id: result.reservation.id } })).guestId } });
+      assert.deepEqual([guest.firstName, guest.lastName, guest.phone, guest.email], ['Kemal', 'Aksoy', null, null]);
+    });
+
     it('pansiyon ve oda tipine göre fiyat; kontrat içindeki dönem geçişi geceye uygulanır', async () => {
       const agency = await makeAgency();
       await liveContract(agency);

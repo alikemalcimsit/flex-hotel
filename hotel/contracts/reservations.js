@@ -320,7 +320,8 @@ const lineShape = {
  */
 const guestChoiceShape = {
   guestId: uuid('Geçersiz misafir').nullish(),
-  guest: guestInputSchema.nullish(),
+  // İletişim zorunluluğu rezervasyon düzeyinde (`refineGuestChoice`): acente satışında iletişim acentededir.
+  guest: guestFieldsSchema.nullish(),
   forceNewGuest: z.boolean().default(false),
 };
 
@@ -328,6 +329,10 @@ const guestChoiceShape = {
 function refineGuestChoice(value, ctx) {
   if (Boolean(value.guestId) === Boolean(value.guest)) {
     ctx.addIssue({ code: 'custom', path: ['guestId'], message: 'Var olan bir misafir seçin ya da yeni misafir bilgisi girin' });
+  }
+  // Yeni misafire ulaşılabilmeli; acente satışında (voucher'da çoğu zaman yalnız ad olur) iletişim acentededir.
+  if (value.guest && !value.guest.phone && !value.guest.email && !value.agencyId) {
+    ctx.addIssue({ code: 'custom', path: ['guest', 'phone'], message: 'Misafire ulaşmak için telefon ya da e-posta girin' });
   }
 }
 

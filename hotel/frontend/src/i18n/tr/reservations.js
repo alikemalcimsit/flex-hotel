@@ -188,7 +188,7 @@ export default Object.freeze({
   'reservations.guestPicker.phone': 'Telefon',
   'reservations.guestPicker.email': 'E-posta',
   'reservations.guestPicker.nationality': 'Uyruk (ülke kodu)',
-  'reservations.guestPicker.contactHint': 'Telefon ya da e-postadan biri zorunlu. Aynı iletişim bilgisiyle kayıtlı kart varsa sistem size sorar.',
+  'reservations.guestPicker.contactHint': 'Telefon ya da e-postadan biri zorunlu (acente satışında isteğe bağlı: iletişim acentede). Aynı iletişim bilgisiyle kayıtlı kart varsa sistem size sorar.',
   'reservations.guestPicker.searchExisting': 'Var olan misafiri ara',
   'reservations.guestPicker.searchLabel': 'Misafir ara',
   'reservations.guestPicker.searchPlaceholder': 'Ad soyad, telefon ya da e-posta',
