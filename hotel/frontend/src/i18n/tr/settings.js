@@ -165,6 +165,8 @@ export default Object.freeze({
   'settings.taxes.emptySearch': 'Aramanızla eşleşen vergi yok',
   'settings.taxes.empty': 'Henüz vergi tanımlanmamış',
   'settings.taxes.emptyHint': 'KDV gibi vergiler burada tanımlanır ve folyo kalemlerine uygulanır.',
+  'settings.taxes.untaxedTitle': 'Bazı kalemlere vergi uygulanmıyor',
+  'settings.taxes.untaxedBody': '{items} kalemleri folyoya vergisiz yazılıyor (faturada KDV çıkmaz). Bilerek değilse bir verginin "Uygulandığı kalemler"ine ekleyin.',
   'settings.taxes.deleteTitle': 'Vergiyi sil',
   'settings.taxes.deleteMessage': '"{name}" vergisi silinecek. Geçmiş folyo kalemlerinde kullanılmışsa işlem reddedilir.',
   'settings.taxes.editTitle': 'Vergiyi düzenle',

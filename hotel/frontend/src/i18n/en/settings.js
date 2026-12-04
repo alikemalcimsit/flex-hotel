@@ -388,6 +388,8 @@ export default Object.freeze({
   'settings.taxes.emptySearch': 'No taxes match your search',
   'settings.taxes.empty': 'No taxes defined yet',
   'settings.taxes.emptyHint': 'Taxes such as VAT are defined here and applied to folio items.',
+  'settings.taxes.untaxedTitle': 'Some items have no tax',
+  'settings.taxes.untaxedBody': '{items} are posted to folios without tax (no VAT on the invoice). If that is not intended, add them to a tax\'s "Applies to" items.',
   'settings.taxes.deleteTitle': 'Delete tax',
   'settings.taxes.deleteMessage': 'Tax "{name}" will be deleted. The operation is rejected if it was used on past folio items.',
   'settings.taxes.editTitle': 'Edit tax',

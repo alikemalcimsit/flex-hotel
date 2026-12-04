@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { TAX_APPLIES_TO, taxInputSchema } from '@hotelos/hotel-contracts';
-import { Badge, Button, Checkbox, ERROR_CLASS, Input, LABEL_CLASS } from '@hotelos/ui';
+import { Alert, Badge, Button, Checkbox, ERROR_CLASS, Input, LABEL_CLASS } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { formatPercent } from '../../lib/format.js';
+import { untaxedCategories } from '../../lib/taxCoverage.js';
 import { validateWith } from '../../lib/validate.js';
 import { useSettingsResource } from './useSettingsResource.js';
 
@@ -17,6 +18,9 @@ export function TaxesTab() {
   const resource = useSettingsResource({ resource: 'taxes', labels: { singular: 'Vergi' } });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  // Arama ya da sayfalama listeyi kırpmışsa kapsam eksik hesaplanır; yalnız bütün vergiler görünürken uyar.
+  const isFullList = !resource.search && resource.rows.length === (resource.meta?.total ?? resource.rows.length);
+  const untaxed = isFullList ? untaxedCategories(resource.rows) : [];
 
   const columns = [
     { key: 'name', header: t('settings.common.name'), className: 'font-semibold' },
@@ -63,6 +67,12 @@ export function TaxesTab() {
           className="w-full sm:w-80"
         />
       </Toolbar>
+
+      {untaxed.length > 0 && (
+        <Alert tone="warning" title={t('settings.taxes.untaxedTitle')}>
+          {t('settings.taxes.untaxedBody', { items: untaxed.map((key) => t(`settings.taxAppliesTo.${key}`, key)).join(', ') })}
+        </Alert>
+      )}
 
       <DataTable
         columns={columns}

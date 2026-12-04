@@ -13,7 +13,7 @@ export const TAX_APPLIES_TO_LABELS = Object.freeze({
   FNB: 'Restoran',
   MINIBAR: 'Minibar',
   LAUNDRY: 'Çamaşırhane',
-  SPA: 'SPA',
+  SPA: 'Spa',
   OTHER: 'Diğer',
 });
 
