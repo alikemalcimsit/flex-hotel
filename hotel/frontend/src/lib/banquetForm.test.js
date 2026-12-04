@@ -30,6 +30,10 @@ describe('kalem önizlemesi', () => {
   it('kuruş hassasiyeti: kayan nokta hatası yok, yarım kuruş sıfırdan uzağa', () => {
     assert.equal(toHundredths('1250,5'), 125050n);
     assert.equal(toHundredths('abc'), null);
+    // Türkçe yazım (ortak kural): noktalar binlik, virgül ondalık.
+    assert.equal(toHundredths('15.000,00'), 1500000n);
+    assert.equal(toHundredths('15.000'), 1500000n);
+    assert.equal(linePreview({ perPerson: false, quantity: '1', unitPrice: '15.000,00', discountPct: '0' }, 0), '15000.00');
     assert.equal(hundredthsText(-5n), '-0.05');
     assert.equal(linePreview({ perPerson: false, quantity: '3', unitPrice: '0.10', discountPct: '0' }, 0), '0.30');
     // 1500 × 280 kişi

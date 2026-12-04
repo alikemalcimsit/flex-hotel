@@ -1,4 +1,4 @@
-import { EVENT_ITEM_DEFAULT_TAX, VENUE_LAYOUTS } from '@hotelos/hotel-contracts';
+import { EVENT_ITEM_DEFAULT_TAX, VENUE_LAYOUTS, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 
 /**
  * Banket formlarının saf dönüşümleri (modül 37): kayıt ↔ form, form → istek gövdesi,
@@ -11,14 +11,15 @@ import { EVENT_ITEM_DEFAULT_TAX, VENUE_LAYOUTS } from '@hotelos/hotel-contracts'
 
 /* ══════════════════ Para (önizleme) ══════════════════ */
 
-const DECIMAL = /^(\d+)(?:[.,](\d{1,2}))?$/;
+const DECIMAL = /^(\d+)(?:\.(\d{1,2}))?$/;
 
 /**
- * "1250", "1250,5", "1250.50" → yüzde birlik tam sayı (125050n); geçersiz → null.
+ * "1250", "1250,5", "1250.50", "1.250,50" → yüzde birlik tam sayı (125050n); geçersiz → null. Türkçe yazım
+ * sözleşmelerdeki ortak kuralla (`normalizeDecimalInput`).
  * @param {string | number | null | undefined} text
  */
 export function toHundredths(text) {
-  const match = DECIMAL.exec(String(text ?? '').trim());
+  const match = DECIMAL.exec(normalizeDecimalInput(text));
   if (!match) return null;
   return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
 }
