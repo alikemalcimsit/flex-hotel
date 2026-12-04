@@ -258,5 +258,5 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ✅ Atlas Tur kontratı (Aralık DLX BB 2.730): acente adına rezervasyonda fiyat kontrattan (Deluxe 8.190, Standart 5.850, Suit 14.010 — 3 gece), kupon / promosyon kapalı, komisyon %12 = 982,80, vade çıkış + 30 gün (22 Oca 2027) cari listesinde doğru.
 - ❌→✅ Gün gece yarısından önce kapatılınca yeni rezervasyon formu **dünü** varsayılan alıyor ve açılır açılmaz "Geçmiş tarihe rezervasyon açılamaz" diyordu (gece vardiyasında tam rezervasyon saatleri). Otelin "işlem günü" (takvim ile iş gününden geç olanı) ortak hâle getirildi; form ve mizan bunu kullanıyor.
 - ❌→✅ Yeni rezervasyonda gönderim reddedilince hatalı alan (ör. telefon) sayfanın 1.000 px yukarısında kalıyordu; düğmeye basan kullanıcı "hiçbir şey olmadı" görüyordu. İlk hatalı alana kayılıp odaklanılıyor.
-- ❓ Acente rezervasyonunda da misafir telefonu ya da e-postası zorunlu (acente voucher'ında çoğu zaman yalnız ad olur) — karar bekliyor.
+- ✅ (karar) Acente satışında yeni misafir yalnız ad soyadla açılır — iletişim acentede; diğer kaynaklarda telefon ya da e-posta zorunlu kalır (sözleşme ve entegrasyon testi; ekranda iletişimsiz acente rezervasyonu açıldı).
 - ℹ️ Cari özeti "bu yıl" dönemini, liste ise bütün rezervasyonları gösteriyor (tarih süzgeci boşken); cariye aktarılan ekstralar dahil olduğu için satıştan büyük olabilir.
