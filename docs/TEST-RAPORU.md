@@ -166,3 +166,21 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ❌→✅ Kalem satırı önizlemesi "15.000,00" için "—" gösteriyordu (kendi sayı okuyucusu); ortak kurala bağlandı, test eklendi.
 - ℹ️ Salon kirası varsayılan "Diğer" vergi kategorisinde; bu otelde "Diğer"e vergi tanımlı değil → vergisiz (yapılandırma; salon kirasında KDV %20).
 - ℹ️ Demo verisinde tarihi geçmiş ama "Kesin" / "Talep" duran dosyalar var (veri durumu).
+
+### Saatli giriş / çıkış (gün sonu, kat hizmetleri)
+
+- ❌→✅ Kayıtların çoğu giriş / çıkışı saatli tutuyor (14:00 giriş = 11:00Z, 12:00 çıkış = 09:00Z); arayüzden ve göçten açılanlar 00:00. Sorgular "≤ iş günü 00:00" karşılaştırdığı için:
+  - gün kapanışı bugün gelmeyen saatli rezervasyonu **gelmedi saymıyordu** (Pierre Dubois, 4 Ara; kapanıştan sonra da onaylı kaldı) ve bugün giren saatli konaklamayı "içeride" saymıyordu, bugün çıkanı sayıyordu;
+  - kat haritası bugün 12:00'de çıkacak odayı "bugün çıkış" işaretlemiyordu;
+  - sabah konaklama temizliği bugün çıkacak odaya da açılıyordu (görevli aynı odaya iki kez gider).
+  Hepsi gün bazına çevrildi; her biri için önce kırmızı test (gün sonu 8/8, kat hizmeti birim 9/9, entegrasyon 16/16). Diğer tarih karşılaştırmaları gözden geçirildi (geç geliş, gecikmiş çıkış, gelecek konaklama sayımları zaten doğru).
+
+### Sadakat / KBS / oda planı
+
+- ℹ️ Sadakat programı bu otelde hiç kurulmamıştı ("kaydedilip açılana kadar puan kazanılmaz" uyarısı) — açıldı. KBS kapalı ve test ortamında; ekran nasıl açılacağını söylüyor.
+- ✅ Oda planı: bekleyen kartı "Otomatik ata" ile 211'e atandı (içeride misafir yok).
+- ✅ Tutar okuma ortak kurala bağlanan diğer ekranlar: banket kalem önizlemesi (15.000,00 "—" gösteriyordu, düzeltildi), marina / apart sayaç okuma, demirbaş satış fiyatı, marina hizmet tahmini.
+
+### Tarama (227 rota, yönetici)
+
+- ✅ Çökme ya da React hatası yok. 26 rota yurt / apart / klinik / marina / devremülk: bu tesis türü otel olduğu için sunucu 409 döner, ekran "Bu tesis marina değil … Ayarlar → Otel bilgileri → Tesis türü" der (beklenen). /ik/benim: yöneticinin personel kartı yok → açıklayıcı boş durum (beklenen).
