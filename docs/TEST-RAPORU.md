@@ -305,3 +305,15 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ✅ Çıkış (kart ödemesi slip numarası zorunlu) → folyo kapandı → otomatik üyelik SDK-000001 (Klasik).
 - ❌→✅ **Puan vergiler dahil hesaplanıyordu**: kural "vergiler hariç harcama ÷ 10" ama fiyata dahil KDV düşülmüyordu (3.934 TL folyo → 393 puan; doğrusu 3.576,36 → 357). Puan kalemlerin vergi hariç tutarından; spa kasası ödemesi de vergi hariç (test eklendi). Yerel kayıt eşitlemeyle 357'ye düzeldi (−36 düzeltme kaydıyla iz kaldı). **Canlıda program açık otelde daha önce yazılmış puanlar fazla olabilir** — gerekirse aynı eşitleme çalıştırılır.
 - ℹ️ Ödeme penceresinde tutar "3934.00" (makine biçimi) dolu geliyor; Türkçe ekranda "3.934,00" beklenir (okuma iki yazımı da doğru anlar).
+
+### 2. Misafir tarafı (telefon boyutu, 390 px)
+
+- ✅ Personel "Bağlantı ver" → bağlantı + QR + davet / yenile / iptal. Misafir portalı (Pierre Dubois, FR → İngilizce): konaklama kartı, oda 211, hesabım, istek, oda servisi, otel iletişim.
+- ✅ Hesabım: spa kalemi + bakiye (oda geceleri gün kapanışında düşer).
+- ✅ İstek: "Towels / amenities" → personelde kaynak "Portal", kategori AMENITY, 1 saat hedefli açık talep.
+- ✅ Oda servisi: köfte + ayran + servis ücreti = 635 TL → mutfak onayı → hazır → yola çıktı → teslim (odaya yaz) → folyoda "Oda Servisi · OS-2026-000083" 635 TL; köfte reçetesiyle dana kıyma 19,1 → 18,9 kg. "Tükendi" ürünü eklenemiyor.
+- ❌→✅ **Oda servisi / paket servis panosu**: pencere açıkken sipariş ilerlerse (ör. hazır oldu) pencere açılıştaki sürümle gönderiyor, sunucu her denemede "siz bakarken değişti, ekran yenilendi" diyordu — pencere eski sürümde kaldığı için sonsuz döngü. Pencereler artık panodaki güncel siparişi kullanıyor (test eklendi; iki pano).
+- ✅ Online check-in (John Smith, 2 yetişkin): kimlik + doğum tarihi + belge fotoğrafı ×2 → varış saati, ödeme tercihi, not → kurallar / aydınlatma / fotoğraf rızası + parmakla imza (onaysız gönderim geçmedi) → "gönderildi", numaralar maskeli (533••••87). Personel: inceleme bekleyen 1 → belgeler, fotoğraflar, imza, rızalar, not → Onayla.
+- ℹ️ Veri: menü ve oda tipi adlarının İngilizce çevirisi girilmemiş (portal İngilizceyken "Deluxe Oda", "Izgara köfte"). Demo'da açık garson vardiyaları kullanıcısı olmayan e-postalarla (garson.ali…) — "götüren" listesinde görünüp seçilince reddediliyor (gerçek kullanımda vardiyayı giriş yapan kişi açar).
+- ℹ️ Yerel geliştirmede belge okuma (MRZ) modülü Vite önbelleği eski olduğu için yüklenmedi (504 "Outdated Optimize Dep"); hata uyarı olarak gösteriliyor. Canlıda paket derlenmiş geldiği için geçerli değil.
+- ℹ️ Oda servisi kartında 560 TL (ürünler), teslim penceresinde 635 TL (servis ücreti dahil) — kartta toplamın da gösterilmesi düşünülebilir.
