@@ -1,6 +1,6 @@
 import { INSURANCE_TYPE_LABELS, MAX_PAYSLIPS_PER_PDF, MISSING_DAY_REASONS, PAY_BASIS_LABELS, PAYROLL_RUN_STATUS_LABELS, maskIdNumber } from '@hotelos/hotel-contracts';
 import { NotFoundError } from '../../lib/errors.js';
-import { COLOR, PAGE, SIZE, renderPdf } from '../../lib/pdf-writer.js';
+import { COLOR, PAGE, SIZE, renderPdf, writePageFooters } from '../../lib/pdf-writer.js';
 import { hotelContext, loadPayrollSettings, periodLabel, prisma } from './shared.js';
 
 /**
@@ -22,15 +22,8 @@ async function loadHeader(hotelId, runId) {
 }
 
 /** Altlık: sayfa no + taslak uyarısı. @param {any} run */
-const footerOf = (run, title) => (doc) => {
-  const range = doc.bufferedPageRange();
-  for (let index = range.start; index < range.start + range.count; index += 1) {
-    doc.switchToPage(index);
-    const y = doc.page.height - PAGE.margin + 6;
-    doc.font('regular').fontSize(SIZE.small).fillColor(COLOR.muted);
-    doc.text(`${title} · ${run.number} · ${PAYROLL_RUN_STATUS_LABELS[run.status]}${run.status === 'APPROVED' ? '' : ' — TASLAK, ödemeye esas değildir'} · Sayfa ${index - range.start + 1} / ${range.count}`, PAGE.margin, y, { width: doc.page.width - PAGE.margin * 2, align: 'center', lineBreak: false });
-  }
-};
+const footerOf = (run, title) => (doc) =>
+  writePageFooters(doc, (page, total) => `${title} · ${run.number} · ${PAYROLL_RUN_STATUS_LABELS[run.status]}${run.status === 'APPROVED' ? '' : ' — TASLAK, ödemeye esas değildir'} · Sayfa ${page} / ${total}`);
 
 /**
  * @param {string} hotelId @param {string} runId

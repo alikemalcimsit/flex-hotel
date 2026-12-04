@@ -1,5 +1,5 @@
 import { PAYMENT_METHOD_LABELS } from '@hotelos/hotel-contracts';
-import { COLOR, PAGE, SIZE, renderPdf } from '../../lib/pdf-writer.js';
+import { COLOR, SIZE, renderPdf, writePageFooters } from '../../lib/pdf-writer.js';
 import { getHotelSettings } from '../settings/service.js';
 import { getClosure } from './service.js';
 
@@ -67,14 +67,7 @@ export async function renderShiftReportPdf(hotelId, iso) {
         w.paragraph(closure.notes);
       }
     },
-    footer: (doc) => {
-      const range = doc.bufferedPageRange();
-      for (let i = range.start; i < range.start + range.count; i += 1) {
-        doc.switchToPage(i);
-        doc.font('regular').fontSize(SIZE.small).fillColor(COLOR.muted);
-        doc.text(`HotelOS — ${hotel.name} · Gün kapanış ${iso}`, PAGE.margin, doc.page.height - PAGE.footer, { width: doc.page.width - PAGE.margin * 2, align: 'center' });
-      }
-    },
+    footer: (doc) => writePageFooters(doc, () => `HotelOS — ${hotel.name} · Gün kapanış ${iso}`),
   });
 
   return { buffer, fileName: `vardiya-devir-${iso}.pdf` };

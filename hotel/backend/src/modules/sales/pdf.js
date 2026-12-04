@@ -1,5 +1,5 @@
 import { BOARD_TYPE_LABELS, QUOTE_STATUS_LABELS } from '@hotelos/hotel-contracts';
-import { COLOR, PAGE, SIZE, renderPdf } from '../../lib/pdf-writer.js';
+import { COLOR, SIZE, renderPdf, writePageFooters } from '../../lib/pdf-writer.js';
 import { getQuoteSnapshot } from './service.js';
 
 /**
@@ -52,7 +52,7 @@ export async function renderQuotePdf(hotelId, quoteId) {
         ],
         nights.map((night) => [dayText(night.date), moneyText(night.amount, quote.currency)]),
       );
-      w.totals([['Toplam', moneyText(quote.total, quote.currency)]]);
+      w.totals([{ label: 'Toplam', value: moneyText(quote.total, quote.currency), strong: true }]);
 
       if (quote.notes) {
         w.gap(10);
@@ -67,17 +67,7 @@ export async function renderQuotePdf(hotelId, quoteId) {
           'sabitlenmiştir ve belirtilen oda tipi ile pansiyonu kapsar. Onayınız üzerine rezervasyonunuz bu toplam ile açılır.',
       );
     },
-    footer: (doc) => {
-      const range = doc.bufferedPageRange();
-      for (let i = range.start; i < range.start + range.count; i += 1) {
-        doc.switchToPage(i);
-        doc.font('regular').fontSize(SIZE.small).fillColor(COLOR.muted);
-        doc.text(`${hotel.name} · Teklif ${quote.code} · sayfa ${i - range.start + 1} / ${range.count}`, PAGE.margin, doc.page.height - PAGE.footer, {
-          width: doc.page.width - PAGE.margin * 2,
-          align: 'center',
-        });
-      }
-    },
+    footer: (doc) => writePageFooters(doc, (page, total) => `${hotel.name} · Teklif ${quote.code} · sayfa ${page} / ${total}`),
   });
 
   return { buffer, fileName: `teklif-${quote.code}.pdf` };

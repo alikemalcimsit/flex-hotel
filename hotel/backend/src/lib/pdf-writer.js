@@ -205,6 +205,27 @@ export function disableLigatures(doc) {
 }
 
 /**
+ * Her sayfanın altına ortalı altlık yazar. Alt kenar boşluğunun içine yazıldığı için boşluk geçici sıfırlanır ve
+ * satır kırılmaz: yoksa pdfkit metni sığdıramayıp her altlık için boş bir sayfa açar.
+ * @param {any} doc @param {(page: number, total: number) => string} textFor
+ */
+export function writePageFooters(doc, textFor) {
+  const range = doc.bufferedPageRange();
+  for (let index = range.start; index < range.start + range.count; index += 1) {
+    doc.switchToPage(index);
+    const bottomMargin = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    doc.font('regular').fontSize(SIZE.small).fillColor(COLOR.muted);
+    doc.text(textFor(index - range.start + 1, range.count), PAGE.margin, doc.page.height - PAGE.footer, {
+      width: doc.page.width - PAGE.margin * 2,
+      align: 'center',
+      lineBreak: false,
+    });
+    doc.page.margins.bottom = bottomMargin;
+  }
+}
+
+/**
  * Belgeyi bellekte üretir: yazı tipleri kayıtlı, ligatürler kapalı, sayfalar tamponlu (altlık için).
  * @param {{ info: Record<string, string>, draw: (writer: Writer) => void, footer?: (doc: any) => void }} input
  * @returns {Promise<Buffer>}
