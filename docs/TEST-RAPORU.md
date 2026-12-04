@@ -284,3 +284,8 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ✅ Test kapı kilidi eklendi → giriş penceresinde kart sayısı ve kodlayıcı çıktı → giriş (Defne Arslan, oda 312) → komut DONE: "2 yeni kart kodlandı (oda 312, geçerlilik 6 Ara 12:00)". Odada önceki misafir içerideyken giriş penceresi uyardı, başka oda seçildi.
 - ℹ️ Demo verisinde 4 oda içeride misafir olmadan "dolu" işaretli (üretici çıkışları doğrudan veritabanına yazmış); oda önerisi bunlardan birini (205, dolu-kirli) aynı tip diye boş-temiz üst sınıfın önüne koydu. Gerçek kullanımda bayrak çıkışla düzelir; öneri sıralaması "dolu" bayrağını da cezalandırabilir.
+
+### Satış teklifi — e-posta ve promosyon (yeni)
+
+- ✅ (yeni) "Gönder" penceresi: **E-postayla gönder (PDF ekli)** — fırsatın adresi dolu gelir — ya da **Yalnız gönderildi işaretle**. E-posta otelin e-posta kanalından gider; teklifin "gönderildi" olması ile e-postanın kuyruğa yazılması aynı işlemde (biri olmazsa ikisi de olmaz). Kanal kapalıysa reddedilir, teklif taslakta kalır. PDF gönderim anında üretilir (veritabanında kopya tutulmaz); "Yeniden gönder" eki de yeniden üretir. Gönderim geçmişinde "Satış teklifi" kaynağıyla görünür. Uçtan uca doğrulandı: yerel SMTP'ye Türkçe kapak metni + 22 KB geçerli PDF eki geldi.
+- ✅ (karar) Teklif fiyatı doğrudan satıştaki en avantajlı otomatik promosyonu kilitler: aynı Mart Suit 3 gece 18.000 yerine 15.300 (Erken Rezervasyon %15, resepsiyonla aynı). PDF'te liste fiyatı / indirim / toplam, e-postada indirim notu, ekranda indirim satırı. Kabulde rezervasyon indirimli toplamla açılır. Kupon teklifte yok.
