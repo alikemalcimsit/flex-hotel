@@ -1,5 +1,7 @@
 import { HOUSEKEEPING_CLEANING_TYPES } from '@hotelos/hotel-contracts';
 
+const DAY_MS = 86_400_000;
+
 /**
  * Kat hizmetleri (modül 14) — saf kurallar. Veritabanı bilmez; servis veriyi
  * toplar, karar buradan çıkar. Böylece sabah görev üretimi ve kat haritası
@@ -29,7 +31,8 @@ export function buildStayoverPlan({ businessDate, stays, skipRoomIds }) {
   const rooms = new Set();
   for (const stay of stays) {
     if (!stay.roomId || skip.has(stay.roomId)) continue;
-    if (stay.checkOut.getTime() <= businessDate.getTime()) continue;
+    // Gün bazında: çıkış saatli tutulabilir (12:00 çıkış = 09:00Z); çıkış günü bugün ya da önceyse oda kalmıyor.
+    if (stay.checkOut.getTime() < businessDate.getTime() + DAY_MS) continue;
     rooms.add(stay.roomId);
   }
   return [...rooms];

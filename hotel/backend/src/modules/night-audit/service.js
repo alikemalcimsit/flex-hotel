@@ -35,10 +35,11 @@ async function assertDayArrived(hotelId, iso, now) {
  * Giriş günü gelmiş ama gelmemiş konaklamalar (gelmedi adayları).
  * @param {string} hotelId @param {Date} businessDate
  */
+// Gün karşılaştırmaları gün bazında: giriş / çıkış saatli tutulabilir (14:00 giriş = 11:00Z); "<= 00:00" saatli kaydı kaçırırdı.
 const noShowWhere = (hotelId, businessDate) => ({
   hotelId,
   status: { in: ['CONFIRMED', 'PENDING'] },
-  checkIn: { lte: businessDate },
+  checkIn: { lt: addDays(businessDate, 1) },
   deletedAt: null,
   // Klinik hasta hesabı (modül 68): odasız folyo taşıyıcısı, gelmesi beklenen konaklama değil.
   clinicAccount: { is: null },
@@ -75,7 +76,8 @@ async function loadOverdueDepartures(hotelId, businessDate) {
 /** O gece içeride olan (satılan) oda sayısı. */
 function countInHouse(hotelId, businessDate) {
   return prisma.reservation.count({
-    where: { hotelId, status: 'CHECKED_IN', checkIn: { lte: businessDate }, checkOut: { gt: businessDate }, deletedAt: null },
+    // O gece içeride: giriş günü bugün ya da önce, çıkış günü yarın ya da sonra (saatli kayıt da gün bazında).
+    where: { hotelId, status: 'CHECKED_IN', checkIn: { lt: addDays(businessDate, 1) }, checkOut: { gte: addDays(businessDate, 1) }, deletedAt: null },
   });
 }
 

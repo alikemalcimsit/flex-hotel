@@ -271,7 +271,8 @@ export async function floorMap(hotelId) {
       select: { roomId: true },
     }),
     prisma.reservation.findMany({
-      where: { hotelId, status: 'CHECKED_IN', checkOut: { lte: businessDate } },
+      // Çıkış günü bugün ya da önce (saatli çıkış da gün bazında).
+      where: { hotelId, status: 'CHECKED_IN', checkOut: { lt: today.lt } },
       select: { roomId: true },
     }),
     prisma.roomBlock.findMany({

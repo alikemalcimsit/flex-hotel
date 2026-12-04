@@ -13,10 +13,13 @@ describe('sabah STAYOVER planı', () => {
       stays: [
         { roomId: 'r-kalan', checkOut: NEXT_WEEK },
         { roomId: 'r-cikan', checkOut: DAY },
+        // Saatli kayıt: bugün 12:00 çıkış (09:00Z) da "bugün çıkan"; yarın 12:00 çıkan bu gece kalır.
+        { roomId: 'r-cikan-saatli', checkOut: new Date('2026-10-28T09:00:00Z') },
+        { roomId: 'r-kalan-saatli', checkOut: new Date('2026-10-29T09:00:00Z') },
       ],
       skipRoomIds: [],
     });
-    assert.deepEqual(plan, ['r-kalan']);
+    assert.deepEqual(plan, ['r-kalan', 'r-kalan-saatli']);
   });
 
   it('bugün görevi ya da açık görevi olan oda atlanır (idempotent üretim)', () => {

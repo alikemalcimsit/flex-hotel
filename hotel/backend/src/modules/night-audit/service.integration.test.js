@@ -197,6 +197,23 @@ describe('gün kapanış (entegrasyon)', { skip }, () => {
     assert.equal(core.toIsoDay(await businessDate.getBusinessDate(hotelId)), day(1));
   });
 
+  it('saatli kayıtlar (giriş 14:00, çıkış 12:00) gün bazında sayılır: bugün gelmeyen gelmedi olur, bugün giren içeride sayılır', async () => {
+    const guest = await db.guest.create({ data: { hotelId, firstName: 'Saat', lastName: 'Li' } });
+    const stamped = (offset, time) => new Date(`${day(offset)}T${time}:00.000Z`);
+    const noShow = await db.reservation.create({
+      data: { hotelId, guestId: guest.id, roomTypeId: std.id, roomId: room['102'].id, checkIn: stamped(0, '11:00'), checkOut: stamped(2, '09:00'), status: 'CONFIRMED', confirmedAt: new Date(), totalPrice: '2000', confirmationCode: `T${randomUUID().slice(0, 7)}` },
+    });
+    await db.reservationNight.createMany({ data: [0, 1].map((offset) => ({ hotelId, reservationId: noShow.id, date: new Date(day(offset)), amount: '1000' })) });
+    await db.reservation.create({
+      data: { hotelId, guestId: guest.id, roomTypeId: std.id, roomId: room['103'].id, checkIn: stamped(0, '11:00'), checkOut: stamped(2, '09:00'), status: 'CHECKED_IN', checkedInAt: new Date(), checkedInBy: DESK, confirmedAt: new Date(), totalPrice: '2000', confirmationCode: `T${randomUUID().slice(0, 7)}` },
+    });
+
+    const status = await nightAudit.getAuditStatus(hotelId);
+    assert.deepEqual([status.noShows.map((row) => row.id), status.inHouse], [[noShow.id], 1]);
+    await as(DESK, () => nightAudit.closeDay(hotelId, { counts: [], waiveNoShowFees: true }));
+    assert.equal((await db.reservation.findUnique({ where: { id: noShow.id } })).status, 'NO_SHOW');
+  });
+
   it('startNightAudit IN_PROGRESS işaretler ve night.audit.started yayınlar', async () => {
     await seedInHouse({ roomNumber: '101' });
     const status = await as(DESK, () => nightAudit.startNightAudit(hotelId));

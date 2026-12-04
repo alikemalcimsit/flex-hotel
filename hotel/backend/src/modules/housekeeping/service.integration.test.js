@@ -342,6 +342,22 @@ describe('kat hizmetleri servisi (entegrasyon)', { skip }, () => {
     assert.equal(box.housekeepingStatus, 'DIRTY');
   });
 
+  it('kat haritası: bugün 12:00 çıkışlı (saatli) konaklamanın odası "bugün çıkış" işaretli', async () => {
+    const today = await core.calendarDateInTimeZone('Europe/Istanbul', new Date());
+    const guest = await prismaUnfiltered.guest.create({ data: { hotelId, firstName: 'Saat', lastName: 'Li' } });
+    const type = await prismaUnfiltered.roomType.findFirst({ where: { hotelId } });
+    await prismaUnfiltered.reservation.create({
+      data: {
+        hotelId, guestId: guest.id, roomTypeId: type.id, roomId: roomB.id, status: 'CHECKED_IN', checkedInAt: new Date(),
+        checkIn: new Date(core.addDays(today, -2).getTime() + 11 * 3600_000), checkOut: new Date(today.getTime() + 9 * 3600_000),
+        adults: 1, children: 0, totalPrice: '1000', confirmationCode: `C-${randomUUID().slice(0, 8)}`,
+      },
+    });
+    const map = await service.floorMap(hotelId);
+    const box = map.floors.flatMap((floor) => floor.rooms).find((room) => room.number === '201');
+    assert.equal(box.departureToday, true);
+  });
+
   it('kat haritası yalnız bu otelin odalarını gösterir (başka otelin odası karışmaz)', async () => {
     const other = await prismaUnfiltered.hotel.create({ data: { name: 'Başka Otel', code: `OTH-${randomUUID().slice(0, 8)}` } });
     const otherType = await prismaUnfiltered.roomType.create({
