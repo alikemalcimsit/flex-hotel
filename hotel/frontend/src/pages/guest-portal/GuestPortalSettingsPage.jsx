@@ -106,7 +106,8 @@ export function GuestPortalSettingsPage() {
             onChange={set('publicBaseUrl')}
             error={errors.publicBaseUrl}
             placeholder="https://hotel.flexai.tr"
-            hint={t('guestPortal.settings.baseUrlHint')}
+            // Kayıtlı adres yoksa alan panelin adresiyle önerilir; kaydedilene kadar davet ve anket gitmez.
+            hint={data.publicBaseUrl ? t('guestPortal.settings.baseUrlHint') : `${t('guestPortal.settings.baseUrlSuggested')} ${t('guestPortal.settings.baseUrlHint')}`}
             disabled={!canSetup}
           />
           <div className="grid gap-4 sm:grid-cols-3">

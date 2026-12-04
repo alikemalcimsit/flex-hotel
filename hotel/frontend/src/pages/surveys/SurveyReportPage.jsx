@@ -102,13 +102,21 @@ function Trend({ trend, granularity }) {
   );
 }
 
+/** Özet yazılırken yoklama aralığı (canlı olay kaçarsa ekran takılı kalmasın). */
+const INSIGHT_POLL_MS = 4000;
+
 /** AI dönem özeti: tema, alıntı, öneri; isteme düğmesi (yalnız ayar izniyle; maliyetli). @param {{ kind: string, period: { from: string, to: string }, comments: number }} props */
 function InsightPanel({ kind, period, comments }) {
   const t = useT();
   const can = useCan();
   const queryClient = useQueryClient();
   const params = { kind, ...period };
-  const query = useQuery({ queryKey: surveyKeys.insight(params), queryFn: () => api(withQuery('/surveys/insights', params)) });
+  const query = useQuery({
+    queryKey: surveyKeys.insight(params),
+    queryFn: () => api(withQuery('/surveys/insights', params)),
+    // Bitiş canlı olayla gelir; olay kaçarsa (bağlantı koptu, sunucu yeniden başladı) yazılırken yoklanır.
+    refetchInterval: (current) => (current.state.data?.insight?.status === 'PENDING' ? INSIGHT_POLL_MS : false),
+  });
   const request = useMutation({
     mutationFn: () => apiPost('/surveys/insights', params),
     onSuccess: (data) => queryClient.setQueryData(surveyKeys.insight(params), data),

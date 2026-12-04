@@ -56,6 +56,7 @@ export default Object.freeze({
   'guestPortal.settings.enabled': 'Misafir portalı açık',
   'guestPortal.settings.enabledHint': 'Kapalıyken bağlantılar açılmaz, davet gitmez.',
   'guestPortal.settings.baseUrl': 'Portal adresi (davet bağlantısının tabanı)',
+  'guestPortal.settings.baseUrlSuggested': 'Önerilen adres — henüz kaydedilmedi; kaydedene kadar davet ve anket gitmez.',
   'guestPortal.settings.baseUrlHint': 'Panelin misafirin açabileceği adresi, yol olmadan. Boşsa otomatik davet gitmez; personel bağlantıyı yine kopyalayabilir.',
   'guestPortal.settings.inviteDays': 'Davet: girişten kaç gün önce',
   'guestPortal.settings.inviteDaysHint': '{range}; 0: yalnız elle',

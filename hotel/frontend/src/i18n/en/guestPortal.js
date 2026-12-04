@@ -61,6 +61,7 @@ export default Object.freeze({
   'guestPortal.settings.enabled': 'Guest portal enabled',
   'guestPortal.settings.enabledHint': 'While off, links do not open and no invitations are sent.',
   'guestPortal.settings.baseUrl': 'Portal address (base of the invitation link)',
+  'guestPortal.settings.baseUrlSuggested': 'Suggested address — not saved yet; no invitations or surveys are sent until you save.',
   'guestPortal.settings.baseUrlHint': 'The address of the panel that guests can open, without a path. If empty, no automatic invitations are sent; staff can still copy the link.',
   'guestPortal.settings.inviteDays': 'Invitation: days before arrival',
   'guestPortal.settings.inviteDaysHint': '{range}; 0: manual only',
