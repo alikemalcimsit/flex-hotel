@@ -52,6 +52,8 @@ setLicensedModules(initialSession.modules);
  */
 export const useAuthStore = create((set, get) => ({
   ...initialSession,
+  /** Oturum kullanıcının "Çıkış yap"ıyla mı kapandı (süresi dolunca false): giriş sayfası önceki sayfaya dönmesin. */
+  signedOutByUser: false,
 
   /** Giriş/yenileme sonrası tam oturumu yazar. */
   setSession: (session) => {
@@ -67,7 +69,7 @@ export const useAuthStore = create((set, get) => ({
     };
     persist(next);
     setLicensedModules(next.modules);
-    set(next);
+    set({ ...next, signedOutByUser: false });
   },
 
   /**
@@ -84,12 +86,17 @@ export const useAuthStore = create((set, get) => ({
     set(next);
   },
 
-  logout: () => {
+  /**
+   * Oturumu kapatır. `expired`: oturum süresi doldu (api) — giriş sonrası kalınan sayfaya dönülür; kullanıcının kendi
+   * çıkışında dönülmez (bir sonraki kullanıcı önceki kişinin sayfasına düşmesin).
+   * @param {{ expired?: boolean }} [options]
+   */
+  logout: ({ expired = false } = {}) => {
     const { refreshToken } = get();
     // Sunucuda refresh token'ı iptal et (best-effort — ağ hatası oturumu yine kapatır).
     if (refreshToken) apiPost('/auth/logout', { refreshToken }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
     setLicensedModules(null);
-    set({ ...EMPTY });
+    set({ ...EMPTY, signedOutByUser: !expired });
   },
 }));

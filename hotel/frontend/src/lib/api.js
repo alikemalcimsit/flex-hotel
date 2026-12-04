@@ -127,7 +127,7 @@ export async function api(path, options = {}) {
   if (response.status === 401 && !_noAuthRetry && !NO_REFRESH_PATHS.has(path)) {
     const refreshed = await refreshAccessToken();
     if (refreshed) return api(path, { ...options, _noAuthRetry: true });
-    useAuthStore.getState().logout();
+    useAuthStore.getState().logout({ expired: true });
     throw new ApiError('Oturumunuz sona erdi, lütfen tekrar giriş yapın.', { code: 'UNAUTHORIZED', status: 401 });
   }
 

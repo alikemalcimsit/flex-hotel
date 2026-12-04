@@ -777,13 +777,15 @@ function isUnder(pathname, to) {
  * @returns {{ section: { id: string, title: string }, item: object, child: object | null } | null}
  */
 export function findLocation(pathname) {
+  // En özel (en uzun yollu) madde kazanır: "/ik/benim" hem "İK" (/ik) hem "İzinlerim" (/ik/benim) altında.
+  let best = null;
   for (const section of NAV_SECTIONS) {
     for (const item of section.items) {
       const matches = item.end ? pathname === item.to : isUnder(pathname, item.to);
-      if (!matches) continue;
+      if (!matches || (best && best.item.to.length >= item.to.length)) continue;
       const child = (item.children ?? []).find((entry) => isUnder(pathname, entry.to)) ?? null;
-      return { section, item, child };
+      best = { section, item, child };
     }
   }
-  return null;
+  return best;
 }

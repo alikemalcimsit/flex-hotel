@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { PERMISSION_VALUES, navOwner } from '@hotelos/hotel-contracts';
 import { hasModuleKey } from '../lib/licensedModules.js';
-import { NAV_SECTIONS, childrenOf, visibleSections } from './navigation.js';
+import { NAV_SECTIONS, childrenOf, findLocation, visibleSections } from './navigation.js';
 
 /**
  * Menü tanımı: her madde ve alt sayfa bir yola sahip — gruplu madde (alt sayfaları olan) de yolunu bölümün kökü olarak
@@ -88,3 +88,13 @@ describe('Paketim ve platform (modül 72)', () => {
   });
 });
 
+
+describe('findLocation — konum satırı', () => {
+  it('iç içe yollarda en özel madde seçilir (/ik/benim → İzinlerim, /ik/izinler → İK › İzinler)', () => {
+    assert.equal(findLocation('/ik/benim').item.label, 'İzinlerim');
+    const leaves = findLocation('/ik/izinler');
+    assert.deepEqual([leaves.item.label, leaves.child?.label], ['İK', 'İzinler']);
+    assert.equal(findLocation('/').item.label, 'Panel');
+    assert.equal(findLocation('/olmayan-sayfa'), null);
+  });
+});

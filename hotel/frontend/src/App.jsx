@@ -402,8 +402,11 @@ const ApprovalsHistoryTab = lazy(() => import('./pages/approvals/HistoryTab.jsx'
 /** Giriş yapılmamışsa login'e yönlendirir; girişten sonra kalınan sayfaya dönülür (`state.from`). */
 function RequireAuth({ children }) {
   const user = useAuthStore((s) => s.user);
+  const signedOutByUser = useAuthStore((s) => s.signedOutByUser);
   const location = useLocation();
-  return user ? children : <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  if (user) return children;
+  // Kendi çıkışında dönüş adresi tutulmaz; oturum düşünce / ilk açılışta tutulur.
+  return <Navigate to="/login" replace state={signedOutByUser ? null : { from: `${location.pathname}${location.search}` }} />;
 }
 
 /**
