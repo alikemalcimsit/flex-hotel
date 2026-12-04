@@ -25,7 +25,8 @@ export function setRateProvider(value) {
 export async function loadRateSettings(client, hotelId) {
   const row = await client.exchangeRateSettings.findUnique({ where: { hotelId } });
   return {
-    autoFetch: row?.autoFetch ?? false,
+    // Ayarı hiç kaydedilmemiş otel de TCMB'den çeker: kur girmeyi unutan otel döviz ödemesi alamazdı.
+    autoFetch: row?.autoFetch ?? true,
     rateKind: row?.rateKind ?? 'FOREX_BUYING',
     currencies: row?.currencies ?? ['USD', 'EUR', 'GBP'],
     lastFetchAt: row?.lastFetchAt?.toISOString() ?? null,
@@ -136,12 +137,19 @@ export async function fetchTcmbRates(hotelId, { actor = 'TCMB', cache } = {}) {
   return outcome;
 }
 
-/** Otomatik çekme açık oteller (iş). Bir otelin hatası diğerlerini durdurmaz; bülten tur içinde bir kez indirilir. */
+/**
+ * Otomatik çekme açık oteller (iş): ayarında açık olanlar ve ayarı hiç kaydedilmemiş olanlar (varsayılan açık). Bir otelin
+ * hatası diğerlerini durdurmaz; bülten tur içinde bir kez indirilir.
+ */
 export async function fetchAllTcmbRates(logger = null) {
-  const rows = await prisma.exchangeRateSettings.findMany({ where: { autoFetch: true }, select: { hotelId: true } });
+  const [hotels, turnedOff] = await Promise.all([
+    prisma.hotel.findMany({ where: { deletedAt: null }, select: { id: true } }),
+    prisma.exchangeRateSettings.findMany({ where: { autoFetch: false }, select: { hotelId: true } }),
+  ]);
+  const off = new Set(turnedOff.map((row) => row.hotelId));
   const cache = new Map();
   let ok = 0;
-  for (const { hotelId } of rows) {
+  for (const hotelId of hotels.map((hotel) => hotel.id).filter((id) => !off.has(id))) {
     try {
       if ((await fetchTcmbRates(hotelId, { cache })).ok) ok += 1;
     } catch (error) {

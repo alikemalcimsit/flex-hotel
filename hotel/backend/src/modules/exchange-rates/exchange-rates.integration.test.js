@@ -121,6 +121,20 @@ describe('kurlar ve tercih (entegrasyon)', { skip }, () => {
     assert.equal((await call('POST', '/exchange-rates/fetch', DESK)).statusCode, 403);
   });
 
+  it('otomatik çekme varsayılan açık: ayarı kaydedilmemiş otel de zamanlanmış turda kur alır, kapatan almaz', async () => {
+    const fresh = (await call('GET', '/exchange-rates/settings', DESK)).json().data.settings;
+    assert.deepEqual([fresh.autoFetch, fresh.isDefault], [true, true]);
+
+    await rates.fetchAllTcmbRates();
+    assert.ok(await db.exchangeRate.findFirst({ where: { hotelId, currency: 'USD', source: 'TCMB' } }), 'ayarsız otel çekildi');
+
+    await db.exchangeRate.deleteMany({ where: { hotelId } });
+    const off = await call('PUT', '/exchange-rates/settings', MANAGER, { expectedUpdatedAt: null, autoFetch: false, rateKind: 'FOREX_BUYING', currencies: ['USD'] });
+    assert.equal(off.statusCode, 200, off.body);
+    await rates.fetchAllTcmbRates();
+    assert.equal(await db.exchangeRate.count({ where: { hotelId } }), 0, 'kapatan otel çekilmez');
+  });
+
   it('kullanıcı tercihi (dil, gösterim para birimi); widget döviz listesi', async () => {
     const me = await call('GET', '/auth/me', DESK);
     assert.deepEqual([me.json().data.user.locale, me.json().data.user.displayCurrency], ['tr', null]);

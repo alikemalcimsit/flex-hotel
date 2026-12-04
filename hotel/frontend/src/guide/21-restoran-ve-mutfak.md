@@ -54,7 +54,7 @@ Ad, sıra, aktif; **satıldığı satış noktaları** (boşsa her yerde). Örne
 |------|-----------------|
 | Grup, kod, ad, açıklama | Sepette ve fişte görünen ad |
 | Fiyat | **Vergi dahil** satış fiyatı |
-| Vergi kategorisi | Folyo ve kasa vergi dökümü bu kategoriyle hesaplar (yiyecek %10, alkol %20 gibi — oteldeki tanıma göre) |
+| Vergi kategorisi | Folyo ve kasa vergi dökümü bu kategoriyle hesaplar (oteldeki tanıma göre). **Alkollü içecekler:** ayrı "alkol" kategorisi yok; rakı, şarap, bira gibi ürünleri **Diğer** kategorisine alın ve Ayarlar → Vergiler'de %20 KDV'yi "Diğer"e bağlayın. Restoran kategorisinde kalırsa yemekle aynı orandan (%10) vergilenir |
 | Mutfak istasyonu | **Sıcak / Soğuk / Bar / Pastane / Yok**. Mutfak ekranındaki süzgeç bunu kullanır; "Yok" mutfağa gitmez |
 | Aktif, sıra | Terminal düzeni |
 | Tükendi | Geçici kapatma; terminalde düğme kapalı görünür, tanım bozulmaz |

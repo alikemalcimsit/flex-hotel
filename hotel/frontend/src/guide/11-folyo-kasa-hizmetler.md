@@ -310,7 +310,7 @@ Kasa canlıdır; yoğun saatte seyrek tazelenir.
 
 | Alan | Anlamı |
 | --- | --- |
-| **TCMB'den otomatik çek** | Açıksa saatlik iş kurları kendiliğinden yazar. Kapalıyken (varsayılan) yalnız "TCMB'den şimdi çek" ile çekilir. |
+| **TCMB'den otomatik çek** | Açıksa (varsayılan; ayarı hiç kaydedilmemiş otel de çekilir) saatlik iş kurları kendiliğinden yazar. Kapatılırsa yalnız "TCMB'den şimdi çek" ile çekilir. |
 | **Kur türü** | Bültendeki dört kurdan hangisi: **Döviz alış** (varsayılan), **Döviz satış**, **Efektif alış**, **Efektif satış**. Döviz kurları banka hesabındaki döviz, efektif kurlar nakit (banknot) içindir. Muhasebecinizle birlikte seçin; değiştirince o günün TCMB kaynaklı kurları sonraki çekmede yeni türe göre güncellenir (elle girilenlere dokunulmaz). |
 | **Çekilecek dövizler** | Çipler: USD, EUR, GBP, CHF, RUB, JPY, SAR, AZN, CNY, DKK, SEK, NOK (varsayılan USD, EUR, GBP). En az 1, en çok 20; aynı döviz iki kez seçilemez. Otelin kendi para birimi seçilse de kayıtta çıkarılır. Bu liste web widget'ındaki döviz seçicinin de listesidir. |
 | Alt satır | "Varsayılan ayar (henüz kaydedilmedi)." ya da "Son değişiklik 26 Kas 2026 · mudur@otel.com" |
