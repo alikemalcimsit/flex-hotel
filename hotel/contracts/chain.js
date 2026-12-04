@@ -2,7 +2,7 @@ import { z } from './locale.js';
 import { EMAIL_PATTERN, expectedUpdatedAt } from './fields.js';
 import { PERMISSIONS, ROLES } from './permissions.js';
 import { reportRangeError } from './reports.js';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './users.js';
+import { passwordField, refinePasswordNotEmail } from './users.js';
 
 /**
  * Zincir konsolu sözleşmeleri (modül 63).
@@ -227,8 +227,5 @@ export const chainUserCreateSchema = z.object({
     .refine((value) => EMAIL_PATTERN.test(value), { message: 'Geçerli bir e-posta girin' }),
   name: nameField('Ad'),
   role: z.enum(ROLES, { error: 'Geçersiz rol' }),
-  password: z
-    .string({ error: 'Şifre zorunlu' })
-    .min(MIN_PASSWORD_LENGTH, `Şifre en az ${MIN_PASSWORD_LENGTH} karakter olmalı`)
-    .max(MAX_PASSWORD_LENGTH, `Şifre en fazla ${MAX_PASSWORD_LENGTH} karakter`),
-});
+  password: passwordField,
+}).superRefine(refinePasswordNotEmail);

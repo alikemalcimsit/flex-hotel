@@ -210,6 +210,7 @@ export {
   resetPasswordSchema,
   updateUserSchema,
   userInputSchema,
+  weakPasswordReason,
 } from './users.js';
 export { matrixUpdateSchema } from './roles.js';
 export * from './reviews.js';
