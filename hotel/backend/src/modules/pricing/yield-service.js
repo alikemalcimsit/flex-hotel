@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { toDecimal, toIsoDay, toMoneyString, toUtcDayStart } from '@hotelos/core';
-import { DEFAULT_YIELD_SETTINGS } from '@hotelos/hotel-contracts';
+import { APPROVAL_MAX_TTL_MS, DEFAULT_YIELD_SETTINGS } from '@hotelos/hotel-contracts';
 import { cache } from '../../lib/cache.js';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
@@ -493,8 +493,8 @@ export async function createSuggestions(hotelId, proposals, { requestedBy }) {
           entityType: 'PriceSuggestion',
           entityId: row.id,
           requestedBy,
-          // Dönem bitince karar anlamsız: onay o gece sonunda kendiliğinden düşer.
-          expiresInMs: new Date(`${proposal.endDate}T00:00:00.000Z`).getTime() + DAY_MS - Date.now(),
+          // Dönem bitince karar anlamsız: onay o gece sonunda kendiliğinden düşer; uzak dönemde onayın en uzun süresi (30 gün).
+          expiresInMs: Math.min(new Date(`${proposal.endDate}T00:00:00.000Z`).getTime() + DAY_MS - Date.now(), APPROVAL_MAX_TTL_MS),
         });
         await tx.priceSuggestion.update({ where: { id: row.id }, data: { approvalId: approval.approvalId } });
         await recordAudit(tx, { hotelId, entity: 'PriceSuggestion', entityId: row.id, action: 'CREATE', after: { ...proposal, approvalId: approval.approvalId } });

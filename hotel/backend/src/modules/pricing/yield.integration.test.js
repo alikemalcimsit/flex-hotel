@@ -129,6 +129,17 @@ describe('Dinamik fiyat / yield (modül 34)', { skip }, () => {
       assert.equal(await db.priceSuggestion.count({ where: { hotelId } }), 2);
     });
 
+    it('30 günden ileri dönem için ajan önerisi de onaya düşer (onay süresi en fazla 30 gün)', async () => {
+      const result = await as(() =>
+        yieldService.createSuggestions(hotelId, [{ roomTypeId: types.std.id, startDate: day(60), endDate: day(62), multiplier: '1.150', reason: 'Bayram talebi', source: 'AGENT' }], { requestedBy: 'pricing-agent' }),
+      );
+      assert.equal(result.created, 1);
+      const row = await db.priceSuggestion.findFirst({ where: { hotelId, source: 'AGENT' } });
+      const approval = await db.approval.findFirst({ where: { id: row.approvalId } });
+      const ttlDays = (approval.expiresAt.getTime() - Date.now()) / 86_400_000;
+      assert.ok(ttlDays > 29 && ttlDays <= 30, `onay süresi ${ttlDays} gün`);
+    });
+
     it('düşük doluluk yalnız son günlerde indirim önerir', async () => {
       // Hiç rezervasyon yok: %0 doluluk. 7 gün içindeki geceler indirim alır, sonrası almaz.
       const result = await as(() => yieldService.generateSuggestions(hotelId));
