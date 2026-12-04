@@ -10,6 +10,7 @@ import {
   PAYMENT_REFERENCE_MAX,
   PAYMENT_REFERENCE_REQUIRED_METHODS,
   REFUND_METHODS,
+  foreignAmountWithin,
   paymentQuoteSchema,
   paymentVoidSchema,
   receivePaymentSchema,
@@ -59,6 +60,8 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
   const [method, setMethod] = useState('CASH');
   const [currency, setCurrency] = useState(target.currency);
   const [amount, setAmount] = useState(() => suggestedAmount(mode, target) ?? '');
+  // Personel tutarı elle yazdıysa para birimi değişince tutara dokunulmaz; yazmadıysa önerilen tutar yeni paraya çevrilir.
+  const [amountTouched, setAmountTouched] = useState(false);
   const [reference, setReference] = useState('');
   // "Acente / cari" ve voucher: borcun yazılacağı cari (modül 47); boşsa rezervasyonun acentesinin carisi.
   const [ledgerAccount, setLedgerAccount] = useState(null);
@@ -72,9 +75,21 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
   const rates = useQuery({ queryKey: cashKeys.rates, queryFn: () => api('/exchange-rates/current'), staleTime: 60_000 });
   const usableRates = (rates.data?.rates ?? []).filter((rate) => rate.usable);
   const currencies = [target.currency, ...usableRates.map((rate) => rate.currency)];
+  /**
+   * Para birimini değiştirir. Önerilen tutar (bakiye) folyonun parasında; dövize geçince aynı tutar kalırsa 4.581 TL'lik
+   * bakiye 4.581 EUR olarak alınırdı. Elle yazılmamışsa bakiye günün kuruyla dövize çevrilir.
+   * @param {string} next
+   */
+  function changeCurrency(next) {
+    setCurrency(next);
+    if (amountTouched) return;
+    const suggested = suggestedAmount(mode, target);
+    const rate = usableRates.find((row) => row.currency === next)?.rate;
+    setAmount(next === target.currency ? (suggested ?? '') : (foreignAmountWithin(suggested ?? 0, rate) ?? ''));
+  }
   // Döviz kabul etmeyen yönteme geçilince folyonun parasına döner.
   useEffect(() => {
-    if (!foreignAllowed && currency !== target.currency) setCurrency(target.currency);
+    if (!foreignAllowed && currency !== target.currency) changeCurrency(target.currency);
   }, [foreignAllowed, currency, target.currency]);
 
   const quoteInput = useMemo(() => ({ amount, currency, kind: refund ? 'REFUND' : 'PAYMENT' }), [amount, currency, refund]);
@@ -208,7 +223,10 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
             inputMode="decimal"
             placeholder={t('folio.payment.amountPlaceholder')}
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+            onChange={(event) => {
+              setAmountTouched(true);
+              setAmount(event.target.value);
+            }}
             error={errors.amount}
             disabled={busy}
             autoFocus
@@ -216,7 +234,7 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
           <Select
             label={t('folio.payment.currency')}
             value={currency}
-            onChange={(event) => setCurrency(event.target.value)}
+            onChange={(event) => changeCurrency(event.target.value)}
             options={currencies.map((value) => ({ value, label: value }))}
             error={errors.currency}
             disabled={busy || !foreignAllowed || currencies.length < 2}

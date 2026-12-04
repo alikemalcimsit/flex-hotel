@@ -72,6 +72,20 @@ export function convertFromHotelCurrency(amount, rate) {
   return (Math.round((value / divisor) * 100) / 100).toFixed(2);
 }
 
+/**
+ * Otel para birimindeki bakiyeye karşılık döviz tutarı (ödeme formunun ön doldurması): kuruşa **aşağı** yuvarlanır.
+ * Sunucu folyoya `döviz × kur`u kuruşa yuvarlayıp yazar (veritabanı kısıtı); yukarı yuvarlanan döviz folyoda kuruş
+ * alacak bırakır ve onu kapatmak için onaylı iade gerekir. Aşağı yuvarlanınca kalan birkaç kuruş otelin parasıyla
+ * alınır (ödeme onay istemez). Tam bölünende kayan nokta artığı aşağı taşımasın diye küçük pay. Kur ya da tutar yoksa null.
+ * @param {string | number} amount @param {string | number | null} rate
+ */
+export function foreignAmountWithin(amount, rate) {
+  const value = Number(amount);
+  const divisor = Number(rate);
+  if (!Number.isFinite(value) || value <= 0 || !divisor) return null;
+  return (Math.floor((value * 100) / divisor + 1e-7) / 100).toFixed(2);
+}
+
 export const exchangeRateSettingsSchema = z.object({
   expectedUpdatedAt: z.union([z.string(), z.date(), z.null()]).default(null),
   autoFetch: z.boolean(),

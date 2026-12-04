@@ -74,6 +74,18 @@ export function buyerFromAccount(account, last) {
   };
 }
 
+/** Ülke kodu → Türkçe adı (DE → Almanya); faturada adresin ülkesi. */
+const countryNames = new Intl.DisplayNames(['tr'], { type: 'region' });
+/** @param {string | null} code */
+const countryName = (code) => {
+  if (!code) return null;
+  try {
+    return countryNames.of(code) ?? null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Misafir → alıcı. Önceki faturası varsa onun alıcısı (adres, uyruk dahil); yoksa kimlik belgesinden:
  * T.C. kimliği → kişi, pasaport ya da yabancı uyruk → yabancı uyruklu kişi.
@@ -95,7 +107,8 @@ export function buyerFromGuest(guest, last) {
     district: null,
     city: null,
     postalCode: null,
-    country: foreign ? null : 'Türkiye',
+    // Yabancının ülkesi uyruğundan (adres başka ülkedeyse personel düzeltir); kesimde ülke zorunlu.
+    country: foreign ? countryName(nationality) : 'Türkiye',
     email: guest.email ?? null,
     phone: guest.phone ?? null,
     alias: null,

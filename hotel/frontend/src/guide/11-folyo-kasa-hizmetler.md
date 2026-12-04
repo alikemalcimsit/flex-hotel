@@ -214,7 +214,7 @@ Minibar ve çamaşır fişleri de **silinmez, değişmez**: düzeltme yine folyo
 | --- | --- |
 | Yöntem | Nakit · Kredi kartı · Havale / EFT · Sanal POS · Acente / cari · Voucher |
 | Tutar | Ödemenin **kendi para biriminde** tutarı |
-| Para birimi | Yalnızca **nakit ve havale** döviz olabilir; kart otelin parasıyla çekilir |
+| Para birimi | Yalnızca **nakit ve havale** döviz olabilir; kart otelin parasıyla çekilir. Tutarı elle değiştirmeden dövize geçerseniz bakiye günün kuruyla dövize çevrilip yazılır ve **kuruşa aşağı** yuvarlanır (4.581 TL, kur 54,9925 → 83,30 EUR → folyoya 4.580,83 TL): kalan birkaç kuruşu TL ile alın. Yukarı yuvarlansaydı folyoda kuruş alacak kalır, kapatmak için onaylı iade gerekirdi |
 | Kur | Formda **yazılmaz**; günün kur tablosundan gelir (iş gününe kadar girilmiş en son kur, en fazla 3 gün eski). Form gördüğü kuru gönderir; bu arada kur değiştiyse sunucu yazmaz, yeni kur gösterilir, yeniden onaylarsınız |
 | Folyoya girecek tutar | Sunucunun hesabı: tutar × kur, kuruşa yuvarlı — canlı gösterilir |
 | Onaya gider mi | Eşik üstündeyse "ikinci yetkilinin onayına gidecek" uyarısı canlı |
