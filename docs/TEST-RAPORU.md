@@ -184,3 +184,20 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### Tarama (227 rota, yönetici)
 
 - ✅ Çökme ya da React hatası yok. 26 rota yurt / apart / klinik / marina / devremülk: bu tesis türü otel olduğu için sunucu 409 döner, ekran "Bu tesis marina değil … Ayarlar → Otel bilgileri → Tesis türü" der (beklenen). /ik/benim: yöneticinin personel kartı yok → açıklayıcı boş durum (beklenen).
+
+### Spa
+
+- ✅ Sıfırdan kurulum: terapist (Elif Yıldız, kadın, haftalık saatler) → oda (Masaj 1) → hizmet (Klasik masaj 60 dk, "2.500,00" Türkçe yazımla doğru kaydedildi; terapist / oda seçilmeden kaydetmede açık hata).
+- ✅ Randevu: oda numarasıyla misafir bulundu (211, Pierre Dubois) → yalnız boş ve mesai içi saatler seçilebilir (geçmiş saat ve kapanışı aşan 17:15+ kapalı) → yeniden planlama (15:00 → 13:30) → "Tamamla" saat gelmeden kapalı → oda hesabına yazıldı: folyoda "Spa · Klasik masaj 60 dk (SPA-2026-00001)" 2.500,00.
+- ℹ️ Demo verisinde "içeride" görünen 45 konaklamanın çıkışı Ekim sonunda geçmiş (gecikmiş çıkış); spa bunları haklı olarak listelemiyor. Gerçek içeride misafir için Dubois'nın girişi yapıldı.
+- ✅ Geç gelen misafirin kaçan gecesi kaybolmuyor: kapanış ve çıkış işlenmemiş bütün geceleri yazar.
+
+### Vergi ayarları
+
+- ⚠️→✅ Demo otelde tek vergi var (KDV %10: Oda, Restoran); spa, minibar, çamaşırhane ve "Diğer" folyoya vergisiz düşüyordu ve ekran bunu hiç söylemiyordu. Vergiler sayfası artık vergisiz kalan kalemleri uyarıyla listeliyor (test eklendi). "SPA" etiketi "Spa" oldu.
+- 👉 Canlı otelde: spa, minibar, çamaşırhane ve diğer hizmetler için KDV %20 tanımlanmalı (oda / yiyecek %10).
+
+### Teknik servis
+
+- ✅ Oda 211 → "Klima çalışmıyor" (ısıtma / soğutma, öncelik 2) → bana ata → başla → çözüm notuyla kapat.
+- ❌→✅ Bilet ayrıntısında "Atanan" alanı ham kullanıcı kimliği (UUID) gösteriyordu; sunucu artık adı da döndürüyor (test eklendi). Benzer alanlar tarandı: diğerleri e-posta tuttuğu için okunur.
