@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Checkbox, Input, Textarea } from '@hotelos/ui';
 import { JobProgress } from '../../components/JobProgress.jsx';
@@ -10,6 +11,7 @@ import { formatDate, formatMoney } from '../../lib/format.js';
 import { fetchClosure, openShiftReportPdf, useCloseDay, useNightAuditStatus } from '../../lib/nightAudit.js';
 import { methodLabel } from '../../lib/payments.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
+import { HOTEL_CONTEXT_KEY } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ClosureSummary } from './ClosureSummary.jsx';
 
@@ -65,6 +67,7 @@ export function NightAuditPage() {
   // Kapanış işi: bu sayfada başlatılan ya da (sayfa yenilendiyse) sürmekte olan.
   const jobId = startedJobId ?? status?.closeJobId ?? null;
   const day = status?.businessDay;
+  const queryClient = useQueryClient();
   const onJobFinished = useCallback(
     async (job) => {
       setStartedJobId(null);
@@ -72,6 +75,8 @@ export function NightAuditPage() {
         statusQuery.refetch();
         return;
       }
+      // İş günü ilerledi: otel bağlamı (iş günü) ekranlarda tazelensin.
+      queryClient.invalidateQueries({ queryKey: HOTEL_CONTEXT_KEY });
       try {
         const closure = await fetchClosure(job.result?.day ?? day);
         setClosed({ ...closure, noShowFailures: job.result?.noShowFailures ?? 0 });
@@ -80,7 +85,7 @@ export function NightAuditPage() {
         toastError(/** @type {Error} */ (error).message);
       }
     },
-    [day, statusQuery, t],
+    [day, queryClient, statusQuery, t],
   );
 
   if (statusQuery.isPending || statusQuery.isError) {

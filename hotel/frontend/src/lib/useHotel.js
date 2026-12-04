@@ -55,10 +55,12 @@ export function useHotelContext() {
  * kullanılır — ekran boş beklemesin, bağlam gelince kendiliğinden düzelir. Gün, saat dilimiyle burada hesaplanır
  * (önbellekteki bağlam gece yarısından sonra da doğru günü verir).
  *
- * @returns {{ today: string, timeZone: string }}
+ * `businessDate`: otelin iş günü (gün kapanışıyla ilerler; bağlam yüklenmediyse yok).
+ *
+ * @returns {{ today: string, timeZone: string, businessDate: string | undefined }}
  */
 export function useHotelToday() {
   const { data } = useHotelContext();
   const timeZone = data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return { today: todayInTimeZone(timeZone), timeZone };
+  return { today: todayInTimeZone(timeZone), timeZone, businessDate: data?.businessDate };
 }

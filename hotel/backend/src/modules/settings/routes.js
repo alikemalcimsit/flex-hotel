@@ -10,6 +10,8 @@ import {
   updateSeasonSchema,
   updateTaxSchema,
 } from '@hotelos/hotel-contracts';
+import { toIsoDay } from '@hotelos/core';
+import { getBusinessDate } from '../../lib/business-date.js';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import * as service from './service.js';
@@ -32,10 +34,13 @@ export async function settingsRoutes(app) {
 
   /* ── Otel bilgileri ── */
 
-  /** Ekranların otel bağlamı (ad, saat dilimi, para birimi, bugün): oturum açmış her personele. */
+  /**
+   * Ekranların otel bağlamı (ad, saat dilimi, para birimi, bugün, iş günü): oturum açmış her personele. Gün kapanışı
+   * gece yarısından önce yapılırsa iş günü takvim gününden ileridir; muhasebe ekranları ikisinden geç olanı kullanır.
+   */
   app.get('/hotel/context', { preValidation: [withHotelContext] }, async (request) => ({
     success: true,
-    data: await service.getHotelContext(request.hotelId),
+    data: { ...(await service.getHotelContext(request.hotelId)), businessDate: toIsoDay(await getBusinessDate(request.hotelId)) },
   }));
 
   app.get('/hotel', view, async (request) => ({

@@ -9,6 +9,7 @@ import { monthStart } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { ledgerKeys } from '../../lib/ledger.js';
+import { ledgerPeriodEnd } from '../../lib/ledgerPeriod.js';
 import { closingSides, onlyActiveRows, parentIdsOf, signedBalanceText, toggleCollapsed, visibleTreeRows } from '../../lib/ledgerTree.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 
@@ -22,8 +23,11 @@ const INDENT_REM = 1.1;
 export function TrialBalancePage() {
   const t = useT();
   const departmentOptions = [{ value: '', label: t('ledger.trial.allDepartments') }, ...GL_DEPARTMENTS.map((value) => ({ value, label: t(`ledger.department.${value}`) }))];
-  const { today } = useHotelToday();
-  const [period, setPeriod] = useState(() => ({ from: monthStart(today), to: today }));
+  const { today, businessDate } = useHotelToday();
+  const periodEnd = ledgerPeriodEnd(today, businessDate);
+  // Kullanıcı tarih seçene kadar dönem varsayılandan türer: iş günü bağlamla sonradan gelir.
+  const [chosenPeriod, setPeriod] = useState(null);
+  const period = chosenPeriod ?? { from: monthStart(periodEnd), to: periodEnd };
   const [onlyActive, setOnlyActive] = useState(true);
   const [department, setDepartment] = useState('');
   const [collapsed, setCollapsed] = useState(() => new Set());
@@ -54,8 +58,8 @@ export function TrialBalancePage() {
           )
         }
       >
-        <Input label={t('ledger.common.from')} type="date" value={period.from} max={period.to} onChange={(event) => setPeriod((current) => ({ ...current, from: event.target.value }))} className="w-full sm:w-40" />
-        <Input label={t('ledger.common.to')} type="date" value={period.to} min={period.from} onChange={(event) => setPeriod((current) => ({ ...current, to: event.target.value }))} className="w-full sm:w-40" />
+        <Input label={t('ledger.common.from')} type="date" value={period.from} max={period.to} onChange={(event) => setPeriod({ ...period, from: event.target.value })} className="w-full sm:w-40" />
+        <Input label={t('ledger.common.to')} type="date" value={period.to} min={period.from} onChange={(event) => setPeriod({ ...period, to: event.target.value })} className="w-full sm:w-40" />
         <Select label={t('ledger.common.department')} options={departmentOptions} value={department} onChange={(event) => setDepartment(event.target.value)} className="w-full sm:w-52" />
         <Checkbox label={t('ledger.trial.onlyActive')} name="trial-only-active" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className="pb-2.5" />
       </Toolbar>
