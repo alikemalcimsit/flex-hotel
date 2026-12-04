@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Card, Checkbox, Input, Textarea } from '@hotelos/
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { useT } from '../../i18n/index.jsx';
+import { parseAmountInput } from '../../lib/amountInput.js';
 import { formatMoney } from '../../lib/format.js';
 import { openShiftReportPdf, useCloseDay, useNightAuditStatus } from '../../lib/nightAudit.js';
 import { methodLabel } from '../../lib/payments.js';
@@ -15,6 +16,22 @@ const STEPS = Object.freeze(['noShows', 'roomCharges', 'cashCount', 'variance', 
 
 /** "1050.00" − "1000.00" gösterim için (sunucu asıl hesabı yapar). */
 const variance = (counted, expected) => (Number(counted || 0) - Number(expected || 0)).toFixed(2);
+
+/**
+ * Sayılan tutarlar sunucu biçiminde ("11496.25"); boş yöntem 0 sayılır. Kullanıcı Türkçe yazar ("11.496,25"), Number() bunu
+ * okuyamaz. Okunamayan yöntemler `invalid`'de.
+ * @param {Array<{ method: string }>} methods @param {Record<string, string>} counted
+ */
+function parseCounts(methods, counted) {
+  const amounts = /** @type {Record<string, string>} */ ({});
+  const invalid = [];
+  for (const { method } of methods) {
+    const parsed = parseAmountInput(counted[method]);
+    if (parsed === null) invalid.push(method);
+    amounts[method] = parsed || '0.00';
+  }
+  return { amounts, invalid };
+}
 
 /**
  * Gün kapanış sihirbazı (modül 18): gelmeyenler → oda ücretleri → kasa sayımı →
@@ -52,11 +69,12 @@ export function NightAuditPage() {
     );
   }
 
-  const countedFor = (method) => counted[method] ?? '';
+  const { amounts, invalid } = parseCounts(methods, counted);
+  const blocked = step === STEPS.indexOf('cashCount') && invalid.length > 0;
   const submit = async () => {
     try {
       const body = {
-        counts: methods.map((row) => ({ method: row.method, counted: countedFor(row.method) || '0' })),
+        counts: methods.map((row) => ({ method: row.method, counted: amounts[row.method] })),
         note: note.trim() || undefined,
         waiveNoShowFees,
       };
@@ -104,8 +122,8 @@ export function NightAuditPage() {
       <Card>
         {step === 0 && <NoShowStep noShows={status.noShows} />}
         {step === 1 && <RoomChargeStep inHouse={status.inHouse} businessDay={status.businessDay} />}
-        {step === 2 && <CashCountStep methods={methods} counted={counted} setCounted={setCounted} currency={currency} />}
-        {step === 3 && <VarianceStep methods={methods} counted={counted} currency={currency} />}
+        {step === 2 && <CashCountStep methods={methods} counted={counted} invalid={invalid} setCounted={setCounted} currency={currency} />}
+        {step === 3 && <VarianceStep methods={methods} amounts={amounts} currency={currency} />}
         {step === 4 && (
           <CloseStep
             status={status}
@@ -115,7 +133,7 @@ export function NightAuditPage() {
             setWaiveNoShowFees={setWaiveNoShowFees}
             currency={currency}
             methods={methods}
-            counted={counted}
+            amounts={amounts}
           />
         )}
       </Card>
@@ -125,7 +143,7 @@ export function NightAuditPage() {
           {t('nightAudit.back')}
         </Button>
         {step < STEPS.length - 1 ? (
-          <Button icon="arrowRight" onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>
+          <Button icon="arrowRight" disabled={blocked} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>
             {t('nightAudit.next')}
           </Button>
         ) : (
@@ -194,8 +212,8 @@ function RoomChargeStep({ inHouse, businessDay }) {
   );
 }
 
-/** @param {{ methods: Array<{ method: string, expected: string }>, counted: Record<string, string>, setCounted: Function, currency: string }} props */
-function CashCountStep({ methods, counted, setCounted, currency }) {
+/** @param {{ methods: Array<{ method: string, expected: string }>, counted: Record<string, string>, invalid: string[], setCounted: Function, currency: string }} props */
+function CashCountStep({ methods, counted, invalid, setCounted, currency }) {
   const t = useT();
   return (
     <div className="space-y-3">
@@ -209,6 +227,7 @@ function CashCountStep({ methods, counted, setCounted, currency }) {
             inputMode="decimal"
             placeholder={row.expected}
             value={counted[row.method] ?? ''}
+            error={invalid.includes(row.method) ? t('nightAudit.cashCount.invalid') : undefined}
             onChange={(event) => setCounted((prev) => ({ ...prev, [row.method]: event.target.value }))}
           />
         ))}
@@ -217,9 +236,9 @@ function CashCountStep({ methods, counted, setCounted, currency }) {
   );
 }
 
-/** @param {{ methods: Array<{ method: string, expected: string }>, counted: Record<string, string>, currency: string }} props */
-function VarianceStep({ methods, counted, currency }) {
-  const rows = methods.map((row) => ({ ...row, counted: counted[row.method] || '0.00', diff: variance(counted[row.method], row.expected) }));
+/** @param {{ methods: Array<{ method: string, expected: string }>, amounts: Record<string, string>, currency: string }} props */
+function VarianceStep({ methods, amounts, currency }) {
+  const rows = methods.map((row) => ({ ...row, counted: amounts[row.method], diff: variance(amounts[row.method], row.expected) }));
   const total = rows.reduce((acc, row) => acc + Number(row.diff), 0).toFixed(2);
   const t = useT();
   return (
@@ -258,8 +277,8 @@ function VarianceStep({ methods, counted, currency }) {
 }
 
 /** @param {any} props */
-function CloseStep({ status, note, setNote, waiveNoShowFees, setWaiveNoShowFees, currency, methods, counted }) {
-  const total = methods.reduce((acc, row) => acc + Number(counted[row.method] || 0), 0).toFixed(2);
+function CloseStep({ status, note, setNote, waiveNoShowFees, setWaiveNoShowFees, currency, methods, amounts }) {
+  const total = methods.reduce((acc, row) => acc + Number(amounts[row.method]), 0).toFixed(2);
   const t = useT();
   return (
     <div className="space-y-4">

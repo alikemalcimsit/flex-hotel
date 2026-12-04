@@ -27,6 +27,7 @@ export default Object.freeze({
   'nightAudit.roomCharge.hint': 'There are {count} occupied rooms. At closing, room charges for the night of {day} (including tax) are posted to in-house folios. Nights already posted are not posted again.',
   'nightAudit.cashCount.hint': 'Enter the counted amount for each method. The amount expected by the system is shown as a hint.',
   'nightAudit.cashCount.label': '{method} — expected {expected}',
+  'nightAudit.cashCount.invalid': 'Amount not recognised; e.g. 11,496.25 or 11496.25',
   'nightAudit.variance.method': 'Method',
   'nightAudit.variance.expected': 'Expected',
   'nightAudit.variance.counted': 'Counted',

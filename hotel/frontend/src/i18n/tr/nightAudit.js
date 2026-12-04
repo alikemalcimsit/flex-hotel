@@ -27,6 +27,7 @@ export default Object.freeze({
   'nightAudit.roomCharge.hint': 'İçeride {count} oda var. Kapanışta {day} gecesinin oda ücretleri (vergisiyle) içerideki folyolara işlenir. Daha önce işlenmiş geceler tekrar işlenmez.',
   'nightAudit.cashCount.hint': 'Her yöntem için sayılan tutarı girin. Sistemin beklediği tutar ipucu olarak gösterilir.',
   'nightAudit.cashCount.label': '{method} — beklenen {expected}',
+  'nightAudit.cashCount.invalid': 'Tutar okunamadı; ör. 11.496,25 ya da 11496,25',
   'nightAudit.variance.method': 'Yöntem',
   'nightAudit.variance.expected': 'Beklenen',
   'nightAudit.variance.counted': 'Sayılan',
