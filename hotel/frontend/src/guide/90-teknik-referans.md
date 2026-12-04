@@ -93,43 +93,62 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Bekleme listesi | `/rezervasyonlar/bekleme-listesi` | üst menüyle aynı |
 | ↳ Gruplar | `/gruplar` | üst menüyle aynı |
 | **Oda planı** | `/oda-plani` | herkes (giriş yapmış) |
+| **Odalar** | `/odalar` | herkes (giriş yapmış) |
+| ↳ Oda listesi | `/odalar/liste` | üst menüyle aynı |
+| ↳ Müsaitlik | `/odalar/musaitlik` | üst menüyle aynı |
+| ↳ Oda atama | `/odalar/atama` | üst menüyle aynı |
 | **Misafirler** | `/misafirler` | Misafir kartlarını görüntüle (CRM) |
-| **Sadakat** | `/sadakat` | Sadakat üyelerini, puan bakiyesini ve hareketlerini görüntüle |
-| **KBS** | `/kbs` | KBS kimlik bildirimlerini ve mutabakatı görüntüle |
-| **Satış CRM** | `/satis` | Satış fırsatlarını, arama kayıtlarını ve teklifleri görüntüle |
 | **Folyolar** | `/folyolar` | Folyoları görüntüle |
 | **Kasa** | `/kasa` | şunlardan biri: Kasayı görüntüle; Günlük döviz kurunu gir |
 | ↳ Günlük kasa | `/kasa/gun` | Kasayı görüntüle |
 | ↳ Döviz kurları | `/kasa/kurlar` | üst menüyle aynı |
 | **Sanal POS** | `/sanal-pos` | Sanal POS ödeme linklerini ve işlemlerini görüntüle |
+| **KBS** | `/kbs` | KBS kimlik bildirimlerini ve mutabakatı görüntüle |
+| **Mesajlar** | `/mesajlar` | Mesajları görüntüle |
+| **İstekler** | `/istekler` | İstekleri görüntüle |
+| **Gün kapanış** | `/gun-kapanis` | Gün kapanışını ve günlük özeti görüntüle |
+| ↳ Kapanış | `/gun-kapanis` | üst menüyle aynı |
+| ↳ Geçmiş | `/gun-kapanis/gecmis` | üst menüyle aynı |
+
+### Kat ve teknik
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Kat hizmetleri** | `/kat-hizmetleri` | Kat hizmeti görevlerini ve haritayı görüntüle |
+| ↳ Görev panosu | `/kat-hizmetleri/gorevler` | üst menüyle aynı |
+| ↳ Görevlerim | `/kat-hizmetleri/gorevlerim` | Temizlik görevini başlat / bitir, sorun bildir |
+| ↳ Kontrol | `/kat-hizmetleri/kontrol` | Temizlenen odayı kontrol et (onay / ret) |
+| ↳ Kat haritası | `/kat-hizmetleri/harita` | üst menüyle aynı |
 | **Minibar & çamaşır** | `/ek-hizmetler` | şunlardan biri: Minibar / çamaşır kayıtlarını ve günlük raporu görüntüle; Minibar tüketimi gir; Çamaşır siparişi al, durumunu güncelle; Minibar / çamaşır fiyat listelerini yönet |
 | ↳ Minibar girişi | `/ek-hizmetler/minibar` | Minibar tüketimi gir |
 | ↳ Minibar kayıtları | `/ek-hizmetler/minibar-kayitlari` | Minibar / çamaşır kayıtlarını ve günlük raporu görüntüle |
 | ↳ Çamaşırhane | `/ek-hizmetler/camasir` | Minibar / çamaşır kayıtlarını ve günlük raporu görüntüle |
 | ↳ Günlük rapor | `/ek-hizmetler/rapor` | Minibar / çamaşır kayıtlarını ve günlük raporu görüntüle |
 | ↳ Fiyat listeleri | `/ek-hizmetler/fiyatlar` | Minibar / çamaşır fiyat listelerini yönet |
-| **Kat hizmetleri** | `/kat-hizmetleri` | Kat hizmeti görevlerini ve haritayı görüntüle |
-| ↳ Görev panosu | `/kat-hizmetleri/gorevler` | üst menüyle aynı |
-| ↳ Görevlerim | `/kat-hizmetleri/gorevlerim` | Temizlik görevini başlat / bitir, sorun bildir |
-| ↳ Kontrol | `/kat-hizmetleri/kontrol` | Temizlenen odayı kontrol et (onay / ret) |
-| ↳ Kat haritası | `/kat-hizmetleri/harita` | üst menüyle aynı |
+| **Toplanacak tepsiler** | `/oda-servisi/tepsiler` | şunlardan biri: POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; İstekleri yönet |
 | **Kayıp eşya** | `/kayip-esya` | Kayıp eşyaları görüntüle |
 | **Teknik servis** | `/teknik-servis` | Arıza / bakım taleplerini görüntüle |
 | ↳ Arızalar | `/teknik-servis` | üst menüyle aynı |
 | ↳ Bana atananlar | `/teknik-servis/benim` | üst menüyle aynı |
 | ↳ Planlama | `/teknik-servis/planlama` | Arıza atama / iptal, odayı arızaya alma, bakım planı |
-| **Raporlar** | `/raporlar` | şunlardan biri: Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Rapor asistanına soru sor (AI), raporu kaydet ve paylaş |
-| ↳ Gelir raporları | `/raporlar/gelir` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
-| ↳ Rapor asistanı | `/raporlar/asistan` | Rapor asistanına soru sor (AI), raporu kaydet ve paylaş |
-| ↳ Rapor tasarımcısı | `/raporlar/tasarim` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
-| ↳ Kayıtlı raporlar | `/raporlar/kayitli` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
-| **Gün kapanış** | `/gun-kapanis` | Gün kapanışını ve günlük özeti görüntüle |
-| ↳ Kapanış | `/gun-kapanis` | üst menüyle aynı |
-| ↳ Geçmiş | `/gun-kapanis/gecmis` | üst menüyle aynı |
-| **Bütçe** | `/butce/plan` | Bütçeyi ve sapma raporunu görüntüle |
+
+### Satış ve pazarlama
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Satış CRM** | `/satis` | Satış fırsatlarını, arama kayıtlarını ve teklifleri görüntüle |
 | **Acenteler** | `/acenteler` | Acente, kontrat fiyatı ve cari özetini görüntüle |
 | **Acente primleri** | `/acente-primleri` | Acente hedef / prim kurallarını, ilerlemeyi ve hak ediş raporunu görüntüle |
-| **Etkinlikler** | `/etkinlikler` | Etkinlik dosyalarını, salon takvimini, belgeleri ve ödemeleri görüntüle |
+| **Kanallar** | `/kanallar` | Kanalları, senkron logunu ve kanal rezervasyonlarını görüntüle |
+| **Promosyonlar** | `/promosyonlar` | Promosyonları, kuponları ve kullanım raporunu görüntüle |
+| **Sadakat** | `/sadakat` | Sadakat üyelerini, puan bakiyesini ve hareketlerini görüntüle |
+| **Anketler** | `/anketler` | Anket cevaplarını, NPS raporunu, takipleri ve AI özetlerini gör |
+| **Yorumlar** | `/yorumlar` | Misafir yorumlarını, AI etiketlerini ve trendi görüntüle |
+
+### Yiyecek, içecek ve etkinlik
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
 | **Restoran** | `/pos` | şunlardan biri: POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; POS: vardiya raporlarını ve kapanmış adisyonları görüntüle; POS: satış noktası, masa, menü ve politikayı düzenle |
 | ↳ Masa planı | `/pos/masalar` | POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz |
 | ↳ Mutfak ekranı | `/pos/mutfak-ekrani` | POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz |
@@ -139,16 +158,41 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Vardiyalar | `/pos/vardiyalar` | şunlardan biri: POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; POS: vardiya raporlarını ve kapanmış adisyonları görüntüle |
 | ↳ Satış raporu | `/pos/rapor` | POS: vardiya raporlarını ve kapanmış adisyonları görüntüle |
 | ↳ Menü ve tanımlar | `/pos/tanimlar` | POS: satış noktası, masa, menü ve politikayı düzenle |
-| **Promosyonlar** | `/promosyonlar` | Promosyonları, kuponları ve kullanım raporunu görüntüle |
-| **Kanallar** | `/kanallar` | Kanalları, senkron logunu ve kanal rezervasyonlarını görüntüle |
-| **Mesajlar** | `/mesajlar` | Mesajları görüntüle |
-| **İstekler** | `/istekler` | İstekleri görüntüle |
-| **Anketler** | `/anketler` | Anket cevaplarını, NPS raporunu, takipleri ve AI özetlerini gör |
-| **Yorumlar** | `/yorumlar` | Misafir yorumlarını, AI etiketlerini ve trendi görüntüle |
-| **Spa** | `/spa` | Spa takvimini, randevuları, dersleri ve raporu gör |
 | **Mutfak** | `/mutfak` | Reçeteleri, malzeme kartlarını, maliyet ve kâr marjını görüntüle |
 | ↳ Reçeteler | `/mutfak` | üst menüyle aynı |
 | ↳ Malzeme kartları | `/mutfak/malzemeler` | üst menüyle aynı |
+| **Etkinlikler** | `/etkinlikler` | Etkinlik dosyalarını, salon takvimini, belgeleri ve ödemeleri görüntüle |
+| **Spa** | `/spa` | Spa takvimini, randevuları, dersleri ve raporu gör |
+
+### Finans ve raporlar
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
+| **Faturalar** | `/faturalar` | Faturalanacakları, faturaları, PDF'leri ve GİB durumunu görüntüle |
+| ↳ Faturalanacaklar | `/faturalar/faturalanacaklar` | üst menüyle aynı |
+| ↳ Taslaklar | `/faturalar/taslaklar` | üst menüyle aynı |
+| ↳ Kesilenler | `/faturalar/liste` | üst menüyle aynı |
+| **Ön muhasebe** | `/muhasebe` | Cariler ve ekstre, kasa / banka hareketleri, çek / senet portföyü ve fişleri görüntüle |
+| ↳ Cariler | `/muhasebe/cariler` | üst menüyle aynı |
+| ↳ Kasa / banka | `/muhasebe/kasa-banka` | üst menüyle aynı |
+| ↳ Çek / senet | `/muhasebe/cek-senet` | üst menüyle aynı |
+| ↳ Fişler | `/muhasebe/fisler` | üst menüyle aynı |
+| **Genel muhasebe** | `/genel-muhasebe` | Hesap planı, yevmiye fişleri, mizan ve hesap ekstresini görüntüle |
+| ↳ Mizan | `/genel-muhasebe/mizan` | üst menüyle aynı |
+| ↳ Yevmiye | `/genel-muhasebe/yevmiye` | üst menüyle aynı |
+| ↳ Hesap planı | `/genel-muhasebe/hesap-plani` | üst menüyle aynı |
+| ↳ e-Defter | `/genel-muhasebe/e-defter` | üst menüyle aynı |
+| **Bütçe** | `/butce/plan` | Bütçeyi ve sapma raporunu görüntüle |
+| **Raporlar** | `/raporlar` | şunlardan biri: Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Rapor asistanına soru sor (AI), raporu kaydet ve paylaş |
+| ↳ Gelir raporları | `/raporlar/gelir` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
+| ↳ Rapor asistanı | `/raporlar/asistan` | Rapor asistanına soru sor (AI), raporu kaydet ve paylaş |
+| ↳ Rapor tasarımcısı | `/raporlar/tasarim` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
+| ↳ Kayıtlı raporlar | `/raporlar/kayitli` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
+
+### Satın alma ve stok
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
 | **Satın alma** | `/satin-alma` | Satın alma taleplerini görüntüle |
 | ↳ Talepler | `/satin-alma/talepler` | üst menüyle aynı |
 | ↳ Teklif turları | `/satin-alma/teklif-turlari` | üst menüyle aynı |
@@ -167,10 +211,11 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Amortisman | `/demirbas/amortisman` | Demirbaşları, hareketlerini, amortisman tablosunu ve garanti listesini görüntüle |
 | ↳ Garanti | `/demirbas/garanti` | Demirbaşları, hareketlerini, amortisman tablosunu ve garanti listesini görüntüle |
 | ↳ Tanımlar | `/demirbas/tanimlar` | Demirbaşları, hareketlerini, amortisman tablosunu ve garanti listesini görüntüle |
-| **Faturalar** | `/faturalar` | Faturalanacakları, faturaları, PDF'leri ve GİB durumunu görüntüle |
-| ↳ Faturalanacaklar | `/faturalar/faturalanacaklar` | üst menüyle aynı |
-| ↳ Taslaklar | `/faturalar/taslaklar` | üst menüyle aynı |
-| ↳ Kesilenler | `/faturalar/liste` | üst menüyle aynı |
+
+### Personel
+
+| Sayfa | Yol | Kim görür |
+| --- | --- | --- |
 | **Personel** | `/personel` | şunlardan biri: Personel listesini ve kartlarını görüntüle (ücret hariç); Ücretleri, bordroları, pusulaları ve çıktıları görüntüle |
 | **Bordro** | `/bordro` | Ücretleri, bordroları, pusulaları ve çıktıları görüntüle |
 | ↳ Bordrolar | `/bordro` | üst menüyle aynı |
@@ -183,21 +228,6 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Puantaj | `/ik/puantaj` | üst menüyle aynı |
 | ↳ Belgeler | `/ik/belgeler` | üst menüyle aynı |
 | **İzinlerim** | `/ik/benim` | Kendi izin talebini gir; kendi izinlerini, bakiyesini ve vardiyalarını gör |
-| **Ön muhasebe** | `/muhasebe` | Cariler ve ekstre, kasa / banka hareketleri, çek / senet portföyü ve fişleri görüntüle |
-| ↳ Cariler | `/muhasebe/cariler` | üst menüyle aynı |
-| ↳ Kasa / banka | `/muhasebe/kasa-banka` | üst menüyle aynı |
-| ↳ Çek / senet | `/muhasebe/cek-senet` | üst menüyle aynı |
-| ↳ Fişler | `/muhasebe/fisler` | üst menüyle aynı |
-| **Genel muhasebe** | `/genel-muhasebe` | Hesap planı, yevmiye fişleri, mizan ve hesap ekstresini görüntüle |
-| ↳ Mizan | `/genel-muhasebe/mizan` | üst menüyle aynı |
-| ↳ Yevmiye | `/genel-muhasebe/yevmiye` | üst menüyle aynı |
-| ↳ Hesap planı | `/genel-muhasebe/hesap-plani` | üst menüyle aynı |
-| ↳ e-Defter | `/genel-muhasebe/e-defter` | üst menüyle aynı |
-| **Toplanacak tepsiler** | `/oda-servisi/tepsiler` | şunlardan biri: POS: vardiya aç / kapat, adisyon aç, sipariş gönder, ödeme al, odaya yaz; İstekleri yönet |
-| **Odalar** | `/odalar` | herkes (giriş yapmış) |
-| ↳ Oda listesi | `/odalar/liste` | üst menüyle aynı |
-| ↳ Müsaitlik | `/odalar/musaitlik` | üst menüyle aynı |
-| ↳ Oda atama | `/odalar/atama` | üst menüyle aynı |
 
 ### Yönetim
 

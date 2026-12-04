@@ -92,7 +92,7 @@ Aynı gün teknisyen "duş başlığı değişecek, 2 gün parça bekleniyor" de
 
 ## Kat hizmetleri
 
-**Nerede:** Ön büro → Kat hizmetleri (`/kat-hizmetleri`). Sekmeler: **Görev panosu** (`/gorevler`), **Görevlerim** (`/gorevlerim`), **Kontrol** (`/kontrol`), **Kat haritası** (`/harita`).
+**Nerede:** Kat ve teknik → Kat hizmetleri (`/kat-hizmetleri`). Sekmeler: **Görev panosu** (`/gorevler`), **Görevlerim** (`/gorevlerim`), **Kontrol** (`/kontrol`), **Kat haritası** (`/harita`).
 
 **Yetki:** görmek "kat hizmeti görüntüleme" (resepsiyon da görür — "104 ne zaman hazır olur?" sorusunun cevabı buradadır); görevli işlemleri (başlat, bitir, sorun bildir) "kat hizmeti çalıştırma"; şef işlemleri (aç, ata, iptal) "kat hizmeti yönetimi"; kontrol (onay / ret) "kat hizmeti denetimi". Kat hizmetleri rolünde dördü de varsayılan açıktır; otel isterse rol matrisinden ayırır.
 
@@ -229,7 +229,7 @@ Harita canlıdır: görevli "Bitti" deyince kutu saniyeler içinde yeşile döne
 
 ## Teknik servis
 
-**Nerede:** Ön büro → Teknik servis. Sekmeler: **Arızalar** (`/teknik-servis`), **Bana atananlar** (`/teknik-servis/benim`), **Planlama** (`/teknik-servis/planlama`). Yeni bilet `/teknik-servis/yeni`; bilet sayfası `/teknik-servis/<kimlik>`.
+**Nerede:** Kat ve teknik → Teknik servis. Sekmeler: **Arızalar** (`/teknik-servis`), **Bana atananlar** (`/teknik-servis/benim`), **Planlama** (`/teknik-servis/planlama`). Yeni bilet `/teknik-servis/yeni`; bilet sayfası `/teknik-servis/<kimlik>`.
 
 **Yetki:** görmek (liste, ayrıntı, fotoğraf, planlar) "teknik servis görüntüleme"; bilet aç / başla / çöz / güncelle / fotoğraf "teknik servis çalıştırma"; atama, iptal, **odayı kapatma**, periyodik plan "teknik servis yönetimi". Varsayılan: müdür hepsi; resepsiyon ve kat hizmetleri görüntüleme + çalıştırma.
 

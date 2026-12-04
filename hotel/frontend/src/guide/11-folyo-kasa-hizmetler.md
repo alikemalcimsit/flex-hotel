@@ -653,7 +653,7 @@ Anna Schmidt, Standart oda, 2 gece × 1.000 TL, kesin rezervasyon, henüz folyo 
 
 ## Minibar & çamaşırhane
 
-**Nerede:** Ön büro → Minibar & çamaşır (`/ek-hizmetler`). Sekmeler: **Minibar girişi** (`/minibar`), **Minibar kayıtları** (`/minibar-kayitlari`), **Çamaşırhane** (`/camasir`), **Günlük rapor** (`/rapor`), **Fiyat listeleri** (`/fiyatlar`).
+**Nerede:** Kat ve teknik → Minibar & çamaşır (`/ek-hizmetler`). Sekmeler: **Minibar girişi** (`/minibar`), **Minibar kayıtları** (`/minibar-kayitlari`), **Çamaşırhane** (`/camasir`), **Günlük rapor** (`/rapor`), **Fiyat listeleri** (`/fiyatlar`).
 
 **Yetki:** kayıtlar, pano, rapor "ek hizmet görüntüleme" (kat, resepsiyon, müdür, muhasebe); minibar sayımı "minibar işleme" ve çamaşır "çamaşır işleme" (kat, resepsiyon, müdür); fiyat listeleri "ek hizmet yönetimi" (müdür, muhasebe).
 
@@ -720,7 +720,7 @@ Seçili gün için: **Minibar** — folyoya yazılan (odadaki + geç kalem), kay
 
 ## Kayıp eşya
 
-**Nerede:** Ön büro → Kayıp eşya (`/kayip-esya`); eşya sayfası `/kayip-esya/<kimlik>`.
+**Nerede:** Kat ve teknik → Kayıp eşya (`/kayip-esya`); eşya sayfası `/kayip-esya/<kimlik>`.
 
 **Yetki:** liste, eşya ve fotoğraf "görüntüleme" (müdür, resepsiyon, kat, F&B); kayıt, düzeltme, fotoğraf "kayıt" (aynı); eşleştirme, iletişim notu, teslim "teslim" (müdür, resepsiyon); kapatma ve saklama süreleri "yönetim" (müdür). Misafirin telefonu / e-postası ve kargo adresi yalnızca teslim yetkisine gösterilir.
 

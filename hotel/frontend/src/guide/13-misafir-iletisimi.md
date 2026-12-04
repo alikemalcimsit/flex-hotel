@@ -473,7 +473,7 @@ Deniz Otel, bugün 26 Kasım 2026. Müdür Zeynep (`reviews.manage`), ön büro 
 
 ## Spa
 
-**Nerede:** Ön büro → Spa (`/spa`). Sekmeler: **Takvim**, **Randevular** (`/randevular`), **Dersler** (`/dersler`), **Rapor** (`/rapor`), **Tanımlar** (`/tanimlar`), **Ayarlar** (`/ayarlar`). Randevu sayfası `/spa/randevular/<kimlik>`, seans sayfası `/spa/dersler/<kimlik>`.
+**Nerede:** Yiyecek, içecek ve etkinlik → Spa (`/spa`). Sekmeler: **Takvim**, **Randevular** (`/randevular`), **Dersler** (`/dersler`), **Rapor** (`/rapor`), **Tanımlar** (`/tanimlar`), **Ayarlar** (`/ayarlar`). Randevu sayfası `/spa/randevular/<kimlik>`, seans sayfası `/spa/dersler/<kimlik>`.
 
 **Yetki:** hepsi "spa görüntüleme" ile görünür; randevu aç / düzenle / tamamla / iptal / gelmedi / geri al, derse kayıt, ücreti odaya yaz "spa randevu"; spa kasasında tahsilat / iade / iptal isteği "spa kasa"; fiyatı elle belirleme ve bedel silme "spa denetim"; hizmet, terapist, oda, blok, ders programı, ayarlar "spa kurulum".
 

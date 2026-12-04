@@ -151,7 +151,6 @@ export const NAV_SECTIONS = Object.freeze([
   {
     id: 'frontOffice',
     title: 'Ön büro',
-    // Odalar ön büro işi: resepsiyon ve kat hizmetleri de görmeli, yalnızca admin değil.
     items: [
       {
         label: 'Giriş / çıkış',
@@ -184,14 +183,18 @@ export const NAV_SECTIONS = Object.freeze([
         ],
       },
       { label: 'Oda planı', to: '/oda-plani', icon: 'calendar' },
+      {
+        label: 'Odalar',
+        to: '/odalar',
+        icon: 'bed',
+        children: [
+          { label: 'Oda listesi', to: '/odalar/liste', icon: 'list' },
+          { label: 'Müsaitlik', to: '/odalar/musaitlik', icon: 'calendar' },
+          { label: 'Oda atama', to: '/odalar/atama', icon: 'key' },
+        ],
+      },
       // Misafir CRM (modül 22): kart, tercih, geçmiş, birleştirme.
       { label: 'Misafirler', to: '/misafirler', icon: 'users', permission: PERMISSIONS.GUESTS_VIEW },
-      // Sadakat programı (modül 56): üyeler, puan, seviye, ayarlar.
-      { label: 'Sadakat', to: '/sadakat', icon: 'star', permission: PERMISSIONS.LOYALTY_VIEW },
-      // KBS kimlik bildirimi (modül 58): Emniyet / Jandarma bildirim kuyruğu, mutabakat, ayarlar.
-      { label: 'KBS', to: '/kbs', icon: 'send', permission: PERMISSIONS.KBS_VIEW },
-      // Satış CRM (modül 36): fırsat panosu, arama günlüğü, teklifler.
-      { label: 'Satış CRM', to: '/satis', icon: 'phone', permission: PERMISSIONS.SALES_VIEW },
       // Konaklamaların hesabı (modül 15): kat hizmetleri görmez.
       { label: 'Folyolar', to: '/folyolar', icon: 'fileText', permission: PERMISSIONS.FOLIO_VIEW },
       // Tahsilat ve döviz kuru (modül 17): kasayı gören ya da kuru giren.
@@ -207,6 +210,52 @@ export const NAV_SECTIONS = Object.freeze([
       },
       // Sanal POS (modül 50): kartla ödeme linkleri, karta iade, sağlayıcı ayarları.
       { label: 'Sanal POS', to: '/sanal-pos', icon: 'creditCard', permission: PERMISSIONS.PAYMENT_GATEWAY_VIEW },
+      // KBS kimlik bildirimi (modül 58): Emniyet / Jandarma bildirim kuyruğu, mutabakat, ayarlar.
+      { label: 'KBS', to: '/kbs', icon: 'send', permission: PERMISSIONS.KBS_VIEW },
+      {
+        label: 'Mesajlar',
+        to: '/mesajlar',
+        icon: 'message',
+        badge: 'messages',
+        permission: PERMISSIONS.MESSAGES_VIEW,
+      },
+      {
+        label: 'İstekler',
+        to: '/istekler',
+        icon: 'clipboard',
+        badge: 'requests',
+        permission: PERMISSIONS.REQUESTS_VIEW,
+      },
+      // Gün kapanış / night audit (modül 18): gece görevlisi günü kapatır, günlük özet çıkar.
+      {
+        label: 'Gün kapanış',
+        to: '/gun-kapanis',
+        icon: 'alarm',
+        permission: PERMISSIONS.NIGHT_AUDIT_VIEW,
+        children: [
+          { label: 'Kapanış', to: '/gun-kapanis', icon: 'checkCircle', end: true },
+          { label: 'Geçmiş', to: '/gun-kapanis/gecmis', icon: 'list' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'operations',
+    title: 'Kat ve teknik',
+    items: [
+      // Kat hizmetleri (modül 14): görev panosu, görevlinin telefonu, şef kontrolü, kat haritası.
+      {
+        label: 'Kat hizmetleri',
+        to: '/kat-hizmetleri',
+        icon: 'sparkles',
+        permission: PERMISSIONS.HOUSEKEEPING_VIEW,
+        children: [
+          { label: 'Görev panosu', to: '/kat-hizmetleri/gorevler', icon: 'list' },
+          { label: 'Görevlerim', to: '/kat-hizmetleri/gorevlerim', icon: 'user', permission: PERMISSIONS.HOUSEKEEPING_OPERATE },
+          { label: 'Kontrol', to: '/kat-hizmetleri/kontrol', icon: 'checkCircle', permission: PERMISSIONS.HOUSEKEEPING_INSPECT },
+          { label: 'Kat haritası', to: '/kat-hizmetleri/harita', icon: 'layers' },
+        ],
+      },
       // Minibar sayımı ve çamaşırhane (modül 19): kat hizmetleri ve resepsiyon.
       {
         label: 'Minibar & çamaşır',
@@ -221,18 +270,12 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Fiyat listeleri', to: '/ek-hizmetler/fiyatlar', icon: 'sliders', permission: PERMISSIONS.EXTRAS_MANAGE },
         ],
       },
-      // Kat hizmetleri (modül 14): görev panosu, görevlinin telefonu, şef kontrolü, kat haritası.
+      // Oda servisi tepsileri (modül 41): kat görevlisi ve oda servisi toplar.
       {
-        label: 'Kat hizmetleri',
-        to: '/kat-hizmetleri',
-        icon: 'sparkles',
-        permission: PERMISSIONS.HOUSEKEEPING_VIEW,
-        children: [
-          { label: 'Görev panosu', to: '/kat-hizmetleri/gorevler', icon: 'list' },
-          { label: 'Görevlerim', to: '/kat-hizmetleri/gorevlerim', icon: 'user', permission: PERMISSIONS.HOUSEKEEPING_OPERATE },
-          { label: 'Kontrol', to: '/kat-hizmetleri/kontrol', icon: 'checkCircle', permission: PERMISSIONS.HOUSEKEEPING_INSPECT },
-          { label: 'Kat haritası', to: '/kat-hizmetleri/harita', icon: 'layers' },
-        ],
+        label: 'Toplanacak tepsiler',
+        to: '/oda-servisi/tepsiler',
+        icon: 'checkCheck',
+        anyPermission: [PERMISSIONS.POS_OPERATE, PERMISSIONS.REQUESTS_MANAGE],
       },
       {
         label: 'Kayıp eşya',
@@ -252,38 +295,14 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Planlama', to: '/teknik-servis/planlama', icon: 'calendar', permission: PERMISSIONS.MAINTENANCE_MANAGE },
         ],
       },
-      // Raporlar: gelir raporları (modül 23), rapor asistanı (modül 24, AI), rapor tasarımcısı (modül 26) ve kayıtlı
-      // raporlar (ikisi birlikte; AI'sız çalışır).
-      {
-        label: 'Raporlar',
-        to: '/raporlar',
-        icon: 'chart',
-        anyPermission: [PERMISSIONS.REPORTS_VIEW, PERMISSIONS.REPORTS_ASK],
-        children: [
-          { label: 'Gelir raporları', to: '/raporlar/gelir', icon: 'chart', permission: PERMISSIONS.REPORTS_VIEW },
-          { label: 'Rapor asistanı', to: '/raporlar/asistan', icon: 'sparkles', permission: PERMISSIONS.REPORTS_ASK },
-          { label: 'Rapor tasarımcısı', to: '/raporlar/tasarim', icon: 'sliders', permission: PERMISSIONS.REPORTS_VIEW },
-          { label: 'Kayıtlı raporlar', to: '/raporlar/kayitli', icon: 'fileText', permission: PERMISSIONS.REPORTS_VIEW },
-        ],
-      },
-      // Gün kapanış / night audit (modül 18): gece görevlisi günü kapatır, günlük özet çıkar.
-      {
-        label: 'Gün kapanış',
-        to: '/gun-kapanis',
-        icon: 'alarm',
-        permission: PERMISSIONS.NIGHT_AUDIT_VIEW,
-        children: [
-          { label: 'Kapanış', to: '/gun-kapanis', icon: 'checkCircle', end: true },
-          { label: 'Geçmiş', to: '/gun-kapanis/gecmis', icon: 'list' },
-        ],
-      },
-      // Bütçe ve sapma (modül 27): müdür ve muhasebe.
-      {
-        label: 'Bütçe',
-        to: '/butce/plan',
-        icon: 'wallet',
-        permission: PERMISSIONS.BUDGET_VIEW,
-      },
+    ],
+  },
+  {
+    id: 'sales',
+    title: 'Satış ve pazarlama',
+    items: [
+      // Satış CRM (modül 36): fırsat panosu, arama günlüğü, teklifler.
+      { label: 'Satış CRM', to: '/satis', icon: 'phone', permission: PERMISSIONS.SALES_VIEW },
       // Acente ve kontrat (modül 29): müdür düzenler, muhasebe görür.
       {
         label: 'Acenteler',
@@ -298,13 +317,42 @@ export const NAV_SECTIONS = Object.freeze([
         icon: 'coins',
         permission: PERMISSIONS.AGENCY_BONUS_VIEW,
       },
-      // Banket / etkinlik (modül 37): satış dosya açar, ön büro / muhasebe ödeme alır, mutfak programı görür.
+      // Kanal yönetimi (modül 33): OTA (Channex) ve iCal takvimleri; müdürün.
       {
-        label: 'Etkinlikler',
-        to: '/etkinlikler',
-        icon: 'calendar',
-        permission: PERMISSIONS.BANQUET_VIEW,
+        label: 'Kanallar',
+        to: '/kanallar',
+        icon: 'globe',
+        permission: PERMISSIONS.CHANNEL_MANAGER_VIEW,
       },
+      // Promosyon ve kupon (modül 31): müdür düzenler, muhasebe kullanım raporunu görür.
+      {
+        label: 'Promosyonlar',
+        to: '/promosyonlar',
+        icon: 'percent',
+        permission: PERMISSIONS.PROMOTIONS_VIEW,
+      },
+      // Sadakat programı (modül 56): üyeler, puan, seviye, ayarlar.
+      { label: 'Sadakat', to: '/sadakat', icon: 'star', permission: PERMISSIONS.LOYALTY_VIEW },
+      // Anket ve memnuniyet (modül 55): NPS, cevaplar, düşük puan takibi.
+      {
+        label: 'Anketler',
+        to: '/anketler',
+        icon: 'star',
+        permission: PERMISSIONS.SURVEYS_VIEW,
+      },
+      // Misafir yorumları (modül 54): platform yorumları, AI duygu / konu etiketi, cevap, trend.
+      {
+        label: 'Yorumlar',
+        to: '/yorumlar',
+        icon: 'message',
+        permission: PERMISSIONS.REVIEWS_VIEW,
+      },
+    ],
+  },
+  {
+    id: 'foodBeverage',
+    title: 'Yiyecek, içecek ve etkinlik',
+    items: [
       // Restoran POS (modül 39): garson masa planı ve adisyon; şef garson düzeltme; muhasebe rapor; müdür tanımlar.
       {
         label: 'Restoran',
@@ -322,55 +370,6 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Menü ve tanımlar', to: '/pos/tanimlar', icon: 'settings', permission: PERMISSIONS.POS_SETUP },
         ],
       },
-      // Promosyon ve kupon (modül 31): müdür düzenler, muhasebe kullanım raporunu görür.
-      {
-        label: 'Promosyonlar',
-        to: '/promosyonlar',
-        icon: 'percent',
-        permission: PERMISSIONS.PROMOTIONS_VIEW,
-      },
-      // Kanal yönetimi (modül 33): OTA (Channex) ve iCal takvimleri; müdürün.
-      {
-        label: 'Kanallar',
-        to: '/kanallar',
-        icon: 'globe',
-        permission: PERMISSIONS.CHANNEL_MANAGER_VIEW,
-      },
-      {
-        label: 'Mesajlar',
-        to: '/mesajlar',
-        icon: 'message',
-        badge: 'messages',
-        permission: PERMISSIONS.MESSAGES_VIEW,
-      },
-      {
-        label: 'İstekler',
-        to: '/istekler',
-        icon: 'clipboard',
-        badge: 'requests',
-        permission: PERMISSIONS.REQUESTS_VIEW,
-      },
-      // Anket ve memnuniyet (modül 55): NPS, cevaplar, düşük puan takibi.
-      {
-        label: 'Anketler',
-        to: '/anketler',
-        icon: 'star',
-        permission: PERMISSIONS.SURVEYS_VIEW,
-      },
-      // Misafir yorumları (modül 54): platform yorumları, AI duygu / konu etiketi, cevap, trend.
-      {
-        label: 'Yorumlar',
-        to: '/yorumlar',
-        icon: 'message',
-        permission: PERMISSIONS.REVIEWS_VIEW,
-      },
-      // Spa ve spor salonu (modül 57): terapist takvimi, randevular, grup dersleri.
-      {
-        label: 'Spa',
-        to: '/spa',
-        icon: 'sparkles',
-        permission: PERMISSIONS.SPA_VIEW,
-      },
       // Mutfak (modül 43): şef reçete ve malzeme maliyetini yönetir, muhasebe maliyeti izler.
       {
         label: 'Mutfak',
@@ -382,6 +381,91 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Malzeme kartları', to: '/mutfak/malzemeler', icon: 'package' },
         ],
       },
+      // Banket / etkinlik (modül 37): satış dosya açar, ön büro / muhasebe ödeme alır, mutfak programı görür.
+      {
+        label: 'Etkinlikler',
+        to: '/etkinlikler',
+        icon: 'calendar',
+        permission: PERMISSIONS.BANQUET_VIEW,
+      },
+      // Spa ve spor salonu (modül 57): terapist takvimi, randevular, grup dersleri.
+      {
+        label: 'Spa',
+        to: '/spa',
+        icon: 'sparkles',
+        permission: PERMISSIONS.SPA_VIEW,
+      },
+    ],
+  },
+  {
+    id: 'finance',
+    title: 'Finans ve raporlar',
+    items: [
+      // Faturalar (modül 16 / 49): ön büro folyo faturasını keser, muhasebe e-belgeyi izler, müdür ayarlar.
+      {
+        label: 'Faturalar',
+        to: '/faturalar',
+        icon: 'fileText',
+        permission: PERMISSIONS.INVOICES_VIEW,
+        children: [
+          { label: 'Faturalanacaklar', to: '/faturalar/faturalanacaklar', icon: 'inbox' },
+          { label: 'Taslaklar', to: '/faturalar/taslaklar', icon: 'pencil' },
+          { label: 'Kesilenler', to: '/faturalar/liste', icon: 'fileText' },
+        ],
+      },
+      // Ön muhasebe (modül 47): cariler, kasa / banka, çek / senet, fişler.
+      {
+        label: 'Ön muhasebe',
+        to: '/muhasebe',
+        icon: 'wallet',
+        permission: PERMISSIONS.ACCOUNTING_VIEW,
+        children: [
+          { label: 'Cariler', to: '/muhasebe/cariler', icon: 'users' },
+          { label: 'Kasa / banka', to: '/muhasebe/kasa-banka', icon: 'wallet' },
+          { label: 'Çek / senet', to: '/muhasebe/cek-senet', icon: 'fileText' },
+          { label: 'Fişler', to: '/muhasebe/fisler', icon: 'clipboard' },
+        ],
+      },
+      // Genel muhasebe (modül 48): mizan, yevmiye fişleri, hesap planı.
+      {
+        label: 'Genel muhasebe',
+        to: '/genel-muhasebe',
+        icon: 'bookOpen',
+        permission: PERMISSIONS.LEDGER_VIEW,
+        children: [
+          { label: 'Mizan', to: '/genel-muhasebe/mizan', icon: 'chart' },
+          { label: 'Yevmiye', to: '/genel-muhasebe/yevmiye', icon: 'clipboard' },
+          { label: 'Hesap planı', to: '/genel-muhasebe/hesap-plani', icon: 'list' },
+          { label: 'e-Defter', to: '/genel-muhasebe/e-defter', icon: 'fileText' },
+        ],
+      },
+      // Bütçe ve sapma (modül 27): müdür ve muhasebe.
+      {
+        label: 'Bütçe',
+        to: '/butce/plan',
+        icon: 'wallet',
+        permission: PERMISSIONS.BUDGET_VIEW,
+      },
+      // Raporlar: gelir raporları (modül 23), rapor asistanı (modül 24, AI), rapor tasarımcısı (modül 26) ve kayıtlı
+      // raporlar (ikisi birlikte; AI'sız çalışır).
+      {
+        label: 'Raporlar',
+        to: '/raporlar',
+        icon: 'chart',
+        anyPermission: [PERMISSIONS.REPORTS_VIEW, PERMISSIONS.REPORTS_ASK],
+        children: [
+          { label: 'Gelir raporları', to: '/raporlar/gelir', icon: 'chart', permission: PERMISSIONS.REPORTS_VIEW },
+          { label: 'Rapor asistanı', to: '/raporlar/asistan', icon: 'sparkles', permission: PERMISSIONS.REPORTS_ASK },
+          { label: 'Rapor tasarımcısı', to: '/raporlar/tasarim', icon: 'sliders', permission: PERMISSIONS.REPORTS_VIEW },
+          { label: 'Kayıtlı raporlar', to: '/raporlar/kayitli', icon: 'fileText', permission: PERMISSIONS.REPORTS_VIEW },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'purchasing',
+    title: 'Satın alma ve stok',
+    items: [
       // Satın alma (modül 43 / 45): talep → teklif karşılaştırma → sipariş → mal kabul.
       {
         label: 'Satın alma',
@@ -424,18 +508,12 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Tanımlar', to: '/demirbas/tanimlar', icon: 'settings', permission: PERMISSIONS.ASSETS_VIEW },
         ],
       },
-      // Faturalar (modül 16 / 49): ön büro folyo faturasını keser, muhasebe e-belgeyi izler, müdür ayarlar.
-      {
-        label: 'Faturalar',
-        to: '/faturalar',
-        icon: 'fileText',
-        permission: PERMISSIONS.INVOICES_VIEW,
-        children: [
-          { label: 'Faturalanacaklar', to: '/faturalar/faturalanacaklar', icon: 'inbox' },
-          { label: 'Taslaklar', to: '/faturalar/taslaklar', icon: 'pencil' },
-          { label: 'Kesilenler', to: '/faturalar/liste', icon: 'fileText' },
-        ],
-      },
+    ],
+  },
+  {
+    id: 'people',
+    title: 'Personel',
+    items: [
       // Personel (modül 51): kartlar; ücret ve bordro bilgisi yetkiye göre.
       {
         label: 'Personel',
@@ -471,49 +549,6 @@ export const NAV_SECTIONS = Object.freeze([
       },
       // Kendi izinlerim (modül 52): her personel; İK yetkisi olmayan yalnız bunu görür.
       { label: 'İzinlerim', to: '/ik/benim', icon: 'sun', permission: PERMISSIONS.HR_SELF },
-      // Ön muhasebe (modül 47): cariler, kasa / banka, çek / senet, fişler.
-      {
-        label: 'Ön muhasebe',
-        to: '/muhasebe',
-        icon: 'wallet',
-        permission: PERMISSIONS.ACCOUNTING_VIEW,
-        children: [
-          { label: 'Cariler', to: '/muhasebe/cariler', icon: 'users' },
-          { label: 'Kasa / banka', to: '/muhasebe/kasa-banka', icon: 'wallet' },
-          { label: 'Çek / senet', to: '/muhasebe/cek-senet', icon: 'fileText' },
-          { label: 'Fişler', to: '/muhasebe/fisler', icon: 'clipboard' },
-        ],
-      },
-      // Genel muhasebe (modül 48): mizan, yevmiye fişleri, hesap planı.
-      {
-        label: 'Genel muhasebe',
-        to: '/genel-muhasebe',
-        icon: 'bookOpen',
-        permission: PERMISSIONS.LEDGER_VIEW,
-        children: [
-          { label: 'Mizan', to: '/genel-muhasebe/mizan', icon: 'chart' },
-          { label: 'Yevmiye', to: '/genel-muhasebe/yevmiye', icon: 'clipboard' },
-          { label: 'Hesap planı', to: '/genel-muhasebe/hesap-plani', icon: 'list' },
-          { label: 'e-Defter', to: '/genel-muhasebe/e-defter', icon: 'fileText' },
-        ],
-      },
-      // Oda servisi tepsileri (modül 41): kat görevlisi ve oda servisi toplar.
-      {
-        label: 'Toplanacak tepsiler',
-        to: '/oda-servisi/tepsiler',
-        icon: 'checkCheck',
-        anyPermission: [PERMISSIONS.POS_OPERATE, PERMISSIONS.REQUESTS_MANAGE],
-      },
-      {
-        label: 'Odalar',
-        to: '/odalar',
-        icon: 'bed',
-        children: [
-          { label: 'Oda listesi', to: '/odalar/liste', icon: 'list' },
-          { label: 'Müsaitlik', to: '/odalar/musaitlik', icon: 'calendar' },
-          { label: 'Oda atama', to: '/odalar/atama', icon: 'key' },
-        ],
-      },
     ],
   },
   {
