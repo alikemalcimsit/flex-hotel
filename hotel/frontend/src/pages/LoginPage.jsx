@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { APP_LOCALES, APP_LOCALE_LABELS } from '@hotelos/hotel-contracts';
 import { Button, Icon, Input } from '@hotelos/ui';
 import { Logo } from '../components/Logo.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { savePreferences } from '../i18n/preferences.js';
 import { apiPost } from '../lib/api.js';
+import { safeReturnTo } from '../lib/returnTo.js';
 import { useAuthStore } from '../store/auth.js';
 
 /** Tanıtım panelinde sayılan başlıklar — yalnızca bugün panelde gerçekten olan bölümler. */
@@ -56,6 +57,7 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
+  const location = useLocation();
   const { locale, t } = useI18n();
 
   async function handleSubmit(event) {
@@ -68,7 +70,7 @@ export function LoginPage() {
       setSession(session);
       // Best-effort: kaydedilemezse kullanıcının kayıtlı dili geçerli kalır (savePreferences geri alır).
       if (localePick.isPicked && session.user && session.user.locale !== locale) savePreferences({ locale }).catch(() => {});
-      navigate('/');
+      navigate(safeReturnTo(location.state?.from), { replace: true });
     } catch (submitError) {
       setError(submitError.message ?? t('auth.login.failed'));
     } finally {

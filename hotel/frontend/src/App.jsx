@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Spinner } from '@hotelos/ui';
 import { useAuthStore } from './store/auth.js';
 import { useT } from './i18n/index.jsx';
@@ -399,10 +399,11 @@ const PriceSuggestionsPage = lazy(() => import('./pages/pricing/PriceSuggestions
 const ApprovalsPendingTab = lazy(() => import('./pages/approvals/PendingTab.jsx').then((m) => ({ default: m.PendingTab })));
 const ApprovalsHistoryTab = lazy(() => import('./pages/approvals/HistoryTab.jsx').then((m) => ({ default: m.HistoryTab })));
 
-/** Giriş yapılmamışsa login'e yönlendirir. */
+/** Giriş yapılmamışsa login'e yönlendirir; girişten sonra kalınan sayfaya dönülür (`state.from`). */
 function RequireAuth({ children }) {
   const user = useAuthStore((s) => s.user);
-  return user ? children : <Navigate to="/login" replace />;
+  const location = useLocation();
+  return user ? children : <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
 }
 
 /**

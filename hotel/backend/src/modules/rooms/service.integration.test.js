@@ -503,6 +503,20 @@ describe('oda envanteri servisi (entegrasyon)', { skip }, () => {
       assert.equal(result.room.number, '102');
     });
 
+    it('bugün gelen misafire çıkış günü geçmiş ama hâlâ içerideki misafirin odası verilmez', async () => {
+      // 101'deki misafirin çıkış günü dündü, çıkışı yapılmadı (envanter bu geceyi boş sayar; oda fiziksel olarak dolu).
+      await seedReservation({ roomId: rooms['101'].id, checkIn: -3, checkOut: -1, status: 'CHECKED_IN' });
+      const reservation = await seedReservation({ checkIn: 0, checkOut: 2 });
+      const result = await asUser(() => service.autoAssignRoom(hotelId, reservation.id));
+      assert.equal(result.assigned, true);
+      assert.notEqual(result.room.number, '101');
+
+      // Gelecekteki gelişte engel yok: misafir o güne kadar çıkmış olur.
+      const later = await seedReservation({ checkIn: 10, checkOut: 12 });
+      const listed = await asUser(() => service.getAssignableRooms(hotelId, later.id, { pageSize: 10 }));
+      assert.ok(listed.items.some((room) => room.number === '101'));
+    });
+
     it('eşzamanlı iki otomatik atama aynı odayı almaz', async () => {
       const first = await seedReservation();
       const second = await seedReservation();

@@ -1400,17 +1400,26 @@ async function rankAssignableRooms(client, hotelId, reservation, businessDate, {
     return overbooksByType.get(room.roomTypeId);
   };
 
+  const arrivalIsToday = toUtcDayStart(reservation.checkIn) <= businessDate.getTime();
+  // Bugün girecek misafire, çıkış günü geçmiş ama hâlâ içeride olan başka misafirin odası verilmez: envanter o geceyi
+  // boş sayar (konaklama bitti) ama oda fiziksel olarak dolu — girişte "önceki misafir içeride" engeline takılırdı.
+  const stillOccupied = arrivalIsToday
+    ? new Set(
+        (await client.reservation.findMany({ where: { hotelId, status: 'CHECKED_IN', roomId: { not: null }, id: { not: reservation.id } }, select: { roomId: true } })).map((row) => row.roomId),
+      )
+    : new Set();
+
   const eligible = [];
   for (const room of free) {
     const type = typeById.get(room.roomTypeId);
     if (!type) continue;
+    if (stillOccupied.has(room.id)) continue;
     const kind = assignmentKind(reservedType, type);
     if (kind !== 'SAME' && !fitsCapacity(reservation, type)) continue;
     if (wouldOverbook(room)) continue;
     eligible.push({ ...room, kind, type });
   }
 
-  const arrivalIsToday = toUtcDayStart(reservation.checkIn) <= businessDate.getTime();
   const priceDistance = (room) => toDecimal(room.type.basePrice).minus(toDecimal(reservedType.basePrice)).abs();
 
   const ordered = ASSIGNMENT_KIND_ORDER.flatMap((kind) =>
