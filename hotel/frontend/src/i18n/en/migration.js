@@ -3,9 +3,9 @@ import { fromLabels } from '../keys.js';
 /** Screen: pages/migration (module 69). Keys start with `migration.`. */
 export default Object.freeze({
   ...fromLabels('migration.status.', { DRAFT: 'In preparation', VALIDATING: 'Dry run in progress', VALIDATED: 'Dry run finished', IMPORTING: 'Importing', IMPORTED: 'Imported (reconciliation)', COMMITTED: 'Live', CANCELLED: 'Cancelled' }),
-  ...fromLabels('migration.entity.', { GUESTS: 'Guests', RESERVATIONS: 'Future reservations', IN_HOUSE: 'In-house stays', AGENCY_BALANCES: 'Agency account balances' }),
+  ...fromLabels('migration.entity.', { GUESTS: 'Guests', RESERVATIONS: 'Future reservations', IN_HOUSE: 'In-house stays', AGENCY_BALANCES: 'Agency account balances', INSTRUMENTS: 'Cheques and notes' }),
   ...fromLabels('migration.source.', { GENERIC: 'Generic Excel / CSV template', ELEKTRAWEB: 'Elektraweb export' }),
-  ...fromLabels('migration.domain.', { ROOM_TYPE: 'Room type', BOARD: 'Board', AGENCY: 'Agency' }),
+  ...fromLabels('migration.domain.', { ROOM_TYPE: 'Room type', BOARD: 'Board', AGENCY: 'Agency', ACCOUNT: 'Account (cheques / notes)', TREASURY: 'Bank account (issued cheques)' }),
   ...fromLabels('migration.field.', {
     'GUESTS.sourceRef': 'Source guest no',
     'GUESTS.firstName': 'First name',
@@ -52,6 +52,16 @@ export default Object.freeze({
     'AGENCY_BALANCES.sourceRef': 'Agency',
     'AGENCY_BALANCES.balance': 'Balance',
     'AGENCY_BALANCES.dueDate': 'Due date',
+    'INSTRUMENTS.sourceRef': 'Cheque / note no',
+    'INSTRUMENTS.kind': 'Type',
+    'INSTRUMENTS.direction': 'Direction',
+    'INSTRUMENTS.account': 'Account',
+    'INSTRUMENTS.amount': 'Amount',
+    'INSTRUMENTS.dueDate': 'Due date',
+    'INSTRUMENTS.bankName': 'Bank',
+    'INSTRUMENTS.branch': 'Branch',
+    'INSTRUMENTS.drawer': 'Drawer / debtor',
+    'INSTRUMENTS.treasury': 'Paying bank account',
   }),
   ...fromLabels('migration.fieldHint.', {
     'GUESTS.sourceRef': 'Guest / card number in the previous system',
@@ -77,6 +87,12 @@ export default Object.freeze({
     'AGENCY_BALANCES.sourceRef': 'Agency name or code in the previous system; linked to our agency in code mapping',
     'AGENCY_BALANCES.balance': 'Positive: the agency owes us; negative: we owe the agency',
     'AGENCY_BALANCES.dueDate': 'DD.MM.YYYY (empty: no due date)',
+    'INSTRUMENTS.kind': 'Cheque or Note',
+    'INSTRUMENTS.direction': 'Received or Issued',
+    'INSTRUMENTS.account': 'Received: from whom; issued: to whom (name / code in the previous system)',
+    'INSTRUMENTS.dueDate': 'DD.MM.YYYY',
+    'INSTRUMENTS.bankName': 'Required for cheques',
+    'INSTRUMENTS.treasury': 'Required for issued cheques (bank account name in the previous system)',
   }),
 
   'migration.page.title': 'Migrate from previous system',
@@ -168,5 +184,10 @@ export default Object.freeze({
   'migration.reconcile.inHouseBalance': 'In-house: balance carried over',
   'migration.reconcile.agencyCount': 'Agency balances',
   'migration.reconcile.agencyTotal': 'Agency balances total (positive: receivable)',
+  'migration.reconcile.instruments.received': 'Received cheques / notes',
+  'migration.reconcile.instrumentsTotal.received': 'Received cheques / notes total',
+  'migration.reconcile.instruments.issued': 'Issued cheques / notes',
+  'migration.reconcile.instrumentsTotal.issued': 'Issued cheques / notes total',
+  'migration.mapping.noAccounting': 'No accounts / bank accounts in accounting yet: to map cheques and notes, first open Accounting → Accounts and Cash / bank.',
   'migration.reconcile.failed': '{count} reservations were not imported (below). Free up space or create them manually, then check reconciliation again.',
 });

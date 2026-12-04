@@ -83,6 +83,39 @@ async function agencyTotals(hotelId, projectId) {
 }
 
 /**
+ * Çek / senet: alınan ve verilen ayrı — kaynak satırlar ile portföye giren çek / senetler (adet, tutar).
+ * @param {string} hotelId @param {string} projectId
+ */
+async function instrumentTotals(hotelId, projectId) {
+  const rows = await prisma.migrationRow.findMany({ where: { projectId, entity: 'INSTRUMENTS', status: { in: ['OK', 'IMPORTED', 'FAILED'] } }, select: { data: true } });
+  const source = { RECEIVED: { count: 0, minor: 0 }, ISSUED: { count: 0, minor: 0 } };
+  for (const row of rows) {
+    const { data } = parseMigrationRow('INSTRUMENTS', row.data);
+    if (!data) continue;
+    source[data.direction].count += 1;
+    source[data.direction].minor += toMinor(data.amount);
+  }
+  const targets = await prisma.$queryRaw`
+    SELECT i."direction"::text AS direction, count(i."id")::int AS count, coalesce(sum(i."amount"), 0)::text AS total
+      FROM "MigrationRecord" m JOIN "Instrument" i ON i."voucherId" = m."targetId" AND i."hotelId" = ${hotelId} AND i."status" <> 'CANCELLED'
+     WHERE m."projectId" = ${projectId} AND m."entity" = 'INSTRUMENTS'
+     GROUP BY i."direction"`;
+  const result = {};
+  let balanced = true;
+  for (const direction of ['RECEIVED', 'ISSUED']) {
+    const target = targets.find((row) => row.direction === direction) ?? { count: 0, total: '0' };
+    const entry = {
+      source: { count: source[direction].count, total: fromMinor(source[direction].minor) },
+      target: { count: target.count, total: Number(target.total).toFixed(2) },
+    };
+    entry.diff = { count: entry.target.count - entry.source.count, totalMinor: toMinor(entry.target.total) - source[direction].minor };
+    balanced = balanced && entry.diff.count === 0 && entry.diff.totalMinor === 0;
+    result[direction] = entry;
+  }
+  return { ...result, balanced };
+}
+
+/**
  * @param {string} hotelId @param {string} projectId @param {string} cutover aktarımın kesme günü ("YYYY-AA-GG")
  */
 export async function computeReconciliation(hotelId, projectId, cutover) {
@@ -96,6 +129,7 @@ export async function computeReconciliation(hotelId, projectId, cutover) {
     balanced = balanced && result.balanced && balanceDiffMinor === 0;
   }
   const agencies = await agencyTotals(hotelId, projectId);
+  const instruments = await instrumentTotals(hotelId, projectId);
   const [failed, guestsPlanned, guestsCreated] = await Promise.all([
     prisma.migrationRow.count({ where: { projectId, status: 'FAILED' } }),
     prisma.migrationRow.count({ where: { projectId, entity: 'GUESTS', status: { in: ['OK', 'IMPORTED'] } } }),
@@ -106,9 +140,10 @@ export async function computeReconciliation(hotelId, projectId, cutover) {
     reservations: stays.RESERVATIONS,
     inHouse: stays.IN_HOUSE,
     agencyBalances: { source: agencies.source, target: agencies.target, diff: agencies.diff },
+    instruments: { received: instruments.RECEIVED, issued: instruments.ISSUED },
     guests: { planned: guestsPlanned, created: guestsCreated },
     failed,
-    balanced: balanced && agencies.balanced && failed === 0 && guestsPlanned === guestsCreated,
+    balanced: balanced && agencies.balanced && instruments.balanced && failed === 0 && guestsPlanned === guestsCreated,
     computedAt: new Date().toISOString(),
   };
 }

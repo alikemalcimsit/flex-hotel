@@ -102,5 +102,10 @@ export default Object.freeze({
   'migration.reconcile.inHouseBalance': 'İçeride: devir bakiyesi',
   'migration.reconcile.agencyCount': 'Acente cari bakiyesi',
   'migration.reconcile.agencyTotal': 'Acente bakiyeleri toplamı (artı: alacağımız)',
+  'migration.reconcile.instruments.received': 'Alınan çek / senet',
+  'migration.reconcile.instrumentsTotal.received': 'Alınan çek / senet toplamı',
+  'migration.reconcile.instruments.issued': 'Verilen çek / senet',
+  'migration.reconcile.instrumentsTotal.issued': 'Verilen çek / senet toplamı',
+  'migration.mapping.noAccounting': 'Ön muhasebede cari / banka hesabı yok: çek ve senetleri eşlemek için önce Ön muhasebe → Cariler ve Kasa / banka ekranlarını açın.',
   'migration.reconcile.failed': '{count} rezervasyon aktarılamadı (aşağıda). Yer açıp ya da elle açıp mutabakatı yeniden kontrol edin.',
 });

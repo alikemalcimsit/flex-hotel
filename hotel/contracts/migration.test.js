@@ -86,4 +86,13 @@ describe('göç sihirbazı (modül 69)', () => {
     assert.deepEqual(parseMigrationRow('AGENCY_BALANCES', { sourceRef: ' TUI ', balance: '-12.500,00', dueDate: '31.01.2027' }).data, { sourceRef: 'TUI', balance: '-12500.00', dueDate: '2027-01-31' });
     assert.deepEqual(parseMigrationRow('AGENCY_BALANCES', { sourceRef: '', balance: 'x' }).errors.map((error) => error.field).sort(), ['balance', 'sourceRef']);
   });
+
+  it('çek / senet: tür ve yön Türkçe ya da İngilizce, çekte banka, verilen çekte ödeme hesabı zorunlu', () => {
+    const row = { sourceRef: 'A-1', kind: 'Çek', direction: 'Alınan', account: 'TUI', amount: '5.000,00', dueDate: '15.02.2027', bankName: 'Ziraat' };
+    assert.deepEqual(parseMigrationRow('INSTRUMENTS', row).data, { sourceRef: 'A-1', kind: 'CHEQUE', direction: 'RECEIVED', account: 'TUI', amount: '5000.00', dueDate: '2027-02-15', bankName: 'Ziraat', branch: null, drawer: null, treasury: null });
+    assert.deepEqual([parseMigrationRow('INSTRUMENTS', { ...row, kind: 'SENET', bankName: '' }).data.kind, parseMigrationRow('INSTRUMENTS', { ...row, direction: 'issued', treasury: 'Ziraat TL' }).data.direction], ['NOTE', 'ISSUED']);
+    assert.deepEqual(parseMigrationRow('INSTRUMENTS', { ...row, kind: 'Kart', direction: 'x', bankName: '' }).errors.map((error) => error.field).sort(), ['direction', 'kind']);
+    assert.deepEqual(parseMigrationRow('INSTRUMENTS', { ...row, bankName: '' }).errors.map((error) => error.field), ['bankName']);
+    assert.deepEqual(parseMigrationRow('INSTRUMENTS', { ...row, direction: 'Verilen' }).errors.map((error) => error.field), ['treasury']);
+  });
 });

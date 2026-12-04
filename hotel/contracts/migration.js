@@ -18,8 +18,14 @@ export const MIGRATION_SOURCE_LABELS = Object.freeze({ GENERIC: 'Genel Excel / C
 export const MIGRATION_SELECTABLE_SOURCES = Object.freeze(['GENERIC']);
 
 /** Aktarım sırası: misafir → gelecek rezervasyon → içerideki konaklama. */
-export const MIGRATION_ENTITIES = Object.freeze(['GUESTS', 'RESERVATIONS', 'IN_HOUSE', 'AGENCY_BALANCES']);
-export const MIGRATION_ENTITY_LABELS = Object.freeze({ GUESTS: 'Misafirler', RESERVATIONS: 'Gelecek rezervasyonlar', IN_HOUSE: 'İçerideki konaklamalar', AGENCY_BALANCES: 'Acente cari bakiyeleri' });
+export const MIGRATION_ENTITIES = Object.freeze(['GUESTS', 'RESERVATIONS', 'IN_HOUSE', 'AGENCY_BALANCES', 'INSTRUMENTS']);
+export const MIGRATION_ENTITY_LABELS = Object.freeze({
+  GUESTS: 'Misafirler',
+  RESERVATIONS: 'Gelecek rezervasyonlar',
+  IN_HOUSE: 'İçerideki konaklamalar',
+  AGENCY_BALANCES: 'Acente cari bakiyeleri',
+  INSTRUMENTS: 'Çek ve senetler',
+});
 /** Rezervasyon biçimindeki varlıklar (oda tipi / pansiyon / acente eşlemesi, rezervasyon servisinden aktarım). */
 export const MIGRATION_STAY_ENTITIES = Object.freeze(['RESERVATIONS', 'IN_HOUSE']);
 
@@ -36,8 +42,8 @@ export const MIGRATION_STATUS_LABELS = Object.freeze({
 /** Dosya / eşleme değiştirilebilen durumlar. */
 export const MIGRATION_EDITABLE_STATUSES = Object.freeze(['DRAFT', 'VALIDATED']);
 
-export const MIGRATION_MAPPING_DOMAINS = Object.freeze(['ROOM_TYPE', 'BOARD', 'AGENCY']);
-export const MIGRATION_MAPPING_DOMAIN_LABELS = Object.freeze({ ROOM_TYPE: 'Oda tipi', BOARD: 'Pansiyon', AGENCY: 'Acente' });
+export const MIGRATION_MAPPING_DOMAINS = Object.freeze(['ROOM_TYPE', 'BOARD', 'AGENCY', 'ACCOUNT', 'TREASURY']);
+export const MIGRATION_MAPPING_DOMAIN_LABELS = Object.freeze({ ROOM_TYPE: 'Oda tipi', BOARD: 'Pansiyon', AGENCY: 'Acente', ACCOUNT: 'Cari (çek / senet)', TREASURY: 'Banka hesabı (verilen çek)' });
 
 /** Bir yükleme isteğinde en çok satır (tarayıcı dosyayı bu partilerle gönderir). */
 export const MIGRATION_UPLOAD_BATCH = 2_000;
@@ -91,6 +97,19 @@ export const MIGRATION_FIELDS = Object.freeze({
     { key: 'sourceRef', label: 'Acente', required: true, hint: 'Eski sistemdeki acente adı ya da kodu; kod eşleştirmede bizdeki acenteye bağlanır', aliases: ['acente', 'acenta', 'acente adı', 'acente kodu', 'agency', 'cari', 'cari adı', 'firma'] },
     { key: 'balance', label: 'Bakiye', required: true, hint: 'Artı: acente bize borçlu (alacağımız); eksi: biz borçluyuz', aliases: ['bakiye', 'cari bakiye', 'borç', 'balance', 'tutar'] },
     { key: 'dueDate', label: 'Vade', hint: 'GG.AA.YYYY (boşsa vadesiz)', aliases: ['vade', 'vade tarihi', 'due date'] },
+  ]),
+  // Portföydeki alınan / ödenmemiş verilen çek ve senetler (kesme günü). Cari, ön muhasebedeki cariye eşlenir.
+  INSTRUMENTS: Object.freeze([
+    { key: 'sourceRef', label: 'Çek / senet no', required: true, aliases: ['çek no', 'senet no', 'seri no', 'belge no', 'cheque no', 'number', 'no'] },
+    { key: 'kind', label: 'Tür', required: true, hint: 'Çek ya da Senet', aliases: ['tür', 'tip', 'çek / senet', 'kind', 'type'] },
+    { key: 'direction', label: 'Yön', required: true, hint: 'Alınan ya da Verilen', aliases: ['yön', 'alınan / verilen', 'direction'] },
+    { key: 'account', label: 'Cari', required: true, hint: 'Alınan: kimden; verilen: kime (eski sistemdeki ad / kod)', aliases: ['cari', 'cari adı', 'firma', 'müşteri', 'acente', 'tedarikçi', 'account'] },
+    { key: 'amount', label: 'Tutar', required: true, aliases: ['tutar', 'meblağ', 'amount'] },
+    { key: 'dueDate', label: 'Vade', required: true, hint: 'GG.AA.YYYY', aliases: ['vade', 'vade tarihi', 'due date'] },
+    { key: 'bankName', label: 'Banka', hint: 'Çekte zorunlu', aliases: ['banka', 'çek bankası', 'bank'] },
+    { key: 'branch', label: 'Şube', aliases: ['şube', 'branch'] },
+    { key: 'drawer', label: 'Keşideci / borçlu', aliases: ['keşideci', 'borçlu', 'drawer'] },
+    { key: 'treasury', label: 'Ödeneceği banka hesabı', hint: 'Verilen çekte zorunlu (eski sistemdeki banka hesabı adı)', aliases: ['banka hesabı', 'ödeme hesabı', 'hesap'] },
   ]),
 });
 
@@ -159,6 +178,29 @@ const agencyBalanceSchema = z.object({
   dueDate: IMPORT_CELLS.optionalDay('Vade'),
 });
 
+const INSTRUMENT_KIND_WORDS = Object.freeze({ CEK: 'CHEQUE', CHEQUE: 'CHEQUE', SENET: 'NOTE', NOTE: 'NOTE' });
+const INSTRUMENT_DIRECTION_WORDS = Object.freeze({ ALINAN: 'RECEIVED', ALINDI: 'RECEIVED', RECEIVED: 'RECEIVED', VERILEN: 'ISSUED', VERILDI: 'ISSUED', ISSUED: 'ISSUED' });
+
+/** Çek / senet satırı. */
+const instrumentSchema = z
+  .object({
+    sourceRef: requiredText(40, 'Çek / senet no').transform((value) => value.trim()),
+    kind: cell.transform((value) => INSTRUMENT_KIND_WORDS[foldName(value)] ?? null).refine((value) => value !== null, { message: 'Tür Çek ya da Senet olmalı' }),
+    direction: cell.transform((value) => INSTRUMENT_DIRECTION_WORDS[foldName(value)] ?? null).refine((value) => value !== null, { message: 'Yön Alınan ya da Verilen olmalı' }),
+    account: requiredText(120, 'Cari').transform((value) => value.trim()),
+    amount: amount('Tutar', { required: true, min: 0.01 }),
+    dueDate: requiredDay('Vade'),
+    bankName: optionalText(80, 'Banka'),
+    branch: optionalText(80, 'Şube'),
+    drawer: optionalText(120, 'Keşideci / borçlu'),
+    treasury: optionalText(120, 'Ödeneceği banka hesabı').transform((value) => (value ? value.trim() : null)),
+  })
+  .superRefine((row, ctx) => {
+    if (row.amount === null) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'Tutar boş' });
+    if (row.kind === 'CHEQUE' && !row.bankName) ctx.addIssue({ code: 'custom', path: ['bankName'], message: 'Çekin bankası zorunlu' });
+    if (row.kind === 'CHEQUE' && row.direction === 'ISSUED' && !row.treasury) ctx.addIssue({ code: 'custom', path: ['treasury'], message: 'Verilen çekin ödeneceği banka hesabı zorunlu' });
+  });
+
 /** İçerideki konaklamanın ek alanları. */
 const inHouseExtraSchema = z.object({
   roomNumber: requiredText(20, 'Oda no').transform((value) => value.trim()),
@@ -175,7 +217,7 @@ const issuesOf = (error) => error.issues.map((issue) => ({ field: String(issue.p
  * @returns {{ data: any, errors: Array<{ field: string, message: string }> }}
  */
 export function parseMigrationRow(entity, raw) {
-  const schemas = { GUESTS: [refSchema, guestImportRowSchema], RESERVATIONS: [migrationReservationRowSchema], IN_HOUSE: [migrationReservationRowSchema, inHouseExtraSchema], AGENCY_BALANCES: [agencyBalanceSchema] }[entity];
+  const schemas = { GUESTS: [refSchema, guestImportRowSchema], RESERVATIONS: [migrationReservationRowSchema], IN_HOUSE: [migrationReservationRowSchema, inHouseExtraSchema], AGENCY_BALANCES: [agencyBalanceSchema], INSTRUMENTS: [instrumentSchema] }[entity];
   const parts = schemas.map((schema) => schema.safeParse(raw));
   const errors = parts.flatMap((part) => (part.success ? [] : issuesOf(part.error)));
   const fields = new Set();
@@ -186,7 +228,7 @@ export function parseMigrationRow(entity, raw) {
 
 /** Satırın hangi alanı hangi eşleme alanına bağlı. */
 const STAY_MAPPED_FIELDS = Object.freeze({ roomType: 'ROOM_TYPE', board: 'BOARD', agency: 'AGENCY' });
-export const MIGRATION_MAPPED_FIELDS = Object.freeze({ RESERVATIONS: STAY_MAPPED_FIELDS, IN_HOUSE: STAY_MAPPED_FIELDS, AGENCY_BALANCES: Object.freeze({ sourceRef: 'AGENCY' }) });
+export const MIGRATION_MAPPED_FIELDS = Object.freeze({ RESERVATIONS: STAY_MAPPED_FIELDS, IN_HOUSE: STAY_MAPPED_FIELDS, AGENCY_BALANCES: Object.freeze({ sourceRef: 'AGENCY' }), INSTRUMENTS: Object.freeze({ account: 'ACCOUNT', treasury: 'TREASURY' }) });
 
 const DAY_MS = 86_400_000;
 const nightsBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);

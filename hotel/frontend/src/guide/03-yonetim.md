@@ -417,7 +417,7 @@ Canlıya alırken nginx `/webhooks/`, `/webchat/` ve `/socket.io/` yollarını b
 
 **Nerede:** Yönetim → Eski sistemden geçiş, `/goc`. Yalnız ayar yönetimi izni (otelin bütün verisini yazar).
 
-Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezervasyonları**, **içerideki konaklamaları** (açık folyo bakiyesiyle) ve **acente cari bakiyelerini** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
+Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezervasyonları**, **içerideki konaklamaları** (açık folyo bakiyesiyle), **acente cari bakiyelerini** ve **çek / senet portföyünü** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
 
 > Elektraweb'in dışa aktarım biçimi herkese açık değil: örnek bir dosya gelince otomatik tanıma eklenecek. Bugün dosya **genel şablonla** yüklenir — sütunları alanlarla siz eşleştirirsiniz.
 
@@ -429,6 +429,7 @@ Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezerv
    - Rezervasyon alanları: **Kaynak rezervasyon no\***, misafir adı\* / soyadı\*, telefon, e-posta, uyruk, **Oda tipi\***, **Pansiyon\***, **Giriş\*** / **Çıkış\*** (GG.AA.YYYY), **Yetişkin\***, çocuk, **Toplam tutar\*** (eski sistemdeki fiyat, "12.500,00" olabilir), acente, not.
    - **İçerideki konaklamalar** (kesme günü otelde olan misafirler): rezervasyonun alanları + **Oda no\*** (bizdeki oda numarası) + **Açık bakiye\*** (eski sistemde folyonun o günkü bakiyesi: harcama − ödeme; fazla ödeme eksi, ör. "-300").
    - **Acente cari bakiyeleri:** **Acente\*** (eski sistemdeki ad / kod), **Bakiye\*** (artı: acente bize borçlu; eksi: biz borçluyuz), vade.
+   - **Çek ve senetler** (kesme günü portföydeki alınanlar, ödenmemiş verilenler): **Çek / senet no\***, **Tür\*** (Çek / Senet), **Yön\*** (Alınan / Verilen), **Cari\***, **Tutar\***, **Vade\***, banka (çekte zorunlu), şube, keşideci, **ödeneceği banka hesabı** (verilen çekte zorunlu).
 3. **Kod eşleştirme:** dosyadaki her oda tipi, pansiyon ve acente kodu bizdeki karşılığına bağlanır. Kod ya da adla **öneri** gelir (büyük-küçük harf ve Türkçe karakter fark etmez: "TUI" = "tui", "İstanbul Tur" = "ISTANBUL TUR"). Acentede boş bırakmak "doğrudan satış" demektir. Kaydedince prova yeniden gerekir.
 4. **Prova:** hiçbir kayıt açılmadan her satır denetlenir ve **Hazır / Atlanacak / Hatalı** olur:
    - eksik ya da biçimi bozuk alan (tarih, tutar, yetişkin sayısı);
@@ -465,9 +466,15 @@ Prova ayrıca denetler: oda bizde var mı, tipi dosyadaki oda tipiyle aynı mı,
 
 Her satır muhasebede acentenin cari hesabına **açılış fişi** olur (artı: borç — alacağımız; eksi: alacak — borcumuz), vadesiyle. Muhasebe henüz başlamamışsa kesme gününden başlar (açılış fişi bir önceki güne düşer). Acentenin carisi yoksa açılır. Sıfır bakiye atlanır; açılış bakiyesi muhasebede **zaten girilmiş** acente hatadır (cari başına tek açılış — düzeltmek için önce o fişi iptal edin). Eşlemede acentenin karşılığı seçilmeli ("doğrudan satış" olamaz).
 
-**Mutabakat** bu iki tür için ayrıca: içerideki konaklama adedi, kalan oda-gece, kalan tutar ve devir bakiyesi; acente bakiyesi adedi ve işaretli toplamı.
+### Çek ve senetler
 
-**Henüz yok (sonraki adım):** çek / senet; kesme günü sonrası fark aktarımı (prova ile kesme arasında eski sistemde açılan rezervasyonları ikinci bir dosyayla yükleyin — daha önce aktarılanlar atlanır).
+Her satır ön muhasebe portföyüne **normal yoldan** girer: alınan çek / senet **tahsilat fişiyle** (portföyde), verilen **ödeme fişiyle** (ödenecek) — sonraki işlemler (tahsile ver, tahsil, karşılıksız, ciro, ödeme) Ön muhasebe → Çek / senet'te bilinen akışla yürür. Göçün fişi **ödeme onay eşiğine gitmez** (göçün tamamı canlıya almada dört gözden geçer). Fiş carinin bakiyesini değiştirdiği için aynı tutarda **ters yönde açılış kaydı** yazılır: carinin **net bakiyesi değişmez** (cari bakiyesini "Acente cari bakiyeleri" dosyasıyla ayrıca aktarın; eski sistemdeki gibi, çekler düşülmüş hâliyle). Yevmiyede alınan çek **101 Alınan çekler ↔ 500**, senet **121 ↔ 500**, verilen çek **500 ↔ 103**.
+
+Kod eşleştirmede cari, **ön muhasebedeki carilere** (acente, tedarikçi, firma), ödeme hesabı **banka hesaplarına** bağlanır — ön muhasebe başlamamışsa liste boştur. Prova ayrıca: eşlenmemiş cari / banka hesabı, **vadesi geçmiş verilen** çek (ödendiyse aktarmayın), bizde **zaten kayıtlı** çek / senet (aynı no + banka + yön).
+
+**Mutabakat** bu türler için ayrıca: içerideki konaklama adedi, kalan oda-gece, kalan tutar ve devir bakiyesi; acente bakiyesi adedi ve işaretli toplamı; alınan ve verilen çek / senet adedi ve toplamı.
+
+**Henüz yok (sonraki adım):** kesme günü sonrası fark aktarımı (prova ile kesme arasında eski sistemde açılan rezervasyonları ikinci bir dosyayla yükleyin — daha önce aktarılanlar atlanır).
 
 ## Raporlar
 

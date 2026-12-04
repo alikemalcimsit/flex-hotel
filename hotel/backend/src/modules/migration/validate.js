@@ -121,6 +121,27 @@ async function checkAgencyRows(hotelId, rows, mappings) {
 }
 
 /**
+ * Çek / senet partisi: cari (ve verilen çekte ödeme hesabı) eşlemesi, vadesi geçmiş verilen çek (ödenmiş olabilir),
+ * aynı çek / senedin bizde zaten kayıtlı olması.
+ * @param {string} hotelId @param {any[]} rows @param {Map<string, string | null>} mappings @param {string} today
+ */
+async function checkInstrumentRows(hotelId, rows, mappings, today) {
+  const parsed = rows.map((row) => parseMigrationRow('INSTRUMENTS', row.data));
+  const numbers = [...new Set(parsed.filter((entry) => entry.data).map((entry) => entry.data.sourceRef))];
+  const existing = await prisma.instrument.findMany({ where: { hotelId, number: { in: numbers }, status: { not: 'CANCELLED' } }, select: { number: true, kind: true, direction: true, bankName: true } });
+  const known = new Set(existing.map((row) => `${row.kind}|${row.direction}|${row.number}|${row.bankName ?? ''}`));
+  return parsed.map(({ data, errors }) => {
+    if (!data) return { status: 'ERROR', errors, note: null };
+    const problems = [];
+    if (!mappings.get(`ACCOUNT:${mappingKey('ACCOUNT', data.account)}`)) problems.push({ field: 'account', message: `${data.account}: bizdeki cariyi seçin (Kod eşleştirme; ön muhasebe başlamış olmalı)` });
+    if (data.treasury && !mappings.get(`TREASURY:${mappingKey('TREASURY', data.treasury)}`)) problems.push({ field: 'treasury', message: `${data.treasury}: bizdeki banka hesabını seçin (Kod eşleştirme)` });
+    if (data.direction === 'ISSUED' && data.dueDate < today) problems.push({ field: 'dueDate', message: 'Verilen çek / senedin vadesi geçmiş: ödendiyse aktarmayın, ödenmediyse vadeyi güncelleyin' });
+    if (known.has(`${data.kind}|${data.direction}|${data.sourceRef}|${data.bankName ?? ''}`)) problems.push({ field: 'sourceRef', message: `${data.sourceRef} bizde zaten kayıtlı` });
+    return problems.length ? { status: 'ERROR', errors: problems, note: null } : { status: 'OK', errors: [], note: null };
+  });
+}
+
+/**
  * Odalar (numaraya göre), bizde şu an dolu odalar, projede birden çok konaklamada geçen oda numaraları.
  * @param {string} hotelId @param {string} projectId
  */
@@ -186,7 +207,9 @@ export async function runValidation({ hotelId, input, cursor }) {
       ? await checkGuestRows(hotelId, rows)
       : entity === 'AGENCY_BALANCES'
         ? await checkAgencyRows(hotelId, rows, await mappingTable(projectId))
-        : checkStayRows(entity, rows, await mappingTable(projectId), today, state.load, entity === 'IN_HOUSE' ? await roomContext(hotelId, projectId) : null);
+        : entity === 'INSTRUMENTS'
+          ? await checkInstrumentRows(hotelId, rows, await mappingTable(projectId), today)
+          : checkStayRows(entity, rows, await mappingTable(projectId), today, state.load, entity === 'IN_HOUSE' ? await roomContext(hotelId, projectId) : null);
 
   await prisma.$transaction(
     rows.map((row, index) => {

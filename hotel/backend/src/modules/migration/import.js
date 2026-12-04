@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { currentActor } from '@hotelos/core';
-import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_RESERVATION_BATCH, createReservationSchema, inHouseRemaining, parseMigrationRow } from '@hotelos/hotel-contracts';
+import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_RESERVATION_BATCH, createReservationSchema, inHouseRemaining, parseMigrationRow, voucherCreateSchema } from '@hotelos/hotel-contracts';
 import { recordAudit } from '../../lib/audit.js';
-import { ensureSettings, openPartnerAccount } from '../accounting/shared.js';
-import { createOpening } from '../accounting/vouchers.js';
+import { ensureSettings, openPartnerAccount, postLedger } from '../accounting/shared.js';
+import { createOpening, createVoucher } from '../accounting/vouchers.js';
+import { lockLedgerAccounts } from '../../lib/locks.js';
+import { writeWithEvents } from '../../lib/write.js';
 import { postSpecs } from '../folios/posting.js';
 import { applySystemRoomStateInTransaction } from '../rooms/service.js';
 import { prisma } from '../../db.js';
@@ -222,6 +224,75 @@ async function importAgencyBalance(hotelId, projectId, row, mappings, cutover) {
   }
 }
 
+/** Bir önceki gün. @param {string} day */
+const previousDay = (day) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Çek / senet → ön muhasebe portföyü. Normal yoldan doğar (alınan: tahsilat fişi, verilen: ödeme fişi — onay eşiğine
+ * gitmez, göçün kendi dört göz onayı var); fiş carinin bakiyesini değiştirdiği için aynı tutarda **açılış** kaydı
+ * ters yönde yazılır: carinin net bakiyesi değişmez (cari bakiyesi ayrıca aktarılır), yevmiyede alınan çek 101 ↔ 500,
+ * verilen çek 500 ↔ 103. Fiş istek kimliğiyle, açılış kaydı kaynak anahtarıyla idempotent.
+ * @param {string} hotelId @param {string} projectId @param {any} row @param {Map<string, string | null>} mappings @param {string} cutover
+ */
+async function importInstrument(hotelId, projectId, row, mappings, cutover) {
+  const data = parseMigrationRow('INSTRUMENTS', row.data).data;
+  const accountId = mappings.get(`ACCOUNT:${mappingKey('ACCOUNT', data.account)}`);
+  const received = data.direction === 'RECEIVED';
+  try {
+    await ensureSettings(hotelId, cutover);
+    const { voucher } = await createVoucher(
+      hotelId,
+      voucherCreateSchema.parse({
+        requestId: stableUuid(`${projectId}:INSTRUMENTS:${row.rowIndex}:${row.sourceRef}`),
+        type: received ? 'COLLECTION' : 'PAYMENT',
+        date: cutover,
+        ledgerAccountId: accountId,
+        description: `Eski sistemden devir ${data.kind === 'CHEQUE' ? 'çek' : 'senet'} ${data.sourceRef}`,
+        reference: data.sourceRef,
+        lines: [{
+          kind: received ? 'CHEQUE_IN' : 'CHEQUE_OUT',
+          amount: data.amount,
+          instrumentKind: data.kind,
+          number: data.sourceRef,
+          bankName: data.bankName,
+          branch: data.branch,
+          drawer: data.drawer,
+          dueDate: data.dueDate,
+          treasuryAccountId: data.treasury ? mappings.get(`TREASURY:${mappingKey('TREASURY', data.treasury)}`) : null,
+        }],
+      }),
+      { skipApproval: true },
+    );
+    await writeWithEvents(async (tx, stage) => {
+      await lockLedgerAccounts(tx, hotelId, [accountId]);
+      const opening = await postLedger(tx, {
+        hotelId,
+        accountId,
+        date: previousDay(cutover),
+        debit: received ? data.amount : undefined,
+        credit: received ? undefined : data.amount,
+        description: `Devir ${data.kind === 'CHEQUE' ? 'çek' : 'senet'} ${data.sourceRef} açılışı (eski sistem)`,
+        reference: data.sourceRef,
+        sourceType: 'OPENING',
+        sourceId: voucher.id,
+        sourceKey: `MIGRATION:INSTRUMENT:${voucher.id}`,
+        voucherId: voucher.id,
+      });
+      if (opening.created) await stage('accounting.posted', { hotelId, source: 'OPENING', sourceId: voucher.id, ledgerAccountIds: [accountId], treasuryAccountIds: [] });
+      await tx.migrationRecord.upsert({
+        where: { projectId_entity_sourceRef: { projectId, entity: 'INSTRUMENTS', sourceRef: `${row.rowIndex}:${row.sourceRef}` } },
+        create: { projectId, entity: 'INSTRUMENTS', sourceRef: `${row.rowIndex}:${row.sourceRef}`, targetId: voucher.id },
+        update: {},
+      });
+      await tx.migrationRow.update({ where: { id: row.id }, data: { status: 'IMPORTED', targetId: voucher.id } });
+    });
+  } catch (error) {
+    if (!isRowError(error) && error?.name !== 'ZodError') throw error;
+    const message = error?.name === 'ZodError' ? error.issues.map((issue) => issue.message).join('; ') : error.message;
+    await prisma.migrationRow.update({ where: { id: row.id }, data: { status: 'FAILED', errors: [{ field: '', message: String(message).slice(0, 300) }] } });
+  }
+}
+
 /**
  * Uzun iş partisi. Kesme günü (`input.cutover`) aktarım başlarken sabitlenir: iş gece yarısını geçse de içerideki
  * konaklamaların kalan geceleri aynı güne göre hesaplanır.
@@ -237,7 +308,7 @@ export async function runImport({ hotelId, input, cursor }) {
   const rows = await prisma.migrationRow.findMany({
     where: { projectId, entity, rowIndex: { gt: state.after }, status: { in: ['OK', 'IMPORTED'] } },
     orderBy: { rowIndex: 'asc' },
-    take: entity === 'GUESTS' || entity === 'AGENCY_BALANCES' ? MIGRATION_BATCH : MIGRATION_RESERVATION_BATCH,
+    take: entity === 'GUESTS' ? MIGRATION_BATCH : MIGRATION_RESERVATION_BATCH,
     select: { id: true, rowIndex: true, sourceRef: true, data: true, status: true },
   });
   if (rows.length === 0) return { cursor: { entityIndex: state.entityIndex + 1, after: -1 }, progress, done: false };
@@ -246,8 +317,9 @@ export async function runImport({ hotelId, input, cursor }) {
   else {
     const mappings = await mappingTable(projectId);
     const cutover = input.cutover ?? (await getBusinessDate(hotelId)).toISOString().slice(0, 10);
-    if (entity === 'AGENCY_BALANCES') {
-      for (const row of rows.filter((item) => item.status === 'OK')) await importAgencyBalance(hotelId, projectId, row, mappings, cutover);
+    if (entity === 'AGENCY_BALANCES' || entity === 'INSTRUMENTS') {
+      const importer = entity === 'AGENCY_BALANCES' ? importAgencyBalance : importInstrument;
+      for (const row of rows.filter((item) => item.status === 'OK')) await importer(hotelId, projectId, row, mappings, cutover);
       return { cursor: { ...state, after: rows.at(-1).rowIndex }, progress, done: false };
     }
     const rooms = entity === 'IN_HOUSE' ? new Map((await prisma.room.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, number: true } })).map((room) => [room.number, room])) : new Map();

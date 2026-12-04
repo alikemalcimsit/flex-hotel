@@ -324,4 +324,77 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     const errors = data(await call('GET', `/migration/projects/${second.id}/rows?entity=AGENCY_BALANCES&status=ERROR`)).items;
     assert.match(errors[0].errors[0].message, /açılış bakiyesi muhasebede zaten girilmiş/);
   });
+
+  it('çek / senet: portföye normal fişle (onaysız), cari net değişmez, açılış kaydı; eşleme / vade / kayıtlı hataları; mutabakat', async () => {
+    const accounting = await import('../accounting/shared.js');
+    await accounting.ensureSettings(hotelId, day(0));
+    const bank = await db.treasuryAccount.create({ data: { hotelId, kind: 'BANK', code: 'BNK-0001', name: 'Ziraat TL', bankName: 'Ziraat Bankası', currency: 'TRY', createdBy: 'test' } });
+    // Ödeme onay eşiği küçük: göçün verilen çeki yine de onaya gitmemeli.
+    await db.accountingSettings.update({ where: { hotelId }, data: { paymentApprovalAmount: '100' } });
+    const tuiAccount = await db.ledgerAccount.findFirst({ where: { hotelId, agencyId: agency.id } });
+    const project = data(await call('POST', '/migration/projects', { name: 'Çekler' }));
+    const base = `/migration/projects/${project.id}`;
+    const cheque = (patch) => ({ sourceRef: 'C-100', kind: 'Çek', direction: 'Alınan', account: 'TUI', amount: '5.000,00', dueDate: dotted(20), bankName: 'Ziraat', ...patch });
+    data(await call('POST', `${base}/rows/INSTRUMENTS`, {
+      fileName: 'cekler.csv',
+      replace: true,
+      offset: 0,
+      rows: [
+        cheque({}),
+        cheque({ sourceRef: 'V-200', direction: 'Verilen', amount: '1.200', treasury: 'Ziraat TL' }),
+        cheque({ sourceRef: 'S-300', kind: 'Senet', bankName: '', amount: '800' }),
+        cheque({ sourceRef: 'V-201', direction: 'Verilen', dueDate: dotted(-1), treasury: 'Ziraat TL' }),
+        cheque({ sourceRef: 'X-1', account: 'Bilinmeyen cari' }),
+      ],
+    }));
+    const accountDomain = data(await call('GET', `${base}/mappings`)).domains.find((domain) => domain.domain === 'ACCOUNT');
+    assert.ok(accountDomain.targets.some((target) => target.id === tuiAccount.id), 'ön muhasebedeki cariler hedef');
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'ACCOUNT', sourceCode: 'TUI', target: tuiAccount.id }, { domain: 'TREASURY', sourceCode: 'Ziraat TL', target: bank.id }] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    const errors = data(await call('GET', `${base}/rows?entity=INSTRUMENTS&status=ERROR`)).items;
+    assert.deepEqual(errors.map((row) => [row.sourceRef, row.errors[0].field]), [['V-201', 'dueDate'], ['X-1', 'account']]);
+
+    data(await call('POST', `${base}/rows/INSTRUMENTS`, { fileName: 'cekler2.csv', replace: true, offset: 0, rows: [cheque({}), cheque({ sourceRef: 'V-200', direction: 'Verilen', amount: '1.200', treasury: 'Ziraat TL' }), cheque({ sourceRef: 'S-300', kind: 'Senet', bankName: '', amount: '800' })] }));
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    data(await call('POST', `${base}/import`));
+    await runner.drainJobs({ budgetMs: 120_000 });
+    const current = data(await call('GET', base));
+    assert.equal(current.status, 'IMPORTED');
+
+    const instruments = await db.instrument.findMany({ where: { hotelId }, orderBy: { amount: 'desc' } });
+    assert.deepEqual(instruments.map((row) => [row.number, row.kind, row.direction, row.status, Number(row.amount)]), [
+      ['C-100', 'CHEQUE', 'RECEIVED', 'PORTFOLIO', 5000],
+      ['V-200', 'CHEQUE', 'ISSUED', 'OUTSTANDING', 1200],
+      ['S-300', 'NOTE', 'RECEIVED', 'PORTFOLIO', 800],
+    ]);
+    const vouchers = await db.accountingVoucher.findMany({ where: { hotelId, type: { in: ['COLLECTION', 'PAYMENT'] } } });
+    assert.ok(vouchers.every((row) => row.status === 'POSTED'), 'verilen çek eşiği aşsa da onaya gitmedi');
+    assert.equal(Number((await db.ledgerAccount.findUnique({ where: { id: tuiAccount.id } })).balance), 0, 'carinin net bakiyesi değişmedi');
+    assert.equal(await db.ledgerEntry.count({ where: { hotelId, sourceType: 'OPENING', sourceKey: { startsWith: 'MIGRATION:INSTRUMENT:' } } }), 3);
+    assert.deepEqual(current.reconciliation.instruments, {
+      received: { source: { count: 2, total: '5800.00' }, target: { count: 2, total: '5800.00' }, diff: { count: 0, totalMinor: 0 } },
+      issued: { source: { count: 1, total: '1200.00' }, target: { count: 1, total: '1200.00' }, diff: { count: 0, totalMinor: 0 } },
+    });
+    assert.equal(current.reconciliation.balanced, true);
+
+    // Yevmiye: alınan çekin fişi ve açılış kaydı birlikte 101 borç / 500 alacak (cari 120 net sıfır).
+    const ledger = await import('../ledger/journalize.js');
+    const collection = vouchers.find((row) => row.type === 'COLLECTION' && Number(row.amount) === 5000);
+    await core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, () => ledger.journalizeSource(hotelId, collection.id));
+    const lines = await db.journalLine.findMany({ where: { hotelId, entry: { sourceId: collection.id } }, include: { account: { select: { code: true } } } });
+    const net = new Map();
+    for (const line of lines) net.set(line.account.code.slice(0, 3), (net.get(line.account.code.slice(0, 3)) ?? 0) + Number(line.debit) - Number(line.credit));
+    assert.deepEqual([net.get('101'), net.get('500'), net.get('120') ?? 0], [5000, -5000, 0]);
+
+    // İkinci proje: aynı çek bizde kayıtlı.
+    const second = data(await call('POST', '/migration/projects', { name: 'Tekrar çek' }));
+    data(await call('POST', `/migration/projects/${second.id}/rows/INSTRUMENTS`, { replace: true, offset: 0, rows: [cheque({})] }));
+    data(await call('PUT', `/migration/projects/${second.id}/mappings`, { mappings: [{ domain: 'ACCOUNT', sourceCode: 'TUI', target: tuiAccount.id }] }));
+    data(await call('POST', `/migration/projects/${second.id}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    const again = data(await call('GET', `/migration/projects/${second.id}/rows?entity=INSTRUMENTS&status=ERROR`)).items;
+    assert.match(again[0].errors[0].message, /zaten kayıtlı/);
+  });
 });

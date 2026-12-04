@@ -14,17 +14,20 @@ import { assertEditable, loadProject } from './service.js';
 const MAX_DISTINCT = 500;
 const { codeOf } = IMPORT_CELLS;
 
+/** Adla eşlenen alanlar (anahtar kırpılmış metin); oda tipi ve pansiyon kodla (büyük harf). */
+const TEXT_DOMAINS = new Set(['AGENCY', 'ACCOUNT', 'TREASURY']);
+
 /** Ham hücre → eşleme anahtarı. @param {string} domain @param {unknown} value */
 export const mappingKey = (domain, value) => {
   const text = String(value ?? '').trim();
   if (!text) return null;
-  return domain === 'AGENCY' ? text.slice(0, 120) : codeOf(text);
+  return TEXT_DOMAINS.has(domain) ? text.slice(0, 120) : codeOf(text);
 };
 
 /** Dosyalardaki farklı kaynak kodları (eşleme alanı başına; varlıkların eşlenen alanlarından). @param {string} projectId */
 async function distinctSourceCodes(projectId) {
   /** @type {Record<string, Set<string>>} */
-  const result = { ROOM_TYPE: new Set(), BOARD: new Set(), AGENCY: new Set() };
+  const result = { ROOM_TYPE: new Set(), BOARD: new Set(), AGENCY: new Set(), ACCOUNT: new Set(), TREASURY: new Set() };
   for (const [entity, fields] of Object.entries(MIGRATION_MAPPED_FIELDS)) {
     for (const [field, domain] of Object.entries(fields)) {
       const rows = await prisma.$queryRaw`
@@ -40,13 +43,19 @@ async function distinctSourceCodes(projectId) {
   return Object.fromEntries(Object.entries(result).map(([domain, codes]) => [domain, [...codes].sort()]));
 }
 
-/** Eşleme hedefleri: oda tipleri, acenteler, pansiyonlar. @param {string} hotelId */
+/**
+ * Eşleme hedefleri: oda tipleri, acenteler, pansiyonlar; çek / senet için ön muhasebedeki cariler ve banka hesapları
+ * (ön muhasebe başlamamışsa boş — ekran uyarır).
+ * @param {string} hotelId
+ */
 async function mappingTargets(hotelId) {
-  const [roomTypes, agencies] = await Promise.all([
+  const [roomTypes, agencies, accounts, banks] = await Promise.all([
     prisma.roomType.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, code: true, name: true }, orderBy: { code: 'asc' } }),
     prisma.agency.findMany({ where: { hotelId }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.ledgerAccount.findMany({ where: { hotelId, isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.treasuryAccount.findMany({ where: { hotelId, kind: 'BANK', isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
   ]);
-  return { ROOM_TYPE: roomTypes, AGENCY: agencies, BOARD: BOARD_TYPES.map((code) => ({ id: code, code, name: code })) };
+  return { ROOM_TYPE: roomTypes, AGENCY: agencies, ACCOUNT: accounts, TREASURY: banks, BOARD: BOARD_TYPES.map((code) => ({ id: code, code, name: code })) };
 }
 
 /**
@@ -83,7 +92,7 @@ export async function saveMappings(hotelId, projectId, input) {
   const project = await loadProject(hotelId, projectId);
   assertEditable(project);
   const targets = await mappingTargets(hotelId);
-  const valid = { ROOM_TYPE: new Set(targets.ROOM_TYPE.map((row) => row.id)), AGENCY: new Set(targets.AGENCY.map((row) => row.id)) };
+  const valid = Object.fromEntries(['ROOM_TYPE', 'AGENCY', 'ACCOUNT', 'TREASURY'].map((domain) => [domain, new Set(targets[domain].map((row) => row.id))]));
   const problems = {};
   input.mappings.forEach((mapping, index) => {
     if (mapping.target === null) {

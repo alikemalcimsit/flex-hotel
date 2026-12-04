@@ -378,9 +378,11 @@ async function postVoucher(tx, stage, { hotelId, voucher, lines, actor }) {
 
 /**
  * Fiş gir: tahsilat, ödeme, virman, kasa / banka giriş-çıkışı. Aynı istek kimliği ikinci fiş açmaz.
- * @param {string} hotelId @param {any} input
+ * `skipApproval` yalnız sistem içi: göçün devir çekleri (modül 69) ödeme onay eşiğine gitmez — göçün tamamı canlıya
+ * almada dört göz onayından geçer. Kullanıcı ucundan verilemez.
+ * @param {string} hotelId @param {any} input @param {{ skipApproval?: boolean }} [options]
  */
-export async function createVoucher(hotelId, input) {
+export async function createVoucher(hotelId, input, { skipApproval = false } = {}) {
   const context = await hotelContext(hotelId);
   const settings = await ensureSettings(hotelId, context.today);
   assertVoucherDate(input.date, { today: context.today, startDate: settings.startDate });
@@ -394,7 +396,7 @@ export async function createVoucher(hotelId, input) {
   }
   const lines = input.lines.map((line, index) => ({ ...line, sortOrder: index + 1, treasuryAccountId: line.kind === 'CHEQUE_IN' || line.kind === 'ENDORSE' ? null : (line.treasuryAccountId ?? null) }));
   const effect = voucherEffect(input.type, input.type === 'COLLECTION' || input.type === 'PAYMENT' ? lines : [{ kind: 'TREASURY', amount: input.amount }]);
-  const approval = input.type === 'PAYMENT' && needsPaymentApproval(effect.total, settings.paymentApprovalAmount);
+  const approval = !skipApproval && input.type === 'PAYMENT' && needsPaymentApproval(effect.total, settings.paymentApprovalAmount);
   const actor = currentActor();
   try {
     const voucherId = await writeWithEvents(async (tx, stage) => {

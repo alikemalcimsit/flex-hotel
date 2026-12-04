@@ -11909,6 +11909,7 @@ enum MigrationEntity {
   RESERVATIONS
   IN_HOUSE
   AGENCY_BALANCES
+  INSTRUMENTS
 }
 
 /// Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun

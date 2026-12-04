@@ -115,6 +115,12 @@ function Reconciliation({ reconciliation, currency }) {
       [t('migration.reconcile.inHouseBalance'), formatMoney(inHouse.source.balance, currency), formatMoney(inHouse.target.balance, currency), formatMoney(inHouse.diff.balanceMinor / 100, currency)],
     );
   }
+  for (const [direction, row] of Object.entries(reconciliation.instruments ?? {})) {
+    lines.push(
+      [t(`migration.reconcile.instruments.${direction}`), row.source.count, row.target.count, row.diff.count],
+      [t(`migration.reconcile.instrumentsTotal.${direction}`), formatMoney(row.source.total, currency), formatMoney(row.target.total, currency), formatMoney(row.diff.totalMinor / 100, currency)],
+    );
+  }
   const agencies = reconciliation.agencyBalances;
   if (agencies) {
     lines.push(

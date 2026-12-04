@@ -4875,7 +4875,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > tarih, mevcut misafir, kapasite uyarısı, kanal açık uyarısı), aktarım işi (misafir → gelecek rezervasyon; rezervasyon
 > servisi üzerinden, kaynak tutarı elle fiyat, yer yoksa onaya gitmez "aktarılamadı", iletişimsiz misafire kart,
 > acente kaynağı korunur, doğrudan satış yeni kaynak `MIGRATION`), mutabakat (adet / oda-gece / tutar + misafir).
-> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); çek / senet; kesme
+> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); kesme
 > günü delta otomatiği + kanal duraklatma (bugün: ikinci dosya, aktarılanlar atlanır); ölçek / perf betiği. Ayarlar
 > (oda tipi / oda / vergi / sezon) sihirbazın değil kurulum sihirbazının (105) işi; acente kartları elle / Excel.
 > **Yapıldı (4 Ara, üçüncü dilim):** içerideki konaklamalar — **sessiz giriş** (`guest.checked_in` yok: KBS, kapı,
@@ -4883,7 +4883,11 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > folyoya vergisiz **devir bakiyesi** (`FolioItemSource.MIGRATION`; eksi bakiye DISCOUNT türünde — `FolioItem_amount_sign`).
 > Devir gelir değil: rapor / bütçe / sadakat / acente primi / fatura dışı, yevmiyede misafir alacağı ↔ `OPENING` (500).
 > Acente cari bakiyeleri → muhasebe açılış fişi (`createOpening`, artı borç / eksi alacak, vade; muhasebe yoksa kesme
-> gününden başlar). Mutabakat dört tür için. **Yapıldı (4 Ara, ikinci dilim):** `MIGRATION_COMMIT` (dört göz) ile canlıya alma — mutabakat taze hesaplanır ve
+> gününden başlar). Mutabakat dört tür için.
+> **Yapıldı (4 Ara, dördüncü dilim):** çek / senet portföyü — alınan tahsilat, verilen ödeme fişiyle (`createVoucher`
+> `skipApproval`: göç kendi dört gözünden geçer), aynı tutarda ters `OPENING` cari kaydı (cari net değişmez; yevmiye
+> 101/121 ↔ 500, 500 ↔ 103 — testte doğrulandı); eşleme alanları `ACCOUNT` (ön muhasebe carileri) ve `TREASURY`
+> (banka hesabı); prova: eşleme, vadesi geçmiş verilen, zaten kayıtlı; mutabakat yön bazında. **Yapıldı (4 Ara, ikinci dilim):** `MIGRATION_COMMIT` (dört göz) ile canlıya alma — mutabakat taze hesaplanır ve
 > tutmalı, onaylanınca proje kapanır; "mutabakatı yeniden hesapla"; hatalı / aktarılamayan satırların Excel çıktısı;
 > satır saklama işi (kapanıştan 30 gün sonra satırlar silinir, aktarım kayıtları kalır).
 > **Ekran (4 Ara):** `/goc` (Yönetim → Eski sistemden geçiş) — proje, dosya (xlsx / csv, tarayıcıda okunur, 2000'lik partiler), sütun eşleştirme (26'nın tablosu), kod eşleştirme, prova raporu (sayılar, kapasite, kanal uyarısı, hatalı satırlar), aktarım ilerlemesi (canlı), mutabakat tablosu. Tarayıcıda 40 misafir + 25 rezervasyonla (Türkçe başlıklı `;` CSV) uçtan uca denendi: mutabakat tuttu.

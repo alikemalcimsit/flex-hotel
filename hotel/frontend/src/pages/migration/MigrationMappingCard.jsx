@@ -58,6 +58,7 @@ export function MigrationMappingCard({ projectId, editable }) {
         ];
         return (
           <div key={domain.domain} className="overflow-x-auto rounded-card border border-line">
+            {['ACCOUNT', 'TREASURY'].includes(domain.domain) && domain.targets.length === 0 && <p className="px-3 pt-2 text-sm text-warning-ink">{t('migration.mapping.noAccounting')}</p>}
             <table className="w-full text-sm">
               <caption className="px-3 py-2 text-left text-sm font-semibold text-ink">{t(`migration.domain.${domain.domain}`)}</caption>
               <thead className="bg-surface-muted text-xs uppercase tracking-wide text-ink-muted">
