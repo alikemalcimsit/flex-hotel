@@ -1,6 +1,7 @@
 import { BOARD_TYPES } from './constants.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Kanal yönetimi / channel manager sözleşmeleri (modül 33).
@@ -205,7 +206,7 @@ const nameField = z
 /** "-10", "12.5", "12,5" → "12.50" biçiminde metin. */
 const markupField = z
   .union([z.string(), z.number()], { error: 'Fiyat farkı zorunlu' })
-  .transform((value) => (typeof value === 'number' ? String(value) : value.trim().replace(',', '.')))
+  .transform((value) => normalizeDecimalInput(value))
   .transform((value) => (value === '' ? '0' : value))
   .refine((value) => /^-?\d+(\.\d{1,2})?$/.test(value), { message: 'Fiyat farkı en fazla iki ondalıklı yüzde olmalı' })
   .refine((value) => Number(value) >= MIN_CHANNEL_MARKUP_PERCENT && Number(value) <= MAX_CHANNEL_MARKUP_PERCENT, {

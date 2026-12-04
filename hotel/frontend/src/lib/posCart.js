@@ -1,4 +1,4 @@
-import { MAX_POS_LINE_QUANTITY, MAX_ORDER_LINES } from '@hotelos/hotel-contracts';
+import { MAX_ORDER_LINES, MAX_POS_LINE_QUANTITY, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 
 /**
  * POS ekranının saf dönüşümleri (modül 39): sipariş sepeti, para üstü, hızlı nakit
@@ -67,7 +67,7 @@ export function cartPayload(cart, requestId) {
  * @param {string} tendered verilen @param {string} amount alınacak
  */
 export function changeDue(tendered, amount) {
-  const given = cents(String(tendered).replace(',', '.'));
+  const given = cents(normalizeDecimalInput(tendered));
   const due = cents(amount);
   if (!Number.isFinite(given) || given < due) return null;
   return money(given - due);

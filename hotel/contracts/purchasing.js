@@ -2,6 +2,7 @@ import { decimalField, expectedUpdatedAt, isoDayField, paginationQuerySchema, qu
 import { z } from './locale.js';
 import { STOCK_ITEM_GROUPS } from './recipes.js';
 import { guestInputSchema } from './reservations.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Satın alma sözleşmeleri (modül 45; talep kısmı modül 43'te kuruldu).
@@ -140,14 +141,14 @@ const intField = (label, min, max) =>
 
 const quantityField = (label) =>
   z.preprocess(
-    (value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value),
+    (value) => (typeof value === 'string' ? normalizeDecimalInput(value, REQUEST_QUANTITY_SCALE) : value),
     decimalField({ scale: REQUEST_QUANTITY_SCALE, min: 0, max: MAX_REQUEST_QUANTITY, label }),
   );
 
 const positiveQuantity = (label) => quantityField(label).refine((value) => Number(value) > 0, { message: `${label} 0'dan büyük olmalı` });
 
 const priceField = z.preprocess(
-  (value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value),
+  (value) => (typeof value === 'string' ? normalizeDecimalInput(value, UNIT_PRICE_SCALE) : value),
   decimalField({ scale: UNIT_PRICE_SCALE, min: 0, max: MAX_UNIT_PRICE, label: 'Birim fiyat' }),
 );
 
@@ -431,7 +432,7 @@ export const updatePurchaseSettingsSchema = z.object({
   expectedUpdatedAt: expectedUpdatedAt.nullish(),
   /** Bu tutar (KDV dahil) ve üstündeki sipariş onay kuyruğuna gider; 0 = onay yok. */
   orderApprovalAmount: z.preprocess(
-    (value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value),
+    (value) => (typeof value === 'string' ? normalizeDecimalInput(value) : value),
     decimalField({ scale: 2, min: 0, max: MAX_ORDER_APPROVAL_AMOUNT, label: 'Onay eşiği' }),
   ),
   defaultTaxRatePct: z.enum(PURCHASE_TAX_RATES, { error: 'KDV oranı seçin' }),

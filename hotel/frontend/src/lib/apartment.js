@@ -1,4 +1,4 @@
-import { APARTMENT_LAYOUTS, APARTMENT_METER_KIND_LABELS, APARTMENT_METER_UNITS, LEASE_PERIOD_STATUS_LABELS, LEASE_STATE_LABELS } from '@hotelos/hotel-contracts';
+import { APARTMENT_LAYOUTS, APARTMENT_METER_KIND_LABELS, APARTMENT_METER_UNITS, LEASE_PERIOD_STATUS_LABELS, LEASE_STATE_LABELS, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { getIntlLocale } from '../i18n/current.js';
 import { tNow } from '../i18n/translate.js';
 import { APARTMENT_CHANNEL } from './socket.js';
@@ -50,6 +50,6 @@ export const comma = (value) => (value === null || value === undefined ? '' : St
 
 /** Tutar metni ("1234,50" de olur) → "1234.50"; geçersiz / boşsa null. */
 export function toAmount(text) {
-  const clean = String(text ?? '').trim().replace(',', '.');
+  const clean = normalizeDecimalInput(text);
   return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean).toFixed(2) : null;
 }

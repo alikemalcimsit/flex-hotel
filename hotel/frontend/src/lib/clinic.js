@@ -1,3 +1,4 @@
+import { normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { tNow } from '../i18n/translate.js';
 import { CLINIC_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
@@ -73,6 +74,6 @@ export const weekdayLabel = (weekday) => tNow(`clinic.weekday.${weekday}`);
 
 /** "1234,50" → "1234.50"; geçersiz / boşsa null. */
 export function toAmount(text) {
-  const clean = String(text ?? '').trim().replace(',', '.');
+  const clean = normalizeDecimalInput(text);
   return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean).toFixed(2) : null;
 }

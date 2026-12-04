@@ -2,6 +2,7 @@ import { expectedUpdatedAt, isoDayField } from './fields.js';
 import { COUNTRY_CODES } from './front-desk.js';
 import { z } from './locale.js';
 import { moneyInputField } from './reservations.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Devremülk (modül 66; dördüncü dikey paket, 64 / 65 / 67 deseni).
@@ -267,7 +268,7 @@ const yearField = z.coerce.number({ error: 'Yıl sayı olmalı' }).int().min(200
 const pointsPerNight = z.coerce.number({ error: 'Puan sayı olmalı' }).int('Puan tam sayı olmalı').min(1, 'En az 1 puan').max(100_000, 'Puan çok yüksek');
 const percentField = z
   .union([z.string(), z.number()])
-  .transform((value) => String(value).trim().replace(',', '.'))
+  .transform((value) => normalizeDecimalInput(value))
   .refine((value) => /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100, { message: 'Yüzde 0 ile 100 arasında olmalı' });
 
 export const timeshareSettingsSchema = z.object({

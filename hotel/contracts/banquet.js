@@ -1,4 +1,4 @@
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
 import { guestInputSchema, moneyInputField } from './reservations.js';
@@ -312,7 +312,7 @@ const optionalMoney = (label) =>
     .optional()
     .transform((value, ctx) => {
       if (value === null || value === undefined) return null;
-      const text = String(value).trim().replace(',', '.');
+      const text = normalizeDecimalInput(value);
       if (text === '') return null;
       if (!/^\d+(\.\d{1,2})?$/.test(text)) {
         ctx.addIssue({ code: 'custom', message: `${label} geçersiz (en fazla 2 ondalık)` });
@@ -324,7 +324,7 @@ const optionalMoney = (label) =>
 const percentField = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value))
     .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), { message: `${label} geçersiz (en fazla 2 ondalık)` })
     .transform(normalizeDecimalString)
     .refine((value) => Number(value) <= 100, { message: `${label} en fazla %100` });
@@ -524,7 +524,7 @@ export const sessionParamSchema = z.object({ eventId: uuid('Geçersiz etkinlik')
 
 const quantityField = z
   .union([z.string(), z.number()], { error: 'Miktar zorunlu' })
-  .transform((value) => String(value).trim().replace(',', '.'))
+  .transform((value) => normalizeDecimalInput(value))
   .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), { message: 'Miktar geçersiz (en fazla 2 ondalık)' })
   .transform(normalizeDecimalString)
   .refine((value) => Number(value) > 0 && Number(value) <= MAX_ITEM_QUANTITY, { message: `Miktar 0'dan büyük, en fazla ${MAX_ITEM_QUANTITY.toLocaleString('tr-TR')} olmalı` });

@@ -105,7 +105,7 @@ export {
   updateConversationSchema,
   updateGuestRequestSchema,
 } from './messaging.js';
-export { normalizeDecimalString } from './decimal.js';
+export { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 export {
   EMAIL_PATTERN,
   TIME_PATTERN,

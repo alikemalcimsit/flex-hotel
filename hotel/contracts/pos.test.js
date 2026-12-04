@@ -67,7 +67,8 @@ describe('ödeme ve kasa', () => {
   it('kasa avansı ve sayım sıfır olabilir; 2 ondalık; yazım hatası sınırı', () => {
     assert.equal(openPosShiftSchema.parse({ openingFloat: '0' }).openingFloat, '0');
     assert.equal(openPosShiftSchema.parse({ openingFloat: '250,50' }).openingFloat, '250.5');
-    assert.ok(issuesOf(openPosShiftSchema.safeParse({ openingFloat: '1.234' })).openingFloat);
+    assert.equal(openPosShiftSchema.parse({ openingFloat: '1.000' }).openingFloat, '1000', 'Türkçe binlik');
+    assert.ok(issuesOf(openPosShiftSchema.safeParse({ openingFloat: '1.2345' })).openingFloat);
     assert.match(issuesOf(closePosShiftSchema.safeParse({ expectedUpdatedAt: new Date().toISOString(), countedCash: '10000001' })).countedCash, /çok yüksek/);
     assert.equal(updatePosSettingsSchema.safeParse({ adjustmentApprovalAmount: '0', cashVarianceAlert: '0' }).success, true);
   });

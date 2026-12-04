@@ -1,5 +1,5 @@
 import { TAX_APPLIES_TO, TAX_APPLIES_TO_LABELS } from './constants.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 
@@ -172,11 +172,11 @@ const uuid = (message) => z.string().uuid({ message });
 
 /**
  * Birim tutar: sıfırdan büyük, en fazla iki ondalıklı metin. Ondalık ayırıcı
- * nokta ya da virgül ("45,50"); binlik ayırıcı kabul edilmez. İndirim de
+ * nokta ya da virgül ("45,50"); Türkçe yazım okunur (`normalizeDecimalInput`: "1.250,50"). İndirim de
  * pozitif girilir, sunucu eksiye çevirir.
  */
 export const folioAmountField = z.union([z.string(), z.number()], { error: 'Tutar zorunlu' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value);
   if (!/^\d+(\.\d{1,2})?$/.test(text)) {
     ctx.addIssue({ code: 'custom', message: 'Tutar geçersiz (ör. 250 ya da 250,50; en fazla 2 ondalık)' });
     return z.NEVER;

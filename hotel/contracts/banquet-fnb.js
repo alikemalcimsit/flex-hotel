@@ -1,6 +1,6 @@
 import { MAX_EVENT_PAX, isWallTime, wallMinutes } from './banquet.js';
 import { TAX_APPLIES_TO } from './constants.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { decimalField, expectedUpdatedAt, isoDayField, paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 import { POS_STATIONS } from './pos.js';
@@ -165,13 +165,13 @@ const guestCountField = (label) =>
 const percentField = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value))
     .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), { message: `${label} geçersiz (en fazla 2 ondalık)` })
     .transform(normalizeDecimalString)
     .refine((value) => Number(value) <= 100, { message: `${label} en fazla %100` });
 
 const portionsField = z.preprocess(
-  (value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value),
+  (value) => (typeof value === 'string' ? normalizeDecimalInput(value, 3) : value),
   decimalField({ scale: 3, min: 0.001, max: MAX_PORTIONS_PER_GUEST, label: 'Kişi başı porsiyon' }),
 );
 

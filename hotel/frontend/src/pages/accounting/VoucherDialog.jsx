@@ -6,6 +6,7 @@ import {
   VOUCHER_LINE_KINDS_BY_TYPE,
   fromCents,
   needsPaymentApproval,
+  normalizeDecimalInput,
   toCents,
   voucherCreateSchema,
 } from '@hotelos/hotel-contracts';
@@ -34,7 +35,7 @@ const emptyLine = (kind) => ({ key: ++lineKey, kind, amount: '', treasuryAccount
 function linesTotal(lines) {
   let cents = 0n;
   for (const line of lines) {
-    const text = String(line.amount).trim().replace(',', '.');
+    const text = normalizeDecimalInput(line.amount);
     if (/^\d+(\.\d{1,2})?$/.test(text)) cents += toCents(text);
   }
   return fromCents(cents);
@@ -130,7 +131,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
             ledgerAccountId: ledgerAccount?.id ?? null,
             lines: lines.map((line) => ({
               kind: line.kind,
-              amount: String(line.amount).trim().replace(',', '.'),
+              amount: normalizeDecimalInput(line.amount),
               treasuryAccountId: line.kind === 'TREASURY' || line.kind === 'CHEQUE_OUT' ? line.treasuryAccountId || null : null,
               ...(line.kind === 'ENDORSE' ? { instrumentId: line.instrumentId || null } : {}),
               ...(line.kind === 'CHEQUE_IN' || line.kind === 'CHEQUE_OUT'
@@ -141,7 +142,7 @@ export function VoucherDialog({ type: initialType, account = null, treasuryAccou
         : {
             treasuryAccountId: header.treasuryAccountId || null,
             targetTreasuryAccountId: type === 'TRANSFER' ? header.targetTreasuryAccountId || null : null,
-            amount: String(header.amount).trim().replace(',', '.'),
+            amount: normalizeDecimalInput(header.amount),
             ...(TREASURY_ONLY_TYPES.includes(type) && glAccount ? { glAccountId: glAccount.id } : {}),
           }),
     };

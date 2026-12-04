@@ -1,4 +1,4 @@
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { decimalField, expectedUpdatedAt, isoDayField, listQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 
@@ -142,7 +142,7 @@ const nameField = z
 
 /** Birim fiyat: sıfırdan büyük, en fazla 2 ondalık; virgül de kabul edilir. */
 export const extrasPriceField = z.union([z.string(), z.number()], { error: 'Fiyat zorunlu' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value);
   if (!/^\d+(\.\d{1,2})?$/.test(text)) {
     ctx.addIssue({ code: 'custom', message: 'Fiyat geçersiz (ör. 45 ya da 45,50; en fazla 2 ondalık)' });
     return z.NEVER;

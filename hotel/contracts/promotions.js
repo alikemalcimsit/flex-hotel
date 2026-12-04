@@ -1,5 +1,5 @@
 import { BOARD_TYPES, MAX_STAY_NIGHTS } from './constants.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
 
@@ -218,7 +218,7 @@ const discountValueField = z.preprocess(
   z
     .union([z.string(), z.number()], { error: 'İndirim değeri geçersiz' })
     .transform((value, ctx) => {
-      const text = String(value).trim().replace(',', '.');
+      const text = normalizeDecimalInput(value);
       if (!/^\d+(\.\d{1,2})?$/.test(text)) {
         ctx.addIssue({ code: 'custom', message: 'İndirim değeri geçersiz (ör. 15 ya da 250,50; en fazla 2 ondalık)' });
         return z.NEVER;

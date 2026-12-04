@@ -2,7 +2,7 @@ import { fromCents, toCents } from './accounting.js';
 import { looksLikeCardNumber } from './front-desk.js';
 import { expectedUpdatedAt, isoDayField, optionalQueryInt, paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 
 /**
  * Demirbaş ve amortisman (modül 46) sözleşmesi.
@@ -224,7 +224,7 @@ const reasonField = (label) =>
 /** Tutar: "1250", "1250,50" ya da sayı → "1250.5"; en fazla 2 ondalık. */
 const amountField = (label) =>
   z.union([z.string(), z.number()], { error: `${label} geçersiz` }).transform((value, ctx) => {
-    const text = String(value).trim().replace(',', '.');
+    const text = normalizeDecimalInput(value);
     if (!/^\d+(\.\d{1,2})?$/.test(text)) {
       ctx.addIssue({ code: 'custom', message: `${label} geçersiz (ör. 1250 ya da 1250,50; en fazla 2 ondalık)` });
       return z.NEVER;

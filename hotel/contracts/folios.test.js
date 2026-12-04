@@ -35,8 +35,10 @@ describe('postChargeSchema', () => {
     assert.equal(parsed.quantity, 1);
   });
 
-  it('sıfır, eksi, üç ondalık ve binlik ayırıcı reddedilir', () => {
-    for (const amount of ['0', '-5', '1.234', '1.250,00', 'abc', '']) {
+  it('Türkçe yazım okunur (1.250,50 → 1250.5); sıfır, eksi, fazla ondalık ve sayı olmayan reddedilir', () => {
+    assert.equal(Number(postChargeSchema.parse(charge({ amount: '1.250,50' })).amount), 1250.5);
+    assert.equal(Number(postChargeSchema.parse(charge({ amount: '1.250' })).amount), 1250);
+    for (const amount of ['0', '-5', '1.2345', '12,345', 'abc', '']) {
       assert.equal(postChargeSchema.safeParse(charge({ amount })).success, false, amount);
     }
   });

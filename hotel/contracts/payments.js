@@ -1,4 +1,4 @@
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { isoDayField, queryBoolean } from './fields.js';
 import { PAYMENT_METHODS } from './folios.js';
 import { looksLikeCardNumber } from './front-desk.js';
@@ -124,7 +124,7 @@ export const currencyField = z
 export const paymentAmountField = z
   .union([z.string(), z.number()], { error: 'Tutar zorunlu' })
   .transform((value, ctx) => {
-    const text = String(value).trim().replace(',', '.');
+    const text = normalizeDecimalInput(value);
     if (!/^\d+(\.\d{1,2})?$/.test(text)) {
       ctx.addIssue({ code: 'custom', message: 'Tutar geçersiz (ör. 2500 ya da 2500,50; en fazla 2 ondalık)' });
       return z.NEVER;
@@ -145,7 +145,7 @@ export const paymentAmountField = z
 export const exchangeRateField = z
   .union([z.string(), z.number()], { error: 'Kur zorunlu' })
   .transform((value, ctx) => {
-    const text = String(value).trim().replace(',', '.');
+    const text = normalizeDecimalInput(value, EXCHANGE_RATE_SCALE);
     if (!new RegExp(`^\\d+(\\.\\d{1,${EXCHANGE_RATE_SCALE}})?$`).test(text)) {
       ctx.addIssue({ code: 'custom', message: `Kur geçersiz (ör. 36,1250; en fazla ${EXCHANGE_RATE_SCALE} ondalık)` });
       return z.NEVER;

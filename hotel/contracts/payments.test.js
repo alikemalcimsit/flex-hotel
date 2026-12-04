@@ -29,8 +29,9 @@ describe('receivePaymentSchema', () => {
     assert.equal(parsed.reference, null);
   });
 
-  it('sıfır, eksi, üç ondalık, binlik ayırıcı ve yazım hatası büyüklüğü reddedilir', () => {
-    for (const amount of ['0', '-5', '1.234', '1.250,00', 'abc', '', '50000001']) {
+  it('Türkçe yazım okunur; sıfır, eksi, fazla ondalık ve yazım hatası büyüklüğü reddedilir', () => {
+    assert.equal(Number(receivePaymentSchema.parse(payment({ amount: '11.496,25' })).amount), 11496.25);
+    for (const amount of ['0', '-5', '1.2345', '12,345', 'abc', '', '50000001']) {
       assert.equal(receivePaymentSchema.safeParse(payment({ amount })).success, false, amount);
     }
   });

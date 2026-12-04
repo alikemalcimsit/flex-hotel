@@ -3,6 +3,7 @@ import { expectedUpdatedAt, isoDayField } from './fields.js';
 import { COUNTRY_CODES } from './front-desk.js';
 import { z } from './locale.js';
 import { moneyInputField } from './reservations.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Klinik sözleşmeleri (modül 68; dördüncü dikey paket, 64 / 65 / 67 deseni). Tür: **ayakta tedavi + sağlık turizmi**
@@ -319,7 +320,7 @@ const timeField = (label) => z.string({ error: `${label} zorunlu` }).regex(TIME_
 const percentField = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} geçersiz` })
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value))
     .refine((value) => /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100, { message: `${label} 0–100 arasında olmalı` });
 const wallField = z.string({ error: 'Gün ve saat zorunlu' }).regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, 'Gün ve saat YYYY-AA-GGTSS:DD biçiminde olmalı');
 const versionField = z.union([expectedUpdatedAt, z.null()]).default(null);

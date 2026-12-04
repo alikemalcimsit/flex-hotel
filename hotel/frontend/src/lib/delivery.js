@@ -1,4 +1,4 @@
-import { kitchenStarted } from '@hotelos/hotel-contracts';
+import { kitchenStarted, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { tNow } from '../i18n/translate.js';
 
 /**
@@ -65,7 +65,7 @@ export function deliveryActions(order, { canOperate, canSupervise }) {
 }
 
 /** @param {string | number} value "12.50" → 1250 */
-const cents = (value) => Math.round(Number(String(value).replace(',', '.')) * 100);
+const cents = (value) => Math.round(Number(normalizeDecimalInput(value)) * 100);
 /** @param {number} value 1250 → "12.50" */
 const money = (value) => (value / 100).toFixed(2);
 

@@ -1,7 +1,7 @@
 import { z } from './locale.js';
 import { BOARD_TYPES, MAX_STAY_NIGHTS } from './constants.js';
 import { EMAIL_PATTERN, dateField, expectedUpdatedAt, paginationQuerySchema, queryBoolean } from './fields.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { couponCodeField } from './promotions.js';
 
 /**
@@ -229,11 +229,11 @@ const boardField = z.enum(BOARD_TYPES, { error: 'Geçersiz pansiyon tipi' });
 
 /**
  * Tutar: en fazla iki ondalıklı, eksi olmayan metin. Ondalık ayırıcı nokta ya
- * da virgül olabilir ("1250,50"); binlik ayırıcı kabul edilmez ("1.250" hem
- * 1250 hem 1,25 okunabilir — yanlış tutar kaydetmektense reddedilir).
+ * da virgül olabilir ("1250,50"); Türkçe yazım okunur (`normalizeDecimalInput`): virgül varsa noktalar
+ * binliktir, virgülsüz "1.250" iki ondalıklı alanda 1250'dir (1,25 olarak zaten geçersizdi).
  */
 export const moneyInputField = z.union([z.string(), z.number()], { error: 'Tutar geçersiz' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value);
   if (!/^\d+(\.\d{1,2})?$/.test(text)) {
     ctx.addIssue({ code: 'custom', message: 'Tutar geçersiz (ör. 1250 ya da 1250,50; en fazla 2 ondalık)' });
     return z.NEVER;

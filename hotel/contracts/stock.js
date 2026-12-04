@@ -1,6 +1,7 @@
 import { decimalField, expectedUpdatedAt, isoDayField, paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 import { STOCK_ITEM_GROUPS } from './recipes.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Stok çekirdeği sözleşmeleri (44'ün çekirdeği — modül 45'te kuruldu).
@@ -73,7 +74,7 @@ export const warehouseListQuerySchema = z.object({ includeInactive: queryBoolean
 export const updateMinLevelSchema = z.object({
   expectedUpdatedAt,
   minLevel: z
-    .union([z.literal(''), z.null(), z.preprocess((value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value), decimalField({ scale: STOCK_QUANTITY_SCALE, min: 0, max: MAX_STOCK_QUANTITY, label: 'Minimum seviye' }))])
+    .union([z.literal(''), z.null(), z.preprocess((value) => (typeof value === 'string' ? normalizeDecimalInput(value, STOCK_QUANTITY_SCALE) : value), decimalField({ scale: STOCK_QUANTITY_SCALE, min: 0, max: MAX_STOCK_QUANTITY, label: 'Minimum seviye' }))])
     .optional()
     .transform((value) => (value === '' || value === undefined ? null : value)),
 });
@@ -105,7 +106,7 @@ export const stockMovementListQuerySchema = paginationQuerySchema
 /** Stok miktarı (stok biriminde): "2,5" de olur. */
 const quantityField = (label, min = 0.001) =>
   z.preprocess(
-    (value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value),
+    (value) => (typeof value === 'string' ? normalizeDecimalInput(value, STOCK_QUANTITY_SCALE) : value),
     decimalField({ scale: STOCK_QUANTITY_SCALE, min, max: MAX_STOCK_QUANTITY, label }),
   );
 

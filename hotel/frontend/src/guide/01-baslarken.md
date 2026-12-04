@@ -375,6 +375,8 @@ Otelin "bugün"ü takvimden değil **gün kapanışından** okunur. Gece görevl
 
 ### Para ve vergi
 
+**Tutar yazımı:** tutarlar Türkçe yazılır: virgül ondalık, nokta binlik ayırıcıdır ("1.250,50", "1250,50" ve "1250.50" aynıdır). Virgülsüz "1.000" para alanında bindir. Kilogram, oran gibi üç ve daha fazla ondalıklı alanlarda virgülsüz nokta ondalık sayılır ("1.250" kg = 1,25 kg); karışıklık olmasın diye bu alanlarda ondalığı virgülle yazın.
+
 Bütün tutarlar otelin **tek para biriminde** tutulur. Döviz ödemeleri günlük kurla çevrilir (Kasa → Döviz kurları; kur elle girilir ya da TCMB'den otomatik çekilir). Kullanıcı menüsündeki **gösterim para birimi** tutarların yanına yalnız yaklaşık karşılık ekler, kaydı değiştirmez (yukarıda "Dil ve gösterim para birimi"). Vergiler ayarda "fiyata dahil" ya da "hariç" olarak tanımlanır; raporlardaki gelir, ADR ve RevPAR **vergiler hariç** hesaplanır. Rezervasyon ve folyo kalemlerindeki vergi dökümü aynı formülü kullanır; iki ekran arasında fark görmezsiniz.
 
 **Örnek:** Oda fiyatı 2.000 TL, KDV %10 ve konaklama vergisi %2 "fiyata dahil". Rezervasyon ekranındaki vergi dökümü net 1.785,71 + KDV 178,57 + konaklama vergisi 35,71 = 2.000,00 gösterir. Gelir raporunda o gecenin "oda geliri" 1.785,71'dir; misafirin ödediği 2.000'dir. Bir Alman misafir 100 € nakit ödedi; Kasa → Döviz kurları'ndaki günün kuruyla (ör. 38,20) 3.820,00 TL olarak kasaya işlendi; raporlar hep TL'dir.

@@ -1,6 +1,7 @@
 import { decimalField, expectedUpdatedAt, paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 import { POS_STATIONS } from './pos.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Reçete ve malzeme kartı sözleşmeleri (modül 38'in reçete kısmı — modül 43'te kuruldu).
@@ -175,7 +176,7 @@ const intField = (label, min, max) =>
     .max(max, `${label} en fazla ${max.toLocaleString('tr-TR')}`);
 
 /** Virgüllü ondalık kabul eden sayı alanı (metin olarak taşınır). */
-const decimalInput = (options) => z.preprocess((value) => (typeof value === 'string' ? value.trim().replace(',', '.') : value), decimalField(options));
+const decimalInput = (options) => z.preprocess((value) => (typeof value === 'string' ? normalizeDecimalInput(value, options.scale) : value), decimalField(options));
 
 const codeField = (label, max) =>
   z

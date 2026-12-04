@@ -4,6 +4,7 @@ import { expectedUpdatedAt, isoDayField } from './fields.js';
 import { COUNTRY_CODES } from './front-desk.js';
 import { z } from './locale.js';
 import { moneyInputField } from './reservations.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Apart / rezidans sözleşmeleri (modül 64; üçüncü dikey paket, 65 / 67 deseni).
@@ -113,7 +114,7 @@ const uuid = (message) => z.string().uuid({ message });
 const text = (label, max) => z.string().trim().max(max, `${label} en fazla ${max} karakter`).transform((value) => value || null).nullish();
 const unitPriceField = z
   .union([z.string(), z.number()])
-  .transform((value) => String(value).trim().replace(',', '.'))
+  .transform((value) => normalizeDecimalInput(value, 4))
   .refine((value) => /^\d{1,6}(\.\d{1,4})?$/.test(value), { message: 'Birim fiyat en çok 4 ondalık' });
 
 export const apartmentUnitSchema = z.object({
@@ -192,7 +193,7 @@ export const apartmentMeterReadingSchema = z.object({
   requestId: uuid('Geçersiz istek kimliği'),
   unitId: uuid('Daire seçin'),
   kind: z.enum(APARTMENT_METER_KINDS),
-  value: z.union([z.string(), z.number()]).transform((value) => String(value).trim().replace(',', '.')).refine((value) => /^\d{1,9}(\.\d{1,2})?$/.test(value), { message: 'Sayaç değeri en çok 2 ondalık' }),
+  value: z.union([z.string(), z.number()]).transform((value) => normalizeDecimalInput(value)).refine((value) => /^\d{1,9}(\.\d{1,2})?$/.test(value), { message: 'Sayaç değeri en çok 2 ondalık' }),
   meterReplaced: z.boolean().default(false),
   readOn: isoDayField.nullish(),
 });

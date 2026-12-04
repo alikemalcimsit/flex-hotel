@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MAX_OVER_RECEIPT_PCT, MAX_PURCHASE_NOTE_LENGTH, MAX_WAYBILL_LENGTH, receiveGoodsSchema } from '@hotelos/hotel-contracts';
+import { MAX_OVER_RECEIPT_PCT, MAX_PURCHASE_NOTE_LENGTH, MAX_WAYBILL_LENGTH, normalizeDecimalInput, receiveGoodsSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -73,7 +73,7 @@ export function ReceiveDialog({ order, onClose }) {
     /** @type {Record<string, string>} */
     const local = checked.ok ? {} : { ...checked.errors };
     receivable.forEach((line, index) => {
-      const value = Number(String(quantities[line.id] ?? '').replace(',', '.'));
+      const value = Number(normalizeDecimalInput(quantities[line.id], 3));
       if (value > Number(line.receivable)) local[`lines.${index}.quantity`] = t('purchasing.receive.max', { quantity: quantityText(line.receivable, line.unit) });
     });
     if (receivedOn && today && receivedOn > today) local.receivedOn = t('purchasing.receive.future');
@@ -84,7 +84,7 @@ export function ReceiveDialog({ order, onClose }) {
 
   const busy = save.isPending;
   const incomingTotal = receivable.reduce((sum, line) => {
-    const quantity = Number(String(quantities[line.id] ?? '').replace(',', '.')) || 0;
+    const quantity = Number(normalizeDecimalInput(quantities[line.id], 3)) || 0;
     const net = Math.round(quantity * Number(line.unitPrice) * 100) / 100;
     return sum + net + Math.round(net * Number(line.taxRatePct)) / 100;
   }, 0);

@@ -131,7 +131,9 @@ describe('şemalar', () => {
     assert.equal(parsed.usefulLifeYears, null);
     assert.equal(parsed.openingAccumulated, null);
     assert.equal(parsed.warrantyUntil, null);
-    const broken = assetImportRowSchema.safeParse({ ...row, cost: '15.000,00', purchaseDate: '10.01.2025' });
+    const broken = assetImportRowSchema.safeParse({ ...row, cost: '15.0000', purchaseDate: '10.01.2025' });
     assert.deepEqual([...new Set(broken.error.issues.map((issue) => issue.path[0]))].sort(), ['cost', 'purchaseDate']);
+    // Türkçe yazımlı tutar (binlik nokta, ondalık virgül) okunur.
+    assert.equal(Number(assetImportRowSchema.parse({ ...row, cost: '15.000,50' }).cost), 15000.5);
   });
 });

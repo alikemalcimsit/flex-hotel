@@ -141,7 +141,8 @@ describe('checkOutSchema / revertStaySchema', () => {
 
   it('görülen ücret tutar olarak doğrulanır', () => {
     assert.equal(checkOutSchema.parse({ expectedUpdatedAt: VERSION, expectedLateFee: '250,5' }).expectedLateFee, '250.5');
-    assert.equal(checkOutSchema.safeParse({ expectedUpdatedAt: VERSION, expectedLateFee: '1.250' }).success, false);
+    assert.equal(checkOutSchema.parse({ expectedUpdatedAt: VERSION, expectedLateFee: '1.250' }).expectedLateFee, '1250');
+    assert.equal(checkOutSchema.safeParse({ expectedUpdatedAt: VERSION, expectedLateFee: '1.2345' }).success, false);
   });
 
   it('geri alma sebepsiz olmaz', () => {

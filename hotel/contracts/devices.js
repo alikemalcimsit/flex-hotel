@@ -1,5 +1,6 @@
 import { expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Donanım entegrasyonları sözleşmeleri (modül 62): kapı kilidi, santral, POS cihazı.
@@ -532,7 +533,7 @@ export const deviceSaveSchema = z
     /** Santral tutar göndermezse dakika ücreti (başlayan dakika tam sayılır). */
     callRatePerMinute: z
       .union([z.string(), z.number()], { error: 'Dakika ücreti geçersiz' })
-      .transform((value) => String(value).trim().replace(',', '.'))
+      .transform((value) => normalizeDecimalInput(value))
       .refine((value) => /^\d{1,6}(\.\d{1,2})?$/.test(value), { message: 'Dakika ücreti geçersiz (ör. 2,50)' })
       .transform((value) => Number(value).toFixed(2))
       .default('0.00'),

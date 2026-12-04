@@ -1,5 +1,5 @@
 import { TAX_APPLIES_TO } from './constants.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { looksLikeCardNumber } from './front-desk.js';
 import { z } from './locale.js';
@@ -151,7 +151,7 @@ const reasonField = (label) =>
 const percentField = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value))
     .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), { message: `${label} geçersiz (en fazla 2 ondalık)` })
     .transform(normalizeDecimalString)
     .refine((value) => Number(value) > 0 && Number(value) <= 100, { message: `${label} 0'dan büyük, en fazla %100 olmalı` });
@@ -161,7 +161,7 @@ const cashField = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
     .transform((value, ctx) => {
-      const text = String(value).trim().replace(',', '.');
+      const text = normalizeDecimalInput(value);
       if (!text) {
         ctx.addIssue({ code: 'custom', message: `${label} zorunlu (yoksa 0 yazın)` });
         return z.NEVER;

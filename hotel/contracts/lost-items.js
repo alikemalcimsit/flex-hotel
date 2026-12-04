@@ -1,4 +1,4 @@
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { expectedUpdatedAt, isoDayField, listQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 
@@ -180,7 +180,7 @@ const shippingCostField = z
   .nullish()
   .transform((value, ctx) => {
     if (value === null || value === undefined || String(value).trim() === '') return null;
-    const raw = String(value).trim().replace(',', '.');
+    const raw = normalizeDecimalInput(value);
     if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
       ctx.addIssue({ code: 'custom', message: 'Kargo ücreti geçersiz (ör. 120 ya da 120,50)' });
       return z.NEVER;

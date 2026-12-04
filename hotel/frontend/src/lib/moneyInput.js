@@ -1,3 +1,5 @@
+import { normalizeDecimalInput } from '@hotelos/hotel-contracts';
+
 /**
  * Para girişi (ızgara hücreleri): ekranda Türkçe biçim, sunucuya düz ondalık metin.
  * Bütçe ızgarası (modül 27) ve kontrat fiyat tablosu (modül 29) ortak kullanır.
@@ -20,10 +22,7 @@ export function cellText(value) {
  * @param {string} text
  */
 export function parseCell(text) {
-  const trimmed = String(text ?? '').trim().replace(/\s/g, '');
-  if (!trimmed) return null;
-  // Türkçe biçim: nokta binlik, virgül ondalık. Yalnızca nokta varsa ve 3 haneli gruplarsa binliktir.
-  if (trimmed.includes(',')) return trimmed.replace(/\./g, '').replace(',', '.');
-  if (/^\d{1,3}(\.\d{3})+$/.test(trimmed)) return trimmed.replace(/\./g, '');
-  return trimmed;
+  // Türkçe biçim (nokta binlik, virgül ondalık) sözleşmelerdeki ortak kuralla.
+  const normalized = normalizeDecimalInput(text);
+  return normalized === '' ? null : normalized;
 }

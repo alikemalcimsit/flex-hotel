@@ -135,7 +135,9 @@ describe('kontrat fiyat satırları', () => {
     assert.equal(bad('0').success, false);
     assert.equal(bad('0,00').success, false);
     assert.equal(bad('abc').success, false);
-    assert.equal(bad('1.250').success, false, 'binlik ayırıcı belirsiz');
+    // Türkçe yazım: noktalar binlik ayırıcı ("1.250" = 1250); dört ondalık ise geçersiz.
+    assert.equal(Number(saveContractRatesSchema.parse({ expectedUpdatedAt: VERSION, rates: [{ ...rate({}), price: '1.250' }] }).rates[0].price), 1250);
+    assert.equal(bad('1.2345').success, false, 'en fazla iki ondalık');
     assert.equal(bad('999999999').success, false, 'yazım hatası üst sınırı');
     const overlapping = saveContractRatesSchema.safeParse({
       expectedUpdatedAt: VERSION,

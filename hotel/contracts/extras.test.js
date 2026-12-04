@@ -57,7 +57,8 @@ describe('fiyat listesi', () => {
     assert.equal(parsed.code, 'SU-05');
     assert.equal(parsed.price, '45.5');
     assert.equal(parsed.parLevel, 1);
-    for (const price of ['0', '-1', '100001', '1.234']) {
+    assert.equal(Number(laundryItemInputSchema.parse({ code: 'G1', name: 'Gömlek', service: 'WASH', price: '1.250' }).price), 1250, 'Türkçe binlik');
+    for (const price of ['0', '-1', '100001', '1.2345']) {
       assert.equal(laundryItemInputSchema.safeParse({ code: 'G1', name: 'Gömlek', service: 'WASH', price }).success, false, price);
     }
     assert.equal(minibarItemInputSchema.safeParse({ code: 'A B', name: 'Su', category: 'DRINK', price: '45' }).success, false);

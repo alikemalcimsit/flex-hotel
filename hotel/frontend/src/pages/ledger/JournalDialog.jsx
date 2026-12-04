@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MAX_JOURNAL_LINES, journalBalance, journalCreateSchema } from '@hotelos/hotel-contracts';
+import { MAX_JOURNAL_LINES, journalBalance, journalCreateSchema, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -16,7 +16,7 @@ import { GlAccountField } from './GlAccountField.jsx';
 
 let lineKey = 0;
 const emptyLine = () => ({ key: ++lineKey, account: null, debit: '', credit: '', description: '' });
-const normalizeAmount = (value) => String(value ?? '').trim().replace(',', '.');
+const normalizeAmount = (value) => normalizeDecimalInput(value);
 
 /**
  * Elle yevmiye fişi (modül 48): gün, açıklama, belge no ve satırlar — hesap seçici, borç ya da alacak (biri dolu),

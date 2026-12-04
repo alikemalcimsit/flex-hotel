@@ -1,4 +1,4 @@
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
 
@@ -253,11 +253,11 @@ const reasonField = (label) =>
     .min(MIN_BONUS_REASON_LENGTH, `${label} en az ${MIN_BONUS_REASON_LENGTH} karakter`)
     .max(MAX_BONUS_REASON_LENGTH, `${label} en fazla ${MAX_BONUS_REASON_LENGTH} karakter`);
 
-/** Sayı metni: virgül ondalık ayıracı kabul edilir, boşluk / binlik nokta yok. */
+/** Sayı metni: Türkçe yazım okunur (`normalizeDecimalInput`, 3 ondalık: virgülsüz noktalar ondalık kalır). */
 const quantityText = (label) =>
   z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value, 3))
     .refine((value) => value.length > 0, { message: `${label} zorunlu` })
     .transform((value, ctx) => {
       try {
@@ -270,7 +270,7 @@ const quantityText = (label) =>
 
 const rateField = z
   .union([z.string(), z.number()], { error: 'Oran zorunlu' })
-  .transform((value) => String(value).trim().replace(',', '.'))
+  .transform((value) => normalizeDecimalInput(value))
   .refine((value) => /^\d+(\.\d{1,2})?$/.test(value), { message: 'Oran geçersiz (ör. 2 ya da 2,5; en fazla 2 ondalık)' })
   .transform(normalizeDecimalString)
   .refine((value) => Number(value) > 0, { message: 'Oran 0\'dan büyük olmalı' })
@@ -287,7 +287,7 @@ const maxBonusField = z
   .optional()
   .transform((value, ctx) => {
     if (value === null || value === undefined) return null;
-    const text = String(value).trim().replace(',', '.');
+    const text = normalizeDecimalInput(value);
     if (text === '') return null;
     if (!/^\d+(\.\d{1,2})?$/.test(text)) {
       ctx.addIssue({ code: 'custom', message: 'Tavan tutarı geçersiz (en fazla 2 ondalık)' });

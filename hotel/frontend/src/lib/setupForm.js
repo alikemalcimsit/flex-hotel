@@ -1,4 +1,4 @@
-import { SETUP_MAX_ROOMS, parseRoomRanges, setupTemplate } from '@hotelos/hotel-contracts';
+import { normalizeDecimalInput, parseRoomRanges, SETUP_MAX_ROOMS, setupTemplate } from '@hotelos/hotel-contracts';
 
 /**
  * Kurulum sihirbazının form mantığı (modül 105): şablondan varsayılan değerler, kayıtlı taslağın üstüne bindirme, adım
@@ -75,7 +75,7 @@ export function stepPayload(step, form, templateKey) {
           name: type.name,
           capacityAdults: Number(type.capacityAdults),
           capacityChildren: Number(type.capacityChildren),
-          basePrice: String(type.basePrice).replace(',', '.'),
+          basePrice: normalizeDecimalInput(type.basePrice),
         })),
         groups: form.ROOMS.groups
           .filter((group) => group.range.trim() !== '')

@@ -1,5 +1,6 @@
 import { expectedUpdatedAt, paginationQuerySchema } from './fields.js';
 import { z } from './locale.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Sanal POS / ödeme geçidi sözleşmeleri (modül 50).
@@ -65,7 +66,7 @@ export const PAYMENT_LINK_PATH = '/misafir/o';
 const money = (label) =>
   z
     .union([z.string(), z.number()])
-    .transform((value) => String(value).trim().replace(',', '.'))
+    .transform((value) => normalizeDecimalInput(value))
     .refine((value) => /^\d{1,9}(\.\d{1,2})?$/.test(value), { message: `${label} "1250.00" biçiminde olmalı` })
     .refine((value) => Number(value) > 0, { message: `${label} sıfırdan büyük olmalı` });
 

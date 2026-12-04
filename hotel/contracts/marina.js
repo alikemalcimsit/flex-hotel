@@ -4,6 +4,7 @@ import { COUNTRY_CODES } from './front-desk.js';
 import { expectedUpdatedAt, isoDayField } from './fields.js';
 import { z } from './locale.js';
 import { moneyInputField } from './reservations.js';
+import { normalizeDecimalInput } from './decimal.js';
 
 /**
  * Marina sözleşmeleri (modül 67 — ikinci dikey paket, bkz. `verticals.js`).
@@ -280,7 +281,7 @@ const requiredText = (label, min, max) =>
  */
 const measureField = (label, max) =>
   z.union([z.string(), z.number()], { error: `${label} girin` }).transform((value, ctx) => {
-    const text = String(value).trim().replace(',', '.');
+    const text = normalizeDecimalInput(value);
     if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) <= 0) {
       ctx.addIssue({ code: 'custom', message: `${label} 0'dan büyük bir sayı olmalı (ör. 12,5)` });
       return z.NEVER;
@@ -296,7 +297,7 @@ const optionalMeasure = (label, max) =>
 
 /** Birim fiyat (4 ondalığa kadar: kWh fiyatı 0,4550). */
 const unitPriceField = z.union([z.string(), z.number()], { error: 'Fiyat girin' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value, 4);
   if (!/^\d+(\.\d{1,4})?$/.test(text)) {
     ctx.addIssue({ code: 'custom', message: 'Fiyat geçersiz (ör. 0,45; en fazla 4 ondalık)' });
     return z.NEVER;
@@ -310,7 +311,7 @@ const unitPriceField = z.union([z.string(), z.number()], { error: 'Fiyat girin' 
 
 /** Sayaç değeri (iki ondalığa kadar). */
 const meterValueField = z.union([z.string(), z.number()], { error: 'Sayaç değerini girin' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value);
   if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) > 99_999_999) {
     ctx.addIssue({ code: 'custom', message: 'Sayaç değeri geçersiz (ör. 15234,5)' });
     return z.NEVER;
@@ -319,7 +320,7 @@ const meterValueField = z.union([z.string(), z.number()], { error: 'Sayaç değe
 });
 
 const quantityField = z.union([z.string(), z.number()], { error: 'Adet girin' }).transform((value, ctx) => {
-  const text = String(value).trim().replace(',', '.');
+  const text = normalizeDecimalInput(value);
   if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) <= 0 || Number(text) > 1000) {
     ctx.addIssue({ code: 'custom', message: 'Adet 0 ile 1000 arasında olmalı (ör. 1 ya da 3,5 gün)' });
     return z.NEVER;

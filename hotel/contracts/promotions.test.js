@@ -46,7 +46,7 @@ describe('promosyon şeması', () => {
     assert.deepEqual(issuesOf(createPromotionSchema, { ...base, discountValue: '100' }), []);
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountValue: '' }), 'discountValue'));
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountType: 'AMOUNT', discountValue: '0' }), 'discountValue'));
-    assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountType: 'AMOUNT', discountValue: '1.234' }), 'discountValue'), 'en fazla iki ondalık');
+    assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountType: 'AMOUNT', discountValue: '1.2345' }), 'discountValue'), 'en fazla iki ondalık');
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountType: 'FREE_NIGHTS', stayNights: 3, payNights: 3 }), 'payNights'));
     assert.ok(has(issuesOf(createPromotionSchema, { ...base, discountType: 'FREE_NIGHTS', stayNights: null, payNights: 2 }), 'stayNights'));
   });

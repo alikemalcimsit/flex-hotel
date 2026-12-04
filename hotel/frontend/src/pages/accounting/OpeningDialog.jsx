@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { OPENING_SIDES, openingBalanceSchema } from '@hotelos/hotel-contracts';
+import { normalizeDecimalInput, OPENING_SIDES, openingBalanceSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -48,7 +48,7 @@ export function OpeningDialog({ target, onClose }) {
     const body = {
       requestId,
       ...(ledger ? { ledgerAccountId: target.id, side, dueDate: side === 'DEBIT' && dueDate ? dueDate : null } : { treasuryAccountId: target.id, side: 'DEBIT' }),
-      amount: String(amount).trim().replace(',', '.'),
+      amount: normalizeDecimalInput(amount),
       description: description || null,
     };
     const checked = validateWith(openingBalanceSchema, body);
