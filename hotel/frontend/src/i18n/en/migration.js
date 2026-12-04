@@ -143,11 +143,7 @@ export default Object.freeze({
 
   'migration.run.validate': 'Start dry run',
   'migration.run.import': 'Start import',
-  'migration.run.cancelJob': 'Stop',
-  'migration.run.starting': 'Starting…',
   'migration.run.started': 'Job started; it keeps running in the background even if you close the page',
-  'migration.run.progress': '{label}: {done} / {total}',
-  'migration.run.failed': 'Job failed: {error}',
   'migration.run.counts': '{entity}: {ok} ready · {skip} skipped · {error} with errors',
   'migration.run.capacityTitle': 'Capacity warning',
   'migration.run.capacity': '{roomType} · {day}: demand {demand}, rooms {rooms}',

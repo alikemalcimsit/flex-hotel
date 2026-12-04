@@ -138,4 +138,8 @@ export default Object.freeze({
   'components.idScan.scanWithCamera': 'Scan with camera',
   'components.idScan.readBadge': 'Read from ID',
   'components.idScan.readBadgeAt': 'Read from ID · {date}',
+  'components.job.progress': '{label}: {done} / {total}',
+  'components.job.starting': 'Starting…',
+  'components.job.cancel': 'Stop',
+  'components.job.failed': 'Job failed: {error}',
 });

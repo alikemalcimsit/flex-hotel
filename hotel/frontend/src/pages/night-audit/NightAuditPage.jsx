@@ -1,18 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Checkbox, Input, Textarea } from '@hotelos/ui';
+import { JobProgress } from '../../components/JobProgress.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { parseAmountInput } from '../../lib/amountInput.js';
-import { formatMoney } from '../../lib/format.js';
-import { openShiftReportPdf, useCloseDay, useNightAuditStatus } from '../../lib/nightAudit.js';
+import { formatDate, formatMoney } from '../../lib/format.js';
+import { fetchClosure, openShiftReportPdf, useCloseDay, useNightAuditStatus } from '../../lib/nightAudit.js';
 import { methodLabel } from '../../lib/payments.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ClosureSummary } from './ClosureSummary.jsx';
 
-const STEPS = Object.freeze(['noShows', 'roomCharges', 'cashCount', 'variance', 'close']);
+const STEPS = Object.freeze(['departures', 'noShows', 'roomCharges', 'cashCount', 'variance', 'close']);
 
 /** "1050.00" − "1000.00" gösterim için (sunucu asıl hesabı yapar). */
 const variance = (counted, expected) => (Number(counted || 0) - Number(expected || 0)).toFixed(2);
@@ -34,8 +35,8 @@ function parseCounts(methods, counted) {
 }
 
 /**
- * Gün kapanış sihirbazı (modül 18): gelmeyenler → oda ücretleri → kasa sayımı →
- * fark → kapat. Önizleme adımları veriyi yazmaz; yalnız "Günü kapat" işler.
+ * Gün kapanış sihirbazı (modül 18): gecikmiş çıkışlar → gelmeyenler → oda ücretleri →
+ * kasa sayımı → fark → kapat. Çıkışı yapılmamış konaklama varken ilerlenemez (sunucu da kapatmaz). Önizleme adımları veriyi yazmaz; yalnız "Günü kapat" işler.
  */
 export function NightAuditPage() {
   const t = useT();
@@ -49,6 +50,7 @@ export function NightAuditPage() {
   const [note, setNote] = useState('');
   const [waiveNoShowFees, setWaiveNoShowFees] = useState(false);
   const [closed, setClosed] = useState(/** @type {any} */ (null));
+  const [startedJobId, setStartedJobId] = useState(/** @type {string | null} */ (null));
 
   const status = statusQuery.data;
   const currency = status?.currency ?? '';
@@ -60,6 +62,27 @@ export function NightAuditPage() {
     return [...expected.entries()].map(([method, exp]) => ({ method, expected: exp }));
   }, [status]);
 
+  // Kapanış işi: bu sayfada başlatılan ya da (sayfa yenilendiyse) sürmekte olan.
+  const jobId = startedJobId ?? status?.closeJobId ?? null;
+  const day = status?.businessDay;
+  const onJobFinished = useCallback(
+    async (job) => {
+      setStartedJobId(null);
+      if (job.status !== 'SUCCEEDED') {
+        statusQuery.refetch();
+        return;
+      }
+      try {
+        const closure = await fetchClosure(job.result?.day ?? day);
+        setClosed({ ...closure, noShowFailures: job.result?.noShowFailures ?? 0 });
+        toastSuccess(t('nightAudit.closedToast', { day: closure.day }));
+      } catch (error) {
+        toastError(/** @type {Error} */ (error).message);
+      }
+    },
+    [day, statusQuery, t],
+  );
+
   if (statusQuery.isPending || statusQuery.isError) {
     return (
       <div className="space-y-6">
@@ -70,7 +93,9 @@ export function NightAuditPage() {
   }
 
   const { amounts, invalid } = parseCounts(methods, counted);
-  const blocked = step === STEPS.indexOf('cashCount') && invalid.length > 0;
+  const overdue = status.overdueDepartures ?? [];
+  const blocked =
+    (step === STEPS.indexOf('departures') && overdue.length > 0) || (step === STEPS.indexOf('cashCount') && invalid.length > 0);
   const submit = async () => {
     try {
       const body = {
@@ -79,8 +104,7 @@ export function NightAuditPage() {
         waiveNoShowFees,
       };
       const result = await closeDay.mutateAsync(body);
-      setClosed(result);
-      toastSuccess(t('nightAudit.closedToast', { day: status.businessDay }));
+      setStartedJobId(result.jobId);
     } catch (error) {
       toastError(/** @type {Error} */ (error).message);
     }
@@ -117,14 +141,24 @@ export function NightAuditPage() {
 
       {!canClose && <Alert tone="info" title={t('nightAudit.viewOnlyTitle')} >{t('nightAudit.viewOnly')}</Alert>}
 
+      {jobId && (
+        <Card>
+          <div className="space-y-3">
+            <p className="text-sm text-ink-muted">{t('nightAudit.runningHint')}</p>
+            <JobProgress jobId={jobId} cancellable={false} onFinished={onJobFinished} />
+          </div>
+        </Card>
+      )}
+
       <Stepper step={step} />
 
       <Card>
-        {step === 0 && <NoShowStep noShows={status.noShows} />}
-        {step === 1 && <RoomChargeStep inHouse={status.inHouse} businessDay={status.businessDay} />}
-        {step === 2 && <CashCountStep methods={methods} counted={counted} invalid={invalid} setCounted={setCounted} currency={currency} />}
-        {step === 3 && <VarianceStep methods={methods} amounts={amounts} currency={currency} />}
-        {step === 4 && (
+        {step === 0 && <DeparturesStep overdue={overdue} refreshing={statusQuery.isFetching} onRefresh={() => statusQuery.refetch()} />}
+        {step === 1 && <NoShowStep noShows={status.noShows} />}
+        {step === 2 && <RoomChargeStep inHouse={status.inHouse} businessDay={status.businessDay} />}
+        {step === 3 && <CashCountStep methods={methods} counted={counted} invalid={invalid} setCounted={setCounted} currency={currency} />}
+        {step === 4 && <VarianceStep methods={methods} amounts={amounts} currency={currency} />}
+        {step === 5 && (
           <CloseStep
             status={status}
             note={note}
@@ -147,8 +181,8 @@ export function NightAuditPage() {
             {t('nightAudit.next')}
           </Button>
         ) : (
-          <Button icon="checkCircle" disabled={!canClose || closeDay.isPending} onClick={submit}>
-            {closeDay.isPending ? t('nightAudit.closing') : t('nightAudit.closeDay')}
+          <Button icon="checkCircle" disabled={!canClose || closeDay.isPending || Boolean(jobId)} onClick={submit}>
+            {closeDay.isPending || jobId ? t('nightAudit.closing') : t('nightAudit.closeDay')}
           </Button>
         )}
       </div>
@@ -176,6 +210,46 @@ function Stepper({ step }) {
   );
 }
 
+/**
+ * Çıkış günü gelmiş ama çıkışı yapılmamış konaklamalar: her satır rezervasyona gider (çıkış ya da uzatma orada).
+ * @param {{ overdue: Array<{ id: string, confirmationCode: string, checkOut: string, roomNumber: string | null, guestName: string }>, refreshing: boolean, onRefresh: () => void }} props
+ */
+function DeparturesStep({ overdue, refreshing, onRefresh }) {
+  const t = useT();
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-ink">{t('nightAudit.step.departures')}</h2>
+        <Button variant="outline" size="sm" icon="rotateCcw" disabled={refreshing} onClick={onRefresh}>
+          {t('nightAudit.departures.refresh')}
+        </Button>
+      </div>
+      {overdue.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t('nightAudit.departures.none')}</p>
+      ) : (
+        <>
+          <Alert tone="warning">{t('nightAudit.departures.blocked', { count: overdue.length })}</Alert>
+          <ul className="divide-y divide-line rounded-card border border-line">
+            {overdue.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+                <span>
+                  <span className="font-medium text-ink">{row.confirmationCode}</span>{' '}
+                  <span className="text-ink-muted">
+                    {t('nightAudit.departures.row', { room: row.roomNumber ?? '—', guest: row.guestName, date: formatDate(row.checkOut) })}
+                  </span>
+                </span>
+                <Link to={`/rezervasyonlar/${row.id}`} className="font-semibold text-ink underline-offset-2 hover:underline">
+                  {t('nightAudit.departures.open')}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** @param {{ noShows: Array<{ id: string, confirmationCode: string, checkIn: string }> }} props */
 function NoShowStep({ noShows }) {
   const t = useT();
@@ -191,7 +265,7 @@ function NoShowStep({ noShows }) {
             {noShows.map((row) => (
               <li key={row.id} className="flex items-center justify-between px-4 py-2 text-sm">
                 <span className="font-medium text-ink">{row.confirmationCode}</span>
-                <span className="text-ink-muted">{t('nightAudit.noShow.checkIn', { date: row.checkIn })}</span>
+                <span className="text-ink-muted">{t('nightAudit.noShow.checkIn', { date: formatDate(row.checkIn) })}</span>
               </li>
             ))}
           </ul>

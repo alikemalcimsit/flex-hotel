@@ -162,6 +162,41 @@ describe('gün kapanış (entegrasyon)', { skip }, () => {
     assert.equal(result.shift.countedTotal, '250.00');
   });
 
+  it('çıkış günü gelmiş ama çıkışı yapılmamış konaklama varsa gün kapanmaz; durum listeler', async () => {
+    const overdue = await seedInHouse({ checkIn: -2, checkOut: 0, roomNumber: '101' });
+    await seedInHouse({ checkIn: -1, checkOut: 2, roomNumber: '102' });
+
+    const status = await nightAudit.getAuditStatus(hotelId);
+    assert.deepEqual(status.overdueDepartures.map((row) => [row.id, row.roomNumber, row.checkOut]), [[overdue.id, '101', day(0)]]);
+    assert.equal(status.overdueDepartures[0].guestName, 'Mehmet Kaya');
+
+    await assert.rejects(as(DESK, () => nightAudit.closeDay(hotelId, { counts: [] })), { code: 'OVERDUE_DEPARTURES' });
+    assert.equal(core.toIsoDay(await businessDate.getBusinessDate(hotelId)), day(0), 'gün ilerlemedi');
+    assert.equal(await db.nightAudit.count({ where: { hotelId, status: 'CLOSED' } }), 0);
+  });
+
+  it('kapanış arka plan işi: istek iş açar (IN_PROGRESS), iş partiler hâlinde gelmeyenleri düşer ve günü kapatır', async () => {
+    const { registerNightAuditJobs } = await import('./jobs.js');
+    const runner = await import('../jobs/runner.js');
+    registerNightAuditJobs();
+    await seedInHouse({ roomNumber: '101' });
+    await seedNoShow({ roomNumber: '102' });
+
+    const { jobId, day: closing } = await as(DESK, () => nightAudit.requestCloseDay(hotelId, { counts: [{ method: 'CASH', counted: '0.00' }], waiveNoShowFees: true }));
+    assert.equal(closing, day(0));
+    const running = await nightAudit.getAuditStatus(hotelId);
+    assert.deepEqual([running.status, running.closeJobId], ['IN_PROGRESS', jobId]);
+    const again = await as(DESK, () => nightAudit.requestCloseDay(hotelId, { counts: [] }));
+    assert.equal(again.jobId, jobId, 'aynı gün için ikinci istek açık işi döndürür');
+
+    await runner.drainJobs({ budgetMs: 60_000 });
+    const job = await db.backgroundJob.findUnique({ where: { id: jobId } });
+    assert.equal(job.status, 'SUCCEEDED', job.lastError ?? '');
+    const audit = await db.nightAudit.findFirst({ where: { hotelId, status: 'CLOSED' } });
+    assert.deepEqual([audit.closedBy, audit.noShowCount, audit.roomChargeStays], [DESK, 1, 1]);
+    assert.equal(core.toIsoDay(await businessDate.getBusinessDate(hotelId)), day(1));
+  });
+
   it('startNightAudit IN_PROGRESS işaretler ve night.audit.started yayınlar', async () => {
     await seedInHouse({ roomNumber: '101' });
     const status = await as(DESK, () => nightAudit.startNightAudit(hotelId));

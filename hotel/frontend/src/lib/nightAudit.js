@@ -42,6 +42,7 @@ export function useStartNightAudit() {
 }
 
 /** Günü kapat. @returns kapanış DTO'su */
+/** Kapanışı başlatır (arka plan işi; `{ jobId, day }` döner). */
 export function useCloseDay() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -49,6 +50,9 @@ export function useCloseDay() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: nightAuditKeys.all }),
   });
 }
+
+/** Kapanmış günün özeti (iş bitince). @param {string} day */
+export const fetchClosure = (day) => api(`/night-audit/closures/${day}`);
 
 /** Devir raporu PDF'ini yeni sekmede aç. @param {string} day */
 export async function openShiftReportPdf(day) {

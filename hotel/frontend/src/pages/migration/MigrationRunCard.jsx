@@ -1,48 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MIGRATION_ENTITIES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
+import { JobProgress } from '../../components/JobProgress.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
-import { jobKeys, useJob } from '../../lib/jobs.js';
+import { jobKeys } from '../../lib/jobs.js';
 import { downloadProblemRows, migrationErrorText, migrationKeys } from '../../lib/migration.js';
 import { Link } from 'react-router-dom';
 import { toastError, toastSuccess } from '../../store/toast.js';
-
-/**
- * İşin ilerleme çubuğu (modül 69): yüzde bilinmiyorsa belirsiz. Bitince çağırana haber verir.
- * @param {{ jobId: string | null, onFinished: () => void }} props
- */
-function JobProgress({ jobId, onFinished }) {
-  const t = useT();
-  const { job, isOpen, percent } = useJob(jobId);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (isOpen) wasOpen.current = true;
-    else if (wasOpen.current && job) {
-      wasOpen.current = false;
-      onFinished();
-    }
-  }, [isOpen, job, onFinished]);
-  const cancel = useMutation({ mutationFn: () => apiPost(`/jobs/${jobId}/cancel`), onError: (error) => toastError(error.message) });
-  if (!job) return null;
-  if (job.status === 'FAILED') return <Alert tone="danger">{t('migration.run.failed', { error: job.lastError ?? '—' })}</Alert>;
-  if (!isOpen) return null;
-  return (
-    <div className="flex flex-col gap-2" role="status">
-      <div className="flex items-center justify-between gap-3 text-sm text-ink-soft">
-        <span>{job.progress?.label ? t('migration.run.progress', { label: job.progress.label, done: job.progress.done ?? 0, total: job.progress.total ?? '?' }) : t('migration.run.starting')}</span>
-        <Button size="sm" variant="ghost" onClick={() => cancel.mutate()} disabled={cancel.isPending || job.cancelRequested}>{t('migration.run.cancelJob')}</Button>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-muted">
-        <div className={`h-full bg-sec transition-all ${percent === null ? 'w-1/3 animate-pulse' : ''}`} style={percent === null ? undefined : { width: `${percent}%` }} />
-      </div>
-    </div>
-  );
-}
 
 const EXPORT_PAGE = 200;
 

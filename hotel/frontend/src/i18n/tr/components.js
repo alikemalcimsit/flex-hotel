@@ -131,4 +131,8 @@ export default Object.freeze({
   'components.idScan.scanWithCamera': 'Kamerayla tara',
   'components.idScan.readBadge': 'Kimlikten okundu',
   'components.idScan.readBadgeAt': 'Kimlikten okundu · {date}',
+  'components.job.progress': '{label}: {done} / {total}',
+  'components.job.starting': 'Başlıyor…',
+  'components.job.cancel': 'Durdur',
+  'components.job.failed': 'İş başarısız: {error}',
 });

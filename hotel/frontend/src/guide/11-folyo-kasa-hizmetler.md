@@ -774,17 +774,18 @@ Seçili gün için: **Minibar** — folyoya yazılan (odadaki + geç kalem), kay
 
 İş günü **son kapatılan günün ertesidir**. Hiç kapanış yoksa takvim günü kullanılır. Gün kapatılmadan iş günü ilerlemez: oda ücretleri yazılmaz, "bugün gelecekler" değişmez, kasanın günü değişmez, raporların "bugün"ü değişmez. Takvimden ileri bir gün kapatılamaz ("gün gelmedi"); aynı gün iki kez kapatılamaz.
 
-### Sihirbaz — 5 adım
+### Sihirbaz — 6 adım
 
 Adımlar ilerlerken **veri yazılmaz**; yalnızca son adımdaki "Günü kapat" işler. İki görevli aynı anda kapatamaz (başlatan "devam ediyor" işaretler).
 
 | Adım | Ne gösterir | Ne yaparsınız |
 | --- | --- | --- |
-| 1. Gelmeyenler | Giriş günü bugün olan, gelmemiş rezervasyonlar (misafir, tip, ilk gece ücreti) | Listeyi kontrol edin; geç gelecek misafir için kapanışı erteleyin ya da sonra "geri al" kullanın |
-| 2. Oda ücretleri | İçerideki konaklamalar ve bu gece yazılacak ücretler; iş günü | Kontrol |
-| 3. Kasa sayımı | Yöntem bazında **beklenen** (sistemdeki işlenmiş ödemeler); her yöntem için **sayılan** girilir (nakit döviz kendi para biriminde) | Çekmeceyi sayın, yazın |
-| 4. Fark | Beklenen − sayılan, yöntem bazında | Farkı açıklayın (devir notuna) |
-| 5. Günü kapat | "Gelmeyen ücretini uygulama" seçeneği, **Devir notu**, uyarı: geri alınamaz | "Günü kapat" |
+| 1. Çıkışlar | Çıkış günü gelmiş (bugün ya da önce) ama **çıkışı yapılmamış** konaklamalar: oda, misafir, çıkış günü | Her biri için **Rezervasyonu aç** → çıkışı yapın ya da konaklamayı uzatın; **Listeyi yenile**. Liste boşalmadan ilerlenemez, sunucu da günü kapatmaz (`OVERDUE_DEPARTURES`): bu misafirlerin gecesi envanterde boş sayılır, ücret yazılmaz — gelir kaçar |
+| 2. Gelmeyenler | Giriş günü bugün olan, gelmemiş rezervasyonlar (misafir, tip, ilk gece ücreti) | Listeyi kontrol edin; geç gelecek misafir için kapanışı erteleyin ya da sonra "geri al" kullanın |
+| 3. Oda ücretleri | İçerideki konaklamalar ve bu gece yazılacak ücretler; iş günü | Kontrol |
+| 4. Kasa sayımı | Yöntem bazında **beklenen** (sistemdeki işlenmiş ödemeler); her yöntem için **sayılan** girilir (nakit döviz kendi para biriminde). Tutar Türkçe yazılır (11.496,25 ya da 11496,25); okunamayan tutarda alan uyarır | Çekmeceyi sayın, yazın |
+| 5. Fark | Beklenen − sayılan, yöntem bazında | Farkı açıklayın (devir notuna) |
+| 6. Günü kapat | "Gelmeyen ücretini uygulama" seçeneği, **Devir notu**, uyarı: geri alınamaz | "Günü kapat" — kapanış **arka plan işi** olarak çalışır: ekranda ilerleme çubuğu (gelmeyenler, oda ücretleri, kapanış), sayfadan ayrılsanız da tamamlanır; geri döndüğünüzde çubuk kaldığı yerden görünür, bitince özet açılır |
 
 Yetkiniz yoksa sihirbazı yalnızca görürsünüz ("Görüntüleme yetkisi" uyarısı).
 

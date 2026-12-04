@@ -1740,6 +1740,10 @@ Göçün uzun işleri (modül 69): prova ve aktarım. Proje durumu işle birlikt
 (başarısız / iptalde DRAFT); aktarım IMPORTING → IMPORTED (mutabakatla; başarısız / iptalde VALIDATED, aktarılanlar
 kalır ve tekrar çalıştırmada atlanır).
 
+### night-audit
+
+Gün kapanışının uzun işi (modül 18): gelmeyenler partiler hâlinde, oda ücretleri, kapanış kaydı.
+
 ### notifications
 
 Aralık sabitleri: `DISPATCH_INTERVAL_MS` = 15_000 · `STALE_RECOVERY_INTERVAL_MS` = 60_000 · `OVERDUE_SCAN_INTERVAL_MS` = 60_000 · `DELIVERY_REPORT_INTERVAL_MS` = 120_000 · `ALERT_PURGE_INTERVAL_MS` = 60 * 60_000

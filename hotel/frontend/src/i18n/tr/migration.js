@@ -61,11 +61,7 @@ export default Object.freeze({
 
   'migration.run.validate': 'Provayı başlat',
   'migration.run.import': 'Aktarımı başlat',
-  'migration.run.cancelJob': 'Durdur',
-  'migration.run.starting': 'Başlıyor…',
   'migration.run.started': 'İş başladı; sayfayı kapatsanız da arka planda sürer',
-  'migration.run.progress': '{label}: {done} / {total}',
-  'migration.run.failed': 'İş başarısız: {error}',
   'migration.run.counts': '{entity}: {ok} hazır · {skip} atlanacak · {error} hatalı',
   'migration.run.capacityTitle': 'Kapasite uyarısı',
   'migration.run.capacity': '{roomType} · {day}: talep {demand}, oda {rooms}',
