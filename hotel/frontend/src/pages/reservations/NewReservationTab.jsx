@@ -68,7 +68,8 @@ export function NewReservationTab() {
   const can = useCan();
   const canOverridePrice = can(PERMISSIONS.RESERVATIONS_PRICE_OVERRIDE);
   const canSeeApprovals = can(PERMISSIONS.APPROVALS_VIEW);
-  const { today } = useHotelToday();
+  // Gün gece yarısından önce kapandıysa işlem günü yarındır: dünden rezervasyon açılamaz.
+  const { operationalDay: today } = useHotelToday();
   const hotel = useHotelContext().data;
   const defaultBoard = hotel?.defaultBoardType ?? 'BB';
   const { roomTypes } = useRoomTypes();
@@ -83,6 +84,12 @@ export function NewReservationTab() {
   const [mode, setMode] = useState('single');
   const [checkIn, setCheckIn] = useState(() => (validDay(params.get('giris')) ? params.get('giris') : today));
   const [checkOut, setCheckOut] = useState(() => (validDay(params.get('cikis')) ? params.get('cikis') : addDaysIso(validDay(params.get('giris')) ? params.get('giris') : today, 1)));
+  // İş günü bağlamla sonradan gelebilir: geçmişte kalan varsayılan giriş işlem gününe ilerler (bağlantıdan gelen tarih korunur).
+  useEffect(() => {
+    if (validDay(params.get('giris')) || checkIn >= today) return;
+    setCheckIn(today);
+    setCheckOut((current) => (current > today ? current : addDaysIso(today, 1)));
+  }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
   const [single, setSingle] = useState({ roomTypeId: params.get('tip') ?? '', adults: '2', children: '0', boardType: '', packageId: '' });
   const [groupName, setGroupName] = useState('');
   const [lines, setLines] = useState(() => [newLine('')]);

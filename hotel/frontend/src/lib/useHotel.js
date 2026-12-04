@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api.js';
+import { operationalDay } from './operationalDay.js';
 
 /**
  * Otel kaydı kabukta ve birçok ekranda okunur ama nadiren değişir; her
@@ -55,12 +56,14 @@ export function useHotelContext() {
  * kullanılır — ekran boş beklemesin, bağlam gelince kendiliğinden düzelir. Gün, saat dilimiyle burada hesaplanır
  * (önbellekteki bağlam gece yarısından sonra da doğru günü verir).
  *
- * `businessDate`: otelin iş günü (gün kapanışıyla ilerler; bağlam yüklenmediyse yok).
+ * `businessDate`: otelin iş günü (gün kapanışıyla ilerler; bağlam yüklenmediyse yok). `operationalDay`: ikisinden geç
+ * olanı — yeni kayıtların varsayılan günü (gece yarısından önce kapanınca yarın).
  *
- * @returns {{ today: string, timeZone: string, businessDate: string | undefined }}
+ * @returns {{ today: string, timeZone: string, businessDate: string | undefined, operationalDay: string }}
  */
 export function useHotelToday() {
   const { data } = useHotelContext();
   const timeZone = data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return { today: todayInTimeZone(timeZone), timeZone, businessDate: data?.businessDate };
+  const today = todayInTimeZone(timeZone);
+  return { today, timeZone, businessDate: data?.businessDate, operationalDay: operationalDay(today, data?.businessDate) };
 }

@@ -9,7 +9,6 @@ import { monthStart } from '../../lib/accounting.js';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { ledgerKeys } from '../../lib/ledger.js';
-import { ledgerPeriodEnd } from '../../lib/ledgerPeriod.js';
 import { closingSides, onlyActiveRows, parentIdsOf, signedBalanceText, toggleCollapsed, visibleTreeRows } from '../../lib/ledgerTree.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 
@@ -23,8 +22,7 @@ const INDENT_REM = 1.1;
 export function TrialBalancePage() {
   const t = useT();
   const departmentOptions = [{ value: '', label: t('ledger.trial.allDepartments') }, ...GL_DEPARTMENTS.map((value) => ({ value, label: t(`ledger.department.${value}`) }))];
-  const { today, businessDate } = useHotelToday();
-  const periodEnd = ledgerPeriodEnd(today, businessDate);
+  const { operationalDay: periodEnd } = useHotelToday();
   // Kullanıcı tarih seçene kadar dönem varsayılandan türer: iş günü bağlamla sonradan gelir.
   const [chosenPeriod, setPeriod] = useState(null);
   const period = chosenPeriod ?? { from: monthStart(periodEnd), to: periodEnd };
