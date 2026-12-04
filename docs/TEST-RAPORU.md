@@ -223,3 +223,24 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ✅ Mizan dengeli; banket havalesi (YEV-2026-00010, 12.375), restoran ve ön büro tahsilatları, mal kabul fişleri doğru hesaplarda.
 - ❌→✅ Gün kapanışı gece yarısından önce yapılınca iş günü yarına geçiyor ama mizanın varsayılan dönemi takvim gününde bitiyordu: yeni iş gününün fişleri (banka 12.375 dahil) mizanda görünmüyordu. Otel bağlamı iş gününü de döndürüyor, mizan ikisinden geç olanı kullanıyor, kapanış bitince bağlam tazeleniyor (test eklendi).
+
+### Anket ve memnuniyet (uçtan uca, gerçek e-posta ve OpenAI ile)
+
+- Kurulum: anket ayarı açıldı → ekran iki eksiği açıkça söyledi (portal adresi yok, açık bildirim kanalı yok). Yerel SMTP yakalayıcısıyla e-posta kanalı kuruldu, test iletisi ulaştı (Türkçe karakterler doğru).
+- ✅ Davetler zamanlanmış işle gitti: çıkış sonrası anket ve online check-in davetleri misafirin diline göre (TR / EN).
+- ✅ Misafir anketi (ayrı misafir uygulaması): NPS 3, puanlar 3-2-4-1-2, iki yorum → teşekkür + Google yorum bağlantısı (puandan bağımsız gösterilir — Google kuralı).
+- ✅ Düşük puan takibi: kayıt açıldı (NPS 3, 2,4 / 5, hedef 48 saat) → üstlen → görüşme notu → "Telafi edildi" ile kapat; değişmez kayıt.
+- ✅ Rapor: NPS −100, bölüm puanları, AI konu etiketleri ("kahvaltı" → yiyecek-içecek), AI özeti (gpt-4.1) temalar, alıntılar, öneriler.
+- ❌→✅ AI özeti "Çıkışta 40 dakika bekledim" temasını "Nötr" etiketliyordu ve ondalığı "2.4" yazıyordu: isteme tema tonu ve Türkçe ondalık tarifi eklendi, gerçek modelle doğrulandı ("Olumsuz", "2,4").
+- ❌→✅ Özet ekranı bitişi yalnız canlı olaydan öğreniyordu; olay kaçınca (sunucu yeniden başladı) özet hazır olduğu hâlde "Yazılıyor…"da takılı kaldı. Yazılırken 4 sn'de bir yoklanıyor; takılı ekran kendiliğinden düzeldi.
+- ⚠️→✅ Misafir portalı ayarında adres alanı boşken panelin adresiyle önerilir ama kaydedilmemişti — ekran kayıtlıymış gibi görünüyordu (anketler bu yüzden gitmiyordu). Öneri olduğu ve kaydedilene kadar davet / anket gitmeyeceği yazıyor.
+- ℹ️ Yerel geliştirmede `/misafir/...` bağlantıları panel sunucusunda açılmaz (misafir uygulaması ayrı sunucuda, `npm run dev:guest`, :5176); canlıda `dist/misafir` aynı alan adında — sorun yok.
+- ℹ️ Fatma Yıldız'ın anketi 25–27 Ekim konaklamasını anıyor: demo verisindeki gecikmiş çıkış bugün kapatıldığı için.
+
+### Güvenlik: SMTP ile iç ağ erişimi (SSRF)
+
+- ❌→✅ Bildirim kanallarında SMTP sunucusu olarak 127.0.0.1 kabul ediliyordu ve canlıda da engel yoktu: çok otelli sistemde bir otel yöneticisi bu alanla sunucunun iç ağını / bulut meta-veri adresini yoklayabilirdi. Webhook ve iCal'deki koruma SMTP'ye de uygulandı: canlıda iç adres reddedilir ("SMTP sunucusu iç ağ adresine çıkıyor"), bağlantı çözülen adrese kurulur (DNS yeniden bağlama aradan geçemez), TLS sertifikası girilen adla doğrulanır (testler eklendi). Diğer dış bağlantıların adresleri sabit (iyzico, Channex, TCMB, Netgsm).
+
+### Fiyat ajanı
+
+- ❌→✅ 30 günden ileri bir dönem için öneri onaya gönderilirken onay süresi 30 gün sınırını aşıyordu ("expiresInMs çok büyük") ve öneri hiç oluşmuyordu — ajanın uzak tarih (bayram, sezon) önerileri sessizce kayboluyordu. Süre en fazla 30 gün (test eklendi).
