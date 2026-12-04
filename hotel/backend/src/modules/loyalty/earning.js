@@ -2,6 +2,8 @@ import { LEDGER_PAYMENT_METHODS, pointsForSpend, tierFor } from '@hotelos/hotel-
 import { NotFoundError } from '../../lib/errors.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { accountForGuest, expiryFor, hotelContext, loadLoyaltySettings, lockAccount, prisma, restoreLots, writeTransaction } from './shared.js';
+import { getActiveTaxes } from '../settings/service.js';
+import { netOfTaxes } from './net-spend.js';
 
 /**
  * Puan kazanma (modül 56): folyo ve spa kasası kaynaklı. Her kaynak **hedefe eşitlenir**: hedef puan − bu kaynaktan yazılmış
@@ -74,10 +76,11 @@ export async function syncFolioPoints(hotelId, folioId) {
   if (folio.status === 'CLOSED' && settings.isEnabled) {
     const [sum, ledgerPaid] = await Promise.all([
       // Eski sistemden devir (modül 69) bizde yapılan harcama değil: puan kazandırmaz.
-      prisma.folioItem.aggregate({ where: { folioId, hotelId, deletedAt: null, type: { not: 'TAX' }, source: { not: 'MIGRATION' } }, _sum: { total: true } }),
+      // Vergi hariç tutar (`netAmount`): fiyata dahil KDV de kalemin toplamının içinde; ayrı vergi kalemleri de düşer.
+      prisma.folioItem.aggregate({ where: { folioId, hotelId, deletedAt: null, type: { not: 'TAX' }, source: { not: 'MIGRATION' } }, _sum: { netAmount: true } }),
       settings.excludeLedgerPaid ? prisma.payment.findFirst({ where: { folioId, hotelId, status: 'POSTED', method: { in: [...LEDGER_PAYMENT_METHODS] }, kind: 'PAYMENT' }, select: { id: true } }) : null,
     ]);
-    spend = String(sum._sum.total ?? '0');
+    spend = String(sum._sum.netAmount ?? '0');
     if (ledgerPaid) reason = 'acente / cari ödemeli folyo puan kazanmaz';
     else {
       const account = await prisma.loyaltyAccount.findUnique({ where: { guestId: folio.reservation.guestId }, select: { qualifyingPoints: true } });
@@ -114,7 +117,8 @@ export async function syncSpaPoints(hotelId, appointmentId) {
   if (!appointment.guestId) return { posted: false, skipped: 'Randevu bir misafir kartına bağlı değil' };
   const anyWritten = await prisma.loyaltyTransaction.findFirst({ where: { hotelId, sourceType: 'SPA', sourceId: appointmentId }, select: { id: true } });
   if ((!settings.isEnabled || !settings.earnOnSpa) && !anyWritten) return { posted: false, skipped: 'Spa harcaması puan kazanmıyor (ayar)' };
-  const spend = String(appointment.paidTotal ?? '0');
+  // Kasada ödenen vergili toplam: puan vergi hariç tutardan (spa kategorisinin vergileri düşülür).
+  const spend = netOfTaxes(String(appointment.paidTotal ?? '0'), await getActiveTaxes(hotelId), 'SPA');
   let target = 0;
   if (appointment.status === 'COMPLETED' && settings.isEnabled && settings.earnOnSpa) {
     const account = await prisma.loyaltyAccount.findUnique({ where: { guestId: appointment.guestId }, select: { qualifyingPoints: true } });

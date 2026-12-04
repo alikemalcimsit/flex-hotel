@@ -164,6 +164,15 @@ describe('sadakat (entegrasyon)', { skip }, () => {
     assert.equal((await accountOf(guest.id)).balance, 300);
   });
 
+  it('fiyata dahil KDV de puana sayılmaz: 1.100 (KDV %10 dahil) harcama → vergi hariç 1.000 → 100 puan', async () => {
+    await db.tax.create({ data: { hotelId, name: 'KDV', rate: '10', isIncluded: true, appliesTo: ['OTHER'] } });
+    cache.cache.invalidatePrefix('settings:');
+    const { guest, folio } = await stay({ amount: '1100.00' });
+    await settle(folio);
+    const account = await accountOf(guest.id);
+    assert.equal(account.balance, 100);
+  });
+
   it('puan kullanma: folyoya indirim, sınırlar, çift gönderim; indirim iptal edilince puan iade; açık folyo yoksa ret', async () => {
     const first = await stay({ amount: '30000.00' });
     await settle(first.folio);
