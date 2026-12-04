@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MARINA_METER_KINDS, MARINA_METER_UNITS, marinaMeterCharge } from '@hotelos/hotel-contracts';
+import { MARINA_METER_KINDS, MARINA_METER_UNITS, marinaMeterCharge, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, EmptyState, Input, Select, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -37,9 +37,9 @@ export function MeterIndex() {
   return <Navigate to={can(PERMISSIONS.MARINA_OPERATE) ? '/marina/sayac/tur' : '/marina/sayac/gecmis'} replace />;
 }
 
-/** Virgüllü sayı metni → "1234.50" (geçersizse null). */
+/** Türkçe sayı metni ("1.234,50") → "1234.50" (geçersizse null). */
 function toValue(text) {
-  const clean = String(text ?? '').trim().replace(',', '.');
+  const clean = normalizeDecimalInput(text);
   return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean).toFixed(2) : null;
 }
 

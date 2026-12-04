@@ -1,14 +1,5 @@
 import { useState } from 'react';
-import {
-  ASSET_A4_LABELS_PER_SHEET,
-  ASSET_DISPOSAL_TYPES,
-  ASSET_LABEL_FORMATS,
-  assignAssetSchema,
-  disposalResult,
-  disposeAssetSchema,
-  returnAssetSchema,
-  transferAssetSchema,
-} from '@hotelos/hotel-contracts';
+import { ASSET_A4_LABELS_PER_SHEET, ASSET_DISPOSAL_TYPES, ASSET_LABEL_FORMATS, assignAssetSchema, disposalResult, disposeAssetSchema, returnAssetSchema, transferAssetSchema, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { Alert, Input, Select, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -135,7 +126,7 @@ export function DisposeAssetDialog({ asset, onClose }) {
   const action = useAssetAction({ onDone: onClose });
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
   const sold = values.type === 'SOLD';
-  const priceText = values.price.replace(',', '.');
+  const priceText = normalizeDecimalInput(values.price);
   const preview = disposalResult({ cost: asset.cost, accumulated: asset.accumulated, price: sold && /^\d+(\.\d{1,2})?$/.test(priceText) ? priceText : null });
   const gain = Number(preview.gainLoss);
 

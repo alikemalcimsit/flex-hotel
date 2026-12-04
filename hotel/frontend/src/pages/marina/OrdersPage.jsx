@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MARINA_ORDER_STATUSES, marinaOrderCreateSchema, marinaServiceCharge } from '@hotelos/hotel-contracts';
+import { MARINA_ORDER_STATUSES, marinaOrderCreateSchema, marinaServiceCharge, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { Alert, Button, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -154,10 +154,11 @@ function OrderDialog({ onClose }) {
   const services = useQuery({ queryKey: marinaKeys.services({ active: true }), queryFn: () => api(withQuery('/marina/services', { limit: 200 })) });
   const service = services.data?.find((row) => row.id === serviceId) ?? null;
   let estimate = null;
-  if (service && boat && /^\d+([.,]\d{1,2})?$/.test(quantity.trim())) {
+  const quantityText = normalizeDecimalInput(quantity);
+  if (service && boat && /^\d+(\.\d{1,2})?$/.test(quantityText)) {
     try {
       // Tahmin: kartın boyuyla (kesin tutar "yapıldı"da sözleşmenin faturalanan boyuyla hesaplanır).
-      estimate = marinaServiceCharge({ unit: service.unit, price: service.price, quantity: Number(quantity.replace(',', '.')).toFixed(2), billedLength: Number(boat.length).toFixed(2) });
+      estimate = marinaServiceCharge({ unit: service.unit, price: service.price, quantity: Number(quantityText).toFixed(2), billedLength: Number(boat.length).toFixed(2) });
     } catch {
       estimate = null;
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { APARTMENT_METER_KINDS, apartmentMeterCharge, apartmentMeterReadingSchema } from '@hotelos/hotel-contracts';
+import { APARTMENT_METER_KINDS, apartmentMeterCharge, apartmentMeterReadingSchema, normalizeDecimalInput } from '@hotelos/hotel-contracts';
 import { Button, Checkbox, Input, Select } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -19,9 +19,9 @@ import { ApartmentGuard, Tag } from './ApartmentShared.jsx';
 /** Sayaç türü seçenekleri (etkin dilde; çizimde çağrılır). */
 const kindOptions = () => APARTMENT_METER_KINDS.map((value) => ({ value, label: meterKindLabel(value) }));
 
-/** Virgüllü sayı metni → "1234.50" (geçersizse null). */
+/** Türkçe sayı metni ("1.234,50") → "1234.50" (geçersizse null). */
 function toValue(text) {
-  const clean = String(text ?? '').trim().replace(',', '.');
+  const clean = normalizeDecimalInput(text);
   return /^\d+(\.\d{1,2})?$/.test(clean) ? Number(clean).toFixed(2) : null;
 }
 
