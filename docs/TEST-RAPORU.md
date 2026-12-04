@@ -82,7 +82,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### 6. Kasa — döviz kurları
 
 - ✅ "TCMB'den şimdi çek": 03.12.2026 bülteni, USD 50,7936 · EUR 54,9925 · GBP 65,7879 yazıldı.
-- ⚠️ "TCMB'den otomatik çek" yeni otelde **kapalı** geliyor; açılmazsa kur her gün elle çekilmeli / girilmeli. Varsayılanın açık olması önerilir (karar kullanıcıda).
+- ✅ "TCMB'den otomatik çek" artık varsayılan **açık** (kullanıcı kararı): ayarı hiç kaydedilmemiş otel de saatlik turda kur alır; kapatan otel almaz. Test eklendi.
 
 ### 15. AI asistan (gerçek model)
 
@@ -94,9 +94,9 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ❌→✅ Kasa sayımına Türkçe tutar ("11.496,25" ya da "11496,25") yazınca fark ekranı **NaN TRY** gösteriyordu; sunucu da virgüllü tutarı kabul etmezdi. Ortak çözümleyici (`lib/amountInput.js`) eklendi; okunamayan tutarda alan uyarısı ve "İleri" kapalı.
 - ❌→✅ Kapanış geçmişinde React anahtar uyarısı (satırlarda kimlik yoktu).
-- ⚠️ **Uzun kapanış zaman aşımına düşüyor**: 223 gelmeyenle istek ~3 dk sürdü; ekran 20 sn'de "Sunucu zamanında yanıt vermedi" dedi ama kapanış arka planda tamamlandı. Kullanıcı başarısız sanıp tekrar dener. Öneri: kapanışı uzun iş çerçevesine (ilerleme çubuğu) taşımak.
-- ⚠️ **Gecikmiş çıkışlar**: çıkış günü geçmiş ama içeride görünen konaklamalar (yerelde 46) kapanışta sayılmıyor, gece ücreti yazılmıyor, uyarı yok → gelir kaçağı. Karar: kapanışı durdur / uyar / otomatik uzat.
-- ℹ️ Gelmeyen listesi sayfasız (223 satır) ve tarihler ham ISO ("2026-09-16").
+- ❌→✅ **Uzun kapanış zaman aşımına düşüyordu** (223 gelmeyen, ~3 dk; ekran 20 sn'de "yanıt vermedi" dedi, kapanış arka planda bitti). Kullanıcı kararıyla kapanış arka plan işine taşındı: ilerleme çubuğu, sayfa yenilense de sürer, bitince özet açılır; gelmeyenler 50'lik partilerle.
+- ❌→✅ **Gecikmiş çıkışlar** kapanışta sayılmıyordu (gece ücreti yok, uyarı yok → gelir kaçağı). Kullanıcı kararı "kapanışı durdur": sihirbazın ilk adımı **Çıkışlar**; liste boşalmadan ilerlenemez, sunucu `OVERDUE_DEPARTURES` ile reddeder. Yerelde 45 konaklama listelendi.
+- ℹ️ Gelmeyen listesi sayfasız (223 satır). Tarihler artık Türkçe ("16 Eyl 2026").
 
 ### 14. Kat hizmetleri
 
@@ -106,7 +106,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### 39. Restoran
 
 - ✅ Masa aç → sipariş (tükenen ürün eklenemiyor) → mutfağa gönder → odaya yaz (oda no ile arama) → folyoya restoran kalemi, adisyon numarasıyla.
-- ⚠️ **Alkollü içecek vergisi**: vergi kategorilerinde "alkol" yok; rakı / şarap / bira yemekle aynı %10 KDV'ye giriyor (Türkiye'de %20). Kategori eklenmeli (POS, minibar, banket, fatura) — karar bekliyor.
+- ⚠️ **Alkollü içecek vergisi**: vergi kategorilerinde "alkol" yok; rakı / şarap / bira yemekle aynı %10 KDV'ye giriyordu (Türkiye'de %20). Kullanıcı kararı: şimdilik **Diğer** kategorisi + %20 (kılavuza yazıldı). Demo menüsünde alkoller hâlâ Restoran kategorisinde.
 - ℹ️ Odaya yaz penceresinde çıkış tarihi ham ("2026-12-07"); tutar kutusu "1880.00".
 
 ### 34. Dinamik fiyat ve fiyat ajanı
