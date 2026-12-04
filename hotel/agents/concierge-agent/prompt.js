@@ -134,6 +134,9 @@ const lang = (language) => (TEMPLATE_LANGUAGES.has(language) ? language : 'en');
 
 /** @param {string} day "YYYY-MM-DD" */
 const dotted = (day) => day.split('-').reverse().join('.');
+/** Tutar misafirin dilinde (6.000,00 / 6,000.00); para birimi kodu ayrıca yazılır. @param {string} amount @param {'tr' | 'en'} l */
+const money = (amount, l) =>
+  new Intl.NumberFormat(l === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(amount));
 
 /**
  * Rezervasyon açıldı (modelden değil şablondan: kod ve tutar asla uydurulmaz).
@@ -151,7 +154,7 @@ export function confirmationMessage(reservation, language) {
       reservation.status === 'PENDING' ? 'Rezervasyon talebiniz alındı.' : 'Rezervasyonunuz oluşturuldu.',
       `Onay kodu: ${reservation.confirmationCode}`,
       `${dotted(reservation.checkIn)} – ${dotted(reservation.checkOut)} · ${reservation.roomTypeName} · ${party('tr')}`,
-      `Toplam: ${reservation.totalPrice} ${reservation.currency}`,
+      `Toplam: ${money(reservation.totalPrice, 'tr')} ${reservation.currency}`,
       reservation.status === 'PENDING' ? 'Ekibimiz kısa süre içinde kesinleştirip size bilgi verecek.' : 'Görüşmek üzere!',
     ].join('\n');
   }
@@ -159,7 +162,7 @@ export function confirmationMessage(reservation, language) {
     reservation.status === 'PENDING' ? 'Your booking request has been received.' : 'Your booking is confirmed.',
     `Confirmation code: ${reservation.confirmationCode}`,
     `${dotted(reservation.checkIn)} – ${dotted(reservation.checkOut)} · ${reservation.roomTypeName} · ${party('en')}`,
-    `Total: ${reservation.totalPrice} ${reservation.currency}`,
+    `Total: ${money(reservation.totalPrice, 'en')} ${reservation.currency}`,
     reservation.status === 'PENDING' ? 'Our team will confirm it shortly.' : 'See you soon!',
   ].join('\n');
 }

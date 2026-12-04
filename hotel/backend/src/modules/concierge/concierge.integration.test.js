@@ -244,7 +244,7 @@ describe('konuşarak rezervasyon (modül 8, entegrasyon)', { skip }, () => {
     );
     assert.match(outgoing[2].text, /Talebiniz alındı/);
     assert.match(outgoing[3].text, new RegExp(`Onay kodu: ${reservation.confirmationCode}`));
-    assert.match(outgoing[3].text, /Toplam: 6000\.00 TRY/);
+    assert.match(outgoing[3].text, /Toplam: 6\.000,00 TRY/);
     assert.ok(outgoing.every((message) => message.delivery === 'SENT'), 'web chat geçidi hepsini iletti');
     assert.ok(messages.some((message) => message.internal && /AI rezervasyon isteği gönderdi/.test(message.text)));
     // Router'ın niyeti misafir mesajında (gelen kutusu rozeti).

@@ -123,8 +123,9 @@ describe('sabit mesajlar', () => {
     const tr = confirmationMessage(reservation, 'tr');
     assert.match(tr, /Onay kodu: DEM4XK7/);
     assert.match(tr, /15\.10\.2026 – 18\.10\.2026 · Standart · 2 yetişkin, 1 çocuk/);
-    assert.match(tr, /Toplam: 6000\.00 TRY/);
+    assert.match(tr, /Toplam: 6\.000,00 TRY/);
     assert.match(confirmationMessage(reservation, 'de'), /Confirmation code: DEM4XK7/);
+    assert.match(confirmationMessage(reservation, 'en'), /Total: 6,000\.00 TRY/);
     assert.match(confirmationMessage({ ...reservation, status: 'PENDING' }, 'tr'), /talebiniz alındı[\s\S]*kesinleştirip/);
   });
 
