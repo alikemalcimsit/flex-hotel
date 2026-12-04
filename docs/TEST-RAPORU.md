@@ -8,10 +8,10 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 |---|---|---|---|---|
 | 1 | Ayarlar ve fiyat planları (çekirdek) | /ayarlar /ice-aktar /kilavuz /kurulum /goc | ⏳ | |
 | 2 | Kullanıcı, rol ve yetki (çekirdek) | /ayarlar/kullanicilar /ayarlar/roller | ⏳ | |
-| 3 | Odalar ve oda planı (çekirdek) | /odalar /oda-plani | ⏳ | |
-| 4 | Rezervasyon (çekirdek) | /rezervasyonlar /gruplar | ⏳ | |
-| 5 | Ön büro (giriş / çıkış) (çekirdek) | /on-buro | ⏳ | |
-| 6 | Folyo, ödeme ve kasa (çekirdek) | /folyolar /kasa | ⏳ | |
+| 3 | Odalar ve oda planı (çekirdek) | /odalar /oda-plani | ❌→✅ | Otomatik atama, çıkışı gecikmiş misafirin odasını veriyordu (düzeltildi, test eklendi). Oda planı ekranı ayrıca denenecek. |
+| 4 | Rezervasyon (çekirdek) | /rezervasyonlar /gruplar | ⚠️ | Yeni rezervasyon: müsaitlik, gece gece fiyat, KDV, iptal politikası, mükerrer misafir sorusu çalışıyor. Liste tablosunda "Durum" sütunu 1280 px'te kesiliyor. |
+| 5 | Ön büro (giriş / çıkış) (çekirdek) | /on-buro | ✅ | Gecikmiş çıkış (ödeme → çıkış, oda kirliye düşer); giriş: önceki misafir içerideyse engel + başka oda seçimi, pasaport. |
+| 6 | Folyo, ödeme ve kasa (çekirdek) | /folyolar /kasa | ✅ | Harcama (hazır açıklama, KDV önizleme, boş açıklama reddi), kartla kısmi ödeme (slip no zorunlu), bakiye doğru. Kasa ekranları ayrıca denenecek. |
 | 7 | Gün sonu kapanışı (çekirdek) | /gun-kapanis | ⏳ | |
 | 8 | Bildirim merkezi (çekirdek) | /bildirimler | ⏳ | |
 | 9 | Onay kuyruğu (çekirdek) | /onaylar | ⏳ | |
@@ -63,3 +63,18 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 ## Ayrıntılar
 
+## Ayrıntılar
+
+### Genel (ilk tur, 4 Ara)
+
+- ❌→✅ **Girişten sonra kalınan sayfaya dönülmüyordu**: oturum düşünce kullanıcı panele atılıyordu. Düzeltildi (`lib/returnTo.js`, yalnız site içi yol).
+- ⚠️ **Yan menü**: "Ön büro" başlığı altında 40'tan fazla madde (restoran, muhasebe, İK, bordro, stok…). Bölümlere ayırma kararı kullanıcıda.
+- ⚠️ Ödeme penceresinde tutar kutusu "11546.25" gösteriyor; başka yerlerde Türkçe biçim (11.546,25).
+- ℹ️ Kasa vardiyası açık değilken nakit ödeme alınabiliyor — Kasa modülünde bakılacak.
+- ℹ️ Yerel kopyanın verisi eski: 46 gecikmiş çıkış, bazı odalarda misafirsiz "dolu" işareti (demo tohumu). Yazılım hatası değil.
+- ℹ️ Muhasebe aktörü nakit ödemeyi kasaya işleyemeyip görev açtı ("Ön büro · Nakit · TRY için kasa / banka eşlemesi yok") — yapılandırma eksiği; mesaj nereden düzeltileceğini söylüyor.
+- ℹ️ Yerelde sayfa geçişleri birkaç saniye: tünel üzerinden uzak veritabanı (canlıda yok).
+
+### 3. Odalar — otomatik oda atama
+
+- ❌→✅ Bugün girecek misafire, çıkış günü geçmiş ama hâlâ içeride olan misafirin odası atanıyordu (envanter o geceyi boş sayıyor). Giriş ekranı engelliyordu ama resepsiyon her seferinde oda değiştirmek zorunda kalırdı. Düzeltildi: bugünkü gelişte içeride misafiri olan oda aday değil; regresyon testi eklendi (oda servisi 60/60).
