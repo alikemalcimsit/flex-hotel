@@ -14,6 +14,7 @@ import {
   roomReadiness,
   sameAmount,
   stayFeeAmount,
+  redactStayRow,
 } from './rules.js';
 
 /**
@@ -191,5 +192,34 @@ describe('oda hazırlığı', () => {
     assert.equal(roomReadiness({ housekeepingStatus: 'DIRTY' }, { occupied: false, blocked: false }), 'DIRTY');
     assert.equal(roomReadiness({ housekeepingStatus: 'CLEANING' }, { occupied: false, blocked: false }), 'CLEANING');
     assert.equal(roomReadiness({ housekeepingStatus: 'INSPECTED' }, { occupied: false, blocked: false }), 'READY');
+  });
+});
+
+describe('liste satırı izinlere göre ayıklanır (kat görevlisi telefon ve tutar görmez)', () => {
+  const row = {
+    confirmationCode: 'X1',
+    room: { number: '101' },
+    guest: { id: 'g', name: 'Ece Çetin', phone: '+905551003962', idMasked: '100••••46', hasIdentity: true, nationality: 'TR' },
+    vehiclePlate: '34 ABC 12',
+    totalPrice: '7887.00',
+    balance: '120.00',
+    checkoutOpenBalance: '120.00',
+    depositAmount: '500.00',
+    depositMethod: 'CASH',
+    earlyCheckInFee: null,
+    lateCheckOutFee: '300.00',
+  };
+
+  it('kat görevlisi: oda, ad ve tarihler kalır; telefon, kimlik, plaka ve tutarlar gider', () => {
+    const out = redactStayRow(row, ['stays.view', 'rooms.view']);
+    assert.deepEqual([out.room.number, out.guest.name, out.guest.phone, out.guest.idMasked, out.vehiclePlate], ['101', 'Ece Çetin', null, null, null]);
+    assert.deepEqual([out.totalPrice, out.balance, out.checkoutOpenBalance, out.depositAmount, out.depositMethod, out.lateCheckOutFee], [null, null, null, null, null, null]);
+    assert.equal(row.guest.phone, '+905551003962', 'girdi değişmez');
+  });
+
+  it('ön büro hepsini görür; muhasebe tutarları görür ama telefonu görmez', () => {
+    assert.deepEqual(redactStayRow(row, ['stays.view', 'stays.manage', 'folio.view']), row);
+    const accounting = redactStayRow(row, ['stays.view', 'folio.view']);
+    assert.deepEqual([accounting.guest.phone, accounting.totalPrice], [null, '7887.00']);
   });
 });

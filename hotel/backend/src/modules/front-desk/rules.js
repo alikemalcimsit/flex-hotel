@@ -1,5 +1,5 @@
 import { DAY_MS, eachNight, isZero, percentOf, subtract, sum, toDecimal, toIsoDay, toMoneyString, toUtcDayStart } from '@hotelos/core';
-import { utcToZonedWallTime, zonedWallTimeToUtc } from '@hotelos/hotel-contracts';
+import { PERMISSIONS, utcToZonedWallTime, zonedWallTimeToUtc } from '@hotelos/hotel-contracts';
 
 /**
  * Check-in / check-out'un saf kuralları (modül 6) — veritabanına dokunmaz,
@@ -218,4 +218,31 @@ export function roomReadiness(room, { occupied, blocked }) {
   if (room.housekeepingStatus === 'DIRTY') return 'DIRTY';
   if (room.housekeepingStatus === 'CLEANING') return 'CLEANING';
   return 'READY';
+}
+
+/** Telefon, kimlik özeti ve plaka: konaklamayı yöneten (ön büro) ya da misafir kartlarını gören. */
+const GUEST_DETAIL_PERMISSIONS = Object.freeze([PERMISSIONS.STAYS_MANAGE, PERMISSIONS.GUESTS_VIEW]);
+/** Fiyat, bakiye, teminat ve ek ücretler: folyo, ödeme ya da kasa yetkisi olan. */
+const MONEY_PERMISSIONS = Object.freeze([PERMISSIONS.FOLIO_VIEW, PERMISSIONS.PAYMENT_RECEIVE, PERMISSIONS.CASH_VIEW]);
+const MONEY_FIELDS = Object.freeze(['totalPrice', 'balance', 'checkoutOpenBalance', 'depositAmount', 'depositMethod', 'earlyCheckInFee', 'lateCheckOutFee']);
+
+/**
+ * Geliş / gidiş / konaklayan listesinin satırı, görenin izinlerine göre (KVKK: gereken kadar veri). Kat görevlisi
+ * "bugün hangi oda boşalıyor" için listeyi görür; misafirin telefonunu, kimliğini ve konaklama tutarını görmez.
+ * Girdi değişmez; yeni nesne döner.
+ * @template {{ guest?: object | null }} T
+ * @param {T} row
+ * @param {readonly string[]} permissions
+ * @returns {T}
+ */
+export function redactStayRow(row, permissions) {
+  const has = (list) => list.some((permission) => permissions.includes(permission));
+  let out = row;
+  if (!has(GUEST_DETAIL_PERMISSIONS)) {
+    out = { ...out, vehiclePlate: null, guest: out.guest ? { ...out.guest, phone: null, idMasked: null } : out.guest };
+  }
+  if (!has(MONEY_PERMISSIONS)) {
+    out = { ...out, ...Object.fromEntries(MONEY_FIELDS.filter((field) => field in out).map((field) => [field, null])) };
+  }
+  return out;
 }

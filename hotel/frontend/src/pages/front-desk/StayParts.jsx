@@ -89,6 +89,8 @@ export function IdentityBadge({ guest }) {
 export function BalanceCell({ balance, currency, reservationId }) {
   const can = useCan();
   const t = useT();
+  // Para izni olmayan (kat görevlisi) bakiyeyi görmez; sunucu da göndermez — "folyo yok" sanılmasın.
+  if (!can(PERMISSIONS.FOLIO_VIEW) && !can(PERMISSIONS.PAYMENT_RECEIVE) && !can(PERMISSIONS.CASH_VIEW)) return <span className="text-ink-muted">—</span>;
   const content =
     balance === null || balance === undefined ? (
       <span className="text-xs text-ink-muted">{t('frontDesk.stay.noFolio')}</span>

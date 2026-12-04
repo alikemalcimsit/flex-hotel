@@ -14,6 +14,7 @@ import { PERMISSIONS, assertRequestPermission, requirePermission } from '../../l
 import { withHotelContext } from '../../lib/tenant.js';
 import { findIdentityMatches } from '../guests/service.js';
 import * as service from './service.js';
+import { redactStayRow } from './rules.js';
 
 /**
  * Ön büro route'ları (modül 6).
@@ -31,6 +32,9 @@ const ROOM_ASSIGN_DENIED = 'Oda atama yetkiniz yok; misafirin odası oda planın
 /**
  * @param {import('fastify').FastifyInstance} app
  */
+/** Liste satırları görenin izinlerine göre ayıklanır (kat görevlisi telefon / tutar görmez). @param {{ items: object[] }} page @param {any} request */
+const forViewer = (page, request) => ({ ...page, items: page.items.map((row) => redactStayRow(row, request.auth?.permissions ?? [])) });
+
 export async function frontDeskRoutes(app) {
   const view = { preValidation: [withHotelContext, requirePermission(PERMISSIONS.STAYS_VIEW)] };
   const manage = { preValidation: [withHotelContext, requirePermission(PERMISSIONS.STAYS_MANAGE)] };
@@ -43,17 +47,17 @@ export async function frontDeskRoutes(app) {
 
   app.get('/arrivals', { ...view, schema: { querystring: arrivalsQuerySchema } }, async (request) => ({
     success: true,
-    data: await service.listArrivals(request.hotelId, request.query),
+    data: forViewer(await service.listArrivals(request.hotelId, request.query), request),
   }));
 
   app.get('/departures', { ...view, schema: { querystring: departuresQuerySchema } }, async (request) => ({
     success: true,
-    data: await service.listDepartures(request.hotelId, request.query),
+    data: forViewer(await service.listDepartures(request.hotelId, request.query), request),
   }));
 
   app.get('/in-house', { ...view, schema: { querystring: inHouseQuerySchema } }, async (request) => ({
     success: true,
-    data: await service.listInHouse(request.hotelId, request.query),
+    data: forViewer(await service.listInHouse(request.hotelId, request.query), request),
   }));
 
   // Kimlik okununca / yazılınca aynı belge başka kartta mı (modül 59). Numara gövdede.
