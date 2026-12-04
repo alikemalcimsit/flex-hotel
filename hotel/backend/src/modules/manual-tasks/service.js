@@ -263,7 +263,7 @@ const snapshot = (row) => ({
  * yaz, iz bırak, olay yayınla.
  *
  * @param {string} hotelId
- * @param {readonly string[]} permissions
+ * @param {readonly string[] | null} permissions `null`: sistem (yetki denetimi yok)
  * @param {string} taskId
  * @param {'claim' | 'release' | 'complete' | 'cancel'} action
  * @param {(row: object, context: { now: Date, me: { id: string } | null, by: string }) => object} changes
@@ -282,7 +282,8 @@ async function transition(hotelId, permissions, taskId, action, changes) {
     if (!locked) throw new NotFoundError('Görev bulunamadı');
     const current = await tx.manualTask.findFirst({ where: { id: taskId, hotelId }, select: TASK_SELECT });
     if (!current) throw new NotFoundError('Görev bulunamadı');
-    if (!canHandleManualTask(permissions, current.module)) throw new ForbiddenError('Bu görev üzerinde işlem yetkiniz yok');
+    // `permissions` yoksa işi sistem yapıyor (ör. muhasebe eşitlemesi görevi kendisi kapatır): yetki denetimi yok.
+    if (permissions && !canHandleManualTask(permissions, current.module)) throw new ForbiddenError('Bu görev üzerinde işlem yetkiniz yok');
 
     const blocked = manualTaskActionError(current, action, me?.id ?? null);
     if (blocked) throw new ConflictError(blocked.message, blocked.code);
@@ -305,7 +306,7 @@ async function transition(hotelId, permissions, taskId, action, changes) {
     await stage('manual_task.updated', { hotelId, taskId, module: updated.module, status: updated.status });
     return updated;
   });
-  return getManualTask(hotelId, permissions, row.id);
+  return permissions ? getManualTask(hotelId, permissions, row.id) : row;
 }
 
 /**
@@ -353,6 +354,21 @@ export function completeManualTask(hotelId, permissions, taskId, { note } = {}) 
     closedAt: now,
     resolvedBy: by,
     resolution: note?.trim() || null,
+  }));
+}
+
+/**
+ * Görevi sistem tamamlar: iş sonradan otomatik yapıldı (ör. eşleme düzeltilip eşitlenince muhasebe kaydı yazıldı).
+ * İz ve olay elle tamamlamadaki gibi; tamamlayan oturumdaki kişi (eşitlemeyi başlatan).
+ * @param {string} hotelId @param {string} taskId @param {string} note
+ */
+export function completeManualTaskAsSystem(hotelId, taskId, note) {
+  return transition(hotelId, null, taskId, 'complete', (_row, { now, by }) => ({
+    status: 'DONE',
+    completedAt: now,
+    closedAt: now,
+    resolvedBy: by,
+    resolution: note.slice(0, 500),
   }));
 }
 

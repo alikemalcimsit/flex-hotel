@@ -291,6 +291,8 @@ function SyncCard({ startDate }) {
           {t('accounting.settings.syncReport', { posted: report.posted, skipped: report.skipped })}
           {report.failed ? `, ${t('accounting.settings.syncFailed', { count: report.failed })}` : ''}
           {report.remaining ? `; ${t('accounting.settings.syncReportRemaining', { count: report.remaining })}` : ''}.
+          {report.tasks?.closed ? ` ${t('accounting.settings.syncTasksClosed', { count: report.tasks.closed })}` : ''}
+          {report.tasks?.stillOpen ? ` ${t('accounting.settings.syncTasksOpen', { count: report.tasks.stillOpen, reason: report.tasks.lastError ?? '—' })}` : ''}
           {report.errors.length > 0 && (
             <ul className="mt-2 list-disc pl-5 text-xs">
               {report.errors.map((error) => (

@@ -34,6 +34,65 @@ const BONUS_CHANGES = Object.freeze(['APPROVED', 'PAID', 'PAYMENT_REVERTED', 'RE
 const said = (result, fallback) => ({ message: result.message ?? result.skipped ?? fallback, meta: { posted: Boolean(result.posted) } });
 
 /**
+ * Olay → muhasebe işi eşlemesi. Aktör bununla çalışır; backend eşitlemesi de aynı eşlemeyle muhasebeye işlenemeyip
+ * manuel göreve düşmüş olayları yeniden dener (eşleme ya da cari düzeltildikten sonra görev kendiliğinden kapanır).
+ * @param {ConstructorParameters<typeof AccountingWorker>[0]} service
+ * @returns {Record<string, (payload: any) => Promise<{ message: string, meta?: object }>>}
+ */
+export function accountingHandlers(service) {
+  return {
+    /** Folyo tahsilatı işlendi (doğrudan ya da onaylanınca): kasaya / bankaya ya da cariye. */
+    'payment.received': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo tahsilatı işlendi'),
+    /** İade işlendi: kasadan / bankadan çıkış ya da carinin alacağı. */
+    'payment.refunded': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo iadesi işlendi'),
+    /** Hatalı ödeme iptal edildi: iptal kaydı ters hareketle düşer. */
+    'payment.voided': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.reversalId)), 'Ödeme iptali ters kayıtla düşüldü'),
+    'banquet.payment.changed': async (payload) => {
+      if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
+      return said(await run(() => service.syncEventPayment(payload.hotelId, payload.paymentId)), 'Etkinlik tahsilatı işlendi');
+    },
+    'pos.payment.changed': async (payload) => {
+      if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
+      return said(await run(() => service.syncPosPayment(payload.hotelId, payload.paymentId)), 'Restoran tahsilatı işlendi');
+    },
+    'spa.payment.changed': async (payload) => {
+      if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
+      return said(await run(() => service.syncSpaPayment(payload.hotelId, payload.paymentId)), 'Spa tahsilatı işlendi');
+    },
+    /** Mal kabul: tedarikçi carisine vadeli borcumuz. */
+    'purchase.goods.received': async (payload) => said(await run(() => service.syncGoodsReceipt(payload.hotelId, payload.receiptId)), 'Mal kabul cariye işlendi'),
+    /** Prim hak edişi onaylandı / ödendi / yeniden açıldı: acente carisi hedefe eşitlenir. */
+    'agency.bonus.changed': async (payload) => {
+      if (!BONUS_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok' };
+      return said(await run(() => service.syncAgencyBonus(payload.hotelId, payload.bonusId)), 'Prim hak edişi cariye işlendi');
+    },
+    /** Etkinlik gerçekleşti / iptal edildi / kaybedildi: müşteri carisi bedele eşitlenir. */
+    'banquet.event.changed': async (payload) => {
+      if (!EVENT_CHARGE_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok' };
+      return said(await run(() => service.syncEventCharge(payload.hotelId, payload.eventId)), 'Etkinlik bedeli cariye işlendi');
+    },
+    /** Fatura kesildi: numara alacağı doğuran cari harekete bağlanır; serbest fatura cariye borç. */
+    'invoice.issued': async (payload) => said(await run(() => service.syncInvoice(payload.hotelId, payload.invoiceId)), 'Fatura cariye bağlandı'),
+    /** Fatura iptal edildi: bağ çözülür; serbest faturanın borcu ters kayıtla düşer. */
+    'invoice.cancelled': async (payload) => said(await run(() => service.syncInvoice(payload.hotelId, payload.invoiceId)), 'Fatura iptali cariye işlendi'),
+    /** Bordro onaylandı: net ücret, SGK, vergi, BES ve icra / nafaka carilere tahakkuk. */
+    'payroll.run.approved': async (payload) => said(await run(() => service.syncPayrollRun(payload.hotelId, payload.runId)), 'Bordro tahakkuku işlendi'),
+    /** Maaş ödendi: kasadan / bankadan çıkış, personel carisi kapanır (diğer bordro haberlerinin muhasebe etkisi yok). */
+    'payroll.run.changed': async (payload) => {
+      if (payload.change !== 'PAID') return { message: 'Muhasebe etkisi yok' };
+      return said(await run(() => service.syncPayrollRun(payload.hotelId, payload.runId)), 'Maaş ödemesi işlendi');
+    },
+    /** Ön muhasebe kaydı yazıldı (kendi yazdığı dahil): belgenin kayıtları yevmiye fişine (genel muhasebe, modül 48). */
+    'accounting.posted': async (payload) => {
+      if (!payload.sourceId) return { message: 'Yevmiye fişi için kaynak belge yok (eski yayın)' };
+      return said(await run(() => service.journalizeSource(payload.hotelId, payload.sourceId)), 'Yevmiye fişi yazıldı');
+    },
+    /** Gün kapandı: günün gelir fişi (folyo kalemleri, kapanan adisyonlar, spa). */
+    'night.audit.closed': async (payload) => said(await run(() => service.journalizeDay(payload.hotelId, payload.businessDay)), 'Günlük gelir fişi yazıldı'),
+  };
+}
+
+/**
  * Muhasebe aktörü.
  *
  * Servisi dışarıdan alır: paket ne Prisma ne HTTP bilir, sahte servisle veritabanısız test edilir. Kararlar
@@ -60,56 +119,7 @@ class AccountingWorker extends BaseWorker {
   constructor(service, deps) {
     super(
       accountingWorkerManifest,
-      {
-        /** Folyo tahsilatı işlendi (doğrudan ya da onaylanınca): kasaya / bankaya ya da cariye. */
-        'payment.received': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo tahsilatı işlendi'),
-        /** İade işlendi: kasadan / bankadan çıkış ya da carinin alacağı. */
-        'payment.refunded': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo iadesi işlendi'),
-        /** Hatalı ödeme iptal edildi: iptal kaydı ters hareketle düşer. */
-        'payment.voided': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.reversalId)), 'Ödeme iptali ters kayıtla düşüldü'),
-        'banquet.payment.changed': async (payload) => {
-          if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
-          return said(await run(() => service.syncEventPayment(payload.hotelId, payload.paymentId)), 'Etkinlik tahsilatı işlendi');
-        },
-        'pos.payment.changed': async (payload) => {
-          if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
-          return said(await run(() => service.syncPosPayment(payload.hotelId, payload.paymentId)), 'Restoran tahsilatı işlendi');
-        },
-        'spa.payment.changed': async (payload) => {
-          if (!POSTED_PAYMENT_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok (onay bekliyor / reddedildi)' };
-          return said(await run(() => service.syncSpaPayment(payload.hotelId, payload.paymentId)), 'Spa tahsilatı işlendi');
-        },
-        /** Mal kabul: tedarikçi carisine vadeli borcumuz. */
-        'purchase.goods.received': async (payload) => said(await run(() => service.syncGoodsReceipt(payload.hotelId, payload.receiptId)), 'Mal kabul cariye işlendi'),
-        /** Prim hak edişi onaylandı / ödendi / yeniden açıldı: acente carisi hedefe eşitlenir. */
-        'agency.bonus.changed': async (payload) => {
-          if (!BONUS_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok' };
-          return said(await run(() => service.syncAgencyBonus(payload.hotelId, payload.bonusId)), 'Prim hak edişi cariye işlendi');
-        },
-        /** Etkinlik gerçekleşti / iptal edildi / kaybedildi: müşteri carisi bedele eşitlenir. */
-        'banquet.event.changed': async (payload) => {
-          if (!EVENT_CHARGE_CHANGES.includes(payload.change)) return { message: 'Muhasebe etkisi yok' };
-          return said(await run(() => service.syncEventCharge(payload.hotelId, payload.eventId)), 'Etkinlik bedeli cariye işlendi');
-        },
-        /** Fatura kesildi: numara alacağı doğuran cari harekete bağlanır; serbest fatura cariye borç. */
-        'invoice.issued': async (payload) => said(await run(() => service.syncInvoice(payload.hotelId, payload.invoiceId)), 'Fatura cariye bağlandı'),
-        /** Fatura iptal edildi: bağ çözülür; serbest faturanın borcu ters kayıtla düşer. */
-        'invoice.cancelled': async (payload) => said(await run(() => service.syncInvoice(payload.hotelId, payload.invoiceId)), 'Fatura iptali cariye işlendi'),
-        /** Bordro onaylandı: net ücret, SGK, vergi, BES ve icra / nafaka carilere tahakkuk. */
-        'payroll.run.approved': async (payload) => said(await run(() => service.syncPayrollRun(payload.hotelId, payload.runId)), 'Bordro tahakkuku işlendi'),
-        /** Maaş ödendi: kasadan / bankadan çıkış, personel carisi kapanır (diğer bordro haberlerinin muhasebe etkisi yok). */
-        'payroll.run.changed': async (payload) => {
-          if (payload.change !== 'PAID') return { message: 'Muhasebe etkisi yok' };
-          return said(await run(() => service.syncPayrollRun(payload.hotelId, payload.runId)), 'Maaş ödemesi işlendi');
-        },
-        /** Ön muhasebe kaydı yazıldı (kendi yazdığı dahil): belgenin kayıtları yevmiye fişine (genel muhasebe, modül 48). */
-        'accounting.posted': async (payload) => {
-          if (!payload.sourceId) return { message: 'Yevmiye fişi için kaynak belge yok (eski yayın)' };
-          return said(await run(() => service.journalizeSource(payload.hotelId, payload.sourceId)), 'Yevmiye fişi yazıldı');
-        },
-        /** Gün kapandı: günün gelir fişi (folyo kalemleri, kapanan adisyonlar, spa). */
-        'night.audit.closed': async (payload) => said(await run(() => service.journalizeDay(payload.hotelId, payload.businessDay)), 'Günlük gelir fişi yazıldı'),
-      },
+      accountingHandlers(service),
       deps,
     );
   }

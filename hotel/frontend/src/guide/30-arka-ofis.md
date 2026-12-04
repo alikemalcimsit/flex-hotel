@@ -351,7 +351,7 @@ Ayarlar → **Tahsilat eşlemesi**: her kanal (ön büro, etkinlik, restoran, sp
 - Ön büro × nakit × EUR → "Euro kasası" (yoksa tutar otel parasına çevrilir ve kaynak döviz + kur hareket notunda saklanır)
 - Restoran × nakit × TRY → "Restoran kasası"
 
-Eşleme eksikse o yöntemle gelen tahsilat **otomatik işlenemez**: muhasebe aktörü işi "Ön muhasebe" manuel görevine düşürür. Eşlemeyi tamamlayıp **Eşitle** çalıştırınca birikenler işlenir.
+Eşleme eksikse o yöntemle gelen tahsilat **otomatik işlenemez**: muhasebe aktörü işi "Ön muhasebe" manuel görevine düşürür. Eşlemeyi tamamlayıp **Eşitle** çalıştırınca birikenler işlenir ve bu belgeler için açılmış görevler **kendiliğinden kapanır** ("Eşitlemede işlendi" notuyla); hâlâ işlenemeyenler açık kalır, sonuç kutusu sayısını ve son sebebi yazar.
 
 ### Çek / senet sekmesi
 
@@ -486,7 +486,7 @@ Eşitleme **20 saniye** çalışır, kalan belge sayısını kesin olarak söyle
 
 ### Aktör kapalıyken
 
-Aktör panelinden Muhasebe aktörü kapatılırsa hiçbir şey kaybolmaz: her olay **Görevler** ekranında "Ön muhasebe" modüllü bir görev olur ("Folyo tahsilatı muhasebeye işlenecek (kasa / banka ya da cari)", "Mal kabul tedarikçi carisine işlenecek", "Onaylanan bordro carilere tahakkuk ettirilecek"…). Muhasebeci sorunu (eşleme, cari) düzeltir, **Eşitle** ile dönemi işler ve görevleri kapatır. Aktör yeniden açılıp aynı olay gelse de kayıt ikinci kez yazılmaz.
+Aktör panelinden Muhasebe aktörü kapatılırsa hiçbir şey kaybolmaz: her olay **Görevler** ekranında "Ön muhasebe" modüllü bir görev olur ("Folyo tahsilatı muhasebeye işlenecek (kasa / banka ya da cari)", "Mal kabul tedarikçi carisine işlenecek", "Onaylanan bordro carilere tahakkuk ettirilecek"…). Muhasebeci sorunu (eşleme, cari) düzeltir ve **Eşitle** ile dönemi işler; işlenen belgelerin görevleri kendiliğinden kapanır. Aktör yeniden açılıp aynı olay gelse de kayıt ikinci kez yazılmaz.
 
 ### Ayarlar sekmesi
 

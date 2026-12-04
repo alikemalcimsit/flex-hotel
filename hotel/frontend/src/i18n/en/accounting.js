@@ -334,6 +334,8 @@ export default Object.freeze({
   'accounting.settings.syncDescription': 'Posts payments, goods receipts, bonuses and event charges for the period that could not be posted while the accounting actor was off or mappings were missing (max {max} days). Documents already posted are not written twice.',
   'accounting.settings.syncing': 'Syncing…',
   'accounting.settings.sync': 'Sync',
+  'accounting.settings.syncTasksClosed': '{count} "Accounting" tasks opened for these documents were closed automatically.',
+  'accounting.settings.syncTasksOpen': '{count} tasks still cannot be posted (last reason: {reason}); they stay open under Tasks.',
   'accounting.settings.syncReport': '{posted} documents posted, {skipped} documents were already posted or had no effect',
   'accounting.settings.syncReportRemaining': '{count} documents did not fit in this run — press Sync again to continue where it left off',
   'accounting.settings.errorCount': '({count} documents)',

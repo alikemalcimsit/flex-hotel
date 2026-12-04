@@ -29,6 +29,7 @@ import { withHotelContext } from '../../lib/tenant.js';
 import * as accounts from './accounts.js';
 import * as instruments from './instruments.js';
 import * as postings from './postings.js';
+import { retryOpenTasks } from './task-retry.js';
 import * as treasury from './treasury.js';
 import * as vouchers from './vouchers.js';
 
@@ -104,5 +105,9 @@ export async function accountingRoutes(app) {
   app.get('/settings', view, async (req) => ok(await treasury.getSettings(req.hotelId)));
   app.put('/settings', { ...setup, schema: { body: accountingSettingsSchema } }, async (req) => ok(await treasury.saveSettings(req.hotelId, req.body)));
   app.put('/settings/mappings', { ...setup, schema: { body: treasuryMappingSchema } }, async (req) => ok(await treasury.saveMappings(req.hotelId, req.body)));
-  app.post('/sync', { ...manage, schema: { body: accountingSyncSchema } }, async (req) => ok(await postings.syncPeriod(req.hotelId, req.body)));
+  // Eşitleme belgeleri işler, ardından aynı işler için düşmüş manuel görevleri yeniden dener (işlenen kapanır).
+  app.post('/sync', { ...manage, schema: { body: accountingSyncSchema } }, async (req) => {
+    const report = await postings.syncPeriod(req.hotelId, req.body);
+    return ok({ ...report, tasks: await retryOpenTasks(req.hotelId) });
+  });
 }

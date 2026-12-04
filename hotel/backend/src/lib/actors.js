@@ -36,9 +36,7 @@ import { getAiSettingsCached } from '../modules/concierge/settings.js';
 import { conciergeService, routerService } from '../modules/concierge/service.js';
 import * as folioService from '../modules/folios/service.js';
 import * as paymentService from '../modules/payments/service.js';
-import * as accountingPostings from '../modules/accounting/postings.js';
-import { syncPayrollRun } from '../modules/payroll/postings.js';
-import { journalizeDay, journalizeSource } from '../modules/ledger/journalize.js';
+import { accountingWorkerService } from '../modules/accounting/worker-service.js';
 import { createLoyaltyWorker } from '@hotelos/loyalty-worker';
 import { createKbsWorker } from '@hotelos/kbs-worker';
 import { onCheckInReverted, onCheckOutReverted, onCheckedIn, onCheckedOut, onRoomAssigned } from '../modules/kbs/queue.js';
@@ -348,19 +346,7 @@ export function registerActors() {
   if (!actorRegistry.get('accounting-worker')) {
     actorRegistry.register(
       createAccountingWorker(
-        {
-          syncFolioPayment: accountingPostings.syncFolioPayment,
-          syncEventPayment: accountingPostings.syncEventPayment,
-          syncPosPayment: accountingPostings.syncPosPayment,
-          syncSpaPayment: accountingPostings.syncSpaPayment,
-          syncGoodsReceipt: accountingPostings.syncGoodsReceipt,
-          syncAgencyBonus: accountingPostings.syncAgencyBonus,
-          syncEventCharge: accountingPostings.syncEventCharge,
-          syncInvoice: accountingPostings.syncInvoice,
-          syncPayrollRun,
-          journalizeSource,
-          journalizeDay,
-        },
+        accountingWorkerService,
         deps,
       ),
     );

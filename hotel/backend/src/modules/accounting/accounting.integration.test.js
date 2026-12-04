@@ -44,6 +44,7 @@ describe('ön muhasebe (entegrasyon)', { skip }, () => {
   /** @type {any} */ let vouchers;
   /** @type {any} */ let instruments;
   /** @type {any} */ let postings;
+  /** @type {any} */ let taskRetry;
   /** @type {any} */ let payments;
   /** @type {any} */ let folios;
   /** @type {any} */ let approvals;
@@ -70,6 +71,7 @@ describe('ön muhasebe (entegrasyon)', { skip }, () => {
     vouchers = await import('./vouchers.js');
     instruments = await import('./instruments.js');
     postings = await import('./postings.js');
+    taskRetry = await import('./task-retry.js');
     payments = await import('../payments/service.js');
     folios = await import('../folios/service.js');
     approvals = await import('../approvals/service.js');
@@ -260,6 +262,12 @@ describe('ön muhasebe (entegrasyon)', { skip }, () => {
       assert.equal(report.posted, 1);
       assert.equal(report.failed, 0);
       assert.equal(await treasuryBalance(kasa.try.id), '700.00');
+      // Eşitlemeden sonra işlenen belgenin görevi kendiliğinden kapanır (personel yapılmış işi elle kapatmasın).
+      const retried = await as(ACCOUNTING, () => taskRetry.retryOpenTasks(hotelId));
+      assert.deepEqual([retried.closed, retried.stillOpen], [1, 0]);
+      const closedTask = await db.manualTask.findUnique({ where: { id: tasks[0].id } });
+      assert.equal(closedTask.status, 'DONE');
+      assert.match(closedTask.resolution, /Eşitlemede işlendi/);
       const again = await as(ACCOUNTING, () => postings.syncPeriod(hotelId, { from: D(0), to: D(0) }));
       assert.equal(again.posted, 0);
       assert.equal((await movementsOf(kasa.try.id)).length, 1);

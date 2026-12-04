@@ -268,6 +268,8 @@ export default Object.freeze({
   'accounting.settings.syncDescription': 'Muhasebe aktörü kapalıyken ya da eşleme eksikken muhasebeye işlenemeyen ödemeleri, mal kabulleri, primleri ve etkinlik bedellerini dönem için işler (en fazla {max} gün). İşlenmiş belge ikinci kez yazılmaz.',
   'accounting.settings.syncing': 'Eşitleniyor…',
   'accounting.settings.sync': 'Eşitle',
+  'accounting.settings.syncTasksClosed': 'Bu belgeler için açılmış {count} "Ön muhasebe" görevi kendiliğinden kapandı.',
+  'accounting.settings.syncTasksOpen': '{count} görev hâlâ işlenemiyor (son sebep: {reason}); Görevler ekranında açık.',
   'accounting.settings.syncReport': '{posted} belge işlendi, {skipped} belge zaten işlenmişti ya da etkisizdi',
   'accounting.settings.syncReportRemaining': '{count} belge bu turda yetişmedi — Eşitle\'ye yeniden basın, kaldığı yerden sürer',
   'accounting.settings.errorCount': '({count} belge)',
