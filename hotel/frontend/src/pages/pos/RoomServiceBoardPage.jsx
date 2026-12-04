@@ -8,7 +8,7 @@ import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { usePosTerminal } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { PREP_PATH, RS_SOURCE_ICONS, RS_SOURCE_TONES, RS_STATUS_TONES, TRAYS_PATH, agoText, clockText, dueState, orderActions, orderPath } from '../../lib/roomService.js';
+import { PREP_PATH, RS_SOURCE_ICONS, RS_SOURCE_TONES, RS_STATUS_TONES, TRAYS_PATH, agoText, clockText, dueState, orderActions, orderPath, liveBoardOrder } from '../../lib/roomService.js';
 import { useRoomServiceAction, useRoomServiceBoard } from '../../lib/roomServiceQueries.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { useNow } from '../../lib/useNow.js';
@@ -123,11 +123,11 @@ export function RoomServiceBoardPage() {
           </div>
         </>
       )}
-      {(dialog?.kind === 'accept' || dialog?.kind === 'release') && <LinesConfirmDialog order={dialog.order} terminal={terminal.data ?? null} mode={dialog.kind} onClose={close} onDone={close} />}
-      {dialog?.kind === 'reject' && <RejectDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'dispatch' && <DispatchDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'deliver' && <DeliverDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'cancel' && <CancelDialog order={dialog.order} onClose={close} onDone={close} />}
+      {(dialog?.kind === 'accept' || dialog?.kind === 'release') && <LinesConfirmDialog order={liveBoardOrder(board.data?.columns, dialog.order)} terminal={terminal.data ?? null} mode={dialog.kind} onClose={close} onDone={close} />}
+      {dialog?.kind === 'reject' && <RejectDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'dispatch' && <DispatchDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'deliver' && <DeliverDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'cancel' && <CancelDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
     </div>
   );
 }

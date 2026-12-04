@@ -11,7 +11,7 @@ import { useDeliveryAction, useDeliveryBoard } from '../../lib/deliveryQueries.j
 import { formatMoney, formatPercent } from '../../lib/format.js';
 import { usePosTerminal } from '../../lib/pos.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { clockText, dueState } from '../../lib/roomService.js';
+import { clockText, dueState, liveBoardOrder } from '../../lib/roomService.js';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { useNow } from '../../lib/useNow.js';
 import { AssignCourierDialog, DeliveryCancelDialog, DeliveryDeliverDialog, DeliveryDispatchDialog } from './DeliveryDialogs.jsx';
@@ -110,10 +110,10 @@ export function DeliveryBoardPage() {
           </div>
         </>
       )}
-      {dialog?.kind === 'assign' && <AssignCourierDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'dispatch' && <DeliveryDispatchDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'deliver' && <DeliveryDeliverDialog order={dialog.order} onClose={close} onDone={close} />}
-      {dialog?.kind === 'cancel' && <DeliveryCancelDialog order={dialog.order} onClose={close} onDone={close} />}
+      {dialog?.kind === 'assign' && <AssignCourierDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'dispatch' && <DeliveryDispatchDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'deliver' && <DeliveryDeliverDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
+      {dialog?.kind === 'cancel' && <DeliveryCancelDialog order={liveBoardOrder(board.data?.columns, dialog.order)} onClose={close} onDone={close} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cartFromItems, clockText, dayClockText, deliverAtShortcuts, deliveryPreview, dueState, durationText, orderActions } from './roomService.js';
+import { cartFromItems, clockText, dayClockText, deliverAtShortcuts, deliveryPreview, dueState, durationText, orderActions, liveBoardOrder } from './roomService.js';
 
 describe('oda servisi ekran yardımcıları', () => {
   it('saat otelin saat dilimiyle', () => {
@@ -56,5 +56,19 @@ describe('oda servisi ekran yardımcıları', () => {
     const options = deliverAtShortcuts(now, 'Europe/Istanbul', ['07:00', '07:30']);
     assert.deepEqual(options.map((option) => option.value), ['2026-10-26T00:10', '2026-10-26T07:00', '2026-10-26T07:30']);
     assert.equal(options[0].label, '1 saat sonra (00:10)');
+  });
+});
+
+describe('panodaki güncel sipariş (pencere eski sürümle göndermesin)', () => {
+  const stale = { id: 'o1', status: 'PREPARING', updatedAt: '2026-12-04T12:40:00.000Z' };
+  const columns = { kitchen: { items: [] }, ready: { items: [{ id: 'o1', status: 'READY', updatedAt: '2026-12-04T12:41:00.000Z' }] } };
+
+  it('pano tazelendiyse pencere siparişin son sürümünü alır', () => {
+    assert.deepEqual(liveBoardOrder(columns, stale), columns.ready.items[0]);
+  });
+
+  it('sipariş panodan düştüyse (teslim / iptal) eldeki kopya kalır', () => {
+    assert.equal(liveBoardOrder({ ready: { items: [] } }, stale), stale);
+    assert.equal(liveBoardOrder(undefined, stale), stale);
   });
 });

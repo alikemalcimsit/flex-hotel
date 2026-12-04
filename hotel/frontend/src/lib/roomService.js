@@ -149,3 +149,20 @@ export function deliverAtShortcuts(now, timeZone, breakfastTimes) {
     ...breakfastTimes.map((time) => ({ value: `${tomorrow}T${time}`, label: tNow('pos.deliverAt.tomorrow', { time }) })),
   ];
 }
+
+/**
+ * Pencerenin göndereceği sipariş: panodaki güncel sürümü (yoksa açılıştaki kopya). Pencere açıkken sipariş ilerlerse
+ * (hazır, başka cihazdan yola çıktı) eski `updatedAt` ile gönderim hep "siz bakarken değişti" alırdı; pano tazelenince
+ * pencere son sürümü kullanır.
+ * @template {{ id: string }} T
+ * @param {Record<string, { items: T[] }> | undefined} columns
+ * @param {T} order
+ * @returns {T}
+ */
+export function liveBoardOrder(columns, order) {
+  for (const column of Object.values(columns ?? {})) {
+    const live = column.items.find((item) => item.id === order.id);
+    if (live) return live;
+  }
+  return order;
+}
