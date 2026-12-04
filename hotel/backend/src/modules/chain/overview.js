@@ -3,7 +3,7 @@ import { AppError } from '../../lib/errors.js';
 import { getDashboardToday } from '../dashboard/service.js';
 import { getRevenueReport } from '../reports/service.js';
 import { requireGroupOf, visibleGroupHotels } from './access.js';
-import { dashboardTotalsByCurrency, reportTotalsByCurrency, settleWithConcurrency } from './rules.js';
+import { dashboardTotalsByCurrency, occupancyRatio, reportTotalsByCurrency, settleWithConcurrency } from './rules.js';
 
 /**
  * Zincir panosu ve zincir raporu (modül 63).
@@ -44,7 +44,8 @@ export async function getChainDashboard(actor, { logger, now = new Date() } = {}
       totalRooms: day.totalRooms,
       sold: day.today.sold,
       sellable: day.today.sellable,
-      occupancyPct: day.today.occupancyPct,
+      // Ana sayfa tam sayıya yuvarlar; zincirde satır da toplamla aynı (tek ondalık).
+      occupancyPct: occupancyRatio(day.today.sold, day.today.sellable),
       pendingSold: day.today.pendingSold,
       outOfOrder: day.today.outOfOrder,
       arrivals: day.arrivals.expected,

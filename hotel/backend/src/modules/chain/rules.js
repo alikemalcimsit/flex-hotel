@@ -122,7 +122,9 @@ export async function settleWithConcurrency(items, limit, work) {
 
 /* ─────────────── Zincir toplamları (para birimine göre) ─────────────── */
 
-const ratio = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
+/** Doluluk yüzdesi, tek ondalık (pano kartı ve otel satırı aynı yuvarlamayı kullanır). @param {number} part @param {number} whole */
+export const occupancyRatio = (part, whole) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : null);
+const ratio = occupancyRatio;
 const perUnit = (money, count) => (count > 0 ? toMoneyString(money.dividedBy(count)) : null);
 
 /**

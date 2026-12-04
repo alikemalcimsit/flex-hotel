@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Prisma } from '@prisma/client';
 import {
+  occupancyRatio,
   HOTEL_GENERAL_FIELDS,
   TEMPLATE_FIELDS,
   TEMPLATE_NEVER_COPIED,
@@ -151,5 +152,12 @@ describe('zincir kuralları', () => {
     assert.equal(decodeNameCursor(undefined), null);
     assert.equal(decodeNameCursor('bozuk!!'), null);
     assert.equal(decodeNameCursor(Buffer.from('[1,2]').toString('base64url')), null);
+  });
+});
+
+describe('doluluk oranı', () => {
+  it('tek ondalık: pano kartı ile otel satırı aynı değeri gösterir (4 / 52 = %7,7, %8 değil)', () => {
+    assert.equal(occupancyRatio(4, 52), 7.7);
+    assert.equal(occupancyRatio(0, 0), null);
   });
 });
