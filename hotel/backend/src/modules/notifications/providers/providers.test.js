@@ -178,7 +178,7 @@ describe('SMTP', () => {
       created.push(transport);
       return transport;
     };
-    const provider = createSmtpProvider({ createTransport });
+    const provider = createSmtpProvider({ createTransport, resolveHost: PUBLIC_HOST });
     const smtpSettings = { host: 'h', port: 587, security: 'STARTTLS', username: 'u', fromAddress: 'a@b.co', fromName: 'Otel' };
     const message = { hotelId: 'o1', settings: smtpSettings, secret: 'p', to: 'x@y.co', subject: 's', text: 't' };
 
@@ -190,6 +190,25 @@ describe('SMTP', () => {
     await provider.send({ ...message, secret: 'yeni' });
     assert.equal(created.length, 2);
     assert.equal(created[0].closed, true);
+  });
+
+  it('canlıda iç ağdaki SMTP sunucusuna bağlanmaz (SSRF): localhost, özel ağ, bulut meta-veri', async () => {
+    const message = { hotelId: 'o', settings: { host: 'smtp.ornek.com', port: 587, security: 'STARTTLS', fromAddress: 'a@b.co' }, secret: null, to: 'x@y.co', subject: 's', text: 't' };
+    for (const address of ['127.0.0.1', '10.0.0.5', '169.254.169.254', '::1']) {
+      const provider = createSmtpProvider({ createTransport: () => assert.fail('bağlanmamalı'), resolveHost: async () => [{ address }], allowPrivate: false });
+      await assert.rejects(() => provider.send(message), (error) => error.code === 'SMTP_BLOCKED_HOST' && error.configIssue && !error.retryable, address);
+    }
+  });
+
+  it('bağlantı çözülen adrese kurulur, sertifika adı korunur (DNS yeniden bağlama aradan geçemez)', async () => {
+    let options = null;
+    const createTransport = (value) => {
+      options = value;
+      return { close() {}, async sendMail() { return { messageId: '<1@t>', rejected: [] }; } };
+    };
+    const provider = createSmtpProvider({ createTransport, resolveHost: PUBLIC_HOST, allowPrivate: false });
+    await provider.send({ hotelId: 'o', settings: { host: 'smtp.ornek.com', port: 465, security: 'TLS', fromAddress: 'a@b.co' }, secret: null, to: 'x@y.co', subject: 's', text: 't' });
+    assert.deepEqual([options.host, options.tls?.servername], ['93.184.216.34', 'smtp.ornek.com']);
   });
 
   it('kullanıcı adı var ama parola yoksa gönderilmez', async () => {
@@ -208,6 +227,11 @@ describe('SMTP', () => {
     );
   });
 });
+
+/** Dış (genel) adrese çözülen sahte DNS. */
+async function PUBLIC_HOST() {
+  return [{ address: '93.184.216.34' }];
+}
 
 function pick(options) {
   return { secure: options.secure, requireTLS: options.requireTLS, ignoreTLS: options.ignoreTLS, auth: options.auth };

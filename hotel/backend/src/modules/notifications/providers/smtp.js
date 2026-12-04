@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import dns from 'node:dns/promises';
 import nodemailer from 'nodemailer';
+import { isBlockedAddress } from '../../../lib/ssrf.js';
 import { ProviderError } from './provider-error.js';
 
 /**
@@ -119,10 +121,35 @@ function fingerprint(options) {
   return createHash('sha256').update(JSON.stringify(options)).digest('hex');
 }
 
+/** @param {string} host @returns {Promise<Array<{ address: string }>>} */
+const resolveWithDns = (host) => dns.lookup(host, { all: true, verbatim: true });
+
 /**
- * @param {{ createTransport?: typeof nodemailer.createTransport }} [deps]
+ * SMTP sunucusu otelin ekranından girilir: canlıda iç ağa (localhost, özel ağ, bulut meta-veri) bağlanılmaz (SSRF).
+ * Ad bir kez çözülür, bağlantı o adrese kurulur; TLS sertifikası yine girilen adla doğrulanır.
+ * @param {string} host @param {(host: string) => Promise<Array<{ address: string }>>} resolveHost @param {boolean} allowPrivate
+ * @returns {Promise<string>} bağlanılacak adres
  */
-export function createSmtpProvider({ createTransport = nodemailer.createTransport } = {}) {
+async function safeAddress(host, resolveHost, allowPrivate) {
+  let addresses;
+  try {
+    addresses = await resolveHost(host);
+  } catch {
+    throw new ProviderError(`SMTP sunucusu bulunamadı: ${host}`, { code: 'SMTP_HOST_NOT_FOUND', retryable: true, configIssue: true });
+  }
+  if (!addresses.length) throw new ProviderError(`SMTP sunucusu bulunamadı: ${host}`, { code: 'SMTP_HOST_NOT_FOUND', retryable: true, configIssue: true });
+  if (!allowPrivate && addresses.some((entry) => isBlockedAddress(entry.address))) {
+    throw new ProviderError('SMTP sunucusu iç ağ adresine çıkıyor; otelin internetten erişilen e-posta sunucusu girilmeli', { code: 'SMTP_BLOCKED_HOST', retryable: false, configIssue: true });
+  }
+  return addresses[0].address;
+}
+
+/**
+ * @param {{ createTransport?: typeof nodemailer.createTransport, resolveHost?: (host: string) => Promise<Array<{ address: string }>>, allowPrivate?: boolean }} [deps]
+ *   `allowPrivate`: yalnız canlı dışında (yerel SMTP yakalayıcısı); canlıda her zaman kapalı.
+ */
+export function createSmtpProvider({ createTransport = nodemailer.createTransport, resolveHost = resolveWithDns, allowPrivate = true } = {}) {
+  const permitPrivate = allowPrivate && process.env.NODE_ENV !== 'production';
   /** @type {Map<string, { fingerprint: string, transport: any }>} otel başına havuz */
   const pools = new Map();
 
@@ -163,7 +190,8 @@ export function createSmtpProvider({ createTransport = nodemailer.createTranspor
       if (settings.username && !secret) {
         throw new ProviderError('SMTP parolası kayıtlı değil', { code: 'SMTP_NO_PASSWORD', retryable: false, configIssue: true });
       }
-      const transport = transportFor(hotelId, transportOptions(settings, secret));
+      const address = await safeAddress(settings.host, resolveHost, permitPrivate);
+      const transport = transportFor(hotelId, { ...transportOptions(settings, secret), host: address, tls: { servername: settings.host } });
       try {
         const info = await transport.sendMail({
           from: { name: settings.fromName || settings.fromAddress, address: settings.fromAddress },
