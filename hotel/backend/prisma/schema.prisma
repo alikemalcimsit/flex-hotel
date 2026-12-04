@@ -206,6 +206,8 @@ enum NotificationSource {
   PAYMENT_LINK
   CLINIC_BOOKED
   CLINIC_REMINDER
+  /// Satış teklifi (modül 36): şablonsuz, PDF ekli e-posta.
+  SALES_QUOTE
 }
 
 /// Şablonu olan olaylar.
@@ -1455,6 +1457,8 @@ model Notification {
   resendOfId        String?
   /// Aynı olay için ikinci bildirim açılmasın (ör. aynı oda ataması iki kez işlendi).
   dedupeKey         String?
+  /// E-posta eki başvurusu (`{ kind, id }`): dosya gönderim anında üretilir, satırda saklanmaz.
+  attachment        Json?
   createdBy         String?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt

@@ -16,6 +16,7 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { LeadFormModal } from './LeadFormModal.jsx';
 import { QuoteFormModal } from './QuoteFormModal.jsx';
+import { SendQuoteDialog } from './SendQuoteDialog.jsx';
 
 const STATUS_TONES = Object.freeze({ NEW: 'info', QUOTED: 'warning', WAITING: 'neutral', WON: 'success', LOST: 'neutral' });
 const QUOTE_TONES = Object.freeze({ DRAFT: 'neutral', SENT: 'warning', ACCEPTED: 'success', REJECTED: 'neutral', EXPIRED: 'neutral' });
@@ -182,6 +183,7 @@ export function SalesLeadPage() {
                 quote={quote}
                 canManage={canManage}
                 leadOpen={open}
+                leadEmail={lead.email ?? null}
                 onEdit={() => setQuoteModal({ quote })}
                 onChanged={refresh}
               />
@@ -285,18 +287,19 @@ function Pair({ label, value, mono = false }) {
 }
 
 /** Teklif satırı: duruma göre Gönder / Kabul / Reddet / PDF aksiyonları. */
-function QuoteRow({ quote, canManage, leadOpen, onEdit, onChanged }) {
+function QuoteRow({ quote, canManage, leadOpen, leadEmail, onEdit, onChanged }) {
   const t = useT();
   const [confirming, setConfirming] = useState(null); // 'send' | 'accept'
   const [rejecting, setRejecting] = useState(false);
 
   const act = useMutation({
     mutationFn: ({ action, body }) => apiPost(`/sales/quotes/${quote.id}/${action}`, body),
-    onSuccess: (saved, { action }) => {
+    onSuccess: (saved, { action, body }) => {
       if (action === 'accept') {
         toastSuccess(t('agencies.sales.quoteRow.reservationOpened', { code: saved.reservation?.confirmationCode ?? '' }));
       } else {
-        toastSuccess(action === 'send' ? t('agencies.sales.quoteRow.sent') : t('agencies.sales.quoteRow.rejected'));
+        const sentText = body.emailTo ? t('agencies.sales.quoteRow.emailed', { email: body.emailTo }) : t('agencies.sales.quoteRow.sent');
+        toastSuccess(action === 'send' ? sentText : t('agencies.sales.quoteRow.rejected'));
       }
       setConfirming(null);
       setRejecting(false);
@@ -356,17 +359,16 @@ function QuoteRow({ quote, canManage, leadOpen, onEdit, onChanged }) {
         </span>
       </div>
 
-      <ConfirmDialog
-        open={confirming === 'send'}
-        title={t('agencies.sales.quoteRow.sendTitle')}
-        message={t('agencies.sales.quoteRow.sendMessage')}
-        confirmLabel={t('agencies.sales.quoteRow.sendConfirm')}
-        confirmVariant="primary"
-        confirmIcon="check"
-        isPending={act.isPending}
-        onConfirm={() => act.mutate({ action: 'send', body: { expectedUpdatedAt: quote.updatedAt } })}
-        onClose={() => setConfirming(null)}
-      />
+      {confirming === 'send' && (
+        <SendQuoteDialog
+          open
+          quote={quote}
+          leadEmail={leadEmail}
+          isPending={act.isPending}
+          onSend={(body) => act.mutate({ action: 'send', body })}
+          onClose={() => setConfirming(null)}
+        />
+      )}
       <ConfirmDialog
         open={confirming === 'accept'}
         title={t('agencies.sales.quoteRow.acceptTitle')}

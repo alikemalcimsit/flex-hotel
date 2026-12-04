@@ -22,6 +22,7 @@ export default Object.freeze({
   'notifications.source.CLINIC_BOOKED': 'Clinic appointment notice',
   'notifications.source.CLINIC_REMINDER': 'Clinic appointment reminder',
   'notifications.source.CHANNEL_TEST': 'Channel test',
+  'notifications.source.SALES_QUOTE': 'Sales quote',
   'notifications.language.tr': 'Turkish',
   'notifications.language.en': 'English',
   'notifications.triggerHint.RESERVATION_CONFIRMED': 'Sent when a reservation is created as confirmed or an option reservation is confirmed (not sent for options).',

@@ -12,6 +12,7 @@ import { getActiveAdjustments } from '../pricing/yield-service.js';
 import { priceStay } from '../reservations/rules.js';
 import { createReservation } from '../reservations/service.js';
 import { getActiveRoomTypes, getActiveSeasons, getHotelSettings } from '../settings/service.js';
+import { enqueueQuoteEmail } from './quote-email.js';
 import { assertLeadTransition, assertQuoteTransition, generateQuoteCode, splitLeadName } from './rules.js';
 
 /**
@@ -522,14 +523,19 @@ export async function updateQuote(hotelId, quoteId, input) {
  * @param {{ expectedUpdatedAt: Date }} input
  */
 export async function sendQuote(hotelId, quoteId, input) {
+  // E-postayla gönderimde kapak metni ve ek için teklifin görüntüsü (otel adı, telefonu, fırsat adı).
+  const snapshot = input.emailTo ? await quoteEmailSnapshot(hotelId, quoteId) : null;
   try {
     return await writeWithEvents(async (tx, stage) => {
       const before = await tx.quote.findFirst({
         where: { id: quoteId, hotelId, deletedAt: null },
-        select: { ...QUOTE_SELECT, lead: { select: { id: true, status: true } } },
+        select: { ...QUOTE_SELECT, lead: { select: { id: true, status: true, guestId: true } } },
       });
       if (!before) throw new NotFoundError('Teklif bulunamadı');
       assertQuoteTransition(before.status, 'SENT');
+      if (snapshot) {
+        await enqueueQuoteEmail(tx, stage, { hotelId, quoteId, to: input.emailTo, snapshot, guestId: before.lead.guestId ?? null, actor: currentActor() });
+      }
       await updateWithVersionCheck(
         tx,
         'quote',
@@ -552,7 +558,7 @@ export async function sendQuote(hotelId, quoteId, input) {
         before: quoteSnapshotForAudit(toQuoteDto(before)),
         after: quoteSnapshotForAudit(dto),
       });
-      await stage('sales.quote.changed', { hotelId, leadId: after.leadId, quoteId, change: 'SENT' });
+      await stage('sales.quote.changed', { hotelId, leadId: after.leadId, quoteId, change: 'SENT', emailed: Boolean(snapshot) });
       return dto;
     });
   } catch (error) {
@@ -697,6 +703,12 @@ export async function acceptQuote(hotelId, quoteId, input) {
 }
 
 /** PDF çizimi için tam görüntü (pdf.js tüketir). */
+/** E-posta kapak metninin görüntüsü (PDF'inkine ek olarak otelin telefonu). @param {string} hotelId @param {string} quoteId */
+async function quoteEmailSnapshot(hotelId, quoteId) {
+  const [snapshot, hotel] = await Promise.all([getQuoteSnapshot(hotelId, quoteId), getHotelSettings(hotelId)]);
+  return { ...snapshot, hotel: { ...snapshot.hotel, phone: hotel.phone ?? null } };
+}
+
 export async function getQuoteSnapshot(hotelId, quoteId) {
   const row = await prisma.quote.findFirst({
     where: { id: quoteId, hotelId, deletedAt: null },

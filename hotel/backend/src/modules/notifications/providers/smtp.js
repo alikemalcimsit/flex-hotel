@@ -183,10 +183,11 @@ export function createSmtpProvider({ createTransport = nodemailer.createTranspor
      *   toName?: string | null,
      *   subject: string,
      *   text: string,
+     *   attachments?: Array<{ filename: string, content: Buffer, contentType: string }>,
      * }} message
      * @returns {Promise<{ providerMessageId: string | null }>}
      */
-    async send({ hotelId, settings, secret, to, toName, subject, text }) {
+    async send({ hotelId, settings, secret, to, toName, subject, text, attachments = [] }) {
       if (settings.username && !secret) {
         throw new ProviderError('SMTP parolası kayıtlı değil', { code: 'SMTP_NO_PASSWORD', retryable: false, configIssue: true });
       }
@@ -200,6 +201,7 @@ export function createSmtpProvider({ createTransport = nodemailer.createTranspor
           subject,
           text,
           html: textToHtml(text),
+          ...(attachments.length ? { attachments } : {}),
         });
         if (Array.isArray(info?.rejected) && info.rejected.length > 0) {
           throw new ProviderError('Alıcı adresi SMTP sunucusu tarafından reddedildi', {

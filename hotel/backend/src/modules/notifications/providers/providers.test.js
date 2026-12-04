@@ -211,6 +211,15 @@ describe('SMTP', () => {
     assert.deepEqual([options.host, options.tls?.servername], ['93.184.216.34', 'smtp.ornek.com']);
   });
 
+  it('ek varsa iletiye eklenir (teklif PDF\'i)', async () => {
+    let mail = null;
+    const createTransport = () => ({ close() {}, async sendMail(value) { mail = value; return { messageId: '<1@t>', rejected: [] }; } });
+    const provider = createSmtpProvider({ createTransport, resolveHost: PUBLIC_HOST, allowPrivate: false });
+    const pdf = Buffer.from('%PDF-1.4');
+    await provider.send({ hotelId: 'o', settings: { host: 'smtp.ornek.com', port: 587, security: 'STARTTLS', fromAddress: 'a@b.co' }, secret: null, to: 'x@y.co', subject: 's', text: 't', attachments: [{ filename: 'teklif.pdf', content: pdf, contentType: 'application/pdf' }] });
+    assert.deepEqual(mail.attachments, [{ filename: 'teklif.pdf', content: pdf, contentType: 'application/pdf' }]);
+  });
+
   it('kullanıcı adı var ama parola yoksa gönderilmez', async () => {
     const provider = createSmtpProvider({ createTransport: () => assert.fail('bağlanmamalı') });
     await assert.rejects(

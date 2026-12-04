@@ -86,8 +86,8 @@ export function notificationRetryAt(attemptsMade, now) {
 /** Şablonu olan olaylar. */
 export const NOTIFICATION_TRIGGERS = Object.freeze(['RESERVATION_CONFIRMED', 'ROOM_ASSIGNED', 'CHECKED_IN', 'CHECKED_OUT', 'CHECKIN_INVITE', 'SURVEY_POST_STAY', 'SURVEY_MID_STAY', 'SPA_BOOKED', 'SPA_REMINDER', 'PAYMENT_LINK', 'CLINIC_BOOKED', 'CLINIC_REMINDER']);
 
-/** Geçmişte görünen bütün kaynaklar (şablonlu olaylar + kanal testi). */
-export const NOTIFICATION_SOURCES = Object.freeze([...NOTIFICATION_TRIGGERS, 'CHANNEL_TEST']);
+/** Geçmişte görünen bütün kaynaklar (şablonlu olaylar + kanal testi + şablonsuz satış teklifi). */
+export const NOTIFICATION_SOURCES = Object.freeze([...NOTIFICATION_TRIGGERS, 'CHANNEL_TEST', 'SALES_QUOTE']);
 
 export const NOTIFICATION_SOURCE_LABELS = Object.freeze({
   RESERVATION_CONFIRMED: 'Rezervasyon onayı',
@@ -103,6 +103,7 @@ export const NOTIFICATION_SOURCE_LABELS = Object.freeze({
   CLINIC_BOOKED: 'Klinik randevu bildirimi',
   CLINIC_REMINDER: 'Klinik randevu hatırlatması',
   CHANNEL_TEST: 'Kanal testi',
+  SALES_QUOTE: 'Satış teklifi',
 });
 
 export const NOTIFICATION_TRIGGER_HINTS = Object.freeze({

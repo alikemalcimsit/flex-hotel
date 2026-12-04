@@ -795,6 +795,8 @@ export async function resendNotification(hotelId, notificationId) {
         guestId: original.guestId,
         reservationId: original.reservationId,
         resendOfId: original.id,
+        // Ek (teklif PDF'i) başvurusu taşınır; belge gönderimde yeniden üretilir.
+        attachment: original.attachment ?? undefined,
         createdBy: currentActor(),
       },
       select: { id: true, channel: true, source: true, recipient: true },

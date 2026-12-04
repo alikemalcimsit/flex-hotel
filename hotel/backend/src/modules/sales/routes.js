@@ -8,6 +8,7 @@ import {
   quoteParamSchema,
   quoteVersionSchema,
   rejectQuoteSchema,
+  sendQuoteSchema,
   updateLeadSchema,
   updateQuoteSchema,
 } from '@hotelos/hotel-contracts';
@@ -73,7 +74,7 @@ export async function salesRoutes(app) {
     ok(await service.updateQuote(request.hotelId, request.params.quoteId, request.body)),
   );
 
-  app.post('/quotes/:quoteId/send', { ...manage, schema: { params: quoteParamSchema, body: quoteVersionSchema } }, async (request) =>
+  app.post('/quotes/:quoteId/send', { ...manage, schema: { params: quoteParamSchema, body: sendQuoteSchema } }, async (request) =>
     ok(await service.sendQuote(request.hotelId, request.params.quoteId, request.body)),
   );
 

@@ -9,6 +9,7 @@ import { SQL_NOW, sqlTimestamp } from '../../lib/sql-time.js';
 import { providerFor } from './providers/index.js';
 import { NETGSM_REPORT_BATCH } from './providers/netgsm.js';
 import { ProviderError } from './providers/provider-error.js';
+import { resolveAttachments } from './attachments.js';
 import { smsQuietHours } from './rules.js';
 import { raiseDeliveryFailureAlert } from './service.js';
 
@@ -58,7 +59,7 @@ const REPORT_CALLS_PER_HOTEL = 4;
 const KICK_DEBOUNCE_MS = 100;
 
 const CLAIM_COLUMNS = Prisma.sql`n."id", n."hotelId", n."channel", n."source", n."recipient", n."recipientName",
-  n."subject", n."body", n."attempts"`;
+  n."subject", n."body", n."attempts", n."attachment"`;
 
 /**
  * Sırası gelmiş bildirimleri üstlenir.
@@ -108,7 +109,7 @@ function recordChannelFailure(hotelId, channel, message) {
 /**
  * Bir bildirimi gönderir. Hata fırlatmaz; sonucu kayda yazar.
  *
- * @param {{ id: string, hotelId: string, channel: string, source: string, recipient: string, recipientName: string | null, subject: string | null, body: string, attempts: number }} row
+ * @param {{ id: string, hotelId: string, channel: string, source: string, recipient: string, recipientName: string | null, subject: string | null, body: string, attempts: number, attachment?: any }} row
  * @param {{ test?: boolean }} [options] test: kanal kapalı olsa da, sessiz saatte de gönder; yeniden deneme yok
  * @returns {Promise<{ ok: boolean, error: string | null }>}
  */
@@ -149,6 +150,7 @@ export async function deliverNotification(row, { test = false } = {}) {
     }
     providerName = provider.name;
     const secret = config.secret ? openSecret(config.secret) : null;
+    const attachments = await resolveAttachments(row.hotelId, row.attachment);
     result = await provider.send({
       hotelId: row.hotelId,
       settings,
@@ -157,6 +159,7 @@ export async function deliverNotification(row, { test = false } = {}) {
       toName: row.recipientName,
       subject: row.subject,
       text: row.body,
+      attachments,
     });
   } catch (caught) {
     if (caught instanceof ProviderError) error = caught;
@@ -246,6 +249,7 @@ export async function deliverTestNotification(hotelId, notificationId) {
       subject: true,
       body: true,
       attempts: true,
+      attachment: true,
     },
   });
   if (!row) return { ok: false, error: 'Test iletisi bulunamadı' };

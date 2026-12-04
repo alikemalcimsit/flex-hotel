@@ -199,6 +199,9 @@ export const updateQuoteSchema = quoteBase.extend({ expectedUpdatedAt }).superRe
 
 export const quoteParamSchema = z.object({ quoteId: uuid('Geçersiz teklif') });
 export const quoteVersionSchema = z.object({ expectedUpdatedAt });
+
+/** Teklifi gönder: `emailTo` verilirse teklif PDF'i bu adrese e-postayla gider; yoksa yalnız "gönderildi" işaretlenir. */
+export const sendQuoteSchema = z.object({ expectedUpdatedAt, emailTo: emailField });
 export const rejectQuoteSchema = z.object({
   expectedUpdatedAt,
   reason: trimmedOptional(MAX_LOST_REASON, 'Sebep'),

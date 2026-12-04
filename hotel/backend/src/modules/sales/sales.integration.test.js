@@ -170,6 +170,34 @@ describe('Satış CRM (modül 36)', { skip }, () => {
       assert.equal(wonLead.guestId, reservation.guestId);
     });
 
+    it('e-postayla gönderim: PDF ekli ileti kuyruğa yazılır, teklif gönderildi olur; kanal kapalıysa hiçbir şey değişmez', async () => {
+      const lead = await as(() => sales.createLead(hotelId, leadInput({ email: 'mehmet@example.com' })));
+      const quote = await as(() => sales.createQuote(hotelId, lead.id, quoteInput()));
+
+      // E-posta kanalı kapalı: reddedilir, teklif taslakta kalır, ileti yazılmaz.
+      await assert.rejects(as(() => sales.sendQuote(hotelId, quote.id, { expectedUpdatedAt: quote.updatedAt, emailTo: 'mehmet@example.com' })), (error) => error.code === 'EMAIL_CHANNEL_OFF');
+      assert.equal((await db.quote.findFirst({ where: { id: quote.id } })).status, 'DRAFT');
+      assert.equal(await db.notification.count({ where: { hotelId } }), 0);
+
+      await db.notificationChannelConfig.create({ data: { hotelId, channel: 'EMAIL', enabled: true, settings: { host: 'smtp.ornek.com', port: 587, security: 'STARTTLS', fromAddress: 'otel@ornek.com' } } });
+      const sent = await as(() => sales.sendQuote(hotelId, quote.id, { expectedUpdatedAt: quote.updatedAt, emailTo: 'mehmet@example.com' }));
+      assert.equal(sent.status, 'SENT');
+
+      const mail = await db.notification.findFirst({ where: { hotelId } });
+      assert.deepEqual([mail.channel, mail.source, mail.status, mail.recipient, mail.recipientName], ['EMAIL', 'SALES_QUOTE', 'PENDING', 'mehmet@example.com', 'Mehmet Deniz']);
+      assert.deepEqual(mail.attachment, { kind: 'SALES_QUOTE_PDF', id: quote.id });
+      assert.match(mail.subject, new RegExp(quote.code));
+      assert.match(mail.body, /2\.000,00 TRY/);
+      const requested = await db.eventLog.findFirst({ where: { hotelId, name: 'notification.send.requested' } });
+      assert.equal(requested.payload.notificationId, mail.id);
+
+      // Ek gönderim anında üretilir: geçerli bir PDF.
+      const { resolveAttachments } = await import('../notifications/attachments.js');
+      const [file] = await resolveAttachments(hotelId, mail.attachment);
+      assert.equal(file.filename, `teklif-${quote.code}.pdf`);
+      assert.equal(file.content.subarray(0, 4).toString(), '%PDF');
+    });
+
     it('taslak doğrudan kabul edilemez; gönderilen reddedilir; kapanmış fırsata teklif açılamaz', async () => {
       const lead = await as(() => sales.createLead(hotelId, leadInput()));
       const quote = await as(() => sales.createQuote(hotelId, lead.id, quoteInput()));

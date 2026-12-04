@@ -600,7 +600,7 @@ Kurallar: **Kazanıldı elle verilemez** — yalnızca teklif kabulüyle (rezerv
 
 1. "Teklif hazırla": tarih, oda tipi, pansiyon, kişi, geçerlilik (en fazla 60 gün; varsayılan 7 gün), not.
 2. Kaydedince **fiyat kilitlenir**: gece gece anlık görüntü o anki sistem fiyatıyla (fiyat planı + onaylı dinamik çarpan dahil) yazılır. Sonradan zam ya da indirim müşteriye verilen sözü **bozmaz**.
-3. **Taslak** düzenlenebilir (fiyat yeniden kilitlenir) → "**Gönderildi**" işaretle (fırsat Yeni → Teklif verildi) → **PDF indir** (otel başlığı, "Konaklama teklifi", gece gece tablo, toplam, geçerlilik; Türkçe font gömülü).
+3. **Taslak** düzenlenebilir (fiyat yeniden kilitlenir) → **Gönder**: "E-postayla gönder (PDF ekli)" ya da "Yalnız gönderildi işaretle" (fırsat Yeni → Teklif verildi) → **PDF indir** (otel başlığı, "Konaklama teklifi", gece gece tablo, toplam, geçerlilik; Türkçe font gömülü).
 4. Müşteri kabul ederse "**Kabul**": rezervasyon **onaylı** açılır, toplam teklif toplamıdır (elle fiyat, gerekçe "Teklif TKF-XXXXXX"), fırsat **Kazanıldı** olur, onay kodu ve rezervasyon bağlantısı görünür. Yer yoksa sebepli red; teklif gönderilmiş kalır.
 5. "Reddet" sebep ister. Geçerliliği geçen gönderilmiş teklif **30 dakikalık** süpürme işiyle "süresi doldu" olur; kabul edilemez.
 
@@ -609,7 +609,7 @@ Kurallar: **Kazanıldı elle verilemez** — yalnızca teklif kabulüyle (rezerv
 | Tarih | Olay | Sistem fiyatı (Standart BB, 2 kişi, 20 Tem) | Teklif |
 |-------|------|----------------------------------------------|--------|
 | 10 Haziran | Teklif hazırlanır: 19–22 Temmuz, 10 Standart, 3 gece | Plan 4.000, çarpan yok → 4.000 | Gece gece 4.000; toplam 10 × 3 × 4.000 = **120.000** kilitlenir |
-| 12 Haziran | "Gönderildi"; PDF e-postayla elden gönderilir | — | Fırsat "Teklif verildi" |
+| 12 Haziran | "Gönder" → "E-postayla gönder": teklif PDF'i ekli e-posta müşteriye gider | Bildirimler → Gönderim geçmişi ("Satış teklifi") | Fırsat "Teklif verildi" |
 | 25 Haziran | Dinamik öneri onaylanır: 18–21 Tem +%15 | 4.600 | Teklif **120.000 kalır** |
 | 1 Temmuz | Yeni fiyat planı: 4.200 | 4.830 | Teklif 120.000 kalır |
 | 3 Temmuz | Müşteri kabul eder | — | 10 onaylı rezervasyon, toplam 120.000, her gece 4.000 **elle fiyat**, gerekçe "Teklif TKF-K7QXNA"; fırsat **Kazanıldı** |
@@ -632,7 +632,7 @@ Kabul **idempotenttir**: aynı istek tekrarlansa ikinci rezervasyon açılmaz. M
 
 "Bugün aranacaklar" = açık fırsatların takip tarihi ≤ iş günü olanları. Süpürme işi **günde tek birleşik zil** çalar (30 dakikalık turlar mükerrer çalmaz); zil panoya "bugün aranacak" süzgeciyle götürür.
 
-**Dürüstlük notu — teklif e-postası:** "Gönderildi" düğmesi yalnızca kaydı tutar; e-posta otomatik gitmez (geçit stub). PDF indirilip elle gönderilir. Geçit canlanınca kuyruğa bağlama tek iştir.
+**Teklif e-postası:** "Gönder" penceresinde fırsatın e-postası dolu gelir; "E-postayla gönder" teklif PDF'ini otelin e-posta kanalından (Bildirimler → Kanallar) ekli gönderir ve teklifi "gönderildi" yapar — ikisi birlikte olur. E-posta kanalı kapalıysa gönderim reddedilir, teklif taslakta kalır. "Yalnız gönderildi işaretle" PDF'i elle (WhatsApp, kendi e-postanız) ilettiğiniz durum içindir. Gönderilemeyen e-posta Gönderim geçmişi'nde "Yeniden gönder" ile tekrar denenir; ek yeniden üretilir.
 
 **Dikkat:**
 
