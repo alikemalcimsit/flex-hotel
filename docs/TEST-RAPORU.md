@@ -201,3 +201,25 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ✅ Oda 211 → "Klima çalışmıyor" (ısıtma / soğutma, öncelik 2) → bana ata → başla → çözüm notuyla kapat.
 - ❌→✅ Bilet ayrıntısında "Atanan" alanı ham kullanıcı kimliği (UUID) gösteriyordu; sunucu artık adı da döndürüyor (test eklendi). Benzer alanlar tarandı: diğerleri e-posta tuttuğu için okunur.
+
+### Kayıp eşya
+
+- ✅ 211'de bulunan şarj cihazı kaydı (LF-7FMU7V; elektronik → varsayılan "değerli", 365 gün saklama) → sahibini bul → teslim: kimlik onayı olmadan "Değerli eşya teslim alanın kimliği görülmeden verilmez" → onayla teslim edildi.
+- ❌→✅ Sahip önerisi o an odada kalan misafiri bulmuyordu ("son 7 günde konaklama yok"): giriş saatli tutulduğu (14:00) için 13:28'de erken giren misafir "eşyadan sonra gelmiş" sayılıyordu. Sorgu bir gün payla okuyor, gerçek giriş anına kural bakıyor (test eklendi, 17/17).
+
+### Kanallar
+
+- ✅ iCal kanalı: dışa aktarma adresi geçerli takvim döndürüyor; yalnız tamamen dolu (satılamaz) günleri yazıyor — Deluxe'te dolu gün olmadığı için boş (doğru). İçe aktarma adresi girilmemiş tipler ekranda açıkça uyarılıyor.
+
+### Demirbaş
+
+- ✅ Mevcut kayıtların amortismanı VUK usulüne uygun (45.000 / 5 yıl → 2 yılda net 27.000). Yeni kayıt "28.750,00" Türkçe tutarla: 4 yıl, yıllık 7.187,50, aylık 598,96, garanti 728 gün.
+
+### Bütçe
+
+- ❌→✅ Bütçe tablosunda ADR (ortalama oda fiyatı) satırının "YIL" sütunu 12 ayın fiyatını topluyordu (43.496). Hedef satırlarının (doluluk, ADR) yıllık toplamı artık yok (sunucu ve ekran; test eklendi). Sapma raporu ADR'yi zaten gece ağırlıklı hesaplıyor.
+
+### Genel muhasebe
+
+- ✅ Mizan dengeli; banket havalesi (YEV-2026-00010, 12.375), restoran ve ön büro tahsilatları, mal kabul fişleri doğru hesaplarda.
+- ❌→✅ Gün kapanışı gece yarısından önce yapılınca iş günü yarına geçiyor ama mizanın varsayılan dönemi takvim gününde bitiyordu: yeni iş gününün fişleri (banka 12.375 dahil) mizanda görünmüyordu. Otel bağlamı iş gününü de döndürüyor, mizan ikisinden geç olanı kullanıyor, kapanış bitince bağlam tazeleniyor (test eklendi).
