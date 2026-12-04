@@ -158,4 +158,11 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ❌→✅ "Personel" bölümüyle "Personel" maddesi konum satırında yinelenip React anahtar uyarısı veriyordu (benim menü bölmemin yan etkisi). Aynı adlar tek yazılıyor.
 - ❌→✅ Konum satırı /ik/benim'de "İK" diyordu (ilk eşleşen madde); artık en özel madde ("İzinlerim").
 - ❌→✅ Çıkış yapıp başka hesapla girince önceki kişinin son sayfasına gidiliyordu (giriş sonrası dönüş özelliğinin yan etkisi). Dönüş artık yalnız oturum süresi dolunca.
-- ℹ️ Gözlem: İzinlerim sayfasında bir süre fare tıklamaları hiç olay üretmedi (sayfa yenilenince düzeldi). Sayfada inert / pointer-events yok; tarayıcı test aracından kaynaklandığı düşünülüyor, kullanıcıda görülürse bakılmalı.
+- ℹ️ Gözlem: resepsiyon hesabıyla (şifre "123456") girdikten sonra iki kez fare ve klavye girdisi sayfaya hiç ulaşmadı; JavaScript tıklaması çalıştı, tarayıcı kapatılıp açılınca düzeldi. Sayfada inert / pointer-events yok. Chrome'un zayıf / sızdırılmış şifre uyarı penceresinin girdiyi tutmasıyla uyumlu — test tarayıcısı kaynaklı. Canlıda demo hesaplarının zayıf şifreleri değiştirilmeli.
+
+### 37. Banket / etkinlik
+
+- ✅ Yeni dosya (ETK-2026-0012) + yeni kurumsal müşteri → oturum (Ankara Toplantı Odası, 40 kişi; "Sınıf" düzeninde kapasite 30 uyarısı) → 1. opsiyon (son gün) → kalemler (salon 15.000 + kişi başı 750 × 35 garanti = 26.250; toplam 41.250, KDV 2.386,36) → sözleşme SZL-2026-0006 (PDF düzgün: program, kalemler, vergi, iptal kademeleri, imza) → imzalandı → kesinleştirme (koşul listesi; imzasız sözleşmede "Kesinleşemez") → havale tahsilatı "12.375,00" → kalan 28.875.
+- ❌→✅ Kalem satırı önizlemesi "15.000,00" için "—" gösteriyordu (kendi sayı okuyucusu); ortak kurala bağlandı, test eklendi.
+- ℹ️ Salon kirası varsayılan "Diğer" vergi kategorisinde; bu otelde "Diğer"e vergi tanımlı değil → vergisiz (yapılandırma; salon kirasında KDV %20).
+- ℹ️ Demo verisinde tarihi geçmiş ama "Kesin" / "Talep" duran dosyalar var (veri durumu).
