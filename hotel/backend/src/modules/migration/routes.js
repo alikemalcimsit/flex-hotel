@@ -8,6 +8,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
 import { withHotelContext } from '../../lib/tenant.js';
+import { refreshReconciliation, requestCommit } from './commit.js';
 import { registerMigrationJobs, startProjectJob } from './jobs.js';
 import { getMappings, saveMappings } from './mappings.js';
 import * as service from './service.js';
@@ -20,6 +21,8 @@ import * as service from './service.js';
  * - `GET /migration/projects/:projectId/rows?entity&status&page&pageSize` — satır / hata raporu
  * - `GET|PUT /migration/projects/:projectId/mappings`
  * - `POST /migration/projects/:projectId/validate` · `/import` — uzun iş başlatır (`jobId` döner)
+ * - `POST /migration/projects/:projectId/reconcile` — mutabakatı yeniden hesaplar
+ * - `POST /migration/projects/:projectId/commit` — canlıya alma onayı ister (dört göz)
  * - `POST /migration/projects/:projectId/cancel`
  *
  * @param {import('fastify').FastifyInstance} app
@@ -49,5 +52,7 @@ export async function migrationRoutes(app) {
   );
   app.post('/projects/:projectId/validate', { ...manage, schema: params }, async (request) => ok(await startProjectJob(request.hotelId, request.params.projectId, 'VALIDATE')));
   app.post('/projects/:projectId/import', { ...manage, schema: params }, async (request) => ok(await startProjectJob(request.hotelId, request.params.projectId, 'IMPORT')));
+  app.post('/projects/:projectId/reconcile', { ...manage, schema: params }, async (request) => ok(await refreshReconciliation(request.hotelId, request.params.projectId)));
+  app.post('/projects/:projectId/commit', { ...manage, schema: params }, async (request) => ok(await requestCommit(request.hotelId, request.params.projectId)));
   app.post('/projects/:projectId/cancel', { ...manage, schema: params }, async (request) => ok(await service.cancelProject(request.hotelId, request.params.projectId)));
 }

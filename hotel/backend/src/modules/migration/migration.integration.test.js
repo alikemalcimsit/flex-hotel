@@ -28,6 +28,7 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
   let hotelId;
   let adminToken;
   let deskToken;
+  let secondToken;
   let types;
   let agency;
 
@@ -74,6 +75,7 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
       data: [
         { hotelId, email: `admin-${suffix}@test.local`.toLowerCase(), name: 'Yönetici', role: 'ADMIN', passwordHash },
         { hotelId, email: `desk-${suffix}@test.local`.toLowerCase(), name: 'Resepsiyon', role: 'FRONT_DESK', passwordHash },
+        { hotelId, email: `mudur-${suffix}@test.local`.toLowerCase(), name: 'Müdür', role: 'ADMIN', passwordHash },
       ],
     });
     types = {
@@ -91,6 +93,7 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     await db.guest.create({ data: { hotelId, firstName: 'Var', lastName: 'Olan', email: 'var@olan.test' } });
     adminToken = await login(`admin-${suffix}@test.local`.toLowerCase());
     deskToken = await login(`desk-${suffix}@test.local`.toLowerCase());
+    secondToken = await login(`mudur-${suffix}@test.local`.toLowerCase());
   });
 
   const guestRows = [
@@ -191,5 +194,42 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     }
     assert.deepEqual(await Promise.all([db.reservation.count({ where: { hotelId } }), db.guest.count({ where: { hotelId } })]), before);
     assert.equal(await db.migrationRow.count({ where: { projectId: project.id, sourceRef: { in: ['R1', 'R5', 'G1'] }, status: 'IMPORTED' } }), 3);
+  });
+
+  it('canlıya alma: mutabakat tutmalı, dört göz; onaylanınca proje kapanır; saklama süresi dolunca satırlar silinir', async () => {
+    const project = data(await call('POST', '/migration/projects', { name: 'Temiz geçiş' }));
+    const base = `/migration/projects/${project.id}`;
+    data(await call('POST', `${base}/rows/GUESTS`, { fileName: 'm.csv', replace: true, offset: 0, rows: [guestRows[0]] }));
+    data(await call('POST', `${base}/rows/RESERVATIONS`, { fileName: 'r.csv', replace: true, offset: 0, rows: [reservation({ sourceRef: 'C1' }), reservation({ sourceRef: 'C2', roomType: 'DLX', total: '9000' })] }));
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'ROOM_TYPE', sourceCode: 'STD', target: types.std.id }, { domain: 'ROOM_TYPE', sourceCode: 'DLX', target: types.dlx.id }, { domain: 'BOARD', sourceCode: 'ODA_KAHVALTI', target: 'BB' }] }));
+    assert.equal((await call('POST', `${base}/commit`)).statusCode, 409, 'aktarılmadan canlıya alınmaz');
+    data(await call('POST', `${base}/validate`));
+    await runner.drainJobs({ budgetMs: 60_000 });
+    data(await call('POST', `${base}/import`));
+    await runner.drainJobs({ budgetMs: 120_000 });
+    assert.equal(data(await call('GET', base)).reconciliation.balanced, true);
+
+    const requested = data(await call('POST', `${base}/commit`));
+    assert.equal(requested.created, true);
+    assert.equal(data(await call('POST', `${base}/commit`)).approvalId, requested.approvalId, 'açık istek varken ikincisi açılmaz');
+    assert.equal(data(await call('GET', base)).pendingCommitApprovalId, requested.approvalId);
+    const decide = (token) => call('POST', `/approvals/${requested.approvalId}/grant`, { note: 'Kontrol edildi' }, token);
+    assert.equal((await decide(adminToken)).statusCode, 409, 'isteyen kendi isteğini onaylayamaz');
+    data(await decide(secondToken));
+    let current;
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      current = data(await call('GET', base));
+      if (current.status === 'COMMITTED') break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal(current.status, 'COMMITTED');
+    assert.ok(current.closedAt && current.committedBy);
+    assert.equal((await call('POST', `${base}/rows/GUESTS`, { replace: true, offset: 0, rows: [guestRows[1]] })).statusCode, 409, 'canlıdaki proje değişmez');
+
+    const { purgeExpiredRows } = await import('./commit.js');
+    assert.deepEqual(await purgeExpiredRows(), { projects: 0, deleted: 0 }, 'süre dolmadan silinmez');
+    await db.migrationProject.update({ where: { id: project.id }, data: { closedAt: new Date(Date.now() - 31 * 86_400_000) } });
+    assert.deepEqual(await purgeExpiredRows(), { projects: 1, deleted: 3 });
+    assert.equal(await db.migrationRecord.count({ where: { projectId: project.id } }), 3, 'aktarım kayıtları kalır');
   });
 });

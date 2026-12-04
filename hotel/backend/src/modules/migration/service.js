@@ -61,11 +61,18 @@ export async function listProjects(hotelId) {
 /** @param {string} hotelId @param {string} projectId */
 export async function getProject(hotelId, projectId) {
   const project = await loadProject(hotelId, projectId);
-  const [counts, files] = await Promise.all([
+  const [counts, files, pendingCommit] = await Promise.all([
     rowCounts(project.id),
     prisma.migrationRow.groupBy({ by: ['entity', 'fileName'], where: { projectId }, _count: { _all: true } }),
+    // Canlıya alma onayı bekliyor mu (modül 69, `commit.js`).
+    prisma.approval.findFirst({ where: { hotelId, type: 'MIGRATION_COMMIT', entityType: 'MigrationProject', entityId: projectId, status: 'PENDING' }, select: { id: true } }),
   ]);
-  return { ...projectView(project), counts, files: files.map((file) => ({ entity: file.entity, fileName: file.fileName, rows: file._count._all })) };
+  return {
+    ...projectView(project),
+    counts,
+    files: files.map((file) => ({ entity: file.entity, fileName: file.fileName, rows: file._count._all })),
+    pendingCommitApprovalId: pendingCommit?.id ?? null,
+  };
 }
 
 /** @param {string} hotelId @param {{ name: string, source: string }} input */

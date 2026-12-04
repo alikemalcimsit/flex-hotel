@@ -78,6 +78,13 @@ export default Object.freeze({
   'migration.run.problem': 'Sorun',
   'migration.run.importBlocked': 'Aktarım için prova hatasız bitmeli.',
 
+  'migration.run.export': "Excel'e aktar",
+  'migration.commit.recompute': 'Mutabakatı yeniden hesapla',
+  'migration.commit.request': 'Canlıya al (onaya gönder)',
+  'migration.commit.requested': 'Canlıya alma onaya gönderildi; başka bir yetkili onaylamalı',
+  'migration.commit.pending': 'Canlıya alma onay bekliyor — onaya git',
+  'migration.commit.hint': 'Canlıya alma için mutabakat tutmalı ve isteyen dışında bir yetkili onaylamalı (dört göz). Onaylanınca proje kapanır; yüklenen satırlar 30 gün sonra silinir.',
+  'migration.commit.done': 'Geçiş canlıda (onaylayan: {by}). Yüklenen satırlar 30 gün sonra silinir.',
   'migration.reconcile.title': 'Mutabakat',
   'migration.reconcile.balanced': 'Toplamlar tutuyor',
   'migration.reconcile.unbalanced': 'Fark var',

@@ -45,6 +45,8 @@ import { startIntegrationJobs } from './modules/integrations/jobs.js';
 import { startLicenseJobs } from './modules/licensing/jobs.js';
 import { startDemoJobs } from './modules/demo/lifecycle.js';
 import { startJobRunner } from './modules/jobs/runner.js';
+import { purgeExpiredRows } from './modules/migration/commit.js';
+import { startRecurringJobs } from './lib/recurring.js';
 import { demoStateOf } from './modules/demo/guard.js';
 import { disconnectReporting } from './modules/reports/queries.js';
 import { closeProviders } from './modules/notifications/providers/index.js';
@@ -166,6 +168,8 @@ const stopLicenseJobs = startLicenseJobs(app.log);
 const stopDemoJobs = startDemoJobs(app.log);
 // Uzun iş çalıştırıcısı (modül 69): göç aktarımı ve diğer uzun işler arka planda, turlar hâlinde.
 const stopJobRunner = startJobRunner(app.log);
+// Göç projelerinin yüklenen satırları (kişisel veri) kapanıştan 30 gün sonra silinir.
+const stopMigrationJobs = startRecurringJobs(app.log, [{ name: 'migration-row-retention', intervalMs: 6 * 60 * 60 * 1000, run: () => purgeExpiredRows() }]);
 
 // Açık socket bağlantıları kapatılmazsa HTTP sunucusu kapanmayı bekler ve
 // süreç yöneticisi (systemd) onu zorla öldürene kadar asılı kalır.
@@ -208,6 +212,7 @@ app.addHook('onClose', async () => {
   stopLicenseJobs();
   stopDemoJobs();
   stopJobRunner();
+  stopMigrationJobs();
   if (!(await actorRegistry.idle(SHUTDOWN_DRAIN_MS))) {
     app.log.warn('Arka plan aktörleri kapanış süresinde bitmedi; kalan işler açılışta toplanacak');
   }

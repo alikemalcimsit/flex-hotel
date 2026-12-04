@@ -112,6 +112,13 @@ export default Object.freeze({
   'migration.run.problem': 'Problem',
   'migration.run.importBlocked': 'The dry run must finish without errors before importing.',
 
+  'migration.run.export': 'Export to Excel',
+  'migration.commit.recompute': 'Recompute reconciliation',
+  'migration.commit.request': 'Go live (send for approval)',
+  'migration.commit.requested': 'Go-live sent for approval; another authorised user must approve',
+  'migration.commit.pending': 'Go-live awaiting approval — open approval',
+  'migration.commit.hint': 'Going live requires balanced reconciliation and approval by someone other than the requester (four eyes). Once approved the project closes; uploaded rows are deleted after 30 days.',
+  'migration.commit.done': 'Migration is live (approved by {by}). Uploaded rows are deleted after 30 days.',
   'migration.reconcile.title': 'Reconciliation',
   'migration.reconcile.balanced': 'Totals match',
   'migration.reconcile.unbalanced': 'Difference found',

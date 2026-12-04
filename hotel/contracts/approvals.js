@@ -37,6 +37,7 @@ export const APPROVAL_TYPES = Object.freeze([
   'PAYROLL',
   'LEAVE',
   'GATEWAY_REFUND',
+  'MIGRATION_COMMIT',
   'OTHER',
 ]);
 
@@ -58,6 +59,7 @@ export const APPROVAL_TYPE_LABELS = Object.freeze({
   PAYROLL: 'Bordro onayı',
   LEAVE: 'İzin talebi',
   GATEWAY_REFUND: 'Sanal POS iadesi (karta)',
+  MIGRATION_COMMIT: 'Eski sistemden geçişi canlıya alma',
   OTHER: 'Diğer',
 });
 
@@ -85,6 +87,8 @@ export const APPROVAL_SELF_DECISION_FORBIDDEN_TYPES = Object.freeze([
   'PAYROLL',
   'LEAVE',
   'GATEWAY_REFUND',
+  // Göçü canlıya alma (modül 69): aktarılan misafir / rezervasyon / tutar ikinci bir yetkilinin gözünden geçer.
+  'MIGRATION_COMMIT',
 ]);
 
 /**

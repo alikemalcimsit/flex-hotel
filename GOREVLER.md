@@ -4876,8 +4876,10 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > servisi üzerinden, kaynak tutarı elle fiyat, yer yoksa onaya gitmez "aktarılamadı", iletişimsiz misafire kart,
 > acente kaynağı korunur, doğrudan satış yeni kaynak `MIGRATION`), mutabakat (adet / oda-gece / tutar + misafir).
 > **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); içerideki
-> konaklamalar, açık folyo bakiyesi, cari bakiye, çek / senet; kesme günü delta + `MIGRATION_COMMIT` (dört göz) ile
-> canlıya alma (ekranda "canlıya al" adımı yok); hata raporunun Excel çıktısı; satır saklama süresi işi; ölçek / perf betiği.
+> konaklamalar, açık folyo bakiyesi, cari bakiye, çek / senet; kesme günü delta (son gün farkı) + kanal duraklatma; ölçek / perf
+> betiği. **Yapıldı (4 Ara, ikinci dilim):** `MIGRATION_COMMIT` (dört göz) ile canlıya alma — mutabakat taze hesaplanır ve
+> tutmalı, onaylanınca proje kapanır; "mutabakatı yeniden hesapla"; hatalı / aktarılamayan satırların Excel çıktısı;
+> satır saklama işi (kapanıştan 30 gün sonra satırlar silinir, aktarım kayıtları kalır).
 > **Ekran (4 Ara):** `/goc` (Yönetim → Eski sistemden geçiş) — proje, dosya (xlsx / csv, tarayıcıda okunur, 2000'lik partiler), sütun eşleştirme (26'nın tablosu), kod eşleştirme, prova raporu (sayılar, kapasite, kanal uyarısı, hatalı satırlar), aktarım ilerlemesi (canlı), mutabakat tablosu. Tarayıcıda 40 misafir + 25 rezervasyonla (Türkçe başlıklı `;` CSV) uçtan uca denendi: mutabakat tuttu.
 
 ### 70. Kesintisiz çalışma — Ali Kemal

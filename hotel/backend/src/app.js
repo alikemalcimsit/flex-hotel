@@ -52,6 +52,7 @@ import { registerDeviceSubscribers } from './modules/devices/subscribers.js';
 import { reviewRoutes } from './modules/reviews/routes.js';
 import { paymentGatewayRoutes, publicPaymentRoutes } from './modules/payment-gateway/routes.js';
 import { registerPaymentGatewaySubscribers } from './modules/payment-gateway/subscribers.js';
+import { registerMigrationSubscribers } from './modules/migration/commit.js';
 import { invoiceRoutes } from './modules/invoicing/routes.js';
 import { registerInvoiceSubscribers } from './modules/invoicing/subscribers.js';
 import { payrollRoutes } from './modules/payroll/routes.js';
@@ -225,6 +226,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   registerFolioSubscribers();
   registerPaymentSubscribers();
   registerPaymentGatewaySubscribers();
+  registerMigrationSubscribers();
   registerAgencyBonusSubscribers();
   registerBanquetSubscribers();
   registerPosSubscribers();

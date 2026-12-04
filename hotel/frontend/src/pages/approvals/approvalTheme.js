@@ -16,6 +16,7 @@ export const TYPE_ICONS = Object.freeze({
   PAYMENT_VOID: 'wallet',
   ACCOUNTING_PAYMENT: 'coins',
   INVOICE_CANCEL: 'fileText',
+  MIGRATION_COMMIT: 'database',
   OTHER: 'clipboard',
 });
 

@@ -103,6 +103,27 @@ export function uploadBatches(rows, mapping, fileName) {
   return batches;
 }
 
+/**
+ * Sorunlu satırların Excel çıktısı: satır no, kaynak no, sorun ve yüklenen hücreler (düzeltip yeniden yüklemek için).
+ * @param {string} entity @param {Array<{ rowIndex: number, sourceRef: string | null, data: Record<string, unknown>, errors?: any[] | null, note?: string | null }>} rows
+ * @returns {string[][]} başlık + satırlar
+ */
+export function problemSheet(entity, rows) {
+  const fields = MIGRATION_FIELDS[entity];
+  const header = ['Satır', 'Sorun', ...fields.map((field) => field.label)];
+  return [header, ...rows.map((row) => [String(row.rowIndex + 2), migrationErrorText(entity, row) || row.note || '', ...fields.map((field) => importCellText(row.data?.[field.key]))])];
+}
+
+/** @param {string} entity @param {any[]} rows @param {string} fileName */
+export async function downloadProblemRows(entity, rows, fileName) {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const [header, ...body] = problemSheet(entity, rows);
+  await writeXlsxFile(
+    [header.map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' })), ...body.map((line) => line.map((value) => ({ value, type: String })))],
+    { sheet: 'Sorunlu satırlar', columns: header.map((label) => ({ width: Math.max(14, label.length + 4) })), stickyRowsCount: 1 },
+  ).toFile(fileName);
+}
+
 /** Satırın hataları okunur metin. @param {string} entity @param {{ errors?: Array<{ field: string, message: string }> | null }} row */
 export function migrationErrorText(entity, row) {
   const labels = new Map(MIGRATION_FIELDS[entity].map((field) => [field.key, field.label]));

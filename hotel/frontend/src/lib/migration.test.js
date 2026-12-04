@@ -28,3 +28,12 @@ describe('göç sihirbazı ekranı (modül 69)', () => {
     assert.equal(migrationErrorText('RESERVATIONS', { errors: [{ field: 'checkIn', message: 'geçersiz' }, { field: '', message: 'Yer yok' }] }), 'Giriş: geçersiz · Yer yok');
   });
 });
+
+describe('sorunlu satır çıktısı', () => {
+  it('satır no dosyadaki satır (başlık + 1), sorun metni, yüklenen hücreler alan sırasıyla', async () => {
+    const { problemSheet } = await import('./migration.js');
+    const [header, row] = problemSheet('GUESTS', [{ rowIndex: 4, sourceRef: 'G5', data: { sourceRef: 'G5', firstName: 'Ali', email: 'bozuk' }, errors: [{ field: 'email', message: 'E-posta geçersiz' }] }]);
+    assert.deepEqual(header.slice(0, 5), ['Satır', 'Sorun', 'Kaynak misafir no', 'Ad', 'Soyad']);
+    assert.deepEqual(row.slice(0, 5), ['6', 'E-posta: E-posta geçersiz', 'G5', 'Ali', '']);
+  });
+});

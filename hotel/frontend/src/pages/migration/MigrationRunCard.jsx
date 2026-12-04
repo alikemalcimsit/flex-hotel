@@ -8,7 +8,8 @@ import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { jobKeys, useJob } from '../../lib/jobs.js';
-import { migrationErrorText, migrationKeys } from '../../lib/migration.js';
+import { downloadProblemRows, migrationErrorText, migrationKeys } from '../../lib/migration.js';
+import { Link } from 'react-router-dom';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 /**
@@ -43,10 +44,34 @@ function JobProgress({ jobId, onFinished }) {
   );
 }
 
+const EXPORT_PAGE = 200;
+
+/** Bütün sorunlu satırlar (sayfa sayfa) → Excel. @param {string} projectId @param {string} entity @param {string} status */
+async function exportProblemRows(projectId, entity, status) {
+  const rows = [];
+  for (let page = 1; ; page += 1) {
+    const result = await api(withQuery(`/migration/projects/${projectId}/rows`, { entity, status, page, pageSize: EXPORT_PAGE }));
+    rows.push(...result.items);
+    if (rows.length >= result.total || result.items.length === 0) break;
+  }
+  await downloadProblemRows(entity, rows, `gecis-${status === 'ERROR' ? 'hatali' : 'aktarilamayan'}-${entity === 'GUESTS' ? 'misafir' : 'rezervasyon'}.xlsx`);
+}
+
 /** Satır listesi (hatalı / aktarılamayan). @param {{ projectId: string, status: string }} props */
 function ProblemRows({ projectId, status }) {
   const t = useT();
   const [entity, setEntity] = useState('RESERVATIONS');
+  const [exporting, setExporting] = useState(false);
+  async function exportAll() {
+    setExporting(true);
+    try {
+      await exportProblemRows(projectId, entity, status);
+    } catch (error) {
+      toastError(error.message);
+    } finally {
+      setExporting(false);
+    }
+  }
   const query = { entity, status, page: 1, pageSize: 100 };
   const rows = useQuery({ queryKey: migrationKeys.rows(projectId, query), queryFn: () => api(withQuery(`/migration/projects/${projectId}/rows`, query)) });
   const columns = [
@@ -56,6 +81,7 @@ function ProblemRows({ projectId, status }) {
   ];
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
       <ChoiceChips
         label={t('migration.run.errorsTitle')}
         required
@@ -63,6 +89,8 @@ function ProblemRows({ projectId, status }) {
         onChange={setEntity}
         options={MIGRATION_ENTITIES.map((value) => ({ value, label: t(`migration.entity.${value}`) }))}
       />
+        <Button size="sm" variant="outline" icon="download" onClick={exportAll} disabled={exporting || !rows.data?.total}>{t('migration.run.export')}</Button>
+      </div>
       <DataTable columns={columns} rows={(rows.data?.items ?? []).map((row) => ({ ...row, id: `${entity}-${row.rowIndex}` }))} isLoading={rows.isPending} error={rows.error} onRetry={() => rows.refetch()} emptyTitle="—" />
     </div>
   );
@@ -115,6 +143,19 @@ function Reconciliation({ reconciliation, currency }) {
 export function MigrationRunCard({ project, currency }) {
   const t = useT();
   const queryClient = useQueryClient();
+  const reconcile = useMutation({
+    mutationFn: () => apiPost(`/migration/projects/${project.id}/reconcile`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: migrationKeys.project(project.id) }),
+    onError: (error) => toastError(error.message),
+  });
+  const commit = useMutation({
+    mutationFn: () => apiPost(`/migration/projects/${project.id}/commit`),
+    onSuccess: () => {
+      toastSuccess(t('migration.commit.requested'));
+      queryClient.invalidateQueries({ queryKey: migrationKeys.project(project.id) });
+    },
+    onError: (error) => toastError(error.message),
+  });
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: migrationKeys.project(project.id) });
     queryClient.invalidateQueries({ queryKey: ['migration', 'rows', project.id] });
@@ -172,6 +213,18 @@ export function MigrationRunCard({ project, currency }) {
       {project.reconciliation && (
         <>
           <Reconciliation reconciliation={project.reconciliation} currency={currency} />
+          {project.status === 'IMPORTED' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" icon="refresh" onClick={() => reconcile.mutate()} disabled={reconcile.isPending}>{t('migration.commit.recompute')}</Button>
+              {project.pendingCommitApprovalId ? (
+                <Link to={`/onaylar/bekleyen?onay=${project.pendingCommitApprovalId}`} className="text-sm font-semibold text-ink underline">{t('migration.commit.pending')}</Link>
+              ) : (
+                <Button size="sm" icon="check" onClick={() => commit.mutate()} disabled={commit.isPending || !project.reconciliation.balanced}>{t('migration.commit.request')}</Button>
+              )}
+            </div>
+          )}
+          {project.status === 'IMPORTED' && <p className="text-sm text-ink-muted">{t('migration.commit.hint')}</p>}
+          {project.status === 'COMMITTED' && <Alert tone="success">{t('migration.commit.done', { by: project.committedBy ?? '—' })}</Alert>}
           {project.reconciliation.failed > 0 && (
             <>
               <h4 className="text-sm font-semibold text-ink">{t('migration.run.failedRows')}</h4>

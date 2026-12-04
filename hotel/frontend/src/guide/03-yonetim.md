@@ -439,11 +439,14 @@ Başka bir otel programından (Elektraweb vb.) **misafirleri** ve **gelecek reze
    - kanal yöneticisi açıksa uyarı (aktarılan rezervasyonlar kanala da yansır; aktarımdan sonra tam senkron yapın).
    Hatalı satırlar listelenir (satır no, kaynak no, sorun). **Hatalı satır varken aktarım açılmaz:** dosyayı düzeltip yeniden yükleyin.
 5. **Aktarım:** önce misafir kartları, sonra rezervasyonlar. Rezervasyon normal rezervasyon akışından geçer (müsaitlik kilidi, acentenin stop-sale günleri); **fiyat eski sistemdeki toplam tutardır** (fiyat notu "Göç: R-1001"). Kaynak: acenteli satırda **Acente** (acente raporlarına girer), diğerlerinde **Eski sistemden göç**. Telefonu / e-postası olmayan misafire (acente misafirlerinde sık) yalnız adla kart açılır. **Yer yoksa** rezervasyon onaya gitmez, satır **Aktarılamadı** olur.
-6. **Mutabakat:** rezervasyon adedi, oda-gece ve toplam tutar (eski sistem / FlexHotel / fark) ile açılan misafir kartı sayısı. Aktarılamayan satır varsa ya da fark sıfır değilse **Fark var** yazar ve aktarılamayan satırlar listelenir.
+6. **Mutabakat:** rezervasyon adedi, oda-gece ve toplam tutar (eski sistem / FlexHotel / fark) ile açılan misafir kartı sayısı. Aktarılamayan satır varsa ya da fark sıfır değilse **Fark var** yazar ve aktarılamayan satırlar listelenir. Aktarılamayanı elle açtıktan (ya da yer açtıktan) sonra **Mutabakatı yeniden hesapla**.
+7. **Canlıya al (onaya gönder):** mutabakat tutuyorsa (tutmuyorsa düğme kapalı) onay kuyruğuna `Eski sistemden geçişi canlıya alma` isteği düşer: proje, rezervasyon / oda-gece / misafir sayısı ve toplam tutarla. **Dört göz:** isteyen kendi isteğini onaylayamaz, başka bir yetkili Onaylar'dan onaylar (7 gün içinde). Onaylanınca proje **Canlıda** olur ve kapanır (dosya / eşleme değişmez). Yüklenen satırlar (kişisel veri) kapanıştan **30 gün sonra** kendiliğinden silinir; hangi kaynak kaydın neye dönüştüğü (aktarım kayıtları) kalır. Kapatılan (iptal edilen) projenin satırları da aynı süreyle silinir.
+
+**Excel'e aktar:** hatalı ve aktarılamayan satırlar listesinin üstünde; satır no, sorun ve yüklenen hücrelerle. Dosyada düzeltip yeniden yüklemek için.
 
 Prova ve aktarım **arka planda** sürer (sayfayı kapatabilirsiniz; ilerleme çubuğu canlı). Aktarım yarıda kalırsa (sunucu yeniden başladı) **kaldığı yerden** devam eder; aynı kaynak kaydı **iki kez açılmaz**. "Durdur" işi bir sonraki parti sınırında durdurur; aktarılanlar kalır, yeniden başlatınca atlanır.
 
-**Henüz yok (sonraki adım):** içerideki konaklamalar, açık folyo bakiyesi, acente cari bakiyesi, çek / senet; kesme günü (son gün farkı) ve dört gözle "canlıya al".
+**Henüz yok (sonraki adım):** içerideki konaklamalar, açık folyo bakiyesi, acente cari bakiyesi, çek / senet; kesme günü (son günün farkını ikinci kez aktarma).
 
 ## Raporlar
 
