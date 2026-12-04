@@ -149,3 +149,13 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ℹ️ Teklif satırında KDV varsayılanı %10; temel gıdada (et, süt…) %1 — satır başına seçilebiliyor.
 - ⚠️ Vardiyası kapalı garson masaya tıklayınca hiçbir şey olmuyor (üstte "Vardiyanız kapalı" uyarısı var ama tıklamaya tepki yok).
 - ❌→✅ **Binlik ayırıcı** (kullanıcı kararı: Türkçe yazım kabul): kasa avansına "1.000" yazınca "en fazla 2 ondalık" hatası çıkıyordu; sistem genelinde "1.234" ve "1.250,00" reddediliyordu. Artık ortak `normalizeDecimalInput` (sözleşmeler, ~30 alan + ön yüz): virgül varsa noktalar binlik; virgülsüz "1.000" yalnız 2 ondalıklı alanda bin; kg / oran gibi 3+ ondalıklı alanlarda yorum değişmedi. Tarayıcıda: vardiya kapanışında "1.960,00" okundu, kasa farkı 0.
+
+### 51 / 52. Personel, bordro, İK
+
+- ✅ Departman (Bordro → Ayarlar) → personel kartı (Ayşe Kaya, P-0001, T.C. kimlik doğrulaması, IBAN, resepsiyon kullanıcısına bağlı). Departman yokken form ne yapılacağını söylüyor. Personel kartını muhasebe yönetir (müdür yalnız görür) — rol tasarımı.
+- ✅ İzinlerim: 1 yılı dolan çalışana 14 gün hak (4857 md. 53); 21–25 Ara talebi 5 iş günü sayıldı, kalan 9 (bekleyen düşülmüş); onay kuyruğunda müdür onayladı.
+- ❌→✅ Brüt ücrete "35.000,00" yazınca reddediliyordu: ortak `decimalField` Türkçe yazımı okumuyordu (binlik ayırıcı kararının kaçan yeri). Düzeltildi; bordro ve ayar entegrasyonları yeşil.
+- ❌→✅ "Personel" bölümüyle "Personel" maddesi konum satırında yinelenip React anahtar uyarısı veriyordu (benim menü bölmemin yan etkisi). Aynı adlar tek yazılıyor.
+- ❌→✅ Konum satırı /ik/benim'de "İK" diyordu (ilk eşleşen madde); artık en özel madde ("İzinlerim").
+- ❌→✅ Çıkış yapıp başka hesapla girince önceki kişinin son sayfasına gidiliyordu (giriş sonrası dönüş özelliğinin yan etkisi). Dönüş artık yalnız oturum süresi dolunca.
+- ℹ️ Gözlem: İzinlerim sayfasında bir süre fare tıklamaları hiç olay üretmedi (sayfa yenilenince düzeldi). Sayfada inert / pointer-events yok; tarayıcı test aracından kaynaklandığı düşünülüyor, kullanıcıda görülürse bakılmalı.
