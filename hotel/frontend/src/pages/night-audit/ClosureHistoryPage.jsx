@@ -41,7 +41,8 @@ export function ClosureHistoryPage() {
 
       <DataTable
         columns={columns}
-        rows={query.data?.items ?? []}
+        // Kapanışın kimliği gündür (otel başına günde bir kapanış); tablo satırı `id` ile anahtarlar.
+        rows={(query.data?.items ?? []).map((row) => ({ ...row, id: row.day }))}
         meta={query.data?.meta}
         isLoading={query.isPending}
         isFetching={query.isFetching}
