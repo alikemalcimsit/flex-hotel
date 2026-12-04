@@ -317,6 +317,21 @@ describe('kat hizmetleri servisi (entegrasyon)', { skip }, () => {
     assert.equal(summary.open, 2);
   });
 
+  it('liste: temizlenen (başlatılmış) görev ilk sayfanın başında, bekleyenler sayfalara bölünse de', async () => {
+    await service.createTask(hotelId, { roomId: roomA.id, type: 'DEEP_CLEAN', priority: 1 });
+    const later = await service.createTask(hotelId, { roomId: roomB.id, type: 'CHECKOUT_CLEAN', priority: 3 });
+    await asStaff(cleaner.email, () => service.startTask(hotelId, later.id, { expectedUpdatedAt: new Date(later.updatedAt) }));
+
+    const first = await service.listTasks(hotelId, { page: 1, pageSize: 1 });
+    assert.equal(first.meta.total, 2);
+    assert.equal(first.items[0].id, later.id);
+    const second = await service.listTasks(hotelId, { page: 2, pageSize: 1 });
+    assert.equal(second.items[0].room.id, roomA.id);
+    // Durum süzgeci yine geçerli.
+    const pending = await service.listTasks(hotelId, { page: 1, pageSize: 10, status: 'PENDING' });
+    assert.deepEqual(pending.items.map((task) => task.room.id), [roomA.id]);
+  });
+
   it('kat haritası: kutular kat kat, açık görev ve doluluk işaretli', async () => {
     await service.createSystemCleaningTask(hotelId, { roomId: roomA.id, type: 'CHECKOUT_CLEAN' });
     const map = await service.floorMap(hotelId);

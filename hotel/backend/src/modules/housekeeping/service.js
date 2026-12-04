@@ -157,6 +157,34 @@ async function arrivalRoomIdSet(hotelId, businessDate, roomIds) {
   return new Set(rows.map((row) => row.roomId));
 }
 
+const TASK_ORDER = Object.freeze([{ status: 'asc' }, { priority: 'asc' }, { room: { number: 'asc' } }]);
+
+/**
+ * Görevler sayfa sayfa; temizlenen (başlatılmış) görev en üstte, sonra bekleyen / biten. Durum sütununun veritabanı
+ * sırası (bekliyor < temizleniyor) devam eden işi bekleyenlerin arkasına, çoğu zaman ikinci sayfaya atardı.
+ * @param {object} where @param {{ skip: number, take: number }} window
+ */
+async function findTasksInProgressFirst(where, { skip, take }) {
+  const and = (condition) => ({ ...where, AND: [...(where.AND ?? []), condition] });
+  const inProgressWhere = and({ status: 'IN_PROGRESS' });
+  const restWhere = and({ status: { not: 'IN_PROGRESS' } });
+  const [inProgressCount, restCount] = await Promise.all([
+    prisma.housekeepingTask.count({ where: inProgressWhere }),
+    prisma.housekeepingTask.count({ where: restWhere }),
+  ]);
+  const firstTake = Math.max(0, Math.min(take, inProgressCount - skip));
+  const restSkip = Math.max(0, skip - inProgressCount);
+  const [inProgress, rest] = await Promise.all([
+    firstTake > 0
+      ? prisma.housekeepingTask.findMany({ where: inProgressWhere, orderBy: TASK_ORDER, skip, take: firstTake, include: TASK_INCLUDE })
+      : [],
+    take - firstTake > 0
+      ? prisma.housekeepingTask.findMany({ where: restWhere, orderBy: TASK_ORDER, skip: restSkip, take: take - firstTake, include: TASK_INCLUDE })
+      : [],
+  ]);
+  return { rows: [...inProgress, ...rest], total: inProgressCount + restCount };
+}
+
 /**
  * Günlük görev listesi (sayfalı).
  *
@@ -183,15 +211,7 @@ export async function listTasks(hotelId, query) {
   if (query.unassigned) where.assignedToId = null;
   if (query.awaitingInspection) Object.assign(where, { status: 'DONE', type: { in: [...HOUSEKEEPING_CLEANING_TYPES] }, inspectionPassed: null });
 
-  const [rows, total] = await Promise.all([
-    prisma.housekeepingTask.findMany({
-      where,
-      orderBy: [{ status: 'asc' }, { priority: 'asc' }, { room: { number: 'asc' } }],
-      ...toSkipTake(query),
-      include: TASK_INCLUDE,
-    }),
-    prisma.housekeepingTask.count({ where }),
-  ]);
+  const { rows, total } = await findTasksInProgressFirst(where, toSkipTake(query));
 
   const arrivals = await arrivalRoomIdSet(hotelId, businessDate, [...new Set(rows.map((row) => row.roomId))]);
   const page = buildPage(
