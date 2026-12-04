@@ -310,6 +310,15 @@ describe('kayıp eşya (entegrasyon)', { skip }, () => {
     assert.deepEqual((await service.getMatchCandidates(hotelId, lobby.id)).candidates, []);
   });
 
+  it('adaylar: giriş saatli tutulmuş (14:00) ama erken giren misafir öğlen bulunan eşyada odadaki aday', async () => {
+    const B = -1;
+    const early = await seedStay({ guest: await seedGuest('Erken', 'Giren'), checkInOffset: B, checkOutOffset: B + 3, checkedInAt: at('12:00', B) });
+    await db.reservation.update({ where: { id: early.id }, data: { checkIn: at('14:00', B) } });
+    const noon = (await record({ foundAt: at('13:00', B) })).item;
+    const result = await desk(() => service.getMatchCandidates(hotelId, noon.id));
+    assert.deepEqual(result.candidates.map((candidate) => [candidate.reservationId, candidate.relation]), [[early.id, 'IN_ROOM']]);
+  });
+
   it('eşleştirme: misafir konaklamada olmalı, eski ekrandan yazılamaz; eşleşme kaldırılabilir (not düşer)', async () => {
     const stay = await seedStay();
     const stranger = await seedGuest('Yabancı', 'Kişi');

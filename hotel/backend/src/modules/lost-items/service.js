@@ -534,7 +534,8 @@ export async function getMatchCandidates(hotelId, id) {
   const [current, segments] = await Promise.all([
     // (hotelId, roomId, checkIn, checkOut) index'i.
     prisma.reservation.findMany({
-      where: { hotelId, roomId: item.roomId, status: { in: stayStatuses }, checkIn: { lte: item.foundAt }, checkOut: { gte: since } },
+      // Giriş saatli tutulabilir (14:00) ve misafir erken girebilir: bir gün payla oku; gerçek giriş anına `rankCandidates` bakar.
+      where: { hotelId, roomId: item.roomId, status: { in: stayStatuses }, checkIn: { lte: new Date(item.foundAt.getTime() + DAY_MS) }, checkOut: { gte: since } },
       select: { id: true, status: true, checkIn: true, checkOut: true, roomSince: true, checkedInAt: true, checkedOutAt: true },
       orderBy: { checkOut: 'desc' },
       take: CANDIDATE_SCAN_LIMIT,
