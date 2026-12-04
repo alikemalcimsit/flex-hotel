@@ -52,7 +52,16 @@ export async function renderQuotePdf(hotelId, quoteId) {
         ],
         nights.map((night) => [dayText(night.date), moneyText(night.amount, quote.currency)]),
       );
-      w.totals([{ label: 'Toplam', value: moneyText(quote.total, quote.currency), strong: true }]);
+      const discounted = Number(quote.discountTotal) > 0;
+      w.totals([
+        ...(discounted
+          ? [
+              { label: 'Liste fiyatı', value: moneyText(Number(quote.total) + Number(quote.discountTotal), quote.currency) },
+              { label: `İndirim — ${quote.promotionName}`, value: `−${moneyText(quote.discountTotal, quote.currency)}` },
+            ]
+          : []),
+        { label: 'Toplam', value: moneyText(quote.total, quote.currency), strong: true },
+      ]);
 
       if (quote.notes) {
         w.gap(10);

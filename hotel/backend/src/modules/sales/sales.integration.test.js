@@ -170,6 +170,23 @@ describe('Satış CRM (modül 36)', { skip }, () => {
       assert.equal(wonLead.guestId, reservation.guestId);
     });
 
+    it('teklif doğrudan satıştaki otomatik promosyonu kilitler; kabulde rezervasyon indirimli toplamla açılır', async () => {
+      await db.promotion.create({
+        data: { hotelId, name: 'Erken Rezervasyon %15', status: 'ACTIVE', discountType: 'PERCENT', discountValue: '15', minLeadDays: 5, sources: ['UI', 'PHONE', 'EMAIL'], createdBy: 'test' },
+      });
+      const lead = await as(() => sales.createLead(hotelId, leadInput()));
+      const quote = await as(() => sales.createQuote(hotelId, lead.id, quoteInput()));
+      assert.equal(quote.total, '1700.00'); // 2 × 1000 − %15
+      assert.equal(quote.discountTotal, '300.00');
+      assert.equal(quote.promotionName, 'Erken Rezervasyon %15');
+      assert.deepEqual(quote.nights.map((night) => [night.amount, night.discount]), [['850.00', '150.00'], ['850.00', '150.00']]);
+
+      const sent = await as(() => sales.sendQuote(hotelId, quote.id, { expectedUpdatedAt: quote.updatedAt }));
+      const accepted = await as(() => sales.acceptQuote(hotelId, quote.id, { expectedUpdatedAt: sent.updatedAt }));
+      const reservation = await db.reservation.findFirst({ where: { id: accepted.reservationId } });
+      assert.equal(Number(reservation.totalPrice), 1700);
+    });
+
     it('e-postayla gönderim: PDF ekli ileti kuyruğa yazılır, teklif gönderildi olur; kanal kapalıysa hiçbir şey değişmez', async () => {
       const lead = await as(() => sales.createLead(hotelId, leadInput({ email: 'mehmet@example.com' })));
       const quote = await as(() => sales.createQuote(hotelId, lead.id, quoteInput()));

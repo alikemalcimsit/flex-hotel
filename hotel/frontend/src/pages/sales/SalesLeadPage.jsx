@@ -322,6 +322,9 @@ function QuoteRow({ quote, canManage, leadOpen, leadEmail, onEdit, onChanged }) 
           {formatDate(quote.checkIn)} – {formatDate(quote.checkOut)} · {quote.roomTypeName} · {quote.adults}+{quote.children}
         </span>
         <span className="ml-auto text-sm font-bold tabular-nums text-ink">{formatMoney(quote.total, quote.currency)}</span>
+        {Number(quote.discountTotal) > 0 && (
+          <span className="basis-full text-right text-xs text-success-ink">{t('agencies.sales.quote.discountShort', { name: quote.promotionName, amount: formatMoney(quote.discountTotal, quote.currency) })}</span>
+        )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
         <span>{t('agencies.sales.quoteRow.validity', { date: formatDate(quote.validUntil) })}</span>

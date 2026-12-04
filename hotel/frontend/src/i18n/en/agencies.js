@@ -346,6 +346,8 @@ export default Object.freeze({
   'agencies.sales.quote.night': 'Night',
   'agencies.sales.quote.amount': 'Amount',
   'agencies.sales.quote.total': 'Total',
+  'agencies.sales.quote.discount': 'Discount — {name} (spread over the nights)',
+  'agencies.sales.quote.discountShort': '{name}: −{amount}',
   'agencies.sales.quote.validity': 'Valid until: {date} (inclusive). You can download the PDF from the quote card.',
   'agencies.sales.quote.select': 'Select…',
   'agencies.sales.quote.board': 'Board',

@@ -339,6 +339,8 @@ export default Object.freeze({
   'agencies.sales.quote.night': 'Gece',
   'agencies.sales.quote.amount': 'Tutar',
   'agencies.sales.quote.total': 'Toplam',
+  'agencies.sales.quote.discount': 'İndirim — {name} (gecelere dağıtıldı)',
+  'agencies.sales.quote.discountShort': '{name}: −{amount}',
   'agencies.sales.quote.validity': "Geçerlilik: {date} (dahil). PDF'i teklif kartından indirebilirsiniz.",
   'agencies.sales.quote.select': 'Seçin…',
   'agencies.sales.quote.board': 'Pansiyon',

@@ -2316,6 +2316,9 @@ model Quote {
   /// Gece gece anlık görüntü: [{ date, amount }] — toplam bunların toplamıdır.
   nightsSnapshot Json        @default("[]")
   total          Decimal     @db.Decimal(12, 2)
+  /// Kilitlenen otomatik promosyonun indirimi (toplam indirimli) ve adı; promosyon yoksa 0 / boş.
+  discountTotal  Decimal     @default(0) @db.Decimal(12, 2)
+  promotionName  String?
   currency       String      @default("TRY")
   /// Son geçerlilik günü (dahil); geçince iş süresi doldurur.
   validUntil     DateTime    @db.Date

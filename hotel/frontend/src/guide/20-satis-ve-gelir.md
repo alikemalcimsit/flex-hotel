@@ -632,6 +632,8 @@ Kabul **idempotenttir**: aynı istek tekrarlansa ikinci rezervasyon açılmaz. M
 
 "Bugün aranacaklar" = açık fırsatların takip tarihi ≤ iş günü olanları. Süpürme işi **günde tek birleşik zil** çalar (30 dakikalık turlar mükerrer çalmaz); zil panoya "bugün aranacak" süzgeciyle götürür.
 
+**Teklifte promosyon:** Teklif fiyatı resepsiyondan açılan rezervasyonla aynıdır: doğrudan satışta kendiliğinden düşen promosyonların en avantajlısı (ör. erken rezervasyon) teklifte kilitlenir; PDF'te liste fiyatı, indirim ve toplam ayrı satırdır. Kupon kodu teklifte kullanılmaz. Kabulde rezervasyon indirimli toplamla açılır.
+
 **Teklif e-postası:** "Gönder" penceresinde fırsatın e-postası dolu gelir; "E-postayla gönder" teklif PDF'ini otelin e-posta kanalından (Bildirimler → Kanallar) ekli gönderir ve teklifi "gönderildi" yapar — ikisi birlikte olur. E-posta kanalı kapalıysa gönderim reddedilir, teklif taslakta kalır. "Yalnız gönderildi işaretle" PDF'i elle (WhatsApp, kendi e-postanız) ilettiğiniz durum içindir. Gönderilemeyen e-posta Gönderim geçmişi'nde "Yeniden gönder" ile tekrar denenir; ek yeniden üretilir.
 
 **Dikkat:**

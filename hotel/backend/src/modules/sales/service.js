@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { currentActor, toIsoDay, toUtcDayStart } from '@hotelos/core';
+import { currentActor, toDecimal, toIsoDay, toUtcDayStart } from '@hotelos/core';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { getBusinessDate } from '../../lib/business-date.js';
@@ -9,6 +9,8 @@ import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { getActiveRatePlans } from '../pricing/service.js';
 import { getActiveAdjustments } from '../pricing/yield-service.js';
+import { applyOffer } from '../promotions/rules.js';
+import { loadPromotionSale } from '../promotions/sale.js';
 import { priceStay } from '../reservations/rules.js';
 import { createReservation } from '../reservations/service.js';
 import { getActiveRoomTypes, getActiveSeasons, getHotelSettings } from '../settings/service.js';
@@ -123,6 +125,8 @@ const QUOTE_SELECT = Object.freeze({
   children: true,
   nightsSnapshot: true,
   total: true,
+  discountTotal: true,
+  promotionName: true,
   currency: true,
   validUntil: true,
   notes: true,
@@ -151,6 +155,8 @@ function toQuoteDto(row) {
     children: row.children,
     nights: Array.isArray(row.nightsSnapshot) ? row.nightsSnapshot : [],
     total: money(row.total),
+    discountTotal: money(row.discountTotal ?? 0),
+    promotionName: row.promotionName ?? null,
     currency: row.currency,
     validUntil: isoDay(row.validUntil),
     notes: row.notes ?? null,
@@ -380,17 +386,22 @@ export async function addCallLog(hotelId, leadId, input) {
 
 /* ══════════════════ Teklifler ══════════════════ */
 
+/** Teklifin satış kanalı: kabulde rezervasyon da bu kaynakla açılır; promosyon koşulu buna göre değerlendirilir. */
+const QUOTE_SALE_SOURCE = 'PHONE';
+
 /**
  * O anki sistem fiyatıyla gece gece anlık görüntü (M28 plan + M34 onaylı
- * çarpan dahil). Teklifin sözü budur.
+ * çarpan dahil) ve doğrudan satıştaki en avantajlı otomatik promosyon (M31; kupon
+ * teklifte yok). Teklifin sözü budur: resepsiyondan açılan rezervasyonla aynı fiyat.
  */
 async function priceQuote(hotelId, input) {
-  const [hotel, roomTypes, seasons, ratePlans, adjustments] = await Promise.all([
+  const [hotel, roomTypes, seasons, ratePlans, adjustments, businessDate] = await Promise.all([
     getHotelSettings(hotelId),
     getActiveRoomTypes(hotelId),
     getActiveSeasons(hotelId),
     getActiveRatePlans(hotelId),
     getActiveAdjustments(hotelId),
+    getBusinessDate(hotelId),
   ]);
   const type = roomTypes.find((row) => row.id === input.roomTypeId);
   if (!type) throw new ValidationError('Seçilen oda tipi bulunamadı ya da silinmiş', { field: 'roomTypeId' });
@@ -411,10 +422,16 @@ async function priceQuote(hotelId, input) {
     checkIn: input.checkIn,
     checkOut: input.checkOut,
   });
+  const listed = priced.nights.map((night) => ({ date: night.date, amount: night.amount }));
+  const sale = await loadPromotionSale(prisma, hotelId, { bookedOn: toIsoDay(businessDate) });
+  const { offer } = sale.offerFor({ roomTypeId: input.roomTypeId, boardType: input.boardType, source: QUOTE_SALE_SOURCE, checkIn: toIsoDay(input.checkIn), nights: listed });
+  const nights = applyOffer(listed, offer);
   return {
     currency: hotel.currency,
-    nights: priced.nights.map((night) => ({ date: night.date, amount: night.amount })),
-    total: priced.total,
+    nights,
+    total: nights.reduce((sum, night) => sum.plus(toDecimal(night.amount)), toDecimal(0)).toFixed(2),
+    discountTotal: offer ? offer.total : '0.00',
+    promotionName: offer ? offer.terms.name : null,
   };
 }
 
@@ -457,6 +474,8 @@ export async function createQuote(hotelId, leadId, input) {
           notes: input.notes ?? null,
           nightsSnapshot: priced.nights,
           total: priced.total,
+          discountTotal: priced.discountTotal,
+          promotionName: priced.promotionName,
           currency: priced.currency,
           createdBy: currentActor(),
         },
@@ -493,7 +512,7 @@ export async function updateQuote(hotelId, quoteId, input) {
         'quote',
         { id: quoteId, hotelId },
         expectedUpdatedAt,
-        { ...data, notes: data.notes ?? null, nightsSnapshot: priced.nights, total: priced.total, currency: priced.currency },
+        { ...data, notes: data.notes ?? null, nightsSnapshot: priced.nights, total: priced.total, discountTotal: priced.discountTotal, promotionName: priced.promotionName, currency: priced.currency },
         'Teklif bulunamadı',
       );
       const after = await tx.quote.findFirst({ where: { id: quoteId }, select: QUOTE_SELECT });
@@ -654,13 +673,13 @@ export async function acceptQuote(hotelId, quoteId, input) {
       checkIn: new Date(toUtcDayStart(quote.checkIn)),
       checkOut: new Date(toUtcDayStart(quote.checkOut)),
       status: 'CONFIRMED',
-      source: 'PHONE',
+      source: QUOTE_SALE_SOURCE,
       notes: null,
       requestId: quote.id,
       waitlistId: null,
       roomId: null,
       manualTotal: money(quote.total),
-      priceNote: `Teklif ${quote.code}`,
+      priceNote: quote.promotionName ? `Teklif ${quote.code} · ${quote.promotionName}` : `Teklif ${quote.code}`,
       couponCode: null,
       packageId: null,
       agencyId: null,

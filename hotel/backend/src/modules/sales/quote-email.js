@@ -22,7 +22,7 @@ export function quoteEmailText({ quote, lead, hotel }) {
     '',
     `${dotted(quote.checkIn)} – ${dotted(quote.checkOut)} (${nights} gece) tarihleri için ${quote.roomTypeName ?? 'oda'} · ${board} konaklama teklifimiz ektedir.`,
     '',
-    `Toplam: ${trMoney.format(Number(quote.total))} ${quote.currency}. Teklif ${dotted(quote.validUntil)} tarihine kadar (dahil) geçerlidir; fiyat teklif anında sabitlenmiştir.`,
+    `Toplam: ${trMoney.format(Number(quote.total))} ${quote.currency}${Number(quote.discountTotal) > 0 ? ` (${quote.promotionName} indirimi uygulandı: −${trMoney.format(Number(quote.discountTotal))} ${quote.currency})` : ''}. Teklif ${dotted(quote.validUntil)} tarihine kadar (dahil) geçerlidir; fiyat teklif anında sabitlenmiştir.`,
     '',
     `Onaylamak ya da sorularınız için bu e-postayı yanıtlayabilir${hotel.phone ? ` veya bizi arayabilirsiniz: ${hotel.phone}` : 'siniz'}.`,
     '',

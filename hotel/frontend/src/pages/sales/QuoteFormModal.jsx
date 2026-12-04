@@ -117,6 +117,12 @@ export function QuoteFormModal({ lead, quote = null, onSaved, onClose }) {
                     <td className="px-3 py-1.5 text-right">{formatMoney(night.amount, saved.currency)}</td>
                   </tr>
                 ))}
+                {Number(saved.discountTotal) > 0 && (
+                  <tr className="border-t border-line tabular-nums text-success-ink">
+                    <td className="px-3 py-1.5">{t('agencies.sales.quote.discount', { name: saved.promotionName })}</td>
+                    <td className="px-3 py-1.5 text-right">−{formatMoney(saved.discountTotal, saved.currency)}</td>
+                  </tr>
+                )}
                 <tr className="border-t border-line font-bold tabular-nums">
                   <td className="px-3 py-1.5">{t('agencies.sales.quote.total')}</td>
                   <td className="px-3 py-1.5 text-right">{formatMoney(saved.total, saved.currency)}</td>
