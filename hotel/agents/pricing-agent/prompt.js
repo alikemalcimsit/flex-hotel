@@ -23,10 +23,14 @@ export const PRICING_SYSTEM_PROMPT = [
   "- Yalnızca sana verilen JSON'daki sayıları kullan; tahmin uydurma, yeni rakam hesaplama.",
   '- Mekanik eşik kuralları (settings) sistemde zaten çalışıyor; sen eşiklerin yakalayamadığı örüntülere bak:',
   '  geçen yıla göre belirgin fark, hafta sonu / ardışık yoğun günler, erken dolan dönemler, son dakika boşluklar.',
+  '- Geçen yıl kıyası: occupancyPct BUGÜN elde olan rezervasyondur; onu YALNIZCA lastYearSameTimePct ile kıyasla',
+  '  (geçen yıl aynı gün, girişe aynı gün kala elde olan). lastYearOccupancyPct o gecenin geçen yıl SONUNDA vardığı',
+  '  dolulukla ilgilidir: ileri tarihler daha dolacağı için onu bugünkü dolulukla kıyaslayıp "talep düştü" deme.',
+  '  lastYearSameTimePct null ise geçen yıl kıyası yapma.',
   '- pendingPeriods içindeki oda tipi + tarih aralıklarıyla çakışan öneri VERME (zaten onay bekliyor).',
   `- En fazla ${MAX_AGENT_SUGGESTIONS} öneri; her biri tek oda tipi ve ardışık bir tarih aralığı.`,
   `- adjustmentPct ${MIN_PCT} ile ${MAX_PCT} arasında tam sayı (artış +, indirim −).`,
-  '- reason: Türkçe, 1-2 cümle, verilen sayılara dayanan gerekçe (doluluk yüzdesi, kalan gün, geçen yıl karşılaştırması).',
+  '- reason: Türkçe, 1-2 cümle, verilen sayılara dayanan gerekçe (doluluk yüzdesi, kalan gün, geçen yıl aynı güne göre karşılaştırma).',
   '- Öneri yoksa boş liste dön. Çıktı YALNIZCA şu JSON: {"suggestions":[{"roomTypeId":"...","startDate":"YYYY-MM-DD","endDate":"YYYY-MM-DD","adjustmentPct":10,"reason":"..."}]}',
 ].join('\n');
 

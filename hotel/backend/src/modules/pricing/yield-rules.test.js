@@ -18,6 +18,7 @@ const day = (date, occupancyPct, daysOut, overrides = {}) => ({
   sold: Math.round(occupancyPct),
   daysOut,
   lastYearOccupancyPct: null,
+  lastYearSameTimePct: null,
   ...overrides,
 });
 
@@ -120,7 +121,9 @@ describe('calendarToYieldDays — takvim dönüşümü', () => {
     };
     // 364 gün önce = haftanın aynı günü (forecast kalıbı): 2027-07-01 → 2026-07-02.
     const lastYear = new Map([[`${STD}|2026-07-02`, 4]]);
-    const rows = calendarToYieldDays(calendar, { today: '2027-06-30', lastYearByKey: lastYear });
+    // Geçen yıl bu gün (giriş 1 gün sonraydı) elde yalnız 2 oda vardı; 2'si sonradan geldi.
+    const lastYearPace = new Map([[`${STD}|2026-07-02`, 2]]);
+    const rows = calendarToYieldDays(calendar, { today: '2027-06-30', lastYearByKey: lastYear, lastYearPaceByKey: lastYearPace });
     assert.deepEqual(rows[0], {
       roomTypeId: STD,
       date: '2027-07-01',
@@ -128,11 +131,13 @@ describe('calendarToYieldDays — takvim dönüşümü', () => {
       sellable: 8,
       sold: 6,
       daysOut: 1,
-      lastYearOccupancyPct: 50, // 4 / 8 satılabilir
+      lastYearOccupancyPct: 50, // 4 / 8 satılabilir — geçen yıl sonunda
+      lastYearSameTimePct: 25, // 2 / 8 — geçen yıl aynı gün elde olan
     });
     assert.equal(rows[1].occupancyPct, 100);
     assert.equal(rows[1].daysOut, 2);
     assert.equal(rows[1].lastYearOccupancyPct, null); // 2026-07-03 kaydı yok
+    assert.equal(rows[1].lastYearSameTimePct, null);
   });
 
   it('satılabilir odası olmayan gün atlanır', () => {

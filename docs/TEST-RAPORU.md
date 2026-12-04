@@ -113,7 +113,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ℹ️ Kural tabanlı yield bu otelde kapalıydı, AI bütçesi yoktu → hiç öneri yoktu (yapılandırma). Açınca kural 4, AI ajanı 5 öneri üretti; onaylanan −%15 gecelere işlendi.
 - ❌→✅ Onay penceresinde fiyatlar "2500.00 TRY" → "2.500,00 TRY".
-- ⚠️ AI ajanı eldeki (bugünkü) doluluğu geçen yılın **gerçekleşmiş** dolulukla kıyaslıyor; ileri tarihler hep "düşük" görünüp −%30–35 öneriyor (yılbaşı dahil). Geçen yılın aynı gün-önceki doluluğuyla (pace) kıyaslamalı.
+- ❌→✅ AI ajanı bugünkü doluluğu geçen yılın **gece sonunda varılan** dolulukla kıyaslıyordu; ileri tarihler hep "düşük" görünüp −%30–35 öneriyordu (yılbaşı Suit: geçen yıl "%58–67"). Artık geçen yıl **aynı gün elde olan** (pace: o ana kadar açılmış, o anda iptal edilmemiş) ayrı veriliyor, istem yalnız onunla kıyaslatıyor. Gerçek modelle yeniden: yılbaşı Suit kıyası %17, öneriler −%20–25. Testler: birim + entegrasyon + istem.
 
 ### 15. AI asistan — devam
 

@@ -57,7 +57,7 @@ export function ruleReason(rule, first, settings, nights) {
 /**
  * Gün gün doluluktan birleşik öneriler.
  *
- * @param {Array<{ roomTypeId: string, date: string, occupancyPct: number, sellable: number, sold: number, daysOut: number, lastYearOccupancyPct: number | null }>} days
+ * @param {Array<{ roomTypeId: string, date: string, occupancyPct: number, sellable: number, sold: number, daysOut: number, lastYearOccupancyPct: number | null, lastYearSameTimePct?: number | null }>} days
  *   tip × gün satırları ("YYYY-MM-DD"; sıralı olması gerekmez)
  * @param {{ highOccupancyPct: number, highAdjustmentPct: number, lowOccupancyPct: number, lowDaysOut: number, lowAdjustmentPct: number }} settings
  * @returns {Array<{ roomTypeId: string, startDate: string, endDate: string, multiplier: string, rule: string, reason: string, days: Array<object> }>}
@@ -100,6 +100,7 @@ export function evaluateYield(days, settings) {
         sold: day.sold,
         daysOut: day.daysOut,
         lastYearOccupancyPct: day.lastYearOccupancyPct ?? null,
+        lastYearSameTimePct: day.lastYearSameTimePct ?? null,
       };
       if (!decision) {
         flush();
@@ -134,11 +135,12 @@ export function applyPriceMultiplier(amount, multiplier) {
  * Takvimden (rooms `buildAvailabilityCalendar`) kural girdisi üretir.
  *
  * @param {{ days: string[], byRoomType: Record<string, { total: number, days: Record<string, { total: number, outOfOrder: number, free: number }> }> }} calendar
- * @param {{ today: string, lastYearByKey?: Map<string, number> }} context
- *   `lastYearByKey`: `${roomTypeId}|${day}` → geçen yıl satılan gece (364 gün önce)
- * @returns {Array<{ roomTypeId: string, date: string, occupancyPct: number, sellable: number, sold: number, daysOut: number, lastYearOccupancyPct: number | null }>}
+ * @param {{ today: string, lastYearByKey?: Map<string, number>, lastYearPaceByKey?: Map<string, number> }} context
+ *   `lastYearByKey`: `${roomTypeId}|${day}` → geçen yıl o gece sonunda satılan (364 gün önce);
+ *   `lastYearPaceByKey`: aynı gece için geçen yıl bugün elde olan (pace)
+ * @returns {Array<{ roomTypeId: string, date: string, occupancyPct: number, sellable: number, sold: number, daysOut: number, lastYearOccupancyPct: number | null, lastYearSameTimePct: number | null }>}
  */
-export function calendarToYieldDays(calendar, { today, lastYearByKey }) {
+export function calendarToYieldDays(calendar, { today, lastYearByKey, lastYearPaceByKey }) {
   const todayMs = toUtcMs(today);
   const rows = [];
   for (const [roomTypeId, entry] of Object.entries(calendar.byRoomType)) {
@@ -148,7 +150,9 @@ export function calendarToYieldDays(calendar, { today, lastYearByKey }) {
       const sellable = cell.total - cell.outOfOrder;
       if (sellable <= 0) continue;
       const sold = Math.max(0, sellable - Math.max(0, cell.free));
-      const lastYearSold = lastYearByKey?.get(`${roomTypeId}|${toIsoDay(shiftDays(day, -364))}`);
+      const lastYearKey = `${roomTypeId}|${toIsoDay(shiftDays(day, -364))}`;
+      const lastYearSold = lastYearByKey?.get(lastYearKey);
+      const lastYearOnBooks = lastYearPaceByKey?.get(lastYearKey);
       rows.push({
         roomTypeId,
         date: day,
@@ -157,6 +161,7 @@ export function calendarToYieldDays(calendar, { today, lastYearByKey }) {
         sold,
         daysOut: Math.round((toUtcMs(day) - todayMs) / DAY_MS),
         lastYearOccupancyPct: lastYearSold === undefined ? null : Math.round((lastYearSold / sellable) * 100),
+        lastYearSameTimePct: lastYearOnBooks === undefined ? null : Math.round((lastYearOnBooks / sellable) * 100),
       });
     }
   }

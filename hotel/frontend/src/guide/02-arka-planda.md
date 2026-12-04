@@ -303,7 +303,7 @@ Korumalar: tur başına en fazla 5 model çağrısı; teklif 30 dakika geçerli;
 
 | Tetikleyen olay | Yaptığı iş | Ürettiği olay | Kapalıysa |
 | --- | --- | --- | --- |
-| Fiyat değerlendirmesi istendi (6 saatte bir zamanlanmış iş) | Yalnız eşiklere yakın günlerin kompakt verisine (doluluk, kalan gün, geçen yıl; en fazla 120 satır) bakar, gerekçeli öneriler üretir; çıktı satır satır doğrulanır (bilinmeyen tip, pencere dışı tarih, emniyet dışı yüzde, bekleyen dönemle çakışma yalnız o satırı düşürür) | Öneriler **onay kuyruğuna** girer (kural tabanlı yield ile aynı kapıdan) | **Kural tabanlı yield çalışmaya devam eder**; kimse fiyatsız kalmaz |
+| Fiyat değerlendirmesi istendi (6 saatte bir zamanlanmış iş) | Yalnız eşiklere yakın günlerin kompakt verisine (doluluk, kalan gün, geçen yıl **aynı gün elde olan** ve **gece sonunda varılan** doluluk; en fazla 120 satır). Bugünkü doluluk yalnız geçen yılın aynı gününe (pace) göre kıyaslanır — ileri tarihi geçen yılın kapanmış sonucuyla kıyaslamak her geceyi "talep düştü" gösterirdi bakar, gerekçeli öneriler üretir; çıktı satır satır doğrulanır (bilinmeyen tip, pencere dışı tarih, emniyet dışı yüzde, bekleyen dönemle çakışma yalnız o satırı düşürür) | Öneriler **onay kuyruğuna** girer (kural tabanlı yield ile aynı kapıdan) | **Kural tabanlı yield çalışmaya devam eder**; kimse fiyatsız kalmaz |
 
 Ajan **hiçbir yerde fiyat değiştirme yetkisine sahip değildir**; her önerisi "Toplu fiyat değişimi" onayıdır.
 

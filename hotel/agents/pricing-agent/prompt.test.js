@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { parseAgentSuggestions } from './prompt.js';
+import { PRICING_SYSTEM_PROMPT, parseAgentSuggestions } from './prompt.js';
 
 /**
  * Fiyat ajanının çıktı doğrulaması — LLM hatasının onay kuyruğuna taşmaması
@@ -73,5 +73,12 @@ describe('parseAgentSuggestions', () => {
     assert.equal(dropped, 3);
     assert.deepEqual(parseAgentSuggestions('model saçmaladı {bozuk', INPUTS), { accepted: [], dropped: 0 });
     assert.deepEqual(parseAgentSuggestions(null, INPUTS), { accepted: [], dropped: 0 });
+  });
+});
+
+describe('istem — geçen yıl kıyası', () => {
+  it('bugünkü doluluğu geçen yılın aynı gününe (pace) göre kıyaslatır, gece sonundakiyle değil', () => {
+    assert.match(PRICING_SYSTEM_PROMPT, /YALNIZCA lastYearSameTimePct ile kıyasla/);
+    assert.match(PRICING_SYSTEM_PROMPT, /lastYearOccupancyPct o gecenin geçen yıl SONUNDA/);
   });
 });

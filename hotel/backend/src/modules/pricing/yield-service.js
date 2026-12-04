@@ -247,26 +247,33 @@ export async function getPriceHistory(hotelId, query) {
 /* ══════════════════ Üretim (günlük iş + ajan girişi) ══════════════════ */
 
 /**
- * Geçen yılın satılan geceleri: `${roomTypeId}|${gün}` → adet. Tek gruplu
- * sorgu (`ReservationNight` `[hotelId, date]` indeksli); iptal ve gelmedi
- * sayılmaz.
- * @param {string} hotelId
- * @param {Date} from bu yılki pencere başı
- * @param {number} horizonDays
+ * Geçen yılın aynı gecelerinde (364 gün önce, haftanın aynı günü) satılan oda — iki türlü:
+ * - `final`: gece sonunda satılan (iptal ve gelmeyen hariç): talebin nereye vardığı.
+ * - `pace`: geçen yıl **bugün** elde olan (o ana kadar açılmış, o anda iptal edilmemiş; sonradan gelmeyen de o gün
+ *   eldeydi). Bugünkü dolulukla adil kıyas budur: ileri bir geceyi geçen yılın kapanmış sonucuyla kıyaslamak her
+ *   ileri tarihi "talep düştü" gösterir.
+ * @param {string} hotelId @param {Date} from @param {number} horizonDays
  */
 async function loadLastYearSold(hotelId, from, horizonDays) {
   const start = new Date(toUtcDayStart(from) - 364 * DAY_MS);
   const end = new Date(start.getTime() + horizonDays * DAY_MS);
+  // Geçen yılın "şimdi"si: o iş gününün sonu.
+  const asOf = new Date(start.getTime() + DAY_MS);
   const rows = await prisma.$queryRaw`
-    SELECT r."roomTypeId", n."date", COUNT(*)::int AS sold
+    SELECT r."roomTypeId", n."date",
+           COUNT(*) FILTER (WHERE r."status"::text NOT IN ('CANCELLED', 'NO_SHOW'))::int AS sold,
+           COUNT(*) FILTER (WHERE r."createdAt" < ${asOf} AND (r."status"::text <> 'CANCELLED' OR r."cancelledAt" >= ${asOf}))::int AS "onBooks"
     FROM "ReservationNight" n
     JOIN "Reservation" r ON r."id" = n."reservationId"
     WHERE n."hotelId" = ${hotelId}
       AND n."deletedAt" IS NULL AND r."deletedAt" IS NULL
-      AND r."status"::text NOT IN ('CANCELLED', 'NO_SHOW')
       AND n."date" >= ${start} AND n."date" < ${end}
     GROUP BY r."roomTypeId", n."date"`;
-  return new Map(rows.map((row) => [`${row.roomTypeId}|${isoDay(row.date)}`, Number(row.sold)]));
+  const key = (row) => `${row.roomTypeId}|${isoDay(row.date)}`;
+  return {
+    final: new Map(rows.filter((row) => Number(row.sold) > 0).map((row) => [key(row), Number(row.sold)])),
+    pace: new Map(rows.filter((row) => Number(row.onBooks) > 0).map((row) => [key(row), Number(row.onBooks)])),
+  };
 }
 
 /**
@@ -278,13 +285,13 @@ async function loadLastYearSold(hotelId, from, horizonDays) {
 export async function collectYieldDays(hotelId, { today, horizonDays }) {
   const from = new Date(`${today}T00:00:00.000Z`);
   const to = new Date(from.getTime() + horizonDays * DAY_MS);
-  const [snapshot, roomTypes, lastYearByKey] = await Promise.all([
+  const [snapshot, roomTypes, lastYear] = await Promise.all([
     loadInventorySnapshot(prisma, hotelId, from, to),
     getActiveRoomTypes(hotelId),
     loadLastYearSold(hotelId, from, horizonDays),
   ]);
   const calendar = buildAvailabilityCalendar({ ...snapshot, from, to, roomTypeIds: roomTypes.map((type) => type.id) });
-  return calendarToYieldDays(calendar, { today, lastYearByKey });
+  return calendarToYieldDays(calendar, { today, lastYearByKey: lastYear.final, lastYearPaceByKey: lastYear.pace });
 }
 
 /**
@@ -359,6 +366,7 @@ export async function agentReviewInputs(hotelId, { businessDate, horizonDays }) 
       sold: day.sold,
       daysOut: day.daysOut,
       lastYearOccupancyPct: day.lastYearOccupancyPct,
+      lastYearSameTimePct: day.lastYearSameTimePct,
     }));
   return {
     today: businessDate,

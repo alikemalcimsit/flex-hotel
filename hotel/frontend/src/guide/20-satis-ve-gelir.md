@@ -155,7 +155,7 @@ Kural tetiklenince fiyat **değişmez**; öneri üretilir ve onay kuyruğuna dü
 
 **Nerede:** Yönetim → **Fiyat önerileri** (`/fiyat-onerileri`). Onay görme yetkisi olan görür; onaylamak için onay karar yetkisi gerekir.
 
-**Ne gösterir:** Süzgeçli liste — dönem, oda tipi, mevcut fiyat, önerilen fiyat, çarpan (örneğin "+%10"), kaynak (kural / ajan), durum (bekliyor / onaylandı / reddedildi / süresi doldu). Her kartta **gerekçe** (serbest metin) ve **yapılandırılmış girdi tablosu** (gün gün doluluk, satılabilir, satılan, kalan gün, geçen yıl) bulunur. Altta **fiyat geçmişi grafiği**: uygulanmış gece çarpanları, artış sağa (amber), indirim sola (mavi); geçmişe ve 30 gün ileriye bakar.
+**Ne gösterir:** Süzgeçli liste — dönem, oda tipi, mevcut fiyat, önerilen fiyat, çarpan (örneğin "+%10"), kaynak (kural / ajan), durum (bekliyor / onaylandı / reddedildi / süresi doldu). Her kartta **gerekçe** (serbest metin) ve **yapılandırılmış girdi tablosu** (gün gün doluluk, satılabilir, satılan, kalan gün, geçen yıl aynı gün elde olan ve geçen yıl gece sonunda varılan doluluk) bulunur. Altta **fiyat geçmişi grafiği**: uygulanmış gece çarpanları, artış sağa (amber), indirim sola (mavi); geçmişe ve 30 gün ileriye bakar.
 
 **Adım adım (karar):**
 
@@ -172,7 +172,7 @@ Kural tetiklenince fiyat **değişmez**; öneri üretilir ve onay kuyruğuna dü
 | 1. Kural işi koşar (06:00) | 18–20 Temmuz Standart doluluğu okunur | 40 oda, 2 arızalı → satılabilir 38; boş 6 → satılan 32 → doluluk **%84** (≥ %80) |
 | 2. Öneri üretilir | Üç gün aynı çarpan → tek öneri | Çarpan **1,10** (+%10), kaynak: kural "Yüksek doluluk"; mevcut fiyat 4.000 → önerilen 4.400 |
 | 3. Onay kaydı açılır | "Toplu fiyat değişikliği" tipinde onay | Onaylar → Bekleyen'de ve Fiyat önerileri'nde görünür |
-| 4. Ajan da aynı günü değerlendirir | Bekleyen dönemi bilir, çakışan satır üretmez; 21 Temmuz için ayrı öneri yapabilir | Örneğin 21 Tem +%15 → çarpan 1,15, gerekçe "geçen yıl aynı hafta %92 dolmuştu" |
+| 4. Ajan da aynı günü değerlendirir | Bekleyen dönemi bilir, çakışan satır üretmez; 21 Temmuz için ayrı öneri yapabilir | Örneğin 21 Tem +%15 → çarpan 1,15, gerekçe "geçen yıl bu tarihte aynı hafta %70 doluydu, şimdi %85" — ajan bugünkü doluluğu geçen yılın **aynı gününde elde olanla** kıyaslar, gece sonundaki %92 yalnız talebin nereye vardığını gösterir |
 | 5. Müdür düzenler | 1,10 yerine 1,15 yazar (emniyet 0,5–3 içinde) | Önerilen 4.600 |
 | 6. Onaylar | Karar olayı → 18, 19, 20 Temmuz Standart gecelerine çarpan 1,15 yazılır; "fiyat değişti" yayınlanır | Fiyat geçmişi grafiğinde üç amber çubuk; Senkron logunda OTA'ya 4.600 gider |
 | 7. Yeni rezervasyon | 19 Temmuz Standart BB, 2 kişi: plan 4.000 × 1,15 = **4.600**; 3 kişi: (4.000 + 800) × 1,15 = 5.520 | Gece dökümü "Yaz BB planı · dinamik +%15" |

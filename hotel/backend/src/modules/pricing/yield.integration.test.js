@@ -139,6 +139,35 @@ describe('Dinamik fiyat / yield (modül 34)', { skip }, () => {
       assert.equal(core.toIsoDay(row.endDate), day(7));
     });
 
+    it('geçen yıl kıyası iki türlü: gecenin sonunda satılan ve geçen yıl bu gün elde olan (pace)', async () => {
+      // Geçen yılın "bugünü" (364 gün önce) ve 10 gün sonrası gecesi.
+      const lastYearToday = core.addDays(today(), -364);
+      const lastYearNight = core.addDays(today(), 10 - 364);
+      const guest = await db.guest.create({ data: { hotelId, firstName: 'Eski', lastName: 'Misafir' } });
+      const seed = async ({ createdOffset, status = 'CHECKED_OUT', cancelledOffset = null }) => {
+        const createdAt = new Date(core.addDays(lastYearToday, createdOffset).getTime() + 12 * 3600_000);
+        const stay = await db.reservation.create({
+          data: {
+            hotelId, guestId: guest.id, roomTypeId: types.std.id, status,
+            checkIn: lastYearNight, checkOut: core.addDays(lastYearNight, 1), totalPrice: '1000',
+            confirmationCode: `LY${randomUUID().slice(0, 6)}`, createdAt,
+            ...(status === 'CHECKED_OUT' ? { checkedInAt: lastYearNight, checkedInBy: 'test', checkedOutAt: lastYearNight, checkedOutBy: 'test' } : {}),
+            ...(cancelledOffset === null ? {} : { cancelledAt: new Date(core.addDays(lastYearToday, cancelledOffset).getTime() + 12 * 3600_000) }),
+          },
+        });
+        await db.reservationNight.create({ data: { hotelId, reservationId: stay.id, date: lastYearNight, amount: '1000' } });
+      };
+      await seed({ createdOffset: -20 }); // erken geldi, kaldı: ikisinde de
+      await seed({ createdOffset: 3 }); // geçen yıl bu günden SONRA geldi: yalnız sonda
+      await seed({ createdOffset: -5, status: 'CANCELLED', cancelledOffset: 2 }); // o gün elde vardı, sonra iptal: yalnız pace'te
+
+      const days = await yieldService.collectYieldDays(hotelId, { today: day(0), horizonDays: 14 });
+      const night = days.find((row) => row.roomTypeId === types.std.id && row.date === day(10));
+      assert.deepEqual([night.lastYearOccupancyPct, night.lastYearSameTimePct], [40, 40]); // 2/5 sonunda, 2/5 aynı gün
+      const other = days.find((row) => row.roomTypeId === types.std.id && row.date === day(11));
+      assert.deepEqual([other.lastYearOccupancyPct, other.lastYearSameTimePct], [null, null]);
+    });
+
     it('yield kapalı ve ajan kayıtsızken hiçbir şey üretmez', async () => {
       await db.hotel.update({ where: { id: hotelId }, data: { settings: { yield: { enabled: false } } } });
       cache.cache.clear();
