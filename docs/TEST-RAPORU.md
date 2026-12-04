@@ -244,3 +244,19 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### Fiyat ajanı
 
 - ❌→✅ 30 günden ileri bir dönem için öneri onaya gönderilirken onay süresi 30 gün sınırını aşıyordu ("expiresInMs çok büyük") ve öneri hiç oluşmuyordu — ajanın uzak tarih (bayram, sezon) önerileri sessizce kayboluyordu. Süre en fazla 30 gün (test eklendi).
+
+### Satış CRM
+
+- ✅ Telefon talebi → fırsat (aile, 20–23 Ara, Deluxe, 2+1) → teklif (fırsattan dolu gelir, fiyat gece gece kilitlenir: 3 × 3.500 = 10.500) → gönderildi → kabul → rezervasyon teklif fiyatıyla açıldı (oda 202 atandı, misafir kartı açıldı), fırsat "Kazanıldı".
+- ❌→✅ Teklif PDF'inde **toplam yoktu** (metin "bu toplam ile açılır" diyordu): toplam satırı yanlış biçimde veriliyordu, hiç çizilmiyordu. Düzeltildi.
+- ❌→✅ Teklif, gün kapanış ve bordro PDF'leri altlık yüzünden fazladan **boş sayfa** açıyordu (altlık alt kenar boşluğuna sığmayınca pdfkit yeni sayfa açar). Ortak altlık yardımcısı; sayfa sayısını ölçen test eklendi.
+- ❌→✅ Kabulde açılan misafir kartı fırsata bağlanmıyordu (dosyada "Misafir kartı: —"). Bağlanıyor (test eklendi).
+- 💡 "Gönder" e-posta göndermiyor, yalnız "gönderildi" işaretliyor (PDF elle iletilir). E-posta kanalı kurulu otelde doğrudan e-postayla gönderme eklenebilir.
+
+### Acenteler
+
+- ✅ Atlas Tur kontratı (Aralık DLX BB 2.730): acente adına rezervasyonda fiyat kontrattan (Deluxe 8.190, Standart 5.850, Suit 14.010 — 3 gece), kupon / promosyon kapalı, komisyon %12 = 982,80, vade çıkış + 30 gün (22 Oca 2027) cari listesinde doğru.
+- ❌→✅ Gün gece yarısından önce kapatılınca yeni rezervasyon formu **dünü** varsayılan alıyor ve açılır açılmaz "Geçmiş tarihe rezervasyon açılamaz" diyordu (gece vardiyasında tam rezervasyon saatleri). Otelin "işlem günü" (takvim ile iş gününden geç olanı) ortak hâle getirildi; form ve mizan bunu kullanıyor.
+- ❌→✅ Yeni rezervasyonda gönderim reddedilince hatalı alan (ör. telefon) sayfanın 1.000 px yukarısında kalıyordu; düğmeye basan kullanıcı "hiçbir şey olmadı" görüyordu. İlk hatalı alana kayılıp odaklanılıyor.
+- ❓ Acente rezervasyonunda da misafir telefonu ya da e-postası zorunlu (acente voucher'ında çoğu zaman yalnız ad olur) — karar bekliyor.
+- ℹ️ Cari özeti "bu yıl" dönemini, liste ise bütün rezervasyonları gösteriyor (tarih süzgeci boşken); cariye aktarılan ekstralar dahil olduğu için satıştan büyük olabilir.
