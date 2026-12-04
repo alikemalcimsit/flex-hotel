@@ -12,7 +12,7 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 | 4 | Rezervasyon (çekirdek) | /rezervasyonlar /gruplar | ⚠️ | Yeni rezervasyon: müsaitlik, gece gece fiyat, KDV, iptal politikası, mükerrer misafir sorusu çalışıyor. Liste tablosunda "Durum" sütunu 1280 px'te kesiliyor. |
 | 5 | Ön büro (giriş / çıkış) (çekirdek) | /on-buro | ✅ | Gecikmiş çıkış (ödeme → çıkış, oda kirliye düşer); giriş: önceki misafir içerideyse engel + başka oda seçimi, pasaport. |
 | 6 | Folyo, ödeme ve kasa (çekirdek) | /folyolar /kasa | ✅ | Harcama (hazır açıklama, KDV önizleme, boş açıklama reddi), kartla kısmi ödeme (slip no zorunlu), bakiye doğru. Kasa ekranları ayrıca denenecek. |
-| 7 | Gün sonu kapanışı (çekirdek) | /gun-kapanis | ⏳ | |
+| 7 | Gün sonu kapanışı (çekirdek) | /gun-kapanis | ❌→✅ ⚠️ | Kapanış çalışıyor (223 gelmedi, oda ücreti, kasa farkı, devir notu, geçmiş). Kasa sayımında "11.496,25" NaN veriyordu (düzeltildi). Uzun kapanışta ekran zaman aşımı diyor (açık), gecikmiş çıkışlara gece ücreti yazılmıyor (karar bekliyor). |
 | 8 | Bildirim merkezi (çekirdek) | /bildirimler | ⏳ | |
 | 9 | Onay kuyruğu (çekirdek) | /onaylar | ⏳ | |
 | 10 | Aktivite akışı ve denetim kaydı (çekirdek) | /aktivite | ⏳ | |
@@ -89,3 +89,36 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - Ayar: AI açık, sınıflandırma gpt-4.1-mini, konuşma gpt-4.1, günlük bütçe 3 $, otel bilgisi girildi. Web chat balonu + rezervasyon motoru açık, izinli site http://localhost:8765.
 - Konuşma: "20–23 Aralık 2 yetişkin, fiyat, havuz?" → üç oda tipi ve doğru 3 gecelik fiyatlar; "açık havuz bu dönemde kapalı" (otel bilgisinden). Ad / telefon / e-posta → özet + onay sorusu; "Evet" → DEMO-VJEYFX, kesin, oda 201.
 - ❌→✅ Onay mesajında tutar "10500.00 TRY" → "10.500,00 TRY" (İngilizcede 10,500.00).
+
+### 7. Gün kapanışı
+
+- ❌→✅ Kasa sayımına Türkçe tutar ("11.496,25" ya da "11496,25") yazınca fark ekranı **NaN TRY** gösteriyordu; sunucu da virgüllü tutarı kabul etmezdi. Ortak çözümleyici (`lib/amountInput.js`) eklendi; okunamayan tutarda alan uyarısı ve "İleri" kapalı.
+- ❌→✅ Kapanış geçmişinde React anahtar uyarısı (satırlarda kimlik yoktu).
+- ⚠️ **Uzun kapanış zaman aşımına düşüyor**: 223 gelmeyenle istek ~3 dk sürdü; ekran 20 sn'de "Sunucu zamanında yanıt vermedi" dedi ama kapanış arka planda tamamlandı. Kullanıcı başarısız sanıp tekrar dener. Öneri: kapanışı uzun iş çerçevesine (ilerleme çubuğu) taşımak.
+- ⚠️ **Gecikmiş çıkışlar**: çıkış günü geçmiş ama içeride görünen konaklamalar (yerelde 46) kapanışta sayılmıyor, gece ücreti yazılmıyor, uyarı yok → gelir kaçağı. Karar: kapanışı durdur / uyar / otomatik uzat.
+- ℹ️ Gelmeyen listesi sayfasız (223 satır) ve tarihler ham ISO ("2026-09-16").
+
+### 14. Kat hizmetleri
+
+- ❌→✅ Başlatılan (temizleniyor) görev listenin ikinci sayfasına düşüyordu (durum sırası: bekliyor < temizleniyor). Artık en üstte; test eklendi.
+- ✅ Bitir → kontrol kuyruğu; dört göz kuralı (temizleyen kendi işini onaylayamaz) uyarısı çıkıyor.
+
+### 39. Restoran
+
+- ✅ Masa aç → sipariş (tükenen ürün eklenemiyor) → mutfağa gönder → odaya yaz (oda no ile arama) → folyoya restoran kalemi, adisyon numarasıyla.
+- ⚠️ **Alkollü içecek vergisi**: vergi kategorilerinde "alkol" yok; rakı / şarap / bira yemekle aynı %10 KDV'ye giriyor (Türkiye'de %20). Kategori eklenmeli (POS, minibar, banket, fatura) — karar bekliyor.
+- ℹ️ Odaya yaz penceresinde çıkış tarihi ham ("2026-12-07"); tutar kutusu "1880.00".
+
+### 34. Dinamik fiyat ve fiyat ajanı
+
+- ℹ️ Kural tabanlı yield bu otelde kapalıydı, AI bütçesi yoktu → hiç öneri yoktu (yapılandırma). Açınca kural 4, AI ajanı 5 öneri üretti; onaylanan −%15 gecelere işlendi.
+- ❌→✅ Onay penceresinde fiyatlar "2500.00 TRY" → "2.500,00 TRY".
+- ⚠️ AI ajanı eldeki (bugünkü) doluluğu geçen yılın **gerçekleşmiş** dolulukla kıyaslıyor; ileri tarihler hep "düşük" görünüp −%30–35 öneriyor (yılbaşı dahil). Geçen yılın aynı gün-önceki doluluğuyla (pace) kıyaslamalı.
+
+### 15. AI asistan — devam
+
+- ✅ Şikâyet niyeti → AI özür + personele devir; Mesajlar ekranında konuşma rezervasyon / odayla eşli, "Niyet: Şikâyet"; personel cevabı misafirin balonuna anında düştü.
+
+### 24. Rapor asistanı
+
+- ✅ Gerçek modelle "bu ayın haftalık doluluğu geçen yılla" → tablo + grafik; yorum rakamlarla tutarlı. Eski (AI anahtarı yokken kalan) yorumlar rakamlarla çelişiyor — eski kayıt, yeni sorularda yok.
