@@ -7,14 +7,14 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 | # | Modül | Ekranlar | Durum | Bulgular |
 |---|---|---|---|---|
 | 1 | Ayarlar ve fiyat planları (çekirdek) | /ayarlar /ice-aktar /kilavuz /kurulum /goc | ⏳ | |
-| 2 | Kullanıcı, rol ve yetki (çekirdek) | /ayarlar/kullanicilar /ayarlar/roller | ⏳ | |
+| 2 | Kullanıcı, rol ve yetki (çekirdek) | /ayarlar/kullanicilar /ayarlar/roller | ✅ | Ekrandan müdür hesabı açıldı, rol seçimi; müdürle giriş (kalınan sayfaya dönüş) ve dört göz onayı. |
 | 3 | Odalar ve oda planı (çekirdek) | /odalar /oda-plani | ❌→✅ | Otomatik atama, çıkışı gecikmiş misafirin odasını veriyordu (düzeltildi, test eklendi). Oda planı ekranı ayrıca denenecek. |
 | 4 | Rezervasyon (çekirdek) | /rezervasyonlar /gruplar | ⚠️ | Yeni rezervasyon: müsaitlik, gece gece fiyat, KDV, iptal politikası, mükerrer misafir sorusu çalışıyor. Liste tablosunda "Durum" sütunu 1280 px'te kesiliyor. |
 | 5 | Ön büro (giriş / çıkış) (çekirdek) | /on-buro | ✅ | Gecikmiş çıkış (ödeme → çıkış, oda kirliye düşer); giriş: önceki misafir içerideyse engel + başka oda seçimi, pasaport. |
 | 6 | Folyo, ödeme ve kasa (çekirdek) | /folyolar /kasa | ✅ | Harcama (hazır açıklama, KDV önizleme, boş açıklama reddi), kartla kısmi ödeme (slip no zorunlu), bakiye doğru. Kasa ekranları ayrıca denenecek. |
 | 7 | Gün sonu kapanışı (çekirdek) | /gun-kapanis | ❌→✅ ⚠️ | Kapanış çalışıyor (223 gelmedi, oda ücreti, kasa farkı, devir notu, geçmiş). Kasa sayımında "11.496,25" NaN veriyordu (düzeltildi). Uzun kapanışta ekran zaman aşımı diyor (açık), gecikmiş çıkışlara gece ücreti yazılmıyor (karar bekliyor). |
 | 8 | Bildirim merkezi (çekirdek) | /bildirimler | ⏳ | |
-| 9 | Onay kuyruğu (çekirdek) | /onaylar | ⏳ | |
+| 9 | Onay kuyruğu (çekirdek) | /onaylar | ✅ | İade onayı: isteyen kendi isteğini onaylayamaz; müdür onayladı, bakiye sıfırlandı. Tür süzgeci, ayrıntı penceresi. |
 | 10 | Aktivite akışı ve denetim kaydı (çekirdek) | /aktivite | ⏳ | |
 | 11 | Aktör paneli ve görevler (çekirdek) | /aktorler /gorevler | ⏳ | |
 | 12 | Günlük durum ve tahmin (çekirdek) | / | ⏳ | |
@@ -122,3 +122,22 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 ### 24. Rapor asistanı
 
 - ✅ Gerçek modelle "bu ayın haftalık doluluğu geçen yılla" → tablo + grafik; yorum rakamlarla tutarlı. Eski (AI anahtarı yokken kalan) yorumlar rakamlarla çelişiyor — eski kayıt, yeni sorularda yok.
+
+### 6. Folyo — dövizle ödeme
+
+- ❌→✅ **Dövize geçince tutar çevrilmiyordu**: 4.581 TL bakiyeli ödeme penceresinde para birimi EUR seçilince tutar "4581.00" kalıyor, folyoya **251.920,64 TL** girecekti. Artık elle değiştirilmemiş tutar günün kuruyla dövize çevrilir ve kuruşa **aşağı** yuvarlanır (83,30 EUR): yukarı yuvarlansaydı folyoda 0,43 TL alacak kalıyor, kapatmak için onaylı iade gerekiyordu (denendi: iade → müdür onayı → çıkış).
+- ✅ Erken ayrılışta çıkış penceresi bırakılan geceleri ve düşen tutarı gösteriyor; bakiye sıfır değilse çıkış yok.
+- ℹ️ Ön büro kasası vardiyasız (iş günü bazlı; sayım gün sonunda); vardiya yalnız restoranda. Vardiyasız nakit ödeme hata değil.
+
+### 16 / 49. Fatura
+
+- ℹ️ Fatura ayarı girilmemiş otelde kapanan folyonun taslağı açılmıyor; ekranlar nedenini söylüyor (yapılandırma). Ayar girildikten sonra: faturalanacaklar (yasal süre: hizmetten 7 gün; 312 "32 gün gecikti"), taslak → alıcı (yabancı uyruklu, pasaport) → e-Arşiv **DEA2026000000001** → test entegratörü kabul etti.
+- ❌→✅ Yabancı misafirin taslağında **Ülke** boştu (kesim için zorunlu): artık uyruktan Türkçe adıyla dolar (DE → Almanya).
+- ℹ️ Otelin vergi tanımında konaklama vergisi (%2) yok — yapılandırma.
+
+### 47. Ön muhasebe
+
+- ✅ Kasa / banka hesabı (IBAN denetim hanesi doğrulanıyor), tahsilat eşlemesi kendiliğinden öneriliyor, eşitleme 4 belgeyi işledi; bakiyeler doğru (kasa 16.127,25, banka 500).
+- ❌→✅ Eşitleme belgeleri işliyor ama onlar için açılmış **"Ön muhasebe" görevleri açık kalıyordu** (personel yapılmış işi elle kapatmak zorundaydı). Artık eşitleme bu görevleri yeniden dener; işlenen kapanır ("Eşitlemede işlendi"), işlenemeyen açık kalır ve sebebi sonuçta yazar. Yerelde 5 görev kapandı.
+- ℹ️ Eşitleme ve kasa hareketlerinin "Bitiş" varsayılanı takvim günü; gün kapanışı gece yarısından önce yapılırsa o akşamki hareketler (ertesi iş günü) varsayılan listede görünmüyor.
+- ℹ️ Restoran adisyonu stoktan düşülemedi: depo tanımlı değil (yapılandırma; görev açıklaması nedenini söylüyor).
