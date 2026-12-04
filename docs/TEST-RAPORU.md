@@ -141,3 +141,11 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 - ❌→✅ Eşitleme belgeleri işliyor ama onlar için açılmış **"Ön muhasebe" görevleri açık kalıyordu** (personel yapılmış işi elle kapatmak zorundaydı). Artık eşitleme bu görevleri yeniden dener; işlenen kapanır ("Eşitlemede işlendi"), işlenemeyen açık kalır ve sebebi sonuçta yazar. Yerelde 5 görev kapandı.
 - ℹ️ Eşitleme ve kasa hareketlerinin "Bitiş" varsayılanı takvim günü; gün kapanışı gece yarısından önce yapılırsa o akşamki hareketler (ertesi iş günü) varsayılan listede görünmüyor.
 - ℹ️ Restoran adisyonu stoktan düşülemedi: depo tanımlı değil (yapılandırma; görev açıklaması nedenini söylüyor).
+
+### 43 / 44 / 45. Mutfak, satın alma, stok
+
+- ✅ Uçtan uca (sıfır veriden): depo → malzeme kartı (Dana kıyma 520 TL/kg) → tedarikçi → talep STR-2026-0001 (20 kg) → teklif turu TKT-2026-0001 (495 TL/kg, KDV %1: 9.999 TL) → sipariş SAS-2026-0001 → mal kabul MKB-2026-0001 (19,5 kg, "kalanı gelmeyecek" ile eksik kapandı; 9.749,03 TL) → stok 19,5 kg × 495 = 9.652,50 TL, tedarikçi carisi −9.749,03 TL.
+- ✅ Reçete: Izgara köfte 0,18 kg net, %10 fire → brüt 0,2 kg, maliyet 99 TL; menü ürünüyle eşlenince kâr marjı (KDV hariç satış 436,36, gıda maliyeti %22,7). 2 köfte satılıp nakit kapatılınca stok 19,1 kg (reçeteden düşüm), para üstü 40 TL.
+- ℹ️ Teklif satırında KDV varsayılanı %10; temel gıdada (et, süt…) %1 — satır başına seçilebiliyor.
+- ⚠️ Vardiyası kapalı garson masaya tıklayınca hiçbir şey olmuyor (üstte "Vardiyanız kapalı" uyarısı var ama tıklamaya tepki yok).
+- ⚠️ **Binlik ayırıcı**: kasa avansına "1.000" yazınca "en fazla 2 ondalık" hatası (yanıltıcı). Bütün tutar alanlarında bilinçli kural: "1.234" ve "1.250,00" belirsiz sayılıp reddediliyor (sözleşme testleri bunu istiyor). Gün sonu kasa sayımına eklenen çözümleyici ise binlik ayırıcıyı kabul ediyor — tutarsız. Karar kullanıcıda.
