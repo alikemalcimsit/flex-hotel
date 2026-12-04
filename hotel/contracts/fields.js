@@ -1,5 +1,5 @@
 import { z } from './locale.js';
-import { normalizeDecimalString } from './decimal.js';
+import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './constants.js';
 
 /**
@@ -21,7 +21,8 @@ export const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export function decimalField({ scale, min, max, label }) {
   return z
     .union([z.string(), z.number()], { error: `${label} zorunlu` })
-    .transform((value) => (typeof value === 'number' ? String(value) : value.trim()))
+    // Türkçe yazım okunur ("1.250,50"; ≤2 ondalıklı alanda "1.000" = bin) — bkz. normalizeDecimalInput.
+    .transform((value) => (typeof value === 'number' ? String(value) : normalizeDecimalInput(value, scale)))
     .refine((value) => value.length > 0, { message: `${label} zorunlu` })
     .refine((value) => new RegExp(`^\\d+(\\.\\d{1,${scale}})?$`).test(value), {
       message: `${label} pozitif olmalı ve en fazla ${scale} ondalık basamak içerebilir`,

@@ -52,16 +52,14 @@ describe('roomTypeInputSchema', () => {
     assert.equal(typeof result.basePrice, 'string');
   });
 
-  it('2 basamaktan fazla kuruş kabul etmez', () => {
-    const result = roomTypeInputSchema.safeParse({
-      code: 'STD',
-      name: 'X',
-      capacityAdults: 1,
-      capacityChildren: 0,
-      basePrice: '12.345',
-    });
+  it('2 basamaktan fazla kuruş kabul etmez; Türkçe yazım okunur', () => {
+    const base = { code: 'STD', name: 'X', capacityAdults: 1, capacityChildren: 0 };
+    const result = roomTypeInputSchema.safeParse({ ...base, basePrice: '12,345' });
     assert.equal(result.success, false);
     assert.match(toFieldErrors(result.error).basePrice, /ondalık/);
+    // Noktalar binlik, virgül ondalık; virgülsüz "12.345" para alanında 12 bin 345.
+    assert.equal(roomTypeInputSchema.parse({ ...base, basePrice: '2.500,50' }).basePrice, '2500.5');
+    assert.equal(roomTypeInputSchema.parse({ ...base, basePrice: '12.345' }).basePrice, '12345');
   });
 
   it('boşluklu/işaretli kodu reddeder', () => {
