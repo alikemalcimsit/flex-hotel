@@ -138,7 +138,8 @@ export function itemList(expenses) {
 function toDetail(version, lines) {
   return {
     ...toVersionDto(version),
-    lines: [...lines.entries()].map(([item, months]) => ({ item, months, total: SYSTEM_BY_CODE.get(item)?.unit === 'PCT' ? null : yearTotal(months) })),
+    // Hedefler (doluluk, ADR) aylar boyunca toplanmaz: yıllık toplamı yok.
+    lines: [...lines.entries()].map(([item, months]) => ({ item, months, total: SYSTEM_BY_CODE.get(item)?.kind === 'KPI' ? null : yearTotal(months) })),
   };
 }
 

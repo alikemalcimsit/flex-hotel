@@ -259,6 +259,7 @@ describe('bütçe (modül 27, entegrasyon)', { skip }, () => {
     assert.equal(room.months[PM - 1], '2500');
     assert.equal(room.total, '2500.00');
     assert.equal(saved.draft.lines.find((line) => line.item === 'OCCUPANCY').total, null, 'yüzde kalemin yıllık toplamı yok');
+    assert.equal(saved.draft.lines.find((line) => line.item === 'ADR').total, null, 'ortalama fiyat aylar boyunca toplanmaz');
 
     await assert.rejects(
       manager(() => budget.saveBudgetLines(hotelId, saved.draft.id, { expectedUpdatedAt: new Date(saved.draft.updatedAt), lines: [{ item: 'SPA_UNKNOWN', months: months({}) }] })),

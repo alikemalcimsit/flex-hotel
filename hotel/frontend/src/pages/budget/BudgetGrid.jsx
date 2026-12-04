@@ -111,7 +111,7 @@ function GroupRows({ group, values, editable, errors, onChange, yearOf }) {
                 </td>
               );
             })}
-            <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{pct ? '' : totalFormatter().format(yearOf(texts))}</td>
+            <td className="px-3 py-1.5 text-right font-semibold tabular-nums">{item.kind === 'KPI' ? '' : totalFormatter().format(yearOf(texts))}</td>
           </tr>
         );
       })}
