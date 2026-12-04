@@ -576,6 +576,13 @@ export const NAV_SECTIONS = Object.freeze([
         icon: 'upload',
         anyPermission: [PERMISSIONS.GUESTS_MANAGE, PERMISSIONS.SETTINGS_MANAGE],
       },
+      // Eski sistemden geçiş (modül 69): misafir ve gelecek rezervasyonların aktarımı (prova + mutabakat).
+      {
+        label: 'Eski sistemden geçiş',
+        to: '/goc',
+        icon: 'database',
+        permission: PERMISSIONS.SETTINGS_MANAGE,
+      },
       // Zincir konsolu (modül 63): birden çok otel tek panelden.
       {
         label: 'Zincir',

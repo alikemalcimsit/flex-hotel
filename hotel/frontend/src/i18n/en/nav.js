@@ -192,6 +192,7 @@ export default Object.freeze({
   'nav./aktivite/olaylar': 'Events',
   'nav./aktivite/denetim': 'Audit log',
   'nav./ice-aktar': 'Import from Excel',
+  'nav./goc': 'Migrate from previous system',
   'nav./zincir': 'Chain',
   'nav./zincir/pano': 'Dashboard',
   'nav./zincir/rapor': 'Report',

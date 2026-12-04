@@ -128,6 +128,8 @@ export const GUEST_PORTAL_CHANNEL = 'guest-portal.changed';
 export const SURVEY_CHANNEL = 'surveys.changed';
 /** Spa ve spor salonu (modül 57): randevu, ders, ödeme, tanım. */
 export const SPA_CHANNEL = 'spa.changed';
+/** Uzun işler (modül 69): ilerleme çubukları (`jobId`). */
+export const JOBS_CHANNEL = 'jobs.changed';
 
 /**
  * Kanal aboneliği sayacı. Aynı kanalı birden fazla bileşen dinleyebilir

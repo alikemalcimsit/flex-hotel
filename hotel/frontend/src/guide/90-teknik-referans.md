@@ -216,6 +216,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Olaylar | `/aktivite/olaylar` | üst menüyle aynı |
 | ↳ Denetim kaydı | `/aktivite/denetim` | Denetim kaydını görüntüle |
 | **Excel'den yükle** | `/ice-aktar` | şunlardan biri: Misafir kartı düzenle, tercih / not / etiket; Ayarları yönet |
+| **Eski sistemden geçiş** | `/goc` | Ayarları yönet |
 | **Zincir** | `/zincir` | Zincir panosunu, zincir raporunu ve zincirin otellerini görüntüle |
 | ↳ Pano | `/zincir/pano` | üst menüyle aynı |
 | ↳ Rapor | `/zincir/rapor` | üst menüyle aynı |
@@ -870,7 +871,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 232 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 233 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1123,6 +1124,12 @@ Sistem 232 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `invoice.cancelled` | İş olayı: fatura iptal edildi (onaydan sonra). Ön muhasebe bağı çözer, serbest faturanın alacağını ters kayıtla düşer. |
 | `invoice.changed` | Ekran olayı: fatura listesi / ekranı tazelenir (taslak, kesim, iptal isteği, e-belge durumu). |
 | `invoice.settings.changed` |  |
+
+### job.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `job.changed` | Uzun iş (modül 69): durumu değişti (sıraya girdi, başladı, ilerledi, bitti, başarısız, iptal). İlerleme haberi seyrek (en sık `JOB_PROGRESS_SIGNAL_MS`); ekran işi `/jobs/:id`'den okur. Otelsiz (platform) işler olay yayınlamaz. |
 
 ### kbs.*
 
@@ -1697,6 +1704,12 @@ Marinanın zamanlanmış işi (yalnız sunucu sürecinde, modül 67).
 Otel başına **sahiplenir** (ayar satırındaki son gün koşullu yazılır; zil aynı transaction'da): iki süreç aynı anda
 çalışsa da tek zil çalar, zil yazılamazsa sahiplenme de geri alınır.
 
+### migration
+
+Göçün uzun işleri (modül 69): prova ve aktarım. Proje durumu işle birlikte ilerler: prova VALIDATING → VALIDATED
+(başarısız / iptalde DRAFT); aktarım IMPORTING → IMPORTED (mutabakatla; başarısız / iptalde VALIDATED, aktarılanlar
+kalır ve tekrar çalıştırmada atlanır).
+
 ### notifications
 
 Aralık sabitleri: `DISPATCH_INTERVAL_MS` = 15_000 · `STALE_RECOVERY_INTERVAL_MS` = 60_000 · `OVERDUE_SCAN_INTERVAL_MS` = 60_000 · `DELIVERY_REPORT_INTERVAL_MS` = 120_000 · `ALERT_PURGE_INTERVAL_MS` = 60 * 60_000
@@ -1836,7 +1849,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 325 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 330 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2165,6 +2178,11 @@ Veritabanında 325 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `PlatformAudit` | 7 | Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı). |
 | `SetupSession` | 9 |  |
 | `DemoRequest` | 25 |  |
+| `BackgroundJob` | 21 | Uzun iş (modül 69): arka planda turlar hâlinde yürür. `cursor` işin kaldığı yer (türün kendi biçimi), her partiden sonra kaydedilir; süreç çökerse kira (`leaseUntil`) dolunca başka süreç kaldığı yerden devralır. `dedupeKey` otel başına aynı işin iki kez açık olmasını engeller (kısmi tekil indeks). Otelsiz iş (platform) `hotelId` null taşır. |
+| `MigrationProject` | 14 | Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun iş (prova / aktarım). Yüklenen satırlar proje kapanınca `MIGRATION_ROW_RETENTION_DAYS` gün sonra silinir. |
+| `MigrationRow` | 13 | Yüklenen kaynak satırı (sütunlar tarayıcıda alanlara eşlenmiş ham hücreler). `status` provanın / aktarımın sonucu: null (denetlenmedi), OK, SKIP (zaten var), ERROR, IMPORTED. `sourceRef` dosyadaki tekrarı bulmak için ayrı tutulur. |
+| `MigrationMapping` | 5 | Kaynak kodu → bizdeki kayıt (oda tipi / acente kimliği, pansiyon kodu; acentede null = doğrudan satış). |
+| `MigrationRecord` | 6 | Aktarılan kaynak kaydı → bizdeki kayıt. Satırlar yeniden yüklense de kalır: aynı kaynak no ikinci kez açılmaz. |
 
 ## Modül durumu
 
@@ -2240,7 +2258,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 66 | Devremülk | Ali Kemal | tamamlandı |
 | 67 | Marina | arkadaşın | tamamlandı |
 | 68 | Klinik | Ali Kemal | tamamlandı |
-| 69 | Göç sihirbazı | arkadaşın | planlı |
+| 69 | Göç sihirbazı | arkadaşın | kısmi (5/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | planlı |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |

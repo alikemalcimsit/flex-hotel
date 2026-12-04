@@ -4864,7 +4864,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] Prova: hiçbir şey yazmadan doğrulama raporu (hatalı satır, eşleşmeyen kod, kapasite aşımı, geçmiş tarihli açık rezervasyon, para birimi)
 - [ ] Mutabakat: kaynak / hedef kayıt sayısı, gelecek oda-gece, açık folyo toplamı, cari bakiye toplamı — para birimi bazında; fark sıfır değilse "canlıya al" kapalı
 - [ ] Kesme günü: son gün delta aktarımı, kanal yöneticisi (33) kısa süreli durdurulur ve tam senkronlanır; canlıya alma onay türü `MIGRATION_COMMIT` (dört göz)
-- [ ] Ekran: Sihirbaz (proje → dosya yükle → eşleştir → prova → mutabakat → canlıya al), aktarım geçmişi, satır bazında hata raporu (Excel)
+- [x] Ekran: Sihirbaz (proje → dosya yükle → eşleştir → prova → mutabakat → canlıya al), aktarım geçmişi, satır bazında hata raporu (Excel)
 - [ ] Ölçek: 300k misafir + 50k gelecek rezervasyon tek projede; 500'lük partiler, kesintide kaldığı yerden; perf betiği
 - [x] Test: mutabakat hesabı, mükerrer misafir eşleştirme, tekrar çalıştırmada çift kayıt olmaması
 
@@ -4877,7 +4877,8 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > acente kaynağı korunur, doğrudan satış yeni kaynak `MIGRATION`), mutabakat (adet / oda-gece / tutar + misafir).
 > **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gerekiyor — biçim herkese açık değil); içerideki
 > konaklamalar, açık folyo bakiyesi, cari bakiye, çek / senet; kesme günü delta + `MIGRATION_COMMIT` (dört göz) ile
-> canlıya alma; ekranlar; satır saklama süresi işi; ölçek / perf betiği.
+> canlıya alma (ekranda "canlıya al" adımı yok); hata raporunun Excel çıktısı; satır saklama süresi işi; ölçek / perf betiği.
+> **Ekran (4 Ara):** `/goc` (Yönetim → Eski sistemden geçiş) — proje, dosya (xlsx / csv, tarayıcıda okunur, 2000'lik partiler), sütun eşleştirme (26'nın tablosu), kod eşleştirme, prova raporu (sayılar, kapasite, kanal uyarısı, hatalı satırlar), aktarım ilerlemesi (canlı), mutabakat tablosu. Tarayıcıda 40 misafir + 25 rezervasyonla (Türkçe başlıklı `;` CSV) uçtan uca denendi: mutabakat tuttu.
 
 ### 70. Kesintisiz çalışma — Ali Kemal
 **Gün sonu:** Sunucu tamamen kaybolsa da otel en fazla 15 dakikalık veri kaybıyla ve 1 saat içinde başka sunucuda ayağa kalkıyor; her ay yedek otomatik açılıp sınanıyor; internet kesilince ön büro gelen, konaklayan, giden ve oda durumu listelerini görmeye ve yazdırmaya devam ediyor.

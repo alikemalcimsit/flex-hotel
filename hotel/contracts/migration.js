@@ -1,5 +1,5 @@
-import { BOARD_TYPES } from './constants.js';
-import { IMPORT_CELLS, guestImportRowSchema, normalizeHeader } from './data-import.js';
+import { BOARD_TYPE_LABELS, BOARD_TYPES } from './constants.js';
+import { IMPORT_CELLS, IMPORT_FIELDS, guestImportRowSchema, normalizeHeader } from './data-import.js';
 import { z } from './locale.js';
 
 /**
@@ -40,6 +40,8 @@ export const MIGRATION_MAPPING_DOMAIN_LABELS = Object.freeze({ ROOM_TYPE: 'Oda t
 export const MIGRATION_UPLOAD_BATCH = 2_000;
 /** Aktarım / prova partisi (uzun işin bir partisi). */
 export const MIGRATION_BATCH = 500;
+/** Rezervasyon aktarım partisi: her satır rezervasyon servisinden geçer (kilit + denetim); küçük parti = sık ilerleme haberi. */
+export const MIGRATION_RESERVATION_BATCH = 20;
 /** Proje başına en çok satır (varlık başına). */
 export const MIGRATION_MAX_ROWS = 300_000;
 /** Kapanan projenin yüklenen satırları bu kadar gün sonra silinir (kişisel veri). */
@@ -52,25 +54,16 @@ const { cell, optionalText, requiredText, requiredDay, amount, integer, codeOf, 
  * Misafir alanları misafir yüklemesiyle aynı; rezervasyonda misafir bilgisi satırın içinde.
  */
 export const MIGRATION_FIELDS = Object.freeze({
+  // Misafir alanları misafir yüklemesinin (26) alanlarıdır (eş anlamlılar dahil; etiketler göçte yok) + kaynak no.
   GUESTS: Object.freeze([
     { key: 'sourceRef', label: 'Kaynak misafir no', required: true, hint: 'Eski sistemdeki misafir / kart numarası', aliases: ['misafir no', 'kart no', 'müşteri no', 'guest id', 'guest no', 'id'] },
-    { key: 'firstName', label: 'Ad', required: true, aliases: ['ad', 'adı', 'isim', 'first name', 'firstname', 'name'] },
-    { key: 'lastName', label: 'Soyad', required: true, aliases: ['soyad', 'soyadı', 'soyisim', 'last name', 'lastname', 'surname'] },
-    { key: 'phone', label: 'Telefon', aliases: ['telefon', 'tel', 'cep', 'gsm', 'phone', 'mobile'] },
-    { key: 'email', label: 'E-posta', aliases: ['e-posta', 'eposta', 'email', 'e-mail', 'mail'] },
-    { key: 'nationality', label: 'Uyruk', hint: 'İki harfli ülke kodu (TR, DE…)', aliases: ['uyruk', 'ülke', 'nationality', 'country'] },
-    { key: 'idType', label: 'Belge türü', aliases: ['belge türü', 'kimlik türü', 'id type'] },
-    { key: 'idNumber', label: 'Belge no', aliases: ['belge no', 'kimlik no', 'tc', 'tc no', 'tckn', 'pasaport no', 'passport no', 'id number'] },
-    { key: 'birthDate', label: 'Doğum tarihi', hint: 'GG.AA.YYYY', aliases: ['doğum tarihi', 'dogum tarihi', 'birth date', 'dob'] },
-    { key: 'notes', label: 'Not', aliases: ['not', 'notlar', 'açıklama', 'notes'] },
+    ...IMPORT_FIELDS.GUESTS.filter((field) => field.key !== 'tags'),
   ]),
   RESERVATIONS: Object.freeze([
     { key: 'sourceRef', label: 'Kaynak rezervasyon no', required: true, aliases: ['rezervasyon no', 'rez no', 'voucher', 'voucher no', 'reservation no', 'confirmation', 'onay no'] },
     { key: 'firstName', label: 'Misafir adı', required: true, aliases: ['ad', 'adı', 'misafir adı', 'first name', 'name'] },
     { key: 'lastName', label: 'Misafir soyadı', required: true, aliases: ['soyad', 'soyadı', 'misafir soyadı', 'last name', 'surname'] },
-    { key: 'phone', label: 'Telefon', aliases: ['telefon', 'tel', 'cep', 'gsm', 'phone'] },
-    { key: 'email', label: 'E-posta', aliases: ['e-posta', 'eposta', 'email', 'mail'] },
-    { key: 'nationality', label: 'Uyruk', aliases: ['uyruk', 'ülke', 'nationality'] },
+    ...IMPORT_FIELDS.GUESTS.filter((field) => ['phone', 'email', 'nationality'].includes(field.key)),
     { key: 'roomType', label: 'Oda tipi', required: true, hint: 'Eski sistemin kodu; kod eşleştirmede bizdeki oda tipine bağlanır', aliases: ['oda tipi', 'oda tipi kodu', 'room type', 'roomtype'] },
     { key: 'board', label: 'Pansiyon', required: true, hint: 'Eski sistemin kodu (BB, HB…)', aliases: ['pansiyon', 'pansiyon tipi', 'board', 'board type', 'konsept'] },
     { key: 'checkIn', label: 'Giriş', required: true, hint: 'GG.AA.YYYY', aliases: ['giriş', 'giris', 'giriş tarihi', 'check in', 'checkin', 'arrival'] },
@@ -160,7 +153,11 @@ export const MIGRATION_MAPPED_FIELDS = Object.freeze({ RESERVATIONS: Object.free
  * @returns {string | null} oda tipi / acente kimliği ya da pansiyon kodu
  */
 export function suggestMigrationTarget(domain, sourceCode, targets = []) {
-  if (domain === 'BOARD') return boardOf(sourceCode) ?? null;
+  if (domain === 'BOARD') {
+    // Kaynak kod büyük harfe çevrilmiş olabilir ("YARIM_PANSIYON"): ad karşılaştırması dil bağımsız anahtarla.
+    const folded = foldName(sourceCode);
+    return boardOf(sourceCode) ?? BOARD_TYPES.find((code) => foldName(BOARD_TYPE_LABELS[code].split('—').at(-1)) === folded) ?? null;
+  }
   const key = foldName(sourceCode);
   const match = targets.find((target) => (target.code && foldName(target.code) === key) || foldName(target.name) === key);
   return match?.id ?? null;

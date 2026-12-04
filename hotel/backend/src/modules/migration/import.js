@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { MIGRATION_BATCH, MIGRATION_ENTITIES, createReservationSchema, parseMigrationRow } from '@hotelos/hotel-contracts';
+import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_RESERVATION_BATCH, createReservationSchema, parseMigrationRow } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { AppError } from '../../lib/errors.js';
 import { checkGuests, guestRowData } from '../data-import/guests.js';
@@ -142,7 +142,7 @@ export async function runImport({ hotelId, input, cursor }) {
   const rows = await prisma.migrationRow.findMany({
     where: { projectId, entity, rowIndex: { gt: state.after }, status: { in: ['OK', 'IMPORTED'] } },
     orderBy: { rowIndex: 'asc' },
-    take: entity === 'GUESTS' ? MIGRATION_BATCH : MIGRATION_BATCH / 10,
+    take: entity === 'GUESTS' ? MIGRATION_BATCH : MIGRATION_RESERVATION_BATCH,
     select: { id: true, rowIndex: true, sourceRef: true, data: true, status: true },
   });
   if (rows.length === 0) return { cursor: { entityIndex: state.entityIndex + 1, after: -1 }, progress, done: false };

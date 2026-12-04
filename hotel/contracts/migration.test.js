@@ -46,6 +46,9 @@ describe('göç sihirbazı (modül 69)', () => {
     assert.equal(suggestMigrationTarget('ROOM_TYPE', 'SUIT', roomTypes), null);
     assert.equal(suggestMigrationTarget('BOARD', 'Yarım pansiyon'), 'HB');
     assert.equal(suggestMigrationTarget('BOARD', 'ai'), 'AI');
+    assert.equal(suggestMigrationTarget('BOARD', 'YARIM_PANSIYON'), 'HB', 'büyük harfe çevrilmiş Türkçe ad');
+    assert.equal(suggestMigrationTarget('BOARD', 'ODA_KAHVALTI'), 'BB');
+    assert.equal(suggestMigrationTarget('BOARD', 'HER_SEY_DAHIL'), 'AI');
     assert.equal(suggestMigrationTarget('AGENCY', 'tui', [{ id: 'ag-1', code: null, name: 'TUI' }]), 'ag-1');
     assert.equal(suggestMigrationTarget('AGENCY', 'ISTANBUL TUR', [{ id: 'ag-2', code: null, name: 'İstanbul Tur' }]), 'ag-2');
     assert.equal(suggestMigrationTarget('ROOM_TYPE', 'çift kişilik', [{ id: 'rt-3', code: 'DBL', name: 'Çift Kişilik' }]), 'rt-3');

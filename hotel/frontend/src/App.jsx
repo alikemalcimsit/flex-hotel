@@ -111,6 +111,8 @@ const ReportChatPage = lazy(() => import('./pages/report-chat/ReportChatPage.jsx
 const SavedReportsPage = lazy(() => import('./pages/report-chat/SavedReportsPage.jsx').then((m) => ({ default: m.SavedReportsPage })));
 const ReportDesignerPage = lazy(() => import('./pages/report-designer/ReportDesignerPage.jsx').then((m) => ({ default: m.ReportDesignerPage })));
 const DataImportPage = lazy(() => import('./pages/data-import/DataImportPage.jsx').then((m) => ({ default: m.DataImportPage })));
+const MigrationProjectsPage = lazy(() => import('./pages/migration/MigrationProjectsPage.jsx').then((m) => ({ default: m.MigrationProjectsPage })));
+const MigrationProjectPage = lazy(() => import('./pages/migration/MigrationProjectPage.jsx').then((m) => ({ default: m.MigrationProjectPage })));
 const NightAuditPage = lazy(() => import('./pages/night-audit/NightAuditPage.jsx').then((m) => ({ default: m.NightAuditPage })));
 const ClosureHistoryPage = lazy(() => import('./pages/night-audit/ClosureHistoryPage.jsx').then((m) => ({ default: m.ClosureHistoryPage })));
 const MaintenancePage = lazy(() => import('./pages/maintenance/MaintenancePage.jsx').then((m) => ({ default: m.MaintenancePage })));
@@ -881,6 +883,9 @@ export default function App() {
                 }
               />
             </Route>
+            {/* Eski sistemden geçiş (modül 69): misafir ve gelecek rezervasyon aktarımı. */}
+            <Route path="goc" element={<RequirePermission permission={PERMISSIONS.SETTINGS_MANAGE}><MigrationProjectsPage /></RequirePermission>} />
+            <Route path="goc/:projectId" element={<RequirePermission permission={PERMISSIONS.SETTINGS_MANAGE}><MigrationProjectPage /></RequirePermission>} />
             {/* Excel'den toplu yükleme (modül 26): misafir listesi, fiyat planı. */}
             <Route
               path="ice-aktar"

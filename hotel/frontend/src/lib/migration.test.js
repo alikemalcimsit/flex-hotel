@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { detectDelimiter, migrationErrorText, missingMigrationFields, parseCsv, splitMigrationSheet, uploadBatches } from './migration.js';
+
+describe('göç sihirbazı ekranı (modül 69)', () => {
+  it('CSV: ayırıcı tespiti, tırnaklı hücre, hücre içi satır sonu, "" kaçışı, BOM', () => {
+    assert.equal(detectDelimiter('a;b;c'), ';');
+    assert.equal(detectDelimiter('a,b'), ',');
+    assert.equal(detectDelimiter('a\tb'), '\t');
+    assert.deepEqual(parseCsv('﻿Ad;Not\r\nAyşe;"evde; ""VIP""\nikinci satır"\nAli;\n'), [['Ad', 'Not'], ['Ayşe', 'evde; "VIP"\nikinci satır'], ['Ali', '']]);
+    assert.deepEqual(parseCsv('a,b\n1,2'), [['a', 'b'], ['1', '2']], 'son satır sonu olmadan');
+  });
+
+  it('sayfa bölme: boş satırlar atlanır, boş dosya hata', () => {
+    assert.deepEqual(splitMigrationSheet([['Ad'], ['Ayşe'], ['', null], ['Ali']]).rows, [['Ayşe'], ['Ali']]);
+    assert.deepEqual(splitMigrationSheet([]).errors, ['Dosya boş.']);
+  });
+
+  it('yükleme partileri: 2000 satırlık, ilk parti eskileri siler, sıra korunur', () => {
+    const rows = Array.from({ length: 4_500 }, (_, index) => [`R${index}`]);
+    const batches = uploadBatches(rows, { sourceRef: 0 }, 'rez.csv');
+    assert.deepEqual(batches.map((batch) => [batch.replace, batch.offset, batch.rows.length]), [[true, 0, 2000], [false, 2000, 2000], [false, 4000, 500]]);
+    assert.equal(batches[2].rows[0].sourceRef, 'R4000');
+  });
+
+  it('zorunlu alan ve hata metni', () => {
+    assert.deepEqual(missingMigrationFields('GUESTS', { sourceRef: 0, firstName: 1, lastName: null }), ['Soyad']);
+    assert.equal(migrationErrorText('RESERVATIONS', { errors: [{ field: 'checkIn', message: 'geçersiz' }, { field: '', message: 'Yer yok' }] }), 'Giriş: geçersiz · Yer yok');
+  });
+});

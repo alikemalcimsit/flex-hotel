@@ -16,9 +16,10 @@ const MAX_RESULT_ROWS = 300;
 
 /**
  * Alan → dosya sütunu eşleştirmesi (başlıklardan önerilir, elle değişir); her alanın yanında dosyadan örnek değerler.
- * @param {{ kind: string, headers: string[], rows: unknown[][], mapping: Record<string, number | null>, onChange: (mapping: Record<string, number | null>) => void }} props
+ * Göç sihirbazı (modül 69) kendi alan listesini ve çeviri önekini verir.
+ * @param {{ kind: string, headers: string[], rows: unknown[][], mapping: Record<string, number | null>, onChange: (mapping: Record<string, number | null>) => void, fields?: ReadonlyArray<{ key: string, label: string, required?: boolean, hint?: string }>, labelPrefix?: string }} props
  */
-export function MappingTable({ kind, headers, rows, mapping, onChange }) {
+export function MappingTable({ kind, headers, rows, mapping, onChange, fields = IMPORT_FIELDS[kind], labelPrefix = 'dataImport' }) {
   const t = useT();
   const options = [{ value: '', label: t('dataImport.mapping.none') }, ...headers.map((header, index) => ({ value: String(index), label: header }))];
   return (
@@ -38,16 +39,16 @@ export function MappingTable({ kind, headers, rows, mapping, onChange }) {
           </tr>
         </thead>
         <tbody>
-          {IMPORT_FIELDS[kind].map((field) => {
+          {fields.map((field) => {
             const index = mapping[field.key];
             const samples = sampleValues(rows, index);
-            const label = t(`dataImport.field.${kind}.${field.key}`, field.label);
+            const label = t(`${labelPrefix}.field.${kind}.${field.key}`, field.label);
             return (
               <tr key={field.key} className="border-t border-line align-top">
                 <th scope="row" className="px-3 py-2 text-left font-semibold">
                   {label}
                   {field.required && <span className="ml-1 text-sec-strong">*</span>}
-                  {field.hint && <span className="block text-xs font-normal text-ink-muted">{t(`dataImport.fieldHint.${kind}.${field.key}`, field.hint)}</span>}
+                  {field.hint && <span className="block text-xs font-normal text-ink-muted">{t(`${labelPrefix}.fieldHint.${kind}.${field.key}`, field.hint)}</span>}
                 </th>
                 <td className="px-3 py-2">
                   <Select

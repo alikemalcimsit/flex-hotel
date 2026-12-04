@@ -413,6 +413,38 @@ Canlıya alırken nginx `/webhooks/`, `/webchat/` ve `/socket.io/` yollarını b
 
 **Örnek:** Eski programdan 1.840 misafirlik Excel geldi. Eşleştirmede "GSM" otomatik Telefon'a bağlandı. Denetim: 1.790 hazır, 38 zaten var (geçen ay elle açılmış), 12 hatalı (doğum tarihi "31.02.1985", geçersiz TC). 12 satır düzeltilip dosya yeniden yüklendi; 1.802 kart açıldı, 38 atlandı; geçmişte iki deneme görünür.
 
+## Eski sistemden geçiş
+
+**Nerede:** Yönetim → Eski sistemden geçiş, `/goc`. Yalnız ayar yönetimi izni (otelin bütün verisini yazar).
+
+Başka bir otel programından (Elektraweb vb.) **misafirleri** ve **gelecek rezervasyonları** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
+
+> Elektraweb'in dışa aktarım biçimi herkese açık değil: örnek bir dosya gelince otomatik tanıma eklenecek. Bugün dosya **genel şablonla** yüklenir — sütunları alanlarla siz eşleştirirsiniz.
+
+### Adımlar
+
+1. **Proje aç:** ad yazın (ör. "Elektraweb geçişi"). Projeler listesinde durumları görünür: Hazırlanıyor → Prova bitti → Aktarıldı (mutabakat).
+2. **Dosyalar:** Misafirler ve Gelecek rezervasyonlar için ayrı dosya (.xlsx ya da .csv; CSV'de `;` `,` ya da sekme ayırıcı kendiliğinden tanınır, en çok 40 MB / 300.000 satır). Dosya tarayıcıda okunur, sütunlar başlıklardan **önerilir** ("Rez No" → Kaynak rezervasyon no, "Konsept" → Pansiyon, "Pax" → Yetişkin), 2.000'lik partilerle yüklenir. Aynı türe yeni dosya yüklemek eskisinin yerine geçer ve provayı sıfırlar.
+   - Misafir alanları: **Kaynak misafir no\***, Ad\*, Soyad\*, telefon, e-posta, uyruk, belge türü / no, doğum tarihi, not.
+   - Rezervasyon alanları: **Kaynak rezervasyon no\***, misafir adı\* / soyadı\*, telefon, e-posta, uyruk, **Oda tipi\***, **Pansiyon\***, **Giriş\*** / **Çıkış\*** (GG.AA.YYYY), **Yetişkin\***, çocuk, **Toplam tutar\*** (eski sistemdeki fiyat, "12.500,00" olabilir), acente, not.
+3. **Kod eşleştirme:** dosyadaki her oda tipi, pansiyon ve acente kodu bizdeki karşılığına bağlanır. Kod ya da adla **öneri** gelir (büyük-küçük harf ve Türkçe karakter fark etmez: "TUI" = "tui", "İstanbul Tur" = "ISTANBUL TUR"). Acentede boş bırakmak "doğrudan satış" demektir. Kaydedince prova yeniden gerekir.
+4. **Prova:** hiçbir kayıt açılmadan her satır denetlenir ve **Hazır / Atlanacak / Hatalı** olur:
+   - eksik ya da biçimi bozuk alan (tarih, tutar, yetişkin sayısı);
+   - eşlenmemiş kod;
+   - dosyada **birden çok kez geçen kaynak no** (ikisi de hatalı);
+   - **geçmiş tarihli giriş** (içerideki / geçmiş konaklamalar bu aktarıma girmez);
+   - **zaten kayıtlı misafir** (belge no, e-posta ya da telefon eşleşirse "Atlanacak" — mevcut karta dokunulmaz);
+   - daha önce aktarılmış satır ("Daha önce aktarıldı");
+   - **kapasite uyarısı:** dosyadaki rezervasyonlar + sistemdekiler oda sayısını aşan günler (ör. "DLX · 2027-06-01: talep 3, oda 1");
+   - kanal yöneticisi açıksa uyarı (aktarılan rezervasyonlar kanala da yansır; aktarımdan sonra tam senkron yapın).
+   Hatalı satırlar listelenir (satır no, kaynak no, sorun). **Hatalı satır varken aktarım açılmaz:** dosyayı düzeltip yeniden yükleyin.
+5. **Aktarım:** önce misafir kartları, sonra rezervasyonlar. Rezervasyon normal rezervasyon akışından geçer (müsaitlik kilidi, acentenin stop-sale günleri); **fiyat eski sistemdeki toplam tutardır** (fiyat notu "Göç: R-1001"). Kaynak: acenteli satırda **Acente** (acente raporlarına girer), diğerlerinde **Eski sistemden göç**. Telefonu / e-postası olmayan misafire (acente misafirlerinde sık) yalnız adla kart açılır. **Yer yoksa** rezervasyon onaya gitmez, satır **Aktarılamadı** olur.
+6. **Mutabakat:** rezervasyon adedi, oda-gece ve toplam tutar (eski sistem / FlexHotel / fark) ile açılan misafir kartı sayısı. Aktarılamayan satır varsa ya da fark sıfır değilse **Fark var** yazar ve aktarılamayan satırlar listelenir.
+
+Prova ve aktarım **arka planda** sürer (sayfayı kapatabilirsiniz; ilerleme çubuğu canlı). Aktarım yarıda kalırsa (sunucu yeniden başladı) **kaldığı yerden** devam eder; aynı kaynak kaydı **iki kez açılmaz**. "Durdur" işi bir sonraki parti sınırında durdurur; aktarılanlar kalır, yeniden başlatınca atlanır.
+
+**Henüz yok (sonraki adım):** içerideki konaklamalar, açık folyo bakiyesi, acente cari bakiyesi, çek / senet; kesme günü (son gün farkı) ve dört gözle "canlıya al".
+
 ## Raporlar
 
 **Nerede:** Ön büro grubu → Raporlar, `/raporlar`; dört sekme: **Gelir raporları** `/raporlar/gelir` (rapor görüntüleme: müdür, muhasebe), **Rapor asistanı** `/raporlar/asistan` (rapor asistanına soru sorma: müdür, muhasebe — AI bütçesi harcar), **Rapor tasarımcısı** `/raporlar/tasarim`, **Kayıtlı raporlar** `/raporlar/kayitli`.
