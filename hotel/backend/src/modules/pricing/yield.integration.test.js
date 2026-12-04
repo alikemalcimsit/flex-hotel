@@ -120,6 +120,9 @@ describe('Dinamik fiyat / yield (modül 34)', { skip }, () => {
       const approval = await db.approval.findFirst({ where: { id: high.approvalId } });
       assert.equal(approval.type, 'BULK_PRICE_CHANGE');
       assert.equal(approval.entityType, 'PriceSuggestion');
+      // Onay penceresinde tutar Türkçe biçimde (2.500,00), ham ondalık (2500.00) değil.
+      assert.match(approval.data['Mevcut fiyat'], /^\d{1,3}(\.\d{3})*,\d{2} [A-Z]{3}$/);
+      assert.match(approval.data['Önerilen fiyat'], /^\d{1,3}(\.\d{3})*,\d{2} [A-Z]{3}$/);
 
       const second = await as(() => yieldService.generateSuggestions(hotelId));
       assert.equal(second.created, 0);

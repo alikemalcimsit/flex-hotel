@@ -39,6 +39,8 @@ const DAY_MS = 86_400_000;
 
 const money = (value) => toMoneyString(value.toString());
 const isoDay = (value) => toIsoDay(value);
+/** Onay penceresinde okunan tutar (2.500,00). */
+const trMoney = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* ══════════════════ Sıcak okuma: onaylı çarpanlar ══════════════════ */
 
@@ -476,8 +478,8 @@ export async function createSuggestions(hotelId, proposals, { requestedBy }) {
           data: {
             'Oda tipi': type.name,
             Dönem: `${dotted(proposal.startDate)} – ${dotted(proposal.endDate)}`,
-            'Mevcut fiyat': `${firstNight.amount} ${hotel.currency}`,
-            'Önerilen fiyat': `${suggestedPrice} ${hotel.currency}`,
+            'Mevcut fiyat': `${trMoney.format(Number(firstNight.amount))} ${hotel.currency}`,
+            'Önerilen fiyat': `${trMoney.format(Number(suggestedPrice))} ${hotel.currency}`,
             Kaynak: proposal.source === 'AGENT' ? 'Fiyat ajanı (AI)' : 'Yield kuralı',
           },
           entityType: 'PriceSuggestion',
