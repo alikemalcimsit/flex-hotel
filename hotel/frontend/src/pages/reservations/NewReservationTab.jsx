@@ -21,6 +21,7 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { couponBlocks, couponStatusText, usePromotionLive } from '../../lib/promotions.js';
 import { addDaysIso, newRequestId, reservationKeys } from '../../lib/reservations.js';
 import { downloadRoomingTemplate, readRoomingList } from '../../lib/roomingList.js';
+import { focusFirstInvalid } from '../../lib/focusFirstInvalid.js';
 import { useHotelContext, useHotelToday } from '../../lib/useHotel.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -289,7 +290,10 @@ export function NewReservationTab() {
         setShortfall({ message: error.message, nights: error.details?.shortfall ?? [] });
         return;
       }
-      if (error.fields && Object.keys(error.fields).length) setErrors(error.fields);
+      if (error.fields && Object.keys(error.fields).length) {
+        setErrors(error.fields);
+        focusFirstInvalid();
+      }
       toastError(error.message);
     },
   });
@@ -315,6 +319,7 @@ export function NewReservationTab() {
     const result = validateWith(mode === 'group' ? createGroupReservationSchema : createReservationSchema, payload);
     if (!result.ok) {
       setErrors(result.errors);
+      focusFirstInvalid();
       toastError(t('reservations.new.formErrors'));
       return;
     }
