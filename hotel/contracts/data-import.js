@@ -63,10 +63,15 @@ export const IMPORT_FIELDS = Object.freeze({
   ]),
 });
 
-/** Başlık karşılaştırması: Türkçe küçük harf, boşluk / noktalama sadeleşmiş. @param {unknown} text */
+/**
+ * Başlık karşılaştırması: Türkçe küçük harf, boşluk / noktalama sadeleşmiş. "ı" → "i": İngilizce "ID" Türkçe küçülünce
+ * "ıd" olur; iki taraf da aynı biçime indiği için "başlık" gibi Türkçe adlar yine eşleşir.
+ * @param {unknown} text
+ */
 export const normalizeHeader = (text) =>
   String(text ?? '')
     .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
     .replace(/[*:()]/g, '')
     .replace(/[\s_.-]+/g, ' ')
     .trim();

@@ -41,6 +41,11 @@ describe('içe aktarma', () => {
     assert.deepEqual([mapping.authorName, mapping.rating, mapping.text, mapping.reviewedAt], [0, 1, 2, 3]);
   });
 
+  it('büyük I içeren İngilizce başlık eşleşir (Türkçe küçültme "ID"yi "ıd" yapmamalı)', () => {
+    const mapping = suggestReviewMapping(['Reviewer', 'Rating', 'Date', 'Comment', 'Review ID', 'LIKED']);
+    assert.deepEqual([mapping.externalId, mapping.positive], [4, 5]);
+  });
+
   it('satır: olumlu / olumsuz birleşir, yerel tarih, virgüllü puan; hatalar', () => {
     const ok = parseReviewImportRow({ reviewedAt: '24.11.2026', rating: '8,5', positive: 'Kahvaltı harika', negative: 'Oda soğuktu' }, { source: 'BOOKING', scale: 10, today: TODAY });
     assert.equal(ok.ok, true);

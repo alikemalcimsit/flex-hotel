@@ -78,6 +78,11 @@ describe('Excel okuma', () => {
     const header = ['Demirbaş adı', 'Kategori', 'Konum (oda no ya da alan)', 'Alış tarihi', 'Tutar (KDV hariç)'];
     assert.deepEqual(parseAssetImportRows([header]).errors, ['Dosyada demirbaş satırı yok.']);
   });
+
+  it('Türkçe klavyesiz büyük harf başlık ("KATEGORI") da eşleşir', () => {
+    const header = ['Demirbaş adı', 'KATEGORI', 'Konum (oda no ya da alan)', 'Alış tarihi', 'Tutar (KDV hariç)'];
+    assert.deepEqual(parseAssetImportRows([header]).errors, ['Dosyada demirbaş satırı yok.']);
+  });
 });
 
 describe('konum seçici', () => {

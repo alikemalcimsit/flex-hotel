@@ -1,4 +1,4 @@
-import { ASSET_A4_LABELS_PER_SHEET, ASSET_IMPORT_COLUMNS, MAX_ASSET_IMPORT_ROWS, fromCents, toCents } from '@hotelos/hotel-contracts';
+import { ASSET_A4_LABELS_PER_SHEET, ASSET_IMPORT_COLUMNS, MAX_ASSET_IMPORT_ROWS, fromCents, normalizeHeader, toCents } from '@hotelos/hotel-contracts';
 import { getCurrentLocale } from '../i18n/current.js';
 import { tNow } from '../i18n/translate.js';
 import { escapeHtml } from './posPrint.js';
@@ -209,9 +209,6 @@ export const ASSET_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 const DATE_KEYS = new Set(['purchaseDate', 'warrantyUntil']);
 const TURKISH_DAY = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/;
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
-
-/** @param {unknown} text */
-const normalizeHeader = (text) => String(text ?? '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ');
 
 /** @param {number} value */
 const pad2 = (value) => String(value).padStart(2, '0');
