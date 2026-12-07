@@ -1,0 +1,363 @@
+- generic [ref=f140e2]:
+  - generic [ref=f140e6]:
+    - link "İçeriğe geç" [ref=f140e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f140e8]:
+      - generic [ref=f140e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f140e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f140e12]:
+            - generic [ref=f140e13]: Flex
+            - text: Hotel
+        - generic [ref=f140e19]:
+          - generic [ref=f140e20]: Demo Otel
+          - generic [ref=f140e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f140e22]:
+          - generic [ref=f140e23]:
+            - paragraph [ref=f140e24]: Genel
+            - list [ref=f140e25]:
+              - listitem [ref=f140e26]:
+                - link "Panel" [ref=f140e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f140e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f140e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f140e40]: Görevler
+                  - generic [aria-hidden] [ref=f140e41]: "2"
+                  - generic [ref=f140e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f140e43]:
+                - link "Kılavuz" [ref=f140e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f140e49]:
+            - paragraph [ref=f140e50]: Ön büro
+            - list [ref=f140e51]:
+              - listitem [ref=f140e52]:
+                - button "Giriş / çıkış" [ref=f140e53]
+              - listitem [ref=f140e60]:
+                - button "Rezervasyonlar" [ref=f140e61]
+              - listitem [ref=f140e67]:
+                - link "Oda planı" [ref=f140e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f140e74]:
+                - button "Odalar" [ref=f140e75]
+              - listitem [ref=f140e83]:
+                - link "Misafirler" [ref=f140e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f140e91]:
+                - link "Folyolar" [ref=f140e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f140e98]:
+                - button "Kasa" [ref=f140e99]
+              - listitem [ref=f140e106]:
+                - link "Sanal POS" [ref=f140e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f140e112]:
+                - link "KBS" [ref=f140e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f140e119]:
+                - link "Mesajlar" [ref=f140e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f140e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f140e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f140e132]: İstekler
+                  - generic [aria-hidden] [ref=f140e133]: "1"
+                  - generic [ref=f140e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f140e135]:
+                - button "Gün kapanış" [ref=f140e136]
+          - generic [ref=f140e143]:
+            - paragraph [ref=f140e144]: Kat ve teknik
+            - list [ref=f140e145]:
+              - listitem [ref=f140e146]:
+                - button "Kat hizmetleri" [ref=f140e147]
+              - listitem [ref=f140e154]:
+                - button "Minibar & çamaşır" [ref=f140e155]
+              - listitem [ref=f140e162]:
+                - link "Toplanacak tepsiler" [ref=f140e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f140e168]:
+                - link "Kayıp eşya" [ref=f140e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f140e176]:
+                - button "Teknik servis" [ref=f140e177]
+          - generic [ref=f140e183]:
+            - paragraph [ref=f140e184]: Satış ve pazarlama
+            - list [ref=f140e185]:
+              - listitem [ref=f140e186]:
+                - link "Satış CRM" [ref=f140e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f140e192]:
+                - link "Acenteler" [ref=f140e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f140e199]:
+                - link "Acente primleri" [ref=f140e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f140e206]:
+                - link "Kanallar" [ref=f140e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f140e213]:
+                - link "Promosyonlar" [ref=f140e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f140e221]:
+                - link "Sadakat" [ref=f140e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f140e227]:
+                - link "Anketler" [ref=f140e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f140e233]:
+                - link "Yorumlar" [ref=f140e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f140e239]:
+            - paragraph [ref=f140e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f140e241]:
+              - listitem [ref=f140e242]:
+                - button "Restoran" [expanded] [ref=f140e243]
+                - list [ref=f140e250]:
+                  - listitem [ref=f140e251]:
+                    - link "Masa planı" [ref=f140e252] [cursor=pointer]:
+                      - /url: /pos/masalar
+                  - listitem [ref=f140e253]:
+                    - link "Mutfak ekranı" [ref=f140e254] [cursor=pointer]:
+                      - /url: /pos/mutfak-ekrani
+                  - listitem [ref=f140e255]:
+                    - link "Oda servisi" [ref=f140e256] [cursor=pointer]:
+                      - /url: /pos/oda-servisi
+                  - listitem [ref=f140e257]:
+                    - link "Paket servis" [ref=f140e258] [cursor=pointer]:
+                      - /url: /pos/paket
+                  - listitem [ref=f140e259]:
+                    - link "Adisyonlar" [ref=f140e260] [cursor=pointer]:
+                      - /url: /pos/adisyonlar
+                  - listitem [ref=f140e261]:
+                    - link "Vardiyalar" [ref=f140e262] [cursor=pointer]:
+                      - /url: /pos/vardiyalar
+                  - listitem [ref=f140e263]:
+                    - link "Satış raporu" [ref=f140e264] [cursor=pointer]:
+                      - /url: /pos/rapor
+                  - listitem [ref=f140e265]:
+                    - link "Menü ve tanımlar" [ref=f140e266] [cursor=pointer]:
+                      - /url: /pos/tanimlar
+              - listitem [ref=f140e267]:
+                - button "Mutfak" [ref=f140e268]
+              - listitem [ref=f140e274]:
+                - link "Etkinlikler" [ref=f140e275] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f140e281]:
+                - link "Spa" [ref=f140e282] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f140e288]:
+            - paragraph [ref=f140e289]: Finans ve raporlar
+            - list [ref=f140e290]:
+              - listitem [ref=f140e291]:
+                - button "Faturalar" [ref=f140e292]
+              - listitem [ref=f140e299]:
+                - button "Ön muhasebe" [ref=f140e300]
+              - listitem [ref=f140e307]:
+                - button "Genel muhasebe" [ref=f140e308]
+              - listitem [ref=f140e314]:
+                - link "Bütçe" [ref=f140e315] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f140e321]:
+                - button "Raporlar" [ref=f140e322]
+          - generic [ref=f140e329]:
+            - paragraph [ref=f140e330]: Satın alma ve stok
+            - list [ref=f140e331]:
+              - listitem [ref=f140e332]:
+                - button "Satın alma" [ref=f140e333]
+              - listitem [ref=f140e341]:
+                - button "Stok" [ref=f140e342]
+              - listitem [ref=f140e350]:
+                - button "Demirbaş" [ref=f140e351]
+          - generic [ref=f140e358]:
+            - paragraph [ref=f140e359]: Personel
+            - list [ref=f140e360]:
+              - listitem [ref=f140e361]:
+                - link "Personel" [ref=f140e362] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f140e369]:
+                - button "İK" [ref=f140e370]
+              - listitem [ref=f140e377]:
+                - link "İzinlerim" [ref=f140e378] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f140e384]:
+            - paragraph [ref=f140e385]: Yönetim
+            - list [ref=f140e386]:
+              - listitem [ref=f140e387]:
+                - button "Onaylar" [ref=f140e388]
+              - listitem [ref=f140e394]:
+                - link "Fiyat önerileri" [ref=f140e395] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f140e401]:
+                - button "Bildirimler" [ref=f140e402]
+              - listitem [ref=f140e409]:
+                - button "Aktivite" [ref=f140e410]
+              - listitem [ref=f140e416]:
+                - link "Excel'den yükle" [ref=f140e417] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f140e422]:
+                - button "Zincir" [ref=f140e423]
+              - listitem [ref=f140e430]:
+                - button "Donanım" [ref=f140e431]
+              - listitem [ref=f140e438]:
+                - button "Entegrasyon" [ref=f140e439]
+              - listitem [ref=f140e446]:
+                - link "Aktörler" [ref=f140e447] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f140e454]:
+                - link "Paketim" [ref=f140e455] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f140e462]:
+      - banner [ref=f140e463]:
+        - generic [ref=f140e464]:
+          - button "Menüyü daralt" [expanded] [ref=f140e465]
+          - navigation "Konum" [ref=f140e469]:
+            - list [ref=f140e470]:
+              - listitem [ref=f140e471]:
+                - generic [ref=f140e472]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f140e475]:
+                - generic [ref=f140e476]: Restoran
+              - listitem [ref=f140e960]:
+                - generic [ref=f140e961]: Vardiyalar
+        - generic [ref=f140e481]:
+          - link "16 iş onay bekliyor" [ref=f140e482] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f140e485]: "16"
+            - generic [ref=f140e486]: onay
+          - generic [ref=f140e487]:
+            - button "Uyarılar, 92 yeni" [ref=f140e488]:
+              - generic [aria-hidden] [ref=f140e492]: "92"
+            - generic [ref=f140e493]: 92 yeni uyarı
+          - button "Tam ekran" [ref=f140e494]
+          - button "Selin Arslan Müdür" [ref=f140e498]:
+            - generic [aria-hidden] [ref=f140e499]: SA
+            - generic [ref=f140e500]:
+              - generic [ref=f140e501]: Selin Arslan
+              - generic [ref=f140e502]: Müdür
+      - main [ref=f140e505]:
+        - generic [ref=f140e507]:
+          - generic [ref=f140e509]:
+            - heading "Restoran" [level=1] [ref=f140e510]
+            - paragraph [ref=f140e511]: Masa planı, oda servisi, paket servis, adisyon, sipariş, ödeme / odaya yaz ve garson vardiyası. İkram, iptal ve indirim şef garsonun; eşik üstü dört göz onaylı.
+          - navigation "Restoran sayfaları" [ref=f140e512]:
+            - list [ref=f140e513]:
+              - listitem [ref=f140e514]:
+                - link "Masa planı" [ref=f140e515] [cursor=pointer]:
+                  - /url: /pos/masalar
+              - listitem [ref=f140e519]:
+                - link "Mutfak ekranı" [ref=f140e520] [cursor=pointer]:
+                  - /url: /pos/mutfak-ekrani
+              - listitem [ref=f140e524]:
+                - link "Oda servisi" [ref=f140e525] [cursor=pointer]:
+                  - /url: /pos/oda-servisi
+              - listitem [ref=f140e530]:
+                - link "Paket servis" [ref=f140e531] [cursor=pointer]:
+                  - /url: /pos/paket
+              - listitem [ref=f140e536]:
+                - link "Adisyonlar" [ref=f140e537] [cursor=pointer]:
+                  - /url: /pos/adisyonlar
+              - listitem [ref=f140e540]:
+                - link "Vardiyalar" [ref=f140e541] [cursor=pointer]:
+                  - /url: /pos/vardiyalar
+              - listitem [ref=f140e545]:
+                - link "Satış raporu" [ref=f140e546] [cursor=pointer]:
+                  - /url: /pos/rapor
+              - listitem [ref=f140e550]:
+                - link "Menü ve tanımlar" [ref=f140e551] [cursor=pointer]:
+                  - /url: /pos/tanimlar
+          - generic [ref=f140e962]:
+            - generic [ref=f140e963]:
+              - link "Vardiyalar" [ref=f140e964] [cursor=pointer]:
+                - /url: /pos/vardiyalar
+              - heading "mudur@hotel.local" [level=2] [ref=f140e967]
+              - generic [ref=f140e968]: Kapandı
+              - generic [ref=f140e970]: 4.12.2026 12:45 – 4.12.2026 12:54 · iş günü 2026-12-05
+              - button "Vardiya fişi" [ref=f140e971]
+            - region "Kasa" [ref=f140e975]:
+              - generic [ref=f140e977]:
+                - generic [ref=f140e978]: Avans
+                - generic [ref=f140e979]: 1.000,00 TRY
+                - generic [ref=f140e980]: Açılışta çekmecedeki para
+              - generic [ref=f140e986]:
+                - generic [ref=f140e987]: Nakit tahsilat (net)
+                - generic [ref=f140e988]: 960,00 TRY
+                - generic [ref=f140e989]: İptal kayıtları düşülmüş
+              - generic [ref=f140e995]:
+                - generic [ref=f140e996]: Kasada olması gereken
+                - generic [ref=f140e997]: 1.960,00 TRY
+                - generic [ref=f140e998]: Kapanıştaki değer
+              - generic [ref=f140e1004]:
+                - generic [ref=f140e1005]: Kasa farkı
+                - generic [ref=f140e1006]: 0,00 TRY
+                - generic [ref=f140e1007]: Sayılan 1.960,00 TRY
+            - region "Satış" [ref=f140e1027]:
+              - generic [ref=f140e1029]:
+                - heading "Satış" [level=2] [ref=f140e1030]
+                - paragraph [ref=f140e1031]: Vardiyanın kapanmış adisyonları (devirle gelenler dahil, devredilenler hariç).
+              - generic [ref=f140e1032]:
+                - generic [ref=f140e1033]:
+                  - term [ref=f140e1034]: Adisyon / kişi
+                  - definition [ref=f140e1035]: 1 / 2
+                - generic [ref=f140e1036]:
+                  - term [ref=f140e1037]: Satış (vergi dahil)
+                  - definition [ref=f140e1038]: 960,00 TRY
+                - generic [ref=f140e1039]:
+                  - term [ref=f140e1040]: Ortalama adisyon
+                  - definition [ref=f140e1041]: 960,00 TRY
+                - generic [ref=f140e1042]:
+                  - term [ref=f140e1043]: Kişi başı
+                  - definition [ref=f140e1044]: 480,00 TRY
+                - generic [ref=f140e1045]:
+                  - term [ref=f140e1046]: İndirim
+                  - definition [ref=f140e1047]: 0,00 TRY
+                - generic [ref=f140e1048]:
+                  - term [ref=f140e1049]: İkram
+                  - definition [ref=f140e1050]: 0,00 TRY
+                - generic [ref=f140e1051]:
+                  - term [ref=f140e1052]: İptal
+                  - definition [ref=f140e1053]: 0,00 TRY
+                - generic [ref=f140e1054]:
+                  - term [ref=f140e1055]: Zayi (0)
+                  - definition [ref=f140e1056]: 0,00 TRY
+                - generic [ref=f140e1057]:
+                  - term [ref=f140e1058]: Odaya yazılan
+                  - definition [ref=f140e1059]: 0,00 TRY (0)
+                - generic [ref=f140e1060]:
+                  - term [ref=f140e1061]: Vergi
+                  - definition [ref=f140e1062]: 87,27 TRY
+                - generic [ref=f140e1063]:
+                  - term [ref=f140e1064]: İptal edilen boş adisyon
+                  - definition [ref=f140e1065]: "0"
+            - generic [ref=f140e1066]:
+              - region "Tahsilat" [ref=f140e1067]:
+                - generic [ref=f140e1069]:
+                  - heading "Tahsilat" [level=2] [ref=f140e1070]
+                  - paragraph [ref=f140e1071]: Bu garsonun aldığı para (hangi adisyondan olursa olsun).
+                - table [ref=f140e1072]:
+                  - rowgroup [ref=f140e1073]:
+                    - row [ref=f140e1074]:
+                      - columnheader "Yöntem" [ref=f140e1075]
+                      - columnheader "Alınan" [ref=f140e1076]
+                      - columnheader "İptal" [ref=f140e1077]
+                      - columnheader "Net" [ref=f140e1078]
+                  - rowgroup [ref=f140e1079]:
+                    - row [ref=f140e1080]:
+                      - cell "Nakit (1)" [ref=f140e1081]:
+                        - text: Nakit
+                        - generic [ref=f140e1082]: (1)
+                      - cell "960,00" [ref=f140e1083]
+                      - cell "—" [ref=f140e1084]
+                      - cell "960,00 TRY" [ref=f140e1085]
+              - region "En çok satan" [ref=f140e1086]:
+                - generic [ref=f140e1088]:
+                  - heading "En çok satan" [level=2] [ref=f140e1089]
+                  - paragraph [ref=f140e1090]: Faturalanan adet (ikram / iptal hariç) ve tutar.
+                - list [ref=f140e1091]:
+                  - listitem [ref=f140e1092]:
+                    - generic [ref=f140e1093]: "1"
+                    - generic [ref=f140e1094]: Izgara köfte
+                    - generic [ref=f140e1095]: 2 adet
+                    - generic [ref=f140e1096]: 960,00 TRY
+  - status:
+    - generic [ref=f140e1107]:
+      - generic [ref=f140e1112]: Vardiya kapandı
+      - button "Bildirimi kapat" [ref=f140e1113]

@@ -1,0 +1,409 @@
+- generic [ref=f69e2]:
+  - generic [ref=f69e6]:
+    - link "İçeriğe geç" [ref=f69e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f69e8]:
+      - generic [ref=f69e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f69e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f69e12]:
+            - generic [ref=f69e13]: Flex
+            - text: Hotel
+        - generic [ref=f69e19]:
+          - generic [ref=f69e20]: Demo Otel
+          - generic [ref=f69e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f69e22]:
+          - generic [ref=f69e23]:
+            - paragraph [ref=f69e24]: Genel
+            - list [ref=f69e25]:
+              - listitem [ref=f69e26]:
+                - link "Panel" [ref=f69e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f69e35]:
+                - link "Görevler 4 manuel görev açık, 4 tanesini kimse üstlenmedi" [ref=f69e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f69e40]: Görevler
+                  - generic [aria-hidden] [ref=f69e41]: "4"
+                  - generic [ref=f69e42]: 4 manuel görev açık, 4 tanesini kimse üstlenmedi
+              - listitem [ref=f69e43]:
+                - link "Kılavuz" [ref=f69e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f69e49]:
+            - paragraph [ref=f69e50]: Ön büro
+            - list [ref=f69e51]:
+              - listitem [ref=f69e52]:
+                - button "Giriş / çıkış" [ref=f69e53]
+              - listitem [ref=f69e60]:
+                - button "Rezervasyonlar" [ref=f69e61]
+              - listitem [ref=f69e67]:
+                - link "Oda planı" [ref=f69e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f69e74]:
+                - button "Odalar" [ref=f69e75]
+              - listitem [ref=f69e83]:
+                - link "Misafirler" [ref=f69e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f69e91]:
+                - link "Folyolar" [ref=f69e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f69e98]:
+                - button "Kasa" [ref=f69e99]
+              - listitem [ref=f69e106]:
+                - link "Sanal POS" [ref=f69e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f69e112]:
+                - link "KBS" [ref=f69e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f69e119]:
+                - link "Mesajlar 1 konuşma cevap bekliyor" [ref=f69e120] [cursor=pointer]:
+                  - /url: /mesajlar
+                  - generic [ref=f69e124]: Mesajlar
+                  - generic [aria-hidden] [ref=f69e125]: "1"
+                  - generic [ref=f69e126]: 1 konuşma cevap bekliyor
+              - listitem [ref=f69e127]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f69e128] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f69e134]: İstekler
+                  - generic [aria-hidden] [ref=f69e135]: "1"
+                  - generic [ref=f69e136]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f69e137]:
+                - button "Gün kapanış" [ref=f69e138]
+          - generic [ref=f69e145]:
+            - paragraph [ref=f69e146]: Kat ve teknik
+            - list [ref=f69e147]:
+              - listitem [ref=f69e148]:
+                - button "Kat hizmetleri" [ref=f69e149]
+              - listitem [ref=f69e156]:
+                - button "Minibar & çamaşır" [ref=f69e157]
+              - listitem [ref=f69e164]:
+                - link "Toplanacak tepsiler" [ref=f69e165] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f69e170]:
+                - link "Kayıp eşya" [ref=f69e171] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f69e178]:
+                - button "Teknik servis" [ref=f69e179]
+          - generic [ref=f69e185]:
+            - paragraph [ref=f69e186]: Satış ve pazarlama
+            - list [ref=f69e187]:
+              - listitem [ref=f69e188]:
+                - link "Satış CRM" [ref=f69e189] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f69e194]:
+                - link "Acenteler" [ref=f69e195] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f69e201]:
+                - link "Acente primleri" [ref=f69e202] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f69e208]:
+                - link "Kanallar" [ref=f69e209] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f69e215]:
+                - link "Promosyonlar" [ref=f69e216] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f69e223]:
+                - link "Sadakat" [ref=f69e224] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f69e229]:
+                - link "Anketler" [ref=f69e230] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f69e235]:
+                - link "Yorumlar" [ref=f69e236] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f69e241]:
+            - paragraph [ref=f69e242]: Yiyecek, içecek ve etkinlik
+            - list [ref=f69e243]:
+              - listitem [ref=f69e244]:
+                - button "Restoran" [ref=f69e245]
+              - listitem [ref=f69e252]:
+                - button "Mutfak" [ref=f69e253]
+              - listitem [ref=f69e259]:
+                - link "Etkinlikler" [ref=f69e260] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f69e266]:
+                - link "Spa" [ref=f69e267] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f69e273]:
+            - paragraph [ref=f69e274]: Finans ve raporlar
+            - list [ref=f69e275]:
+              - listitem [ref=f69e276]:
+                - button "Faturalar" [ref=f69e277]
+              - listitem [ref=f69e284]:
+                - button "Ön muhasebe" [ref=f69e285]
+              - listitem [ref=f69e292]:
+                - button "Genel muhasebe" [ref=f69e293]
+              - listitem [ref=f69e299]:
+                - link "Bütçe" [ref=f69e300] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f69e306]:
+                - button "Raporlar" [ref=f69e307]
+          - generic [ref=f69e314]:
+            - paragraph [ref=f69e315]: Satın alma ve stok
+            - list [ref=f69e316]:
+              - listitem [ref=f69e317]:
+                - button "Satın alma" [ref=f69e318]
+              - listitem [ref=f69e326]:
+                - button "Stok" [ref=f69e327]
+              - listitem [ref=f69e335]:
+                - button "Demirbaş" [ref=f69e336]
+          - generic [ref=f69e343]:
+            - paragraph [ref=f69e344]: Personel
+            - list [ref=f69e345]:
+              - listitem [ref=f69e346]:
+                - link "Personel" [ref=f69e347] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f69e354]:
+                - button "Bordro" [ref=f69e355]
+              - listitem [ref=f69e362]:
+                - button "İK" [ref=f69e363]
+              - listitem [ref=f69e370]:
+                - link "İzinlerim" [ref=f69e371] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f69e377]:
+            - paragraph [ref=f69e378]: Yönetim
+            - list [ref=f69e379]:
+              - listitem [ref=f69e380]:
+                - button "Onaylar" [ref=f69e381]
+              - listitem [ref=f69e387]:
+                - link "Fiyat önerileri" [ref=f69e388] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f69e394]:
+                - button "Bildirimler" [ref=f69e395]
+              - listitem [ref=f69e402]:
+                - button "Aktivite" [ref=f69e403]
+              - listitem [ref=f69e409]:
+                - link "Excel'den yükle" [ref=f69e410] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f69e415]:
+                - link "Eski sistemden geçiş" [ref=f69e416] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f69e422]:
+                - button "Zincir" [ref=f69e423]
+              - listitem [ref=f69e430]:
+                - button "Donanım" [ref=f69e431]
+              - listitem [ref=f69e438]:
+                - button "Entegrasyon" [ref=f69e439]
+              - listitem [ref=f69e446]:
+                - link "Aktörler" [ref=f69e447] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f69e454]:
+                - button "Ayarlar" [ref=f69e455]
+    - generic [ref=f69e462]:
+      - banner [ref=f69e463]:
+        - generic [ref=f69e464]:
+          - button "Menüyü daralt" [expanded] [ref=f69e465]
+          - navigation "Konum" [ref=f69e469]:
+            - list [ref=f69e470]:
+              - listitem [ref=f69e471]:
+                - generic [ref=f69e472]: Ön büro
+              - listitem [ref=f69e475]:
+                - generic [ref=f69e476]: Mesajlar
+        - generic [ref=f69e477]:
+          - link "1 iş onay bekliyor" [ref=f69e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f69e481]: "1"
+            - generic [ref=f69e482]: onay
+          - generic [ref=f69e483]:
+            - button "Uyarılar, 45 yeni" [ref=f69e484]:
+              - generic [aria-hidden] [ref=f69e488]: "45"
+            - generic [ref=f69e489]: 45 yeni uyarı
+          - button "Tam ekran" [ref=f69e490]
+          - button "Admin Yönetici" [ref=f69e494]:
+            - generic [aria-hidden] [ref=f69e495]: A
+            - generic [ref=f69e496]:
+              - generic [ref=f69e497]: Admin
+              - generic [ref=f69e498]: Yönetici
+      - main [ref=f69e501]:
+        - generic [ref=f69e503]:
+          - generic [ref=f69e504]:
+            - generic [ref=f69e505]:
+              - heading "Mesajlar" [level=1] [ref=f69e506]
+              - paragraph [ref=f69e507]: Misafirlerle yapılan WhatsApp ve web chat konuşmaları; istekleri buradan işe dönüştürün.
+            - generic [ref=f69e508]:
+              - generic [ref=f69e509]: Canlı
+              - button "Ses açık" [pressed] [ref=f69e511]
+          - generic [ref=f69e515]:
+            - region "Konuşma listesi" [ref=f69e516]:
+              - generic [ref=f69e517]:
+                - generic [ref=f69e518]:
+                  - group "Gelen kutusu görünümleri" [ref=f69e519]:
+                    - button "Açık 4" [pressed] [ref=f69e520]:
+                      - text: Açık
+                      - generic [ref=f69e521]: "4"
+                    - button "Cevap bekleyen 1" [ref=f69e522]:
+                      - text: Cevap bekleyen
+                      - generic [ref=f69e523]: "1"
+                    - button "Bana atanan 1" [ref=f69e796]:
+                      - text: Bana atanan
+                      - generic [ref=f69e797]: "1"
+                    - button "Atanmamış 2" [ref=f69e798]:
+                      - text: Atanmamış
+                      - generic [ref=f69e526]: "2"
+                    - button "Kapalı" [ref=f69e527]
+                    - button "Tümü" [ref=f69e528]
+                  - generic [ref=f69e529]:
+                    - generic [ref=f69e530]:
+                      - generic [ref=f69e531]: Konuşmalarda ara
+                      - searchbox "Konuşmalarda ara" [ref=f69e532]
+                    - combobox "Kanal" [ref=f69e535] [cursor=pointer]:
+                      - option "Tüm kanallar" [selected]
+                      - option "WhatsApp"
+                      - option "Web chat"
+                      - option "SMS"
+                      - option "E-posta"
+                - list "Konuşmalar" [ref=f69e537]:
+                  - listitem [ref=f69e538]:
+                    - 'link "Elif Yılmaz 11:20 AI: Yaşadığınız durum için üzgünüz. Mesajınızı ekibimize ilettim; en kısa sürede buradan size dönecekler. Oda 201 şimdi Admin Web chat, şimdi cevap bekliyor" [ref=f69e799] [cursor=pointer]':
+                      - /url: /mesajlar/e404256a-2a96-4d98-b024-c451f7b1af78
+                      - generic [aria-hidden] [ref=f69e541]: EY
+                      - generic [ref=f69e546]:
+                        - generic [ref=f69e547]:
+                          - generic [ref=f69e548]: Elif Yılmaz
+                          - generic [ref=f69e549]: 11:20
+                        - generic [ref=f69e550]: "AI: Yaşadığınız durum için üzgünüz. Mesajınızı ekibimize ilettim; en kısa sürede buradan size dönecekler."
+                        - generic [ref=f69e552]:
+                          - generic [ref=f69e553]: Oda 201
+                          - generic [ref=f69e554]: şimdi
+                          - generic [ref=f69e800]: Admin
+                        - generic [ref=f69e558]: Web chat, şimdi cevap bekliyor
+                  - listitem [ref=f69e559]:
+                    - 'link "Ayşe Yılmaz 5 Eki Personel: yaoacak bi şeyimö ypk Oda 101 WhatsApp" [ref=f69e560] [cursor=pointer]':
+                      - /url: /mesajlar/a6ebd714-88d0-4ac2-aaf0-da9515a82f11
+                      - generic [aria-hidden] [ref=f69e562]: AY
+                      - generic [ref=f69e566]:
+                        - generic [ref=f69e567]:
+                          - generic [ref=f69e568]: Ayşe Yılmaz
+                          - generic [ref=f69e569]: 5 Eki
+                        - generic [ref=f69e570]: "Personel: yaoacak bi şeyimö ypk"
+                        - generic [ref=f69e572]: Oda 101
+                        - generic [ref=f69e574]: WhatsApp
+                  - listitem [ref=f69e575]:
+                    - 'link "Mehmet Kaya 18 Eyl Personel: yok Oda 103 Resepsiyon WhatsApp" [ref=f69e576] [cursor=pointer]':
+                      - /url: /mesajlar/e5f5751c-282a-4846-867b-13a3a189e41d
+                      - generic [aria-hidden] [ref=f69e578]: MK
+                      - generic [ref=f69e582]:
+                        - generic [ref=f69e583]:
+                          - generic [ref=f69e584]: Mehmet Kaya
+                          - generic [ref=f69e585]: 18 Eyl
+                        - generic [ref=f69e586]: "Personel: yok"
+                        - generic [ref=f69e588]:
+                          - generic [ref=f69e589]: Oda 103
+                          - generic [ref=f69e590]: Resepsiyon
+                        - generic [ref=f69e591]: WhatsApp
+                  - listitem [ref=f69e592]:
+                    - 'link "Web sitesi ziyaretçisi 17 Eyl Personel: tabii li de aşkoo Web chat" [ref=f69e593] [cursor=pointer]':
+                      - /url: /mesajlar/1d8e088c-480b-44b2-a5d6-d6f4d5461c56
+                      - generic [aria-hidden] [ref=f69e595]: WZ
+                      - generic [ref=f69e600]:
+                        - generic [ref=f69e601]:
+                          - generic [ref=f69e602]: Web sitesi ziyaretçisi
+                          - generic [ref=f69e603]: 17 Eyl
+                        - generic [ref=f69e604]: "Personel: tabii li de aşkoo"
+                        - generic [ref=f69e606]: Web chat
+            - region "Konuşma" [ref=f69e607]:
+              - generic [ref=f69e616]:
+                - generic [ref=f69e617]:
+                  - generic [aria-hidden] [ref=f69e618]: EY
+                  - generic [ref=f69e619]:
+                    - heading "Elif Yılmaz" [level=2] [ref=f69e620]
+                    - paragraph [ref=f69e621]:
+                      - generic [ref=f69e622]: Web chat
+                      - generic [ref=f69e626]: Oda 201
+                      - generic [ref=f69e627]: DEMO-VJEYFX
+                      - generic [ref=f69e628]: şimdi cevap bekliyor
+                  - generic [ref=f69e632]:
+                    - combobox "Atanan personel" [ref=f69e635] [cursor=pointer]:
+                      - option "Atanmamış"
+                      - option "Admin" [selected]
+                      - option "Resepsiyon"
+                    - button "AI'a devret" [ref=f69e640]
+                    - button "Kapat" [ref=f69e645]
+                    - button "Misafir ve konaklama bilgisi" [ref=f69e648]
+                - log "Mesaj geçmişi" [ref=f69e652]:
+                  - paragraph [ref=f69e654]: Konuşmanın başı
+                  - list [ref=f69e655]:
+                    - listitem [ref=f69e656]:
+                      - generic [ref=f69e657]: Bugün
+                    - listitem [ref=f69e658]:
+                      - generic [ref=f69e659]: Misafir
+                      - generic [ref=f69e660]:
+                        - paragraph [ref=f69e661]: Merhaba, 20-23 Aralık arası 2 yetişkin için oda var mı? Fiyat nedir? Havuz açık mı?
+                        - paragraph [ref=f69e662]:
+                          - time [ref=f69e663]: 11:08
+                      - generic "AI asistanının belirlediği niyet" [ref=f69e664]: "Niyet: Rezervasyon"
+                      - button "İstek oluştur" [ref=f69e665]
+                    - listitem [ref=f69e670]:
+                      - generic [ref=f69e671]: AI asistanı
+                      - generic [ref=f69e676]:
+                        - paragraph [ref=f69e677]: "20-23 Aralık arasında 2 yetişkin için müsait odalarımız ve fiyatları: - Standart Oda: 7.500 TL (3 gece, kahvaltı dahil) - Deluxe Oda: 10.500 TL (3 gece, kahvaltı dahil) - Suit: 18.000 TL (3 gece, kahvaltı dahil) Kapalı havuzumuz ve spa 08:00-22:00 arası açık; açık havuz bu dönemde kapalıdır. Hangi oda türü ile ilerlemek istersiniz?"
+                        - paragraph [ref=f69e678]:
+                          - time [ref=f69e679]: 11:08
+                          - generic [ref=f69e680]: Okundu
+                    - listitem [ref=f69e683]:
+                      - generic [ref=f69e684]: Misafir
+                      - generic [ref=f69e685]:
+                        - paragraph [ref=f69e686]: Deluxe oda istiyorum. Adım Elif Yılmaz, telefonum +905301112233, e-posta elif.test@example.com. Rezervasyonu yapın lütfen.
+                        - paragraph [ref=f69e687]:
+                          - time [ref=f69e688]: 11:08
+                      - generic "AI asistanının belirlediği niyet" [ref=f69e689]: "Niyet: Rezervasyon"
+                      - button "İstek oluştur" [ref=f69e690]
+                    - listitem [ref=f69e695]:
+                      - generic [ref=f69e696]: AI asistanı
+                      - generic [ref=f69e701]:
+                        - paragraph [ref=f69e702]: "Bilgilerinizle 20-23 Aralık Deluxe Oda için rezervasyon hazırladım. Toplam ücret 10.500 TL, kahvaltı dahil. Giriş: 20 Aralık, Çıkış: 23 Aralık Oda tipi: Deluxe Oda Kişi: 2 yetişkin İletişim: +905301112233 Rezervasyonu onaylamamı ister misiniz? Lütfen “Evet” yazarak onaylayın."
+                        - paragraph [ref=f69e703]:
+                          - time [ref=f69e704]: 11:09
+                          - generic [ref=f69e705]: Okundu
+                    - listitem [ref=f69e708]:
+                      - generic [ref=f69e709]: Misafir
+                      - generic [ref=f69e710]:
+                        - paragraph [ref=f69e711]: Evet, onaylıyorum.
+                        - paragraph [ref=f69e712]:
+                          - time [ref=f69e713]: 11:09
+                      - generic "AI asistanının belirlediği niyet" [ref=f69e714]: "Niyet: Rezervasyon"
+                      - button "İstek oluştur" [ref=f69e715]
+                    - listitem [ref=f69e720]:
+                      - generic [ref=f69e721]: "AI rezervasyon isteği gönderdi: Deluxe Oda, 20.12.2026 – 23.12.2026, 2 yetişkin, 10500.00 TRY · Elif Yılmaz · 11:09"
+                    - listitem [ref=f69e726]:
+                      - generic [ref=f69e727]: AI asistanı
+                      - generic [ref=f69e732]:
+                        - paragraph [ref=f69e733]: Teşekkürler, rezervasyon talebiniz alınmıştır. Onay kodunuz en kısa sürede bu sohbet üzerinden iletilecek. Başka bir sorunuz olursa yardımcı olmaktan memnuniyet duyarım!
+                        - paragraph [ref=f69e734]:
+                          - time [ref=f69e735]: 11:09
+                          - generic [ref=f69e736]: Okundu
+                    - listitem [ref=f69e739]:
+                      - generic [ref=f69e740]: Otomatik mesaj
+                      - generic [ref=f69e743]:
+                        - paragraph [ref=f69e744]: "Rezervasyonunuz oluşturuldu. Onay kodu: DEMO-VJEYFX 20.12.2026 – 23.12.2026 · Deluxe Oda · 2 yetişkin Toplam: 10500.00 TRY Görüşmek üzere!"
+                        - paragraph [ref=f69e745]:
+                          - time [ref=f69e746]: 11:09
+                          - generic [ref=f69e747]: Okundu
+                    - listitem [ref=f69e750]:
+                      - generic [ref=f69e751]: Misafir
+                      - generic [ref=f69e752]:
+                        - paragraph [ref=f69e753]: Geçen sefer kaldığımda odadaki klima çalışmıyordu ve kimse ilgilenmedi, çok kızgınım. Bir yöneticiyle görüşmek istiyorum.
+                        - paragraph [ref=f69e754]:
+                          - time [ref=f69e755]: 11:20
+                      - generic "AI asistanının belirlediği niyet" [ref=f69e756]: "Niyet: Şikâyet"
+                      - button "İstek oluştur" [ref=f69e757]
+                    - listitem [ref=f69e762]:
+                      - generic [ref=f69e763]: AI asistanı
+                      - generic [ref=f69e768]:
+                        - paragraph [ref=f69e769]: Yaşadığınız durum için üzgünüz. Mesajınızı ekibimize ilettim; en kısa sürede buradan size dönecekler.
+                        - paragraph [ref=f69e770]:
+                          - time [ref=f69e771]: 11:20
+                          - generic [ref=f69e772]: Okundu
+                    - listitem [ref=f69e775]:
+                      - generic [ref=f69e776]: "AI konuşmayı devretti: Misafir şikâyet ediyor · 11:20"
+                - generic [ref=f69e781]:
+                  - generic [ref=f69e782]:
+                    - group "Mesaj türü" [ref=f69e783]:
+                      - button "Misafire yaz" [pressed] [ref=f69e784]
+                      - button "İç not" [ref=f69e788]
+                    - generic [ref=f69e792]: Enter gönderir · Shift+Enter yeni satır
+                  - generic [ref=f69e793]:
+                    - generic [ref=f69e794]: Elif Yılmaz kişisine mesaj
+                    - textbox "Elif Yılmaz kişisine mesaj" [ref=f69e795]:
+                      - /placeholder: Cevabınızı yazın…
+                    - button "Gönder" [disabled]
+  - status

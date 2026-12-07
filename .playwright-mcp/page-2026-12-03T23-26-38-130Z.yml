@@ -1,0 +1,428 @@
+- generic [ref=f16e2]:
+  - generic [ref=f16e3]:
+    - link "İçeriğe geç" [ref=f16e4] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f16e5]:
+      - generic [ref=f16e6]:
+        - link "FlexHotel — panel ana sayfası" [ref=f16e8] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f16e9]:
+            - generic [ref=f16e10]: Flex
+            - text: Hotel
+        - generic [ref=f16e16]:
+          - generic [ref=f16e17]: Demo Otel
+          - generic [ref=f16e18]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f16e19]:
+          - generic [ref=f16e20]:
+            - paragraph [ref=f16e21]: Genel
+            - list [ref=f16e22]:
+              - listitem [ref=f16e23]:
+                - link "Panel" [ref=f16e24] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f16e32]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f16e33] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f16e37]: Görevler
+                  - generic [aria-hidden] [ref=f16e38]: "2"
+                  - generic [ref=f16e39]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f16e40]:
+                - link "Kılavuz" [ref=f16e41] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f16e46]:
+            - paragraph [ref=f16e47]: Klinik
+            - list [ref=f16e48]:
+              - listitem [ref=f16e49]:
+                - link "Randevu takvimi" [ref=f16e50] [cursor=pointer]:
+                  - /url: /klinik/takvim
+              - listitem [ref=f16e56]:
+                - link "Hastalar" [ref=f16e57] [cursor=pointer]:
+                  - /url: /klinik/hastalar
+              - listitem [ref=f16e64]:
+                - link "Tedavi planları" [ref=f16e65] [cursor=pointer]:
+                  - /url: /klinik/tedavi-planlari
+              - listitem [ref=f16e72]:
+                - link "Hizmetler & hekimler" [ref=f16e73] [cursor=pointer]:
+                  - /url: /klinik/tanimlar
+              - listitem [ref=f16e78]:
+                - link "Klinik ayarı" [ref=f16e79] [cursor=pointer]:
+                  - /url: /klinik/ayar
+          - generic [ref=f16e85]:
+            - paragraph [ref=f16e86]: Ön büro
+            - list [ref=f16e87]:
+              - listitem [ref=f16e88]:
+                - button "Giriş / çıkış" [ref=f16e89]
+              - listitem [ref=f16e96]:
+                - button "Rezervasyonlar" [ref=f16e97]
+              - listitem [ref=f16e103]:
+                - link "Oda / yatak planı" [ref=f16e104] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f16e110]:
+                - link "Misafirler" [ref=f16e111] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f16e118]:
+                - link "Sadakat" [ref=f16e119] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f16e124]:
+                - link "KBS" [ref=f16e125] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f16e131]:
+                - link "Satış CRM" [ref=f16e132] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f16e137]:
+                - link "Folyolar" [ref=f16e138] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f16e144]:
+                - button "Kasa" [ref=f16e145]
+              - listitem [ref=f16e152]:
+                - link "Sanal POS" [ref=f16e153] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f16e158]:
+                - button "Minibar & çamaşır" [ref=f16e159]
+              - listitem [ref=f16e166]:
+                - button "Kat hizmetleri" [ref=f16e167]
+              - listitem [ref=f16e174]:
+                - link "Kayıp eşya" [ref=f16e175] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f16e182]:
+                - button "Teknik servis" [ref=f16e183]
+              - listitem [ref=f16e189]:
+                - button "Raporlar" [ref=f16e190]
+              - listitem [ref=f16e197]:
+                - button "Gün kapanış" [ref=f16e198]
+              - listitem [ref=f16e205]:
+                - link "Bütçe" [ref=f16e206] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f16e212]:
+                - link "Acenteler" [ref=f16e213] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f16e219]:
+                - link "Acente primleri" [ref=f16e220] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f16e226]:
+                - link "Etkinlikler" [ref=f16e227] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f16e233]:
+                - button "Restoran" [ref=f16e234]
+              - listitem [ref=f16e241]:
+                - link "Promosyonlar" [ref=f16e242] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f16e249]:
+                - link "Kanallar" [ref=f16e250] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f16e256]:
+                - link "Mesajlar" [ref=f16e257] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f16e262]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f16e263] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f16e269]: İstekler
+                  - generic [aria-hidden] [ref=f16e270]: "1"
+                  - generic [ref=f16e271]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f16e272]:
+                - link "Anketler" [ref=f16e273] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f16e278]:
+                - link "Yorumlar" [ref=f16e279] [cursor=pointer]:
+                  - /url: /yorumlar
+              - listitem [ref=f16e284]:
+                - link "Spa" [ref=f16e285] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f16e291]:
+                - button "Mutfak" [ref=f16e292]
+              - listitem [ref=f16e298]:
+                - button "Satın alma" [ref=f16e299]
+              - listitem [ref=f16e307]:
+                - button "Stok" [ref=f16e308]
+              - listitem [ref=f16e316]:
+                - button "Demirbaş" [ref=f16e317]
+              - listitem [ref=f16e324]:
+                - button "Faturalar" [ref=f16e325]
+              - listitem [ref=f16e332]:
+                - link "Personel" [ref=f16e333] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f16e340]:
+                - button "Bordro" [ref=f16e341]
+              - listitem [ref=f16e348]:
+                - button "İK" [ref=f16e349]
+              - listitem [ref=f16e356]:
+                - link "İzinlerim" [ref=f16e357] [cursor=pointer]:
+                  - /url: /ik/benim
+              - listitem [ref=f16e363]:
+                - button "Ön muhasebe" [ref=f16e364]
+              - listitem [ref=f16e371]:
+                - button "Genel muhasebe" [ref=f16e372]
+              - listitem [ref=f16e378]:
+                - link "Toplanacak tepsiler" [ref=f16e379] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f16e384]:
+                - button "Muayene odaları" [ref=f16e385]
+          - generic [ref=f16e393]:
+            - paragraph [ref=f16e394]: Yönetim
+            - list [ref=f16e395]:
+              - listitem [ref=f16e396]:
+                - button "Onaylar" [ref=f16e397]
+              - listitem [ref=f16e403]:
+                - link "Fiyat önerileri" [ref=f16e404] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f16e410]:
+                - button "Bildirimler" [ref=f16e411]
+              - listitem [ref=f16e418]:
+                - button "Aktivite" [ref=f16e419]
+              - listitem [ref=f16e425]:
+                - link "Excel'den yükle" [ref=f16e426] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f16e431]:
+                - button "Zincir" [ref=f16e432]
+              - listitem [ref=f16e439]:
+                - button "Donanım" [ref=f16e440]
+              - listitem [ref=f16e447]:
+                - button "Entegrasyon" [ref=f16e448]
+              - listitem [ref=f16e455]:
+                - link "Aktörler" [ref=f16e456] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f16e463]:
+                - button "Ayarlar" [ref=f16e464]
+    - generic [ref=f16e471]:
+      - banner [ref=f16e472]:
+        - generic [ref=f16e473]:
+          - button "Menüyü daralt" [expanded] [ref=f16e474]
+          - navigation "Konum" [ref=f16e478]:
+            - list [ref=f16e479]:
+              - listitem [ref=f16e480]:
+                - generic [ref=f16e481]: Klinik
+              - listitem [ref=f16e484]:
+                - generic [ref=f16e485]: Hastalar
+        - generic [ref=f16e486]:
+          - generic [ref=f16e487]:
+            - button "Uyarılar, 40 yeni" [ref=f16e488]:
+              - generic [aria-hidden] [ref=f16e492]: "40"
+            - generic [ref=f16e493]: 40 yeni uyarı
+          - button "Tam ekran" [ref=f16e494]
+          - button "Admin Yönetici" [ref=f16e498]:
+            - generic [aria-hidden] [ref=f16e499]: A
+            - generic [ref=f16e500]:
+              - generic [ref=f16e501]: Admin
+              - generic [ref=f16e502]: Yönetici
+      - main [ref=f16e505]:
+        - generic [ref=f16e506]:
+          - generic [ref=f16e507]:
+            - generic [ref=f16e508]:
+              - generic [ref=f16e509]:
+                - heading "Mehmet Demir · H-2026-00001" [level=1] [ref=f16e510]
+                - paragraph [ref=f16e511]: Hasta · kart 4 Ara 02:25 (admin@hotel.local)
+              - button "Randevu ver" [ref=f16e513]
+            - generic [ref=f16e516]:
+              - heading "İdari bilgi" [level=2] [ref=f16e518]
+              - generic [ref=f16e519]:
+                - generic [ref=f16e520]:
+                  - term [ref=f16e521]: Telefon
+                  - definition [ref=f16e522]: "+905321112233"
+                - generic [ref=f16e523]:
+                  - term [ref=f16e524]: E-posta
+                  - definition [ref=f16e525]: —
+                - generic [ref=f16e526]:
+                  - term [ref=f16e527]: Uyruk
+                  - definition [ref=f16e528]: TR
+                - generic [ref=f16e529]:
+                  - term [ref=f16e530]: Kimlik no
+                  - definition [ref=f16e531]: —
+                - generic [ref=f16e532]:
+                  - term [ref=f16e533]: Doğum günü
+                  - definition [ref=f16e534]: 12 Nis 1985
+                - generic [ref=f16e535]:
+                  - term [ref=f16e536]: Cinsiyet
+                  - definition [ref=f16e537]: —
+                - generic [ref=f16e538]:
+                  - term [ref=f16e539]: Tercüman
+                  - definition [ref=f16e540]: —
+                - generic [ref=f16e541]:
+                  - term [ref=f16e542]: Klinik veri saklama bitişi
+                  - definition [ref=f16e543]: 3 Ara 2041
+              - paragraph [ref=f16e544]: Ad, iletişim ve kimlik misafir kartındadır (CRM → misafir kartı); değişiklik oradan yapılır.
+            - generic [ref=f16e545]:
+              - generic [ref=f16e546]:
+                - heading "KVKK onayları (metin sürümü 1)" [level=2] [ref=f16e547]
+                - generic [ref=f16e548]: Güncel onay var
+              - group [ref=f16e550]:
+                - generic "Metinleri göster (hastaya verilecek)" [ref=f16e551] [cursor=pointer]
+              - button "Açık rızayı geri çek (hastanın başvurusu)" [ref=f16e552]
+              - list [ref=f16e553]:
+                - listitem [ref=f16e554]:
+                  - generic [ref=f16e555]: Sağlık verisi için açık rıza · sürüm 1 · Islak imzalı form
+                  - generic [ref=f16e556]: 4 Ara 02:25 (admin@hotel.local)
+                - listitem [ref=f16e557]:
+                  - generic [ref=f16e558]: KVKK aydınlatma metni (okundu) · sürüm 1 · Islak imzalı form
+                  - generic [ref=f16e559]: 4 Ara 02:25 (admin@hotel.local)
+            - generic [ref=f16e560]:
+              - heading "Randevular" [level=2] [ref=f16e562]
+              - table [ref=f16e565]:
+                - rowgroup [ref=f16e566]:
+                  - row [ref=f16e567]:
+                    - columnheader "Gün" [ref=f16e568]
+                    - columnheader "Hekim" [ref=f16e569]
+                    - columnheader "Hizmet" [ref=f16e570]
+                    - columnheader "Durum" [ref=f16e571]
+                - rowgroup [ref=f16e572]:
+                  - row [ref=f16e573]:
+                    - cell [ref=f16e574]:
+                      - paragraph [ref=f16e580]: Randevu yok
+            - generic [ref=f16e581]:
+              - generic [ref=f16e582]:
+                - heading "Tedavi planları" [level=2] [ref=f16e583]
+                - link "Yeni plan →" [ref=f16e584] [cursor=pointer]:
+                  - /url: /klinik/tedavi-planlari?hasta=f199aa67-f115-4ca3-97a1-c86d7e284844
+              - table [ref=f16e587]:
+                - rowgroup [ref=f16e588]:
+                  - row [ref=f16e589]:
+                    - columnheader "Plan" [ref=f16e590]
+                    - columnheader "Durum" [ref=f16e591]
+                    - columnheader "Seans" [ref=f16e592]
+                    - columnheader "Toplam" [ref=f16e593]
+                - rowgroup [ref=f16e594]:
+                  - row [ref=f16e595]:
+                    - cell [ref=f16e596]:
+                      - paragraph [ref=f16e602]: Plan yok
+            - generic [ref=f16e603]:
+              - heading "Hesaplar (folyo, ödeme, fatura)" [level=2] [ref=f16e605]
+              - paragraph [ref=f16e606]: Henüz hesap yok. İlk ücretli işlemde (muayene, seans, transfer) kendiliğinden açılır.
+              - paragraph [ref=f16e607]: "Ödeme, iade ve fatura çekirdeğin folyo ekranında (modül 15 / 16 / 17): bakiye sıfırlanıp folyo kapanınca fatura taslağı açılır."
+            - generic [ref=f16e608]:
+              - heading "Klinik bilgi (özel nitelikli veri)" [level=2] [ref=f16e610]
+              - paragraph [ref=f16e611]: Alerji, ilaç, kronik hastalık ve muayene notları şifreli saklanır. Açtığınızda okuma sizin adınızla erişim izine yazılır.
+              - generic [ref=f16e612]:
+                - button "Klinik bilgiyi göster" [ref=f16e613]
+                - button "Erişim izi" [ref=f16e617]
+          - dialog "Yeni randevu" [ref=f16e620]:
+            - generic [ref=f16e621]:
+              - heading "Yeni randevu" [level=2] [ref=f16e622]
+              - button "Kapat" [ref=f16e623]
+            - generic [ref=f16e627]:
+              - generic [ref=f16e629]:
+                - generic [ref=f16e630]: Hasta
+                - generic [ref=f16e631]:
+                  - generic [ref=f16e632]:
+                    - generic [ref=f16e633]: Mehmet Demir
+                    - generic [ref=f16e634]: H-2026-00001
+                  - button "Değiştir" [ref=f16e635]
+              - generic [ref=f16e638]:
+                - generic [ref=f16e639]: Hekim
+                - combobox "Hekim" [active] [ref=f16e641] [cursor=pointer]:
+                  - option "Dt. Ayşe Yılmaz · Diş hekimliği" [selected]
+              - generic [ref=f16e642]:
+                - generic [ref=f16e643]: Hizmet
+                - combobox "Hizmet" [ref=f16e645] [cursor=pointer]:
+                  - option "Seçilmedi (süreyi girin)" [selected]
+                  - option "Muayene · 30 dk · 1.500,00"
+              - generic [ref=f16e646]:
+                - generic [ref=f16e647]: Gün
+                - textbox "Gün" [ref=f16e648]: 2026-12-04
+              - generic [ref=f16e649]:
+                - generic [ref=f16e650]: Saat
+                - textbox "Saat" [ref=f16e651]: 09:00
+              - generic [ref=f16e652]:
+                - generic [ref=f16e653]: Süre (dakika)
+                - textbox "Süre (dakika)" [ref=f16e654]:
+                  - /placeholder: "30"
+              - generic [ref=f16e655]:
+                - generic [ref=f16e656]: Muayene odası
+                - combobox "Muayene odası" [ref=f16e658] [cursor=pointer]:
+                  - option "Hekimin odası" [selected]
+                  - option "101 · Standart Oda"
+                  - option "102 · Standart Oda"
+                  - option "103 · Standart Oda"
+                  - option "104 · Standart Oda"
+                  - option "105 · Standart Oda"
+                  - option "106 · Standart Oda"
+                  - option "107 · Standart Oda"
+                  - option "108 · Standart Oda"
+                  - option "109 · Standart Oda"
+                  - option "110 · Standart Oda"
+                  - option "111 · Standart Oda"
+                  - option "112 · Standart Oda"
+                  - option "113 · Standart Oda"
+                  - option "114 · Standart Oda"
+                  - option "115 · Standart Oda"
+                  - option "116 · Standart Oda"
+                  - option "117 · Standart Oda"
+                  - option "118 · Standart Oda"
+                  - option "119 · Standart Oda"
+                  - option "120 · Standart Oda"
+                  - option "201 · Deluxe Oda"
+                  - option "202 · Deluxe Oda"
+                  - option "203 · Deluxe Oda"
+                  - option "204 · Deluxe Oda"
+                  - option "205 · Deluxe Oda"
+                  - option "206 · Deluxe Oda"
+                  - option "207 · Deluxe Oda"
+                  - option "208 · Deluxe Oda"
+                  - option "209 · Deluxe Oda"
+                  - option "210 · Deluxe Oda"
+                  - option "211 · Deluxe Oda"
+                  - option "212 · Deluxe Oda"
+                  - option "213 · Deluxe Oda"
+                  - option "214 · Deluxe Oda"
+                  - option "215 · Deluxe Oda"
+                  - option "216 · Deluxe Oda"
+                  - option "217 · Deluxe Oda"
+                  - option "218 · Deluxe Oda"
+                  - option "219 · Deluxe Oda"
+                  - option "220 · Deluxe Oda"
+                  - option "301 · Suit"
+                  - option "302 · Suit"
+                  - option "303 · Suit"
+                  - option "304 · Suit"
+                  - option "305 · Suit"
+                  - option "306 · Suit"
+                  - option "307 · Suit"
+                  - option "308 · Suit"
+                  - option "309 · Suit"
+                  - option "310 · Suit"
+                  - option "311 · Suit"
+                  - option "312 · Suit"
+              - generic [ref=f16e659]:
+                - generic [ref=f16e660]: Cihaz
+                - combobox "Cihaz" [ref=f16e662] [cursor=pointer]:
+                  - option "Cihaz yok" [selected]
+              - generic [ref=f16e663]:
+                - paragraph [ref=f16e664]: Boş saatler (30 dk)
+                - generic [ref=f16e665]:
+                  - button "09:00" [ref=f16e666]
+                  - button "09:15" [ref=f16e667]
+                  - button "09:30" [ref=f16e668]
+                  - button "09:45" [ref=f16e669]
+                  - button "10:00" [ref=f16e670]
+                  - button "10:15" [ref=f16e671]
+                  - button "10:30" [ref=f16e672]
+                  - button "10:45" [ref=f16e673]
+                  - button "11:00" [ref=f16e674]
+                  - button "11:15" [ref=f16e675]
+                  - button "11:30" [ref=f16e676]
+                  - button "11:45" [ref=f16e677]
+                  - button "12:00" [ref=f16e678]
+                  - button "13:30" [ref=f16e679]
+                  - button "13:45" [ref=f16e680]
+                  - button "14:00" [ref=f16e681]
+                  - button "14:15" [ref=f16e682]
+                  - button "14:30" [ref=f16e683]
+                  - button "14:45" [ref=f16e684]
+                  - button "15:00" [ref=f16e685]
+                  - button "15:15" [ref=f16e686]
+                  - button "15:30" [ref=f16e687]
+                  - button "15:45" [ref=f16e688]
+                  - button "16:00" [ref=f16e689]
+                  - button "16:15" [ref=f16e690]
+                  - button "16:30" [ref=f16e691]
+                  - button "16:45" [ref=f16e692]
+                  - button "17:00" [ref=f16e693]
+                  - button "17:15" [ref=f16e694]
+                  - button "17:30" [ref=f16e695]
+              - generic [ref=f16e696]:
+                - generic [ref=f16e697]: İdari not (klinik bilgi yazmayın)
+                - textbox "İdari not (klinik bilgi yazmayın)" [ref=f16e698]
+              - generic [ref=f16e700]:
+                - checkbox "Hekimin çalışma saati dışında (hekimle konuşuldu)" [ref=f16e702] [cursor=pointer]
+                - generic [ref=f16e703] [cursor=pointer]: Hekimin çalışma saati dışında (hekimle konuşuldu)
+            - generic [ref=f16e705]:
+              - button "Vazgeç" [ref=f16e706]
+              - button "Kaydet" [ref=f16e707]
+  - status

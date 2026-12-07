@@ -1,0 +1,279 @@
+- generic [ref=f8e2]:
+  - generic [ref=f8e6]:
+    - link "İçeriğe geç" [ref=f8e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f8e8]:
+      - generic [ref=f8e9]:
+        - generic [ref=f8e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f8e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f8e12]:
+              - generic [ref=f8e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f8e14]
+        - generic [ref=f8e22]:
+          - generic [ref=f8e23]: Demo Otel
+          - generic [ref=f8e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f8e25]:
+          - generic [ref=f8e26]:
+            - paragraph [ref=f8e27]: Genel
+            - list [ref=f8e28]:
+              - listitem [ref=f8e29]:
+                - link "Panel" [ref=f8e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f8e38]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f8e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f8e43]: Görevler
+                  - generic [aria-hidden] [ref=f8e44]: "5"
+                  - generic [ref=f8e45]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f8e46]:
+                - link "Kılavuz" [ref=f8e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f8e52]:
+            - paragraph [ref=f8e53]: Ön büro
+            - list [ref=f8e54]:
+              - listitem [ref=f8e55]:
+                - button "Giriş / çıkış" [ref=f8e56]
+              - listitem [ref=f8e63]:
+                - button "Rezervasyonlar" [ref=f8e64]
+              - listitem [ref=f8e70]:
+                - link "Oda planı" [ref=f8e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f8e77]:
+                - button "Odalar" [ref=f8e78]
+              - listitem [ref=f8e86]:
+                - link "Misafirler" [ref=f8e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f8e94]:
+                - link "Folyolar" [ref=f8e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f8e101]:
+                - button "Kasa" [ref=f8e102]
+              - listitem [ref=f8e109]:
+                - link "Sanal POS" [ref=f8e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f8e115]:
+                - link "KBS" [ref=f8e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f8e122]:
+                - link "Mesajlar" [ref=f8e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f8e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f8e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f8e135]: İstekler
+                  - generic [aria-hidden] [ref=f8e136]: "1"
+                  - generic [ref=f8e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f8e138]:
+                - button "Gün kapanış" [ref=f8e139]
+          - generic [ref=f8e146]:
+            - paragraph [ref=f8e147]: Kat ve teknik
+            - list [ref=f8e148]:
+              - listitem [ref=f8e149]:
+                - button "Kat hizmetleri" [ref=f8e150]
+              - listitem [ref=f8e157]:
+                - button "Minibar & çamaşır" [ref=f8e158]
+              - listitem [ref=f8e165]:
+                - link "Toplanacak tepsiler" [ref=f8e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f8e171]:
+                - link "Kayıp eşya" [ref=f8e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f8e179]:
+                - button "Teknik servis" [ref=f8e180]
+          - generic [ref=f8e186]:
+            - paragraph [ref=f8e187]: Satış ve pazarlama
+            - list [ref=f8e188]:
+              - listitem [ref=f8e189]:
+                - link "Satış CRM" [ref=f8e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f8e195]:
+                - link "Acenteler" [ref=f8e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f8e202]:
+                - link "Acente primleri" [ref=f8e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f8e209]:
+                - link "Kanallar" [ref=f8e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f8e216]:
+                - link "Promosyonlar" [ref=f8e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f8e224]:
+                - link "Sadakat" [ref=f8e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f8e230]:
+                - link "Anketler" [ref=f8e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f8e236]:
+                - link "Yorumlar" [ref=f8e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f8e242]:
+            - paragraph [ref=f8e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f8e244]:
+              - listitem [ref=f8e245]:
+                - button "Restoran" [ref=f8e246]
+              - listitem [ref=f8e253]:
+                - button "Mutfak" [ref=f8e254]
+              - listitem [ref=f8e260]:
+                - link "Etkinlikler" [ref=f8e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f8e267]:
+                - link "Spa" [ref=f8e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f8e274]:
+            - paragraph [ref=f8e275]: Finans ve raporlar
+            - list [ref=f8e276]:
+              - listitem [ref=f8e277]:
+                - button "Faturalar" [ref=f8e278]
+              - listitem [ref=f8e285]:
+                - button "Ön muhasebe" [ref=f8e286]
+              - listitem [ref=f8e293]:
+                - button "Genel muhasebe" [ref=f8e294]
+              - listitem [ref=f8e300]:
+                - link "Bütçe" [ref=f8e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f8e307]:
+                - button "Raporlar" [ref=f8e308]
+          - generic [ref=f8e315]:
+            - paragraph [ref=f8e316]: Satın alma ve stok
+            - list [ref=f8e317]:
+              - listitem [ref=f8e318]:
+                - button "Satın alma" [ref=f8e319]
+              - listitem [ref=f8e327]:
+                - button "Stok" [ref=f8e328]
+              - listitem [ref=f8e336]:
+                - button "Demirbaş" [ref=f8e337]
+          - generic [ref=f8e344]:
+            - paragraph [ref=f8e345]: Personel
+            - list [ref=f8e346]:
+              - listitem [ref=f8e347]:
+                - link "Personel" [ref=f8e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f8e355]:
+                - button "Bordro" [ref=f8e356]
+              - listitem [ref=f8e363]:
+                - button "İK" [ref=f8e364]
+              - listitem [ref=f8e371]:
+                - link "İzinlerim" [ref=f8e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f8e378]:
+            - paragraph [ref=f8e379]: Yönetim
+            - list [ref=f8e380]:
+              - listitem [ref=f8e381]:
+                - button "Onaylar" [ref=f8e382]
+              - listitem [ref=f8e388]:
+                - link "Fiyat önerileri" [ref=f8e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f8e395]:
+                - button "Bildirimler" [ref=f8e396]
+              - listitem [ref=f8e403]:
+                - button "Aktivite" [ref=f8e404]
+              - listitem [ref=f8e410]:
+                - link "Excel'den yükle" [ref=f8e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f8e416]:
+                - link "Eski sistemden geçiş" [ref=f8e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f8e423]:
+                - button "Zincir" [ref=f8e424]
+              - listitem [ref=f8e431]:
+                - button "Donanım" [ref=f8e432]
+              - listitem [ref=f8e439]:
+                - button "Entegrasyon" [ref=f8e440]
+              - listitem [ref=f8e447]:
+                - link "Aktörler" [ref=f8e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f8e455]:
+                - button "Ayarlar" [ref=f8e456]
+    - generic [ref=f8e463]:
+      - banner [ref=f8e464]:
+        - generic [ref=f8e465]:
+          - button "Menüyü aç" [ref=f8e466]
+          - navigation "Konum" [ref=f8e469]:
+            - list [ref=f8e470]:
+              - listitem [ref=f8e471]:
+                - generic [ref=f8e472]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f8e475]:
+                - generic [ref=f8e476]: Spa
+        - generic [ref=f8e477]:
+          - link "17 iş onay bekliyor" [ref=f8e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f8e481]: "17"
+            - generic [ref=f8e482]: onay
+          - generic [ref=f8e483]:
+            - button "Uyarılar, 87 yeni" [ref=f8e484]:
+              - generic [aria-hidden] [ref=f8e488]: "87"
+            - generic [ref=f8e489]: 87 yeni uyarı
+          - button "Tam ekran" [ref=f8e490]
+          - button "Admin Yönetici" [ref=f8e494]:
+            - generic [aria-hidden] [ref=f8e495]: A
+            - generic [ref=f8e496]:
+              - generic [ref=f8e497]: Admin
+              - generic [ref=f8e498]: Yönetici
+      - main [ref=f8e501]:
+        - generic [ref=f8e503]:
+          - generic [ref=f8e505]:
+            - heading "Spa ve spor salonu" [level=1] [ref=f8e506]
+            - paragraph [ref=f8e507]: Masaj, hamam, bakım ve PT randevuları terapist takviminde; grup dersleri kontenjanıyla. Ücret oda hesabına yazılır ya da spa kasasında tahsil edilir.
+          - navigation "Spa sayfaları" [ref=f8e508]:
+            - list [ref=f8e509]:
+              - listitem [ref=f8e510]:
+                - link "Takvim" [ref=f8e511] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f8e515]:
+                - link "Randevular" [ref=f8e516] [cursor=pointer]:
+                  - /url: /spa/randevular
+              - listitem [ref=f8e519]:
+                - link "Dersler" [ref=f8e520] [cursor=pointer]:
+                  - /url: /spa/dersler
+              - listitem [ref=f8e525]:
+                - link "Rapor" [ref=f8e526] [cursor=pointer]:
+                  - /url: /spa/rapor
+              - listitem [ref=f8e530]:
+                - link "Tanımlar" [ref=f8e531] [cursor=pointer]:
+                  - /url: /spa/tanimlar
+              - listitem [ref=f8e534]:
+                - link "Ayarlar" [ref=f8e535] [cursor=pointer]:
+                  - /url: /spa/ayarlar
+          - generic [ref=f8e539]:
+            - generic [ref=f8e540]:
+              - generic [ref=f8e541]:
+                - generic [ref=f8e542]: Gün
+                - textbox "Gün" [ref=f8e543]: 2026-12-04
+              - generic [ref=f8e544]:
+                - button "Önceki gün" [ref=f8e545]
+                - button "Bugün" [disabled]
+                - button "Sonraki gün" [ref=f8e548]
+              - generic [ref=f8e551]:
+                - generic [ref=f8e552]: Sütunlar
+                - group "Takvim sütunları" [ref=f8e553]:
+                  - button "Terapist" [pressed] [ref=f8e554]
+                  - button "Oda" [ref=f8e555]
+              - paragraph [ref=f8e556]: 4 Aralık 2026 Cuma
+              - button "Yeni randevu" [ref=f8e557]
+            - list "Renkler" [ref=f8e560]:
+              - listitem [ref=f8e561]: Randevu
+              - listitem [ref=f8e562]: Tamamlandı
+              - listitem [ref=f8e563]: Grup dersi
+              - listitem [ref=f8e564]: Çalışmıyor / blok
+            - generic [ref=f8e567]:
+              - generic [ref=f8e570]:
+                - generic [ref=f8e571]: 10:00
+                - generic [ref=f8e572]: 11:00
+                - generic [ref=f8e573]: 12:00
+                - generic [ref=f8e574]: 13:00
+                - generic [ref=f8e575]: 14:00
+                - generic [ref=f8e576]: 15:00
+                - generic [ref=f8e577]: 16:00
+                - generic [ref=f8e578]: 17:00
+                - generic [ref=f8e579]: 18:00
+                - generic [ref=f8e580]: 19:00
+                - generic [ref=f8e581]: 20:00
+                - generic [ref=f8e582]: 21:00
+              - generic [ref=f8e584]:
+                - generic [ref=f8e585]: Elif Yıldız
+                - generic [ref=f8e586]: Masör
+            - paragraph [ref=f8e588]: Bu gün için randevu ya da ders yok. Takvimde boş bir yere tıklayarak randevu açabilirsiniz.
+  - status

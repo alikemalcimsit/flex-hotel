@@ -1,0 +1,406 @@
+- generic [ref=f152e2]:
+  - generic [ref=f152e6]:
+    - link "İçeriğe geç" [ref=f152e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f152e8]:
+      - generic [ref=f152e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f152e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f152e12]:
+            - generic [ref=f152e13]: Flex
+            - text: Hotel
+        - generic [ref=f152e19]:
+          - generic [ref=f152e20]: Demo Otel
+          - generic [ref=f152e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f152e22]:
+          - generic [ref=f152e23]:
+            - paragraph [ref=f152e24]: Genel
+            - list [ref=f152e25]:
+              - listitem [ref=f152e26]:
+                - link "Panel" [ref=f152e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f152e35]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f152e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f152e40]: Görevler
+                  - generic [aria-hidden] [ref=f152e41]: "5"
+                  - generic [ref=f152e42]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f152e43]:
+                - link "Kılavuz" [ref=f152e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f152e49]:
+            - paragraph [ref=f152e50]: Ön büro
+            - list [ref=f152e51]:
+              - listitem [ref=f152e52]:
+                - button "Giriş / çıkış" [ref=f152e53]
+              - listitem [ref=f152e60]:
+                - button "Rezervasyonlar" [ref=f152e61]
+              - listitem [ref=f152e67]:
+                - link "Oda planı" [ref=f152e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f152e74]:
+                - button "Odalar" [ref=f152e75]
+              - listitem [ref=f152e83]:
+                - link "Misafirler" [ref=f152e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f152e91]:
+                - link "Folyolar" [ref=f152e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f152e98]:
+                - button "Kasa" [expanded] [ref=f152e99]
+                - list [ref=f152e106]:
+                  - listitem [ref=f152e107]:
+                    - link "Günlük kasa" [ref=f152e108] [cursor=pointer]:
+                      - /url: /kasa/gun
+                  - listitem [ref=f152e109]:
+                    - link "Döviz kurları" [ref=f152e110] [cursor=pointer]:
+                      - /url: /kasa/kurlar
+              - listitem [ref=f152e111]:
+                - link "Sanal POS" [ref=f152e112] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f152e117]:
+                - link "KBS" [ref=f152e118] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f152e124]:
+                - link "Mesajlar" [ref=f152e125] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f152e130]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f152e131] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f152e137]: İstekler
+                  - generic [aria-hidden] [ref=f152e138]: "1"
+                  - generic [ref=f152e139]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f152e140]:
+                - button "Gün kapanış" [ref=f152e141]
+          - generic [ref=f152e148]:
+            - paragraph [ref=f152e149]: Kat ve teknik
+            - list [ref=f152e150]:
+              - listitem [ref=f152e151]:
+                - button "Kat hizmetleri" [ref=f152e152]
+              - listitem [ref=f152e159]:
+                - button "Minibar & çamaşır" [ref=f152e160]
+              - listitem [ref=f152e167]:
+                - link "Toplanacak tepsiler" [ref=f152e168] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f152e173]:
+                - link "Kayıp eşya" [ref=f152e174] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f152e181]:
+                - button "Teknik servis" [ref=f152e182]
+          - generic [ref=f152e188]:
+            - paragraph [ref=f152e189]: Satış ve pazarlama
+            - list [ref=f152e190]:
+              - listitem [ref=f152e191]:
+                - link "Satış CRM" [ref=f152e192] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f152e197]:
+                - link "Acenteler" [ref=f152e198] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f152e204]:
+                - link "Acente primleri" [ref=f152e205] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f152e211]:
+                - link "Kanallar" [ref=f152e212] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f152e218]:
+                - link "Promosyonlar" [ref=f152e219] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f152e226]:
+                - link "Sadakat" [ref=f152e227] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f152e232]:
+                - link "Anketler" [ref=f152e233] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f152e238]:
+                - link "Yorumlar" [ref=f152e239] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f152e244]:
+            - paragraph [ref=f152e245]: Yiyecek, içecek ve etkinlik
+            - list [ref=f152e246]:
+              - listitem [ref=f152e247]:
+                - button "Restoran" [ref=f152e248]
+              - listitem [ref=f152e255]:
+                - button "Mutfak" [ref=f152e256]
+              - listitem [ref=f152e262]:
+                - link "Etkinlikler" [ref=f152e263] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f152e269]:
+                - link "Spa" [ref=f152e270] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f152e276]:
+            - paragraph [ref=f152e277]: Finans ve raporlar
+            - list [ref=f152e278]:
+              - listitem [ref=f152e279]:
+                - button "Faturalar" [ref=f152e280]
+              - listitem [ref=f152e287]:
+                - button "Ön muhasebe" [ref=f152e288]
+              - listitem [ref=f152e295]:
+                - button "Genel muhasebe" [ref=f152e296]
+              - listitem [ref=f152e302]:
+                - link "Bütçe" [ref=f152e303] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f152e309]:
+                - button "Raporlar" [ref=f152e310]
+          - generic [ref=f152e317]:
+            - paragraph [ref=f152e318]: Satın alma ve stok
+            - list [ref=f152e319]:
+              - listitem [ref=f152e320]:
+                - button "Satın alma" [ref=f152e321]
+              - listitem [ref=f152e329]:
+                - button "Stok" [ref=f152e330]
+              - listitem [ref=f152e338]:
+                - button "Demirbaş" [ref=f152e339]
+          - generic [ref=f152e346]:
+            - paragraph [ref=f152e347]: Personel
+            - list [ref=f152e348]:
+              - listitem [ref=f152e349]:
+                - link "Personel" [ref=f152e350] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f152e357]:
+                - button "Bordro" [ref=f152e358]
+              - listitem [ref=f152e365]:
+                - button "İK" [ref=f152e366]
+              - listitem [ref=f152e373]:
+                - link "İzinlerim" [ref=f152e374] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f152e380]:
+            - paragraph [ref=f152e381]: Yönetim
+            - list [ref=f152e382]:
+              - listitem [ref=f152e383]:
+                - button "Onaylar" [ref=f152e384]
+              - listitem [ref=f152e390]:
+                - link "Fiyat önerileri" [ref=f152e391] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f152e397]:
+                - button "Bildirimler" [ref=f152e398]
+              - listitem [ref=f152e405]:
+                - button "Aktivite" [ref=f152e406]
+              - listitem [ref=f152e412]:
+                - link "Excel'den yükle" [ref=f152e413] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f152e418]:
+                - link "Eski sistemden geçiş" [ref=f152e419] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f152e425]:
+                - button "Zincir" [ref=f152e426]
+              - listitem [ref=f152e433]:
+                - button "Donanım" [ref=f152e434]
+              - listitem [ref=f152e441]:
+                - button "Entegrasyon" [ref=f152e442]
+              - listitem [ref=f152e449]:
+                - link "Aktörler" [ref=f152e450] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f152e457]:
+                - button "Ayarlar" [ref=f152e458]
+    - generic [ref=f152e465]:
+      - banner [ref=f152e466]:
+        - generic [ref=f152e467]:
+          - button "Menüyü daralt" [expanded] [ref=f152e468]
+          - navigation "Konum" [ref=f152e472]:
+            - list [ref=f152e473]:
+              - listitem [ref=f152e474]:
+                - generic [ref=f152e475]: Ön büro
+              - listitem [ref=f152e478]:
+                - generic [ref=f152e479]: Kasa
+              - listitem [ref=f152e482]:
+                - generic [ref=f152e483]: Döviz kurları
+        - generic [ref=f152e484]:
+          - link "17 iş onay bekliyor" [ref=f152e485] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f152e488]: "17"
+            - generic [ref=f152e489]: onay
+          - generic [ref=f152e490]:
+            - button "Uyarılar, 87 yeni" [ref=f152e491]:
+              - generic [aria-hidden] [ref=f152e495]: "87"
+            - generic [ref=f152e496]: 87 yeni uyarı
+          - button "Tam ekran" [ref=f152e497]
+          - generic [ref=f152e500]:
+            - button "Admin Yönetici" [expanded] [ref=f152e501]:
+              - generic [aria-hidden] [ref=f152e502]: A
+              - generic [ref=f152e503]:
+                - generic [ref=f152e504]: Admin
+                - generic [ref=f152e505]: Yönetici
+            - generic [ref=f152e683]:
+              - generic [ref=f152e684]:
+                - paragraph [ref=f152e685]: Admin
+                - paragraph [ref=f152e686]: admin@hotel.local
+                - paragraph [ref=f152e687]: Yönetici
+              - generic [ref=f152e688]:
+                - generic [ref=f152e689]:
+                  - generic [ref=f152e690]: Arayüz dili
+                  - combobox "Arayüz dili" [ref=f152e692] [cursor=pointer]:
+                    - option "Türkçe" [selected]
+                    - option "English"
+                - generic [ref=f152e693]:
+                  - generic [ref=f152e694]:
+                    - generic [ref=f152e695]: Gösterim para birimi
+                    - combobox "Gösterim para birimi" [ref=f152e697] [cursor=pointer]:
+                      - option "Yalnız otelin para birimi" [selected]
+                      - option "USD"
+                      - option "EUR"
+                      - option "GBP"
+                      - option "CHF"
+                      - option "RUB"
+                      - option "JPY"
+                      - option "SAR"
+                      - option "AZN"
+                      - option "CNY"
+                      - option "DKK"
+                      - option "SEK"
+                      - option "NOK"
+                  - paragraph [ref=f152e698]: Tutarların yanında güncel kurdan yaklaşık karşılık gösterilir.
+              - menu "Admin Yönetici" [ref=f152e699]:
+                - menuitem "Çıkış yap" [active] [ref=f152e700]
+      - main [ref=f152e508]:
+        - generic [ref=f152e510]:
+          - generic [ref=f152e512]:
+            - heading "Kasa" [level=1] [ref=f152e513]
+            - paragraph [ref=f152e514]: Günün tahsilat ve iadeleri yöntem bazında, onay bekleyen ödemeler ve döviz kurları. Döviz ödemeleri günün kuruyla çevrilir.
+          - navigation "Kasa sayfaları" [ref=f152e515]:
+            - list [ref=f152e516]:
+              - listitem [ref=f152e517]:
+                - link "Günlük kasa" [ref=f152e518] [cursor=pointer]:
+                  - /url: /kasa/gun
+              - listitem [ref=f152e522]:
+                - link "Döviz kurları" [ref=f152e523] [cursor=pointer]:
+                  - /url: /kasa/kurlar
+          - generic [ref=f152e527]:
+            - region "Güncel kurlar" [ref=f152e528]:
+              - generic [ref=f152e529]:
+                - generic [ref=f152e530]:
+                  - heading "Güncel kurlar" [level=2] [ref=f152e531]
+                  - paragraph [ref=f152e532]: 1 birim döviz kaç TRY. Döviz ödemeleri bu kurla çevrilir; 3 günden eski kurla döviz alınmaz.
+                - generic [ref=f152e533]: Canlı
+              - list [ref=f152e536]:
+                - listitem [ref=f152e537]:
+                  - generic [ref=f152e538]: 1 EUR = 54,9925 TRY
+                  - generic [ref=f152e539]:
+                    - text: 05 Ara 2026 · TCMB
+                    - generic [ref=f152e540]: TCMB · 03 Ara 2026
+                    - generic [ref=f152e542]: Bugün
+                - listitem [ref=f152e544]:
+                  - generic [ref=f152e545]: 1 GBP = 65,7879 TRY
+                  - generic [ref=f152e546]:
+                    - text: 05 Ara 2026 · TCMB
+                    - generic [ref=f152e547]: TCMB · 03 Ara 2026
+                    - generic [ref=f152e549]: Bugün
+                - listitem [ref=f152e551]:
+                  - generic [ref=f152e552]: 1 USD = 50,7936 TRY
+                  - generic [ref=f152e553]:
+                    - text: 05 Ara 2026 · TCMB
+                    - generic [ref=f152e554]: TCMB · 03 Ara 2026
+                    - generic [ref=f152e556]: Bugün
+            - region "TCMB kurları" [ref=f152e558]:
+              - generic [ref=f152e559]:
+                - generic [ref=f152e560]:
+                  - heading "TCMB kurları" [level=2] [ref=f152e561]
+                  - paragraph [ref=f152e562]: İş günü için bir önceki TCMB bülteni kullanılır (hafta sonu / tatilde geriye bakılır). Elle girilen kur TCMB'ninkiyle ezilmez.
+                - button "TCMB'den şimdi çek" [ref=f152e564]
+              - generic [ref=f152e567]:
+                - generic [ref=f152e568]:
+                  - generic [ref=f152e569]: "Son çekme: 04 Ara 2026 13:02"
+                  - generic [ref=f152e570]: Başarılı
+                  - generic [ref=f152e572]: "TCMB 03.12.2026 bülteni, döviz alış: değişiklik yok"
+                - generic [ref=f152e573]:
+                  - generic [ref=f152e574]:
+                    - switch "TCMB'den otomatik çek" [checked] [ref=f152e575]
+                    - generic [ref=f152e578]:
+                      - text: TCMB'den otomatik çek
+                      - generic [ref=f152e579]: Saatte bir denetlenir; iş günü değişince yeni günün kuru TCMB bülteninden yazılır. Elle girilmiş kura dokunulmaz.
+                  - generic [ref=f152e580]:
+                    - generic [ref=f152e581]: Kur türü
+                    - combobox "Kur türü" [ref=f152e583] [cursor=pointer]:
+                      - option "Döviz alış" [selected]
+                      - option "Döviz satış"
+                      - option "Efektif alış"
+                      - option "Efektif satış"
+                  - generic [ref=f152e584]:
+                    - generic [ref=f152e585]: Çekilecek dövizler
+                    - group "Çekilecek dövizler" [ref=f152e586]:
+                      - button "USD" [pressed] [ref=f152e587]
+                      - button "EUR" [pressed] [ref=f152e588]
+                      - button "GBP" [pressed] [ref=f152e589]
+                      - button "CHF" [ref=f152e590]
+                      - button "RUB" [ref=f152e591]
+                      - button "JPY" [ref=f152e592]
+                      - button "SAR" [ref=f152e593]
+                      - button "AZN" [ref=f152e594]
+                      - button "CNY" [ref=f152e595]
+                      - button "DKK" [ref=f152e596]
+                      - button "SEK" [ref=f152e597]
+                      - button "NOK" [ref=f152e598]
+                  - generic [ref=f152e599]:
+                    - button "Kaydet" [ref=f152e600]
+                    - generic [ref=f152e603]: Son değişiklik 04 Ara 2026 · admin@hotel.local
+            - region "Bugünün kurları — 05 Ara 2026" [ref=f152e604]:
+              - generic [ref=f152e606]:
+                - heading "Bugünün kurları — 05 Ara 2026" [level=2] [ref=f152e607]
+                - paragraph [ref=f152e608]: Yalnızca iş günü için girilir; aynı gün yeniden kaydederseniz güncellenir. Geçmiş ödemeler etkilenmez.
+              - generic [ref=f152e609]:
+                - generic [ref=f152e610]:
+                  - generic [ref=f152e611]:
+                    - generic [ref=f152e612]: Döviz
+                    - textbox "Döviz" [ref=f152e613]: EUR
+                  - generic [ref=f152e614]:
+                    - generic [ref=f152e615]: Kur (1 birim = ? TRY)
+                    - textbox "EUR kuru" [ref=f152e616]:
+                      - /placeholder: ör. 38,5125
+                      - text: 54,9925
+                  - button "EUR satırını kaldır" [ref=f152e617]
+                - generic [ref=f152e620]:
+                  - textbox "Döviz" [ref=f152e622]: GBP
+                  - textbox "GBP kuru" [ref=f152e624]:
+                    - /placeholder: ör. 38,5125
+                    - text: 65,7879
+                  - button "GBP satırını kaldır" [ref=f152e625]
+                - generic [ref=f152e628]:
+                  - textbox "Döviz" [ref=f152e630]: USD
+                  - textbox "USD kuru" [ref=f152e632]:
+                    - /placeholder: ör. 38,5125
+                    - text: 50,7936
+                  - button "USD satırını kaldır" [ref=f152e633]
+                - generic [ref=f152e636]:
+                  - button "Döviz ekle" [ref=f152e637]
+                  - button "Kurları kaydet" [ref=f152e640]
+            - region "Geçmiş" [ref=f152e643]:
+              - generic [ref=f152e644]:
+                - heading "Geçmiş" [level=2] [ref=f152e646]
+                - generic [ref=f152e648]:
+                  - generic [ref=f152e649]: Döviz
+                  - combobox "Döviz" [ref=f152e651] [cursor=pointer]:
+                    - option "Bütün dövizler" [selected]
+                    - option "EUR"
+                    - option "GBP"
+                    - option "USD"
+              - list [ref=f152e652]:
+                - listitem [ref=f152e653]:
+                  - generic [ref=f152e654]: 05 Ara 2026 · 1 USD = 50,7936
+                  - generic [ref=f152e655]:
+                    - generic [ref=f152e656]: TCMB · 03 Ara 2026
+                    - text: TCMB
+                - listitem [ref=f152e658]:
+                  - generic [ref=f152e659]: 05 Ara 2026 · 1 EUR = 54,9925
+                  - generic [ref=f152e660]:
+                    - generic [ref=f152e661]: TCMB · 03 Ara 2026
+                    - text: TCMB
+                - listitem [ref=f152e663]:
+                  - generic [ref=f152e664]: 05 Ara 2026 · 1 GBP = 65,7879
+                  - generic [ref=f152e665]:
+                    - generic [ref=f152e666]: TCMB · 03 Ara 2026
+                    - text: TCMB
+                - listitem [ref=f152e668]:
+                  - generic [ref=f152e669]: 04 Ara 2026 · 1 USD = 50,7936
+                  - generic [ref=f152e670]:
+                    - generic [ref=f152e671]: TCMB · 03 Ara 2026
+                    - text: TCMB (admin@hotel.local)
+                - listitem [ref=f152e673]:
+                  - generic [ref=f152e674]: 04 Ara 2026 · 1 GBP = 65,7879
+                  - generic [ref=f152e675]:
+                    - generic [ref=f152e676]: TCMB · 03 Ara 2026
+                    - text: TCMB (admin@hotel.local)
+                - listitem [ref=f152e678]:
+                  - generic [ref=f152e679]: 04 Ara 2026 · 1 EUR = 54,9925
+                  - generic [ref=f152e680]:
+                    - generic [ref=f152e681]: TCMB · 03 Ara 2026
+                    - text: TCMB (admin@hotel.local)
+  - status

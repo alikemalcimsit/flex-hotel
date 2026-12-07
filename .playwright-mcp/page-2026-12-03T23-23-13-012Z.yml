@@ -1,0 +1,179 @@
+- generic [ref=f10e2]:
+  - generic [ref=f10e6]:
+    - link "İçeriğe geç" [ref=f10e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f10e8]:
+      - generic [ref=f10e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f10e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f10e12]:
+            - generic [ref=f10e13]: Flex
+            - text: Hotel
+        - generic [ref=f10e19]:
+          - generic [ref=f10e20]: Deneme Butik Otel
+          - generic [ref=f10e21]: "Kod: DEMO-N9A9JN"
+        - navigation "Ana menü" [ref=f10e22]:
+          - generic [ref=f10e23]:
+            - paragraph [ref=f10e24]: Genel
+            - list [ref=f10e25]:
+              - listitem [ref=f10e26]:
+                - link "Panel" [ref=f10e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f10e35]:
+                - link "Görevler" [ref=f10e36] [cursor=pointer]:
+                  - /url: /gorevler
+              - listitem [ref=f10e41]:
+                - link "Kılavuz" [ref=f10e42] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f10e47]:
+            - paragraph [ref=f10e48]: Ön büro
+            - list [ref=f10e49]:
+              - listitem [ref=f10e50]:
+                - button "Giriş / çıkış" [ref=f10e51]
+              - listitem [ref=f10e58]:
+                - button "Rezervasyonlar" [ref=f10e59]
+              - listitem [ref=f10e65]:
+                - link "Oda planı" [ref=f10e66] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f10e72]:
+                - link "Misafirler" [ref=f10e73] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f10e80]:
+                - link "Sadakat" [ref=f10e81] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f10e86]:
+                - link "KBS" [ref=f10e87] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f10e93]:
+                - link "Satış CRM" [ref=f10e94] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f10e99]:
+                - link "Folyolar" [ref=f10e100] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f10e106]:
+                - button "Kasa" [ref=f10e107]
+              - listitem [ref=f10e114]:
+                - link "Sanal POS" [ref=f10e115] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f10e120]:
+                - button "Minibar & çamaşır" [ref=f10e121]
+              - listitem [ref=f10e128]:
+                - button "Kat hizmetleri" [ref=f10e129]
+              - listitem [ref=f10e136]:
+                - link "Kayıp eşya" [ref=f10e137] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f10e144]:
+                - button "Teknik servis" [ref=f10e145]
+              - listitem [ref=f10e151]:
+                - button "Raporlar" [ref=f10e152]
+              - listitem [ref=f10e159]:
+                - button "Gün kapanış" [ref=f10e160]
+              - listitem [ref=f10e167]:
+                - link "Bütçe" [ref=f10e168] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f10e174]:
+                - link "Acenteler" [ref=f10e175] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f10e181]:
+                - link "Acente primleri" [ref=f10e182] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f10e188]:
+                - link "Etkinlikler" [ref=f10e189] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f10e195]:
+                - button "Restoran" [ref=f10e196]
+              - listitem [ref=f10e203]:
+                - link "Promosyonlar" [ref=f10e204] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f10e211]:
+                - link "Kanallar" [ref=f10e212] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f10e218]:
+                - link "Mesajlar" [ref=f10e219] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f10e224]:
+                - link "İstekler" [ref=f10e225] [cursor=pointer]:
+                  - /url: /istekler
+              - listitem [ref=f10e232]:
+                - link "Anketler" [ref=f10e233] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f10e238]:
+                - link "Yorumlar" [ref=f10e239] [cursor=pointer]:
+                  - /url: /yorumlar
+              - listitem [ref=f10e244]:
+                - link "Spa" [ref=f10e245] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f10e251]:
+                - button "Mutfak" [ref=f10e252]
+              - listitem [ref=f10e258]:
+                - button "Satın alma" [ref=f10e259]
+              - listitem [ref=f10e267]:
+                - button "Stok" [ref=f10e268]
+              - listitem [ref=f10e276]:
+                - button "Demirbaş" [ref=f10e277]
+              - listitem [ref=f10e284]:
+                - button "Faturalar" [ref=f10e285]
+              - listitem [ref=f10e292]:
+                - link "Personel" [ref=f10e293] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f10e300]:
+                - button "Bordro" [ref=f10e301]
+              - listitem [ref=f10e308]:
+                - button "İK" [ref=f10e309]
+              - listitem [ref=f10e316]:
+                - link "İzinlerim" [ref=f10e317] [cursor=pointer]:
+                  - /url: /ik/benim
+              - listitem [ref=f10e323]:
+                - button "Ön muhasebe" [ref=f10e324]
+              - listitem [ref=f10e331]:
+                - button "Genel muhasebe" [ref=f10e332]
+              - listitem [ref=f10e338]:
+                - link "Toplanacak tepsiler" [ref=f10e339] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f10e344]:
+                - button "Odalar" [ref=f10e345]
+          - generic [ref=f10e353]:
+            - paragraph [ref=f10e354]: Yönetim
+            - list [ref=f10e355]:
+              - listitem [ref=f10e356]:
+                - button "Onaylar" [ref=f10e357]
+              - listitem [ref=f10e363]:
+                - link "Fiyat önerileri" [ref=f10e364] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f10e370]:
+                - button "Bildirimler" [ref=f10e371]
+              - listitem [ref=f10e378]:
+                - button "Aktivite" [ref=f10e379]
+              - listitem [ref=f10e385]:
+                - link "Excel'den yükle" [ref=f10e386] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f10e391]:
+                - button "Donanım" [ref=f10e392]
+              - listitem [ref=f10e399]:
+                - link "Aktörler" [ref=f10e400] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f10e407]:
+                - button "Ayarlar" [ref=f10e408]
+    - generic [ref=f10e415]:
+      - banner [ref=f10e416]:
+        - generic [ref=f10e417]:
+          - button "Menüyü daralt" [expanded] [ref=f10e418]
+          - navigation "Konum" [ref=f10e422]:
+            - list [ref=f10e423]:
+              - listitem [ref=f10e424]:
+                - generic [ref=f10e425]: Klinik
+              - listitem [ref=f10e428]:
+                - generic [ref=f10e429]: Randevu takvimi
+        - generic [ref=f10e430]:
+          - button "Uyarılar" [ref=f10e432]
+          - button "Tam ekran" [ref=f10e437]
+          - button "Deneme Kişi Yönetici" [ref=f10e441]:
+            - generic [aria-hidden] [ref=f10e442]: DK
+            - generic [ref=f10e443]:
+              - generic [ref=f10e444]: Deneme Kişi
+              - generic [ref=f10e445]: Yönetici
+      - main [ref=f10e448]:
+        - generic [ref=f10e454]:
+          - paragraph [ref=f10e455]: Bu tesis klinik değil
+          - generic [ref=f10e456]: Klinik ekranları yalnız türü "Klinik" olan tesiste açılır. Tür, Ayarlar → Otel bilgileri → Tesis türü alanından değiştirilir.
+  - status

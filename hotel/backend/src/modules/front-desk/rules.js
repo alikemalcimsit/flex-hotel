@@ -195,9 +195,10 @@ export function identityShortfall({ policy, adults, children, companions }) {
   if (adultCompanions > adults - 1) {
     return `Rezervasyonda ${adults} yetişkin var; ${adultCompanions + 1} yetişkin girilemez. Kişi sayısı değiştiyse önce rezervasyonu düzenleyin.`;
   }
-  if (policy === 'ALL_ADULTS' && adultCompanions < adults - 1) {
+  if ((policy === 'ALL_ADULTS' || policy === 'KBS') && adultCompanions < adults - 1) {
     const missing = adults - 1 - adultCompanions;
-    return `Otel politikası bütün yetişkinlerin kimliğini istiyor: ${missing} yetişkinin kimliği eksik.`;
+    const why = policy === 'KBS' ? 'KBS açık: her yetişkin Emniyete bildirilir' : 'Otel politikası bütün yetişkinlerin kimliğini istiyor';
+    return `${why}: ${missing} yetişkinin kimliği eksik.`;
   }
   return null;
 }

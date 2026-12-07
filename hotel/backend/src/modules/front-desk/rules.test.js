@@ -177,6 +177,8 @@ describe('kimlik politikası', () => {
   it('bütün yetişkinler: eksik yetişkin sayısını söyler; çocuk sayılmaz', () => {
     assert.match(identityShortfall({ policy: 'ALL_ADULTS', adults: 3, children: 1, companions: [adult, child] }), /1 yetişkinin kimliği eksik/);
     assert.equal(identityShortfall({ policy: 'ALL_ADULTS', adults: 3, children: 1, companions: [adult, adult, child] }), null);
+    // KBS'nin istediği: sebep doğru söylenir (otelin politikası "yalnız sahibi" olsa da).
+    assert.match(identityShortfall({ policy: 'KBS', adults: 2, children: 0, companions: [] }), /KBS açık.*1 yetişkinin kimliği eksik/);
   });
 
   it('rezervasyondakinden fazla kişi girilemez', () => {

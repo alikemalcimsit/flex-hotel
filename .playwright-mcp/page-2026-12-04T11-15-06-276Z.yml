@@ -1,0 +1,420 @@
+- generic [ref=f43e2]:
+  - generic [ref=f43e6]:
+    - link "İçeriğe geç" [ref=f43e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f43e8]:
+      - generic [ref=f43e9]:
+        - generic [ref=f43e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f43e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f43e12]:
+              - generic [ref=f43e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f43e14]
+        - generic [ref=f43e22]:
+          - generic [ref=f43e23]: Demo Otel
+          - generic [ref=f43e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f43e25]:
+          - generic [ref=f43e26]:
+            - paragraph [ref=f43e27]: Genel
+            - list [ref=f43e28]:
+              - listitem [ref=f43e29]:
+                - link "Panel" [ref=f43e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f43e38]:
+                - link "Görevler 10 manuel görev açık, 10 tanesini kimse üstlenmedi" [ref=f43e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f43e43]: Görevler
+                  - generic [aria-hidden] [ref=f43e44]: "10"
+                  - generic [ref=f43e45]: 10 manuel görev açık, 10 tanesini kimse üstlenmedi
+              - listitem [ref=f43e46]:
+                - link "Kılavuz" [ref=f43e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f43e52]:
+            - paragraph [ref=f43e53]: Ön büro
+            - list [ref=f43e54]:
+              - listitem [ref=f43e55]:
+                - button "Giriş / çıkış" [ref=f43e56]
+              - listitem [ref=f43e63]:
+                - button "Rezervasyonlar" [ref=f43e64]
+              - listitem [ref=f43e70]:
+                - link "Oda planı" [ref=f43e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f43e77]:
+                - button "Odalar" [ref=f43e78]
+              - listitem [ref=f43e86]:
+                - link "Misafirler" [ref=f43e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f43e94]:
+                - link "Folyolar" [ref=f43e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f43e101]:
+                - button "Kasa" [ref=f43e102]
+              - listitem [ref=f43e109]:
+                - link "Sanal POS" [ref=f43e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f43e115]:
+                - link "KBS" [ref=f43e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f43e122]:
+                - link "Mesajlar" [ref=f43e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f43e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f43e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f43e135]: İstekler
+                  - generic [aria-hidden] [ref=f43e136]: "1"
+                  - generic [ref=f43e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f43e138]:
+                - button "Gün kapanış" [ref=f43e139]
+          - generic [ref=f43e146]:
+            - paragraph [ref=f43e147]: Kat ve teknik
+            - list [ref=f43e148]:
+              - listitem [ref=f43e149]:
+                - button "Kat hizmetleri" [ref=f43e150]
+              - listitem [ref=f43e157]:
+                - button "Minibar & çamaşır" [ref=f43e158]
+              - listitem [ref=f43e165]:
+                - link "Toplanacak tepsiler" [ref=f43e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f43e171]:
+                - link "Kayıp eşya" [ref=f43e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f43e179]:
+                - button "Teknik servis" [ref=f43e180]
+          - generic [ref=f43e186]:
+            - paragraph [ref=f43e187]: Satış ve pazarlama
+            - list [ref=f43e188]:
+              - listitem [ref=f43e189]:
+                - link "Satış CRM" [ref=f43e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f43e195]:
+                - link "Acenteler" [ref=f43e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f43e202]:
+                - link "Acente primleri" [ref=f43e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f43e209]:
+                - link "Kanallar" [ref=f43e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f43e216]:
+                - link "Promosyonlar" [ref=f43e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f43e224]:
+                - link "Sadakat" [ref=f43e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f43e230]:
+                - link "Anketler" [ref=f43e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f43e236]:
+                - link "Yorumlar" [ref=f43e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f43e242]:
+            - paragraph [ref=f43e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f43e244]:
+              - listitem [ref=f43e245]:
+                - button "Restoran" [ref=f43e246]
+              - listitem [ref=f43e253]:
+                - button "Mutfak" [ref=f43e254]
+              - listitem [ref=f43e260]:
+                - link "Etkinlikler" [ref=f43e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f43e267]:
+                - link "Spa" [ref=f43e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f43e274]:
+            - paragraph [ref=f43e275]: Finans ve raporlar
+            - list [ref=f43e276]:
+              - listitem [ref=f43e277]:
+                - button "Faturalar" [ref=f43e278]
+              - listitem [ref=f43e285]:
+                - button "Ön muhasebe" [ref=f43e286]
+              - listitem [ref=f43e293]:
+                - button "Genel muhasebe" [ref=f43e294]
+              - listitem [ref=f43e300]:
+                - link "Bütçe" [ref=f43e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f43e307]:
+                - button "Raporlar" [ref=f43e308]
+          - generic [ref=f43e315]:
+            - paragraph [ref=f43e316]: Satın alma ve stok
+            - list [ref=f43e317]:
+              - listitem [ref=f43e318]:
+                - button "Satın alma" [ref=f43e319]
+              - listitem [ref=f43e327]:
+                - button "Stok" [ref=f43e328]
+              - listitem [ref=f43e336]:
+                - button "Demirbaş" [ref=f43e337]
+          - generic [ref=f43e344]:
+            - paragraph [ref=f43e345]: Personel
+            - list [ref=f43e346]:
+              - listitem [ref=f43e347]:
+                - link "Personel" [ref=f43e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f43e355]:
+                - button "Bordro" [ref=f43e356]
+              - listitem [ref=f43e363]:
+                - button "İK" [ref=f43e364]
+              - listitem [ref=f43e371]:
+                - link "İzinlerim" [ref=f43e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f43e378]:
+            - paragraph [ref=f43e379]: Yönetim
+            - list [ref=f43e380]:
+              - listitem [ref=f43e381]:
+                - button "Onaylar" [ref=f43e382]
+              - listitem [ref=f43e388]:
+                - link "Fiyat önerileri" [ref=f43e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f43e395]:
+                - button "Bildirimler" [ref=f43e396]
+              - listitem [ref=f43e403]:
+                - button "Aktivite" [ref=f43e404]
+              - listitem [ref=f43e410]:
+                - link "Excel'den yükle" [ref=f43e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f43e416]:
+                - link "Eski sistemden geçiş" [ref=f43e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f43e423]:
+                - button "Zincir" [ref=f43e424]
+              - listitem [ref=f43e431]:
+                - button "Donanım" [ref=f43e432]
+              - listitem [ref=f43e439]:
+                - button "Entegrasyon" [ref=f43e440]
+              - listitem [ref=f43e447]:
+                - link "Aktörler" [ref=f43e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f43e455]:
+                - button "Ayarlar" [ref=f43e456]
+    - generic [ref=f43e463]:
+      - banner [ref=f43e464]:
+        - generic [ref=f43e465]:
+          - button "Menüyü aç" [ref=f43e466]
+          - navigation "Konum" [ref=f43e469]:
+            - list [ref=f43e470]:
+              - listitem [ref=f43e471]:
+                - generic [ref=f43e472]: Satış ve pazarlama
+              - listitem [ref=f43e475]:
+                - generic [ref=f43e476]: Acenteler
+        - generic [ref=f43e477]:
+          - link "24 iş onay bekliyor" [ref=f43e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f43e481]: "24"
+            - generic [ref=f43e482]: onay
+          - generic [ref=f43e483]:
+            - button "Uyarılar, 99’dan fazla yeni" [ref=f43e484]:
+              - generic [aria-hidden] [ref=f43e488]: 99+
+            - generic [ref=f43e489]: 99+ yeni uyarı
+          - button "Tam ekran" [ref=f43e490]
+          - button "Admin Yönetici" [ref=f43e494]:
+            - generic [aria-hidden] [ref=f43e495]: A
+            - generic [ref=f43e496]:
+              - generic [ref=f43e497]: Admin
+              - generic [ref=f43e498]: Yönetici
+      - main [ref=f43e501]:
+        - generic [ref=f43e503]:
+          - generic [ref=f43e504]:
+            - generic [ref=f43e505]:
+              - heading "Acenteler" [level=1] [ref=f43e506]
+              - paragraph [ref=f43e507]: Acente kartları, kontrat fiyatları ve stop-sale. Acente adına açılan rezervasyon kontratın fiyatını otomatik alır.
+            - button "Yeni acente" [ref=f43e509]
+          - generic [ref=f43e512]:
+            - group "Durum" [ref=f43e513]:
+              - button "Tümü" [pressed] [ref=f43e514]
+              - button "Aktif" [ref=f43e515]
+              - button "Pasif" [ref=f43e516]
+              - generic [ref=f43e517]: Canlı
+            - generic [ref=f43e519]:
+              - generic [ref=f43e520]: Ara
+              - textbox "Ara" [ref=f43e521]:
+                - /placeholder: Acente adı, kod ya da yetkili
+          - generic [ref=f43e522]:
+            - table [ref=f43e524]:
+              - rowgroup [ref=f43e525]:
+                - row [ref=f43e526]:
+                  - columnheader "Acente" [ref=f43e527]
+                  - columnheader "Yetkili / iletişim" [ref=f43e528]
+                  - columnheader "Komisyon" [ref=f43e529]
+                  - columnheader "Vade" [ref=f43e530]
+                  - columnheader "Satıştaki kontrat" [ref=f43e531]
+                  - columnheader "Durum" [ref=f43e532]
+              - rowgroup [ref=f43e533]:
+                - row [ref=f43e534]:
+                  - cell [ref=f43e535]:
+                    - link "Akdeniz Tatil Acentesi AKDENIZ" [ref=f43e536] [cursor=pointer]:
+                      - /url: /acenteler/caba7ebd-8771-4886-947a-cd5a8d23e856
+                      - generic [ref=f43e537]: Akdeniz Tatil Acentesi
+                      - generic [ref=f43e538]: AKDENIZ
+                  - cell "Gül Demirtaş rezervasyon@akdeniz.example.com" [ref=f43e539]:
+                    - generic [ref=f43e540]:
+                      - generic [ref=f43e541]: Gül Demirtaş
+                      - text: rezervasyon@akdeniz.example.com
+                  - cell "%15,00" [ref=f43e542]
+                  - cell "45 gün" [ref=f43e543]
+                  - cell [ref=f43e544]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e545] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/93036874-e04b-4818-8524-a2daf9fda2fc
+                      - generic [ref=f43e546]: Sezon 2025–2027
+                      - generic [ref=f43e547]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e548]
+                - row [ref=f43e551]:
+                  - cell [ref=f43e552]:
+                    - link "Atlas Tur Seyahat ATLAS" [ref=f43e553] [cursor=pointer]:
+                      - /url: /acenteler/dea9ae09-5432-4869-b24b-afd07042cc83
+                      - generic [ref=f43e554]: Atlas Tur Seyahat
+                      - generic [ref=f43e555]: ATLAS
+                  - cell "Selin Aksoy rezervasyon@atlas.example.com" [ref=f43e556]:
+                    - generic [ref=f43e557]:
+                      - generic [ref=f43e558]: Selin Aksoy
+                      - text: rezervasyon@atlas.example.com
+                  - cell "%12,00" [ref=f43e559]
+                  - cell "30 gün" [ref=f43e560]
+                  - cell [ref=f43e561]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e562] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/6f152d70-e728-42ef-8b1a-f79e58981451
+                      - generic [ref=f43e563]: Sezon 2025–2027
+                      - generic [ref=f43e564]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e565]
+                - row [ref=f43e568]:
+                  - cell [ref=f43e569]:
+                    - link "Baltic Trips (Polonya) BALTIC" [ref=f43e570] [cursor=pointer]:
+                      - /url: /acenteler/a9fbdf61-ef3b-462c-8649-1176b9e6f477
+                      - generic [ref=f43e571]: Baltic Trips (Polonya)
+                      - generic [ref=f43e572]: BALTIC
+                  - cell "Marta Nowak rezervasyon@baltic.example.com" [ref=f43e573]:
+                    - generic [ref=f43e574]:
+                      - generic [ref=f43e575]: Marta Nowak
+                      - text: rezervasyon@baltic.example.com
+                  - cell "%15,00" [ref=f43e576]
+                  - cell "45 gün" [ref=f43e577]
+                  - cell [ref=f43e578]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e579] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/69a51f0c-3721-4877-b7a0-cb4a96fcc32d
+                      - generic [ref=f43e580]: Sezon 2025–2027
+                      - generic [ref=f43e581]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e582]
+                - row [ref=f43e585]:
+                  - cell [ref=f43e586]:
+                    - link "Ege Turizm ve Seyahat EGE" [ref=f43e587] [cursor=pointer]:
+                      - /url: /acenteler/cb64f08b-bea8-4265-a117-70135b32166f
+                      - generic [ref=f43e588]: Ege Turizm ve Seyahat
+                      - generic [ref=f43e589]: EGE
+                  - cell "Mert Yalçın rezervasyon@ege.example.com" [ref=f43e590]:
+                    - generic [ref=f43e591]:
+                      - generic [ref=f43e592]: Mert Yalçın
+                      - text: rezervasyon@ege.example.com
+                  - cell "%10,00" [ref=f43e593]
+                  - cell "15 gün" [ref=f43e594]
+                  - cell [ref=f43e595]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e596] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/a3f49d38-118d-48eb-89fc-dc011875a439
+                      - generic [ref=f43e597]: Sezon 2025–2027
+                      - generic [ref=f43e598]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e599]
+                - row [ref=f43e602]:
+                  - cell [ref=f43e603]:
+                    - link "Kardelen Kurumsal Seyahat KARDELEN" [ref=f43e604] [cursor=pointer]:
+                      - /url: /acenteler/e20f6a82-57bf-4732-81f6-a85eb521130b
+                      - generic [ref=f43e605]: Kardelen Kurumsal Seyahat
+                      - generic [ref=f43e606]: KARDELEN
+                  - cell "Emre Kaplan rezervasyon@kardelen.example.com" [ref=f43e607]:
+                    - generic [ref=f43e608]:
+                      - generic [ref=f43e609]: Emre Kaplan
+                      - text: rezervasyon@kardelen.example.com
+                  - cell "%5,00" [ref=f43e610]
+                  - cell "15 gün" [ref=f43e611]
+                  - cell [ref=f43e612]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e613] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/e78452a7-1901-4ba2-8bc6-46f4b29e4f1f
+                      - generic [ref=f43e614]: Sezon 2025–2027
+                      - generic [ref=f43e615]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e616]
+                - row [ref=f43e619]:
+                  - cell [ref=f43e620]:
+                    - link "Mavi Yol Turizm MAVIYOL" [ref=f43e621] [cursor=pointer]:
+                      - /url: /acenteler/efc86be4-08e0-4956-b87f-0d1100b2d3f3
+                      - generic [ref=f43e622]: Mavi Yol Turizm
+                      - generic [ref=f43e623]: MAVIYOL
+                  - cell "Hande Işık rezervasyon@maviyol.example.com" [ref=f43e624]:
+                    - generic [ref=f43e625]:
+                      - generic [ref=f43e626]: Hande Işık
+                      - text: rezervasyon@maviyol.example.com
+                  - cell "%12,50" [ref=f43e627]
+                  - cell "30 gün" [ref=f43e628]
+                  - cell [ref=f43e629]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e630] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/17ad2f5d-abf5-4bdc-a863-7c48ac0e09a1
+                      - generic [ref=f43e631]: Sezon 2025–2027
+                      - generic [ref=f43e632]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e633]
+                - row [ref=f43e636]:
+                  - cell [ref=f43e637]:
+                    - link "Nordic Sun Holidays (İsveç) NORDIC" [ref=f43e638] [cursor=pointer]:
+                      - /url: /acenteler/613e51f3-57c4-41f3-a1c0-5c5aad2d7973
+                      - generic [ref=f43e639]: Nordic Sun Holidays (İsveç)
+                      - generic [ref=f43e640]: NORDIC
+                  - cell "Anna Lindqvist rezervasyon@nordic.example.com" [ref=f43e641]:
+                    - generic [ref=f43e642]:
+                      - generic [ref=f43e643]: Anna Lindqvist
+                      - text: rezervasyon@nordic.example.com
+                  - cell "%18,00" [ref=f43e644]
+                  - cell "60 gün" [ref=f43e645]
+                  - cell [ref=f43e646]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e647] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/edbc2fdf-31db-4dc4-8258-ca6a4f7992d9
+                      - generic [ref=f43e648]: Sezon 2025–2027
+                      - generic [ref=f43e649]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e650]
+                - row [ref=f43e653]:
+                  - cell [ref=f43e654]:
+                    - link "Poyraz Turizm POYRAZ" [ref=f43e655] [cursor=pointer]:
+                      - /url: /acenteler/e60fe409-cd65-451a-aeba-45ca486db0d7
+                      - generic [ref=f43e656]: Poyraz Turizm
+                      - generic [ref=f43e657]: POYRAZ
+                  - cell "Tuncay Ateş rezervasyon@poyraz.example.com" [ref=f43e658]:
+                    - generic [ref=f43e659]:
+                      - generic [ref=f43e660]: Tuncay Ateş
+                      - text: rezervasyon@poyraz.example.com
+                  - cell "%10,00" [ref=f43e661]
+                  - cell "30 gün" [ref=f43e662]
+                  - cell "Kontrat yok" [ref=f43e663]
+                  - cell "Pasif" [ref=f43e665]
+                - row [ref=f43e668]:
+                  - cell [ref=f43e669]:
+                    - link "Rota Travel ROTA" [ref=f43e670] [cursor=pointer]:
+                      - /url: /acenteler/dfd22bf9-e6c1-456b-86dc-3b56dc64dcae
+                      - generic [ref=f43e671]: Rota Travel
+                      - generic [ref=f43e672]: ROTA
+                  - cell "Kaan Özbek rezervasyon@rota.example.com" [ref=f43e673]:
+                    - generic [ref=f43e674]:
+                      - generic [ref=f43e675]: Kaan Özbek
+                      - text: rezervasyon@rota.example.com
+                  - cell "%8,00" [ref=f43e676]
+                  - cell "30 gün" [ref=f43e677]
+                  - cell [ref=f43e678]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e679] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/71e9b6bf-57dc-4c92-8be9-a88e39563866
+                      - generic [ref=f43e680]: Sezon 2025–2027
+                      - generic [ref=f43e681]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e682]
+                - row [ref=f43e685]:
+                  - cell [ref=f43e686]:
+                    - link "Sunway Reisen (Almanya) SUNWAY" [ref=f43e687] [cursor=pointer]:
+                      - /url: /acenteler/5fb435e1-75f9-4eec-a5e4-dbb2638ce8a2
+                      - generic [ref=f43e688]: Sunway Reisen (Almanya)
+                      - generic [ref=f43e689]: SUNWAY
+                  - cell "Jonas Becker rezervasyon@sunway.example.com" [ref=f43e690]:
+                    - generic [ref=f43e691]:
+                      - generic [ref=f43e692]: Jonas Becker
+                      - text: rezervasyon@sunway.example.com
+                  - cell "%16,00" [ref=f43e693]
+                  - cell "60 gün" [ref=f43e694]
+                  - cell [ref=f43e695]:
+                    - link "Sezon 2025–2027 12 Eyl 2025 – 11 Mar 2027" [ref=f43e696] [cursor=pointer]:
+                      - /url: /acenteler/kontrat/52c12b0b-1775-4953-b054-108b5ec208ea
+                      - generic [ref=f43e697]: Sezon 2025–2027
+                      - generic [ref=f43e698]: 12 Eyl 2025 – 11 Mar 2027
+                  - cell "Aktif" [ref=f43e699]
+            - paragraph [ref=f43e703]: Toplam 10 kayıt
+  - status

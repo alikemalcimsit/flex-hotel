@@ -1,0 +1,522 @@
+- generic [ref=f25e2]:
+  - generic [ref=f25e6]:
+    - link "İçeriğe geç" [ref=f25e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f25e8]:
+      - generic [ref=f25e9]:
+        - generic [ref=f25e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f25e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f25e12]:
+              - generic [ref=f25e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f25e14]
+        - generic [ref=f25e22]:
+          - generic [ref=f25e23]: Demo Otel
+          - generic [ref=f25e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f25e25]:
+          - generic [ref=f25e26]:
+            - paragraph [ref=f25e27]: Genel
+            - list [ref=f25e28]:
+              - listitem [ref=f25e29]:
+                - link "Panel" [ref=f25e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f25e38]:
+                - link "Görevler 6 manuel görev açık, 6 tanesini kimse üstlenmedi" [ref=f25e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f25e43]: Görevler
+                  - generic [aria-hidden] [ref=f25e44]: "6"
+                  - generic [ref=f25e45]: 6 manuel görev açık, 6 tanesini kimse üstlenmedi
+              - listitem [ref=f25e46]:
+                - link "Kılavuz" [ref=f25e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f25e52]:
+            - paragraph [ref=f25e53]: Ön büro
+            - list [ref=f25e54]:
+              - listitem [ref=f25e55]:
+                - button "Giriş / çıkış" [ref=f25e56]
+              - listitem [ref=f25e63]:
+                - button "Rezervasyonlar" [ref=f25e64]
+              - listitem [ref=f25e70]:
+                - link "Oda planı" [ref=f25e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f25e77]:
+                - button "Odalar" [ref=f25e78]
+              - listitem [ref=f25e86]:
+                - link "Misafirler" [ref=f25e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f25e94]:
+                - link "Folyolar" [ref=f25e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f25e101]:
+                - button "Kasa" [ref=f25e102]
+              - listitem [ref=f25e109]:
+                - link "Sanal POS" [ref=f25e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f25e115]:
+                - link "KBS" [ref=f25e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f25e122]:
+                - link "Mesajlar" [ref=f25e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f25e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f25e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f25e135]: İstekler
+                  - generic [aria-hidden] [ref=f25e136]: "1"
+                  - generic [ref=f25e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f25e138]:
+                - button "Gün kapanış" [ref=f25e139]
+          - generic [ref=f25e146]:
+            - paragraph [ref=f25e147]: Kat ve teknik
+            - list [ref=f25e148]:
+              - listitem [ref=f25e149]:
+                - button "Kat hizmetleri" [ref=f25e150]
+              - listitem [ref=f25e157]:
+                - button "Minibar & çamaşır" [ref=f25e158]
+              - listitem [ref=f25e165]:
+                - link "Toplanacak tepsiler" [ref=f25e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f25e171]:
+                - link "Kayıp eşya" [ref=f25e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f25e179]:
+                - button "Teknik servis" [ref=f25e180]
+          - generic [ref=f25e186]:
+            - paragraph [ref=f25e187]: Satış ve pazarlama
+            - list [ref=f25e188]:
+              - listitem [ref=f25e189]:
+                - link "Satış CRM" [ref=f25e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f25e195]:
+                - link "Acenteler" [ref=f25e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f25e202]:
+                - link "Acente primleri" [ref=f25e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f25e209]:
+                - link "Kanallar" [ref=f25e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f25e216]:
+                - link "Promosyonlar" [ref=f25e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f25e224]:
+                - link "Sadakat" [ref=f25e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f25e230]:
+                - link "Anketler" [ref=f25e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f25e236]:
+                - link "Yorumlar" [ref=f25e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f25e242]:
+            - paragraph [ref=f25e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f25e244]:
+              - listitem [ref=f25e245]:
+                - button "Restoran" [ref=f25e246]
+              - listitem [ref=f25e253]:
+                - button "Mutfak" [ref=f25e254]
+              - listitem [ref=f25e260]:
+                - link "Etkinlikler" [ref=f25e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f25e267]:
+                - link "Spa" [ref=f25e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f25e274]:
+            - paragraph [ref=f25e275]: Finans ve raporlar
+            - list [ref=f25e276]:
+              - listitem [ref=f25e277]:
+                - button "Faturalar" [ref=f25e278]
+              - listitem [ref=f25e285]:
+                - button "Ön muhasebe" [ref=f25e286]
+              - listitem [ref=f25e293]:
+                - button "Genel muhasebe" [ref=f25e294]
+              - listitem [ref=f25e300]:
+                - link "Bütçe" [ref=f25e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f25e307]:
+                - button "Raporlar" [ref=f25e308]
+          - generic [ref=f25e315]:
+            - paragraph [ref=f25e316]: Satın alma ve stok
+            - list [ref=f25e317]:
+              - listitem [ref=f25e318]:
+                - button "Satın alma" [ref=f25e319]
+              - listitem [ref=f25e327]:
+                - button "Stok" [ref=f25e328]
+              - listitem [ref=f25e336]:
+                - button "Demirbaş" [expanded] [ref=f25e337]
+                - list [ref=f25e344]:
+                  - listitem [ref=f25e345]:
+                    - link "Demirbaşlar" [ref=f25e346] [cursor=pointer]:
+                      - /url: /demirbas
+                  - listitem [ref=f25e347]:
+                    - link "Sayım" [ref=f25e348] [cursor=pointer]:
+                      - /url: /demirbas/sayim
+                  - listitem [ref=f25e349]:
+                    - link "Amortisman" [ref=f25e350] [cursor=pointer]:
+                      - /url: /demirbas/amortisman
+                  - listitem [ref=f25e351]:
+                    - link "Garanti" [ref=f25e352] [cursor=pointer]:
+                      - /url: /demirbas/garanti
+                  - listitem [ref=f25e353]:
+                    - link "Tanımlar" [ref=f25e354] [cursor=pointer]:
+                      - /url: /demirbas/tanimlar
+          - generic [ref=f25e355]:
+            - paragraph [ref=f25e356]: Personel
+            - list [ref=f25e357]:
+              - listitem [ref=f25e358]:
+                - link "Personel" [ref=f25e359] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f25e366]:
+                - button "Bordro" [ref=f25e367]
+              - listitem [ref=f25e374]:
+                - button "İK" [ref=f25e375]
+              - listitem [ref=f25e382]:
+                - link "İzinlerim" [ref=f25e383] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f25e389]:
+            - paragraph [ref=f25e390]: Yönetim
+            - list [ref=f25e391]:
+              - listitem [ref=f25e392]:
+                - button "Onaylar" [ref=f25e393]
+              - listitem [ref=f25e399]:
+                - link "Fiyat önerileri" [ref=f25e400] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f25e406]:
+                - button "Bildirimler" [ref=f25e407]
+              - listitem [ref=f25e414]:
+                - button "Aktivite" [ref=f25e415]
+              - listitem [ref=f25e421]:
+                - link "Excel'den yükle" [ref=f25e422] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f25e427]:
+                - link "Eski sistemden geçiş" [ref=f25e428] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f25e434]:
+                - button "Zincir" [ref=f25e435]
+              - listitem [ref=f25e442]:
+                - button "Donanım" [ref=f25e443]
+              - listitem [ref=f25e450]:
+                - button "Entegrasyon" [ref=f25e451]
+              - listitem [ref=f25e458]:
+                - link "Aktörler" [ref=f25e459] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f25e466]:
+                - button "Ayarlar" [ref=f25e467]
+    - generic [ref=f25e474]:
+      - banner [ref=f25e475]:
+        - generic [ref=f25e476]:
+          - button "Menüyü aç" [ref=f25e477]
+          - navigation "Konum" [ref=f25e480]:
+            - list [ref=f25e481]:
+              - listitem [ref=f25e482]:
+                - generic [ref=f25e483]: Satın alma ve stok
+              - listitem [ref=f25e486]:
+                - generic [ref=f25e487]: Demirbaş
+              - listitem [ref=f25e490]:
+                - generic [ref=f25e491]: Demirbaşlar
+        - generic [ref=f25e492]:
+          - link "20 iş onay bekliyor" [ref=f25e493] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f25e496]: "20"
+            - generic [ref=f25e497]: onay
+          - generic [ref=f25e498]:
+            - button "Uyarılar, 93 yeni" [ref=f25e499]:
+              - generic [aria-hidden] [ref=f25e503]: "93"
+            - generic [ref=f25e504]: 93 yeni uyarı
+          - button "Tam ekran" [ref=f25e505]
+          - button "Admin Yönetici" [ref=f25e509]:
+            - generic [aria-hidden] [ref=f25e510]: A
+            - generic [ref=f25e511]:
+              - generic [ref=f25e512]: Admin
+              - generic [ref=f25e513]: Yönetici
+      - main [ref=f25e516]:
+        - generic [ref=f25e518]:
+          - generic [ref=f25e520]:
+            - heading "Demirbaş" [level=1] [ref=f25e521]
+            - paragraph [ref=f25e522]: "Otelin sabit kıymetleri: QR etiketli kart, konum ve zimmet, barkodla sayım, VUK usulü yıllık amortisman ve garantisi bitecekler."
+          - navigation "Demirbaş sayfaları" [ref=f25e523]:
+            - list [ref=f25e524]:
+              - listitem [ref=f25e525]:
+                - link "Demirbaşlar" [ref=f25e526] [cursor=pointer]:
+                  - /url: /demirbas
+              - listitem [ref=f25e531]:
+                - link "Sayım" [ref=f25e532] [cursor=pointer]:
+                  - /url: /demirbas/sayim
+              - listitem [ref=f25e537]:
+                - link "Amortisman" [ref=f25e538] [cursor=pointer]:
+                  - /url: /demirbas/amortisman
+              - listitem [ref=f25e542]:
+                - link "Garanti" [ref=f25e543] [cursor=pointer]:
+                  - /url: /demirbas/garanti
+              - listitem [ref=f25e547]:
+                - link "Tanımlar" [ref=f25e548] [cursor=pointer]:
+                  - /url: /demirbas/tanimlar
+          - generic [ref=f25e552]:
+            - generic [ref=f25e553]:
+              - paragraph [ref=f25e554]:
+                - strong [ref=f25e555]: "3"
+                - text: demirbaş · toplam maliyet
+                - strong [ref=f25e556]: 197.000,00
+              - generic [ref=f25e557]:
+                - button "Excel ile yükle" [ref=f25e558]
+                - button "Yeni demirbaş" [ref=f25e561]
+            - generic [ref=f25e564]:
+              - generic [ref=f25e565]:
+                - generic [ref=f25e566]: Ara
+                - textbox "Ara" [ref=f25e567]:
+                  - /placeholder: Kod, ad ya da seri no
+              - generic [ref=f25e568]:
+                - generic [ref=f25e569]: Durum
+                - combobox "Durum" [ref=f25e571] [cursor=pointer]:
+                  - option "Kullanımda" [selected]
+                  - option "Elden çıkarılan"
+                  - option "Tümü"
+              - generic [ref=f25e572]:
+                - generic [ref=f25e573]: Kategori
+                - combobox "Kategori" [ref=f25e575] [cursor=pointer]:
+                  - option "Hepsi" [selected]
+                  - option "Elektronik"
+                  - option "Mobilya"
+                  - option "Mutfak ekipmanı"
+              - generic [ref=f25e576]:
+                - generic [ref=f25e577]: Konum
+                - combobox "Konum" [ref=f25e579] [cursor=pointer]:
+                  - option "Hepsi" [selected]
+                  - option "Alan · Depo"
+                  - option "Alan · Lobi"
+                  - option "Alan · Restoran"
+                  - option "Oda 101"
+                  - option "Oda 102"
+                  - option "Oda 103"
+                  - option "Oda 104"
+                  - option "Oda 105"
+                  - option "Oda 106"
+                  - option "Oda 107"
+                  - option "Oda 108"
+                  - option "Oda 109"
+                  - option "Oda 110"
+                  - option "Oda 111"
+                  - option "Oda 112"
+                  - option "Oda 113"
+                  - option "Oda 114"
+                  - option "Oda 115"
+                  - option "Oda 116"
+                  - option "Oda 117"
+                  - option "Oda 118"
+                  - option "Oda 119"
+                  - option "Oda 120"
+                  - option "Oda 201"
+                  - option "Oda 202"
+                  - option "Oda 203"
+                  - option "Oda 204"
+                  - option "Oda 205"
+                  - option "Oda 206"
+                  - option "Oda 207"
+                  - option "Oda 208"
+                  - option "Oda 209"
+                  - option "Oda 210"
+                  - option "Oda 211"
+                  - option "Oda 212"
+                  - option "Oda 213"
+                  - option "Oda 214"
+                  - option "Oda 215"
+                  - option "Oda 216"
+                  - option "Oda 217"
+                  - option "Oda 218"
+                  - option "Oda 219"
+                  - option "Oda 220"
+                  - option "Oda 301"
+                  - option "Oda 302"
+                  - option "Oda 303"
+                  - option "Oda 304"
+                  - option "Oda 305"
+                  - option "Oda 306"
+                  - option "Oda 307"
+                  - option "Oda 308"
+                  - option "Oda 309"
+                  - option "Oda 310"
+                  - option "Oda 311"
+                  - option "Oda 312"
+              - generic [ref=f25e580]:
+                - generic [ref=f25e581]: Zimmet
+                - combobox "Zimmet" [ref=f25e583] [cursor=pointer]:
+                  - option "Hepsi" [selected]
+                  - option "Ayşe Kaya · P-0001 · Ön büro"
+            - generic [ref=f25e584]:
+              - table [ref=f25e586]:
+                - rowgroup [ref=f25e587]:
+                  - row [ref=f25e588]:
+                    - columnheader "Bu sayfadakilerin hepsini seç" [ref=f25e589]:
+                      - checkbox "Bu sayfadakilerin hepsini seç" [ref=f25e590]
+                    - columnheader "Demirbaş" [ref=f25e591]
+                    - columnheader "Kategori" [ref=f25e592]
+                    - columnheader "Konum / zimmet" [ref=f25e593]
+                    - columnheader "Alış" [ref=f25e594]
+                    - columnheader "Maliyet" [ref=f25e595]
+                    - columnheader "Net değer" [ref=f25e596]
+                    - columnheader "Durum" [ref=f25e597]
+                - rowgroup [ref=f25e598]:
+                  - row [ref=f25e599]:
+                    - cell [ref=f25e600]:
+                      - checkbox "Seç" [ref=f25e601]
+                    - cell [ref=f25e602]:
+                      - link "Lobi koltuk takımı DM-000001 · Bellona" [ref=f25e603] [cursor=pointer]:
+                        - /url: /demirbas/b9829811-8538-430a-9e51-82040a29dc8f
+                        - generic [ref=f25e604]: Lobi koltuk takımı
+                        - generic [ref=f25e605]: DM-000001 · Bellona
+                    - cell "Mobilya" [ref=f25e606]
+                    - cell "Lobi" [ref=f25e607]
+                    - cell "10 Mar 2024" [ref=f25e610]
+                    - cell "45.000,00" [ref=f25e611]
+                    - cell "27.000,00" [ref=f25e612]
+                    - cell "Kullanımda" [ref=f25e613]
+                  - row [ref=f25e616]:
+                    - cell [ref=f25e617]:
+                      - checkbox "Seç" [ref=f25e618]
+                    - cell [ref=f25e619]:
+                      - link "Smart TV 55\" DM-000002 · Vestel · VS-55-001" [ref=f25e620] [cursor=pointer]:
+                        - /url: /demirbas/12e00e6c-9f53-49ef-9bc5-a58b883dc72b
+                        - generic [ref=f25e621]: Smart TV 55"
+                        - generic [ref=f25e622]: DM-000002 · Vestel · VS-55-001
+                    - cell "Elektronik" [ref=f25e623]
+                    - cell "Oda 102" [ref=f25e624]
+                    - cell "20 May 2025" [ref=f25e627]
+                    - cell "32.000,00" [ref=f25e628]
+                    - cell "24.000,00" [ref=f25e629]
+                    - cell "Kullanımda" [ref=f25e630]
+                  - row [ref=f25e633]:
+                    - cell [ref=f25e634]:
+                      - checkbox "Seç" [ref=f25e635]
+                    - cell [ref=f25e636]:
+                      - link "Endüstriyel fırın DM-000003" [ref=f25e637] [cursor=pointer]:
+                        - /url: /demirbas/a0dd1016-0766-4c8d-9caf-88af396e52dd
+                        - generic [ref=f25e638]: Endüstriyel fırın
+                        - generic [ref=f25e639]: DM-000003
+                    - cell "Mutfak ekipmanı" [ref=f25e640]
+                    - cell "Restoran" [ref=f25e641]
+                    - cell "15 Oca 2026" [ref=f25e644]
+                    - cell "120.000,00" [ref=f25e645]
+                    - cell "120.000,00" [ref=f25e646]
+                    - cell "Kullanımda" [ref=f25e647]
+              - paragraph [ref=f25e651]: Toplam 3 kayıt
+            - dialog "Yeni demirbaş" [ref=f25e652]:
+              - generic [ref=f25e653]:
+                - heading "Yeni demirbaş" [level=2] [ref=f25e654]
+                - button "Kapat" [ref=f25e655]
+              - generic [ref=f25e659]:
+                - generic [ref=f25e660]:
+                  - generic [ref=f25e661]:
+                    - generic [ref=f25e662]: Demirbaş adı
+                    - textbox "Demirbaş adı" [ref=f25e663]: Klima split 12000 BTU
+                  - generic [ref=f25e664]:
+                    - generic [ref=f25e665]: Kategori
+                    - combobox "Kategori" [ref=f25e667] [cursor=pointer]:
+                      - option "Kategori seçin"
+                      - option "Elektronik · 4 yıl" [selected]
+                      - option "Mobilya · 5 yıl"
+                      - option "Mutfak ekipmanı · 8 yıl"
+                  - generic [ref=f25e668]:
+                    - generic [ref=f25e669]: Konum
+                    - combobox "Konum" [ref=f25e671] [cursor=pointer]:
+                      - option "Oda ya da alan seçin"
+                      - option "Alan · Depo"
+                      - option "Alan · Lobi"
+                      - option "Alan · Restoran"
+                      - option "Oda 101"
+                      - option "Oda 102"
+                      - option "Oda 103"
+                      - option "Oda 104"
+                      - option "Oda 105"
+                      - option "Oda 106"
+                      - option "Oda 107"
+                      - option "Oda 108"
+                      - option "Oda 109"
+                      - option "Oda 110"
+                      - option "Oda 111"
+                      - option "Oda 112"
+                      - option "Oda 113"
+                      - option "Oda 114"
+                      - option "Oda 115"
+                      - option "Oda 116"
+                      - option "Oda 117"
+                      - option "Oda 118"
+                      - option "Oda 119"
+                      - option "Oda 120"
+                      - option "Oda 201"
+                      - option "Oda 202"
+                      - option "Oda 203"
+                      - option "Oda 204"
+                      - option "Oda 205"
+                      - option "Oda 206"
+                      - option "Oda 207"
+                      - option "Oda 208"
+                      - option "Oda 209"
+                      - option "Oda 210"
+                      - option "Oda 211" [selected]
+                      - option "Oda 212"
+                      - option "Oda 213"
+                      - option "Oda 214"
+                      - option "Oda 215"
+                      - option "Oda 216"
+                      - option "Oda 217"
+                      - option "Oda 218"
+                      - option "Oda 219"
+                      - option "Oda 220"
+                      - option "Oda 301"
+                      - option "Oda 302"
+                      - option "Oda 303"
+                      - option "Oda 304"
+                      - option "Oda 305"
+                      - option "Oda 306"
+                      - option "Oda 307"
+                      - option "Oda 308"
+                      - option "Oda 309"
+                      - option "Oda 310"
+                      - option "Oda 311"
+                      - option "Oda 312"
+                  - generic [ref=f25e672]:
+                    - generic [ref=f25e673]: Marka
+                    - textbox "Marka" [ref=f25e674]: Arçelik
+                  - generic [ref=f25e675]:
+                    - generic [ref=f25e676]: Model
+                    - textbox "Model" [ref=f25e677]
+                  - generic [ref=f25e678]:
+                    - generic [ref=f25e679]: Seri no
+                    - textbox "Seri no" [ref=f25e680]
+                  - generic [ref=f25e681]:
+                    - generic [ref=f25e682]: Zimmet (isteğe bağlı)
+                    - combobox "Zimmet (isteğe bağlı)" [ref=f25e684] [cursor=pointer]:
+                      - option "Zimmet yok" [selected]
+                      - option "Ayşe Kaya · P-0001 · Ön büro"
+                - group "Alış ve amortisman" [ref=f25e685]:
+                  - generic [ref=f25e687]:
+                    - generic [ref=f25e688]: Alış tarihi
+                    - textbox "Alış tarihi" [ref=f25e689]: 2026-12-01
+                  - generic [ref=f25e690]:
+                    - generic [ref=f25e691]: Tutar (KDV hariç)
+                    - textbox "Tutar (KDV hariç)" [ref=f25e692]:
+                      - /placeholder: ör. 18500
+                      - text: 28.750,00
+                  - generic [ref=f25e693]:
+                    - generic [ref=f25e694]: Faydalı ömür (yıl) · oran %25,00
+                    - textbox "Faydalı ömür (yıl) · oran %25,00" [ref=f25e714]:
+                      - /placeholder: kategoriden
+                      - text: "4"
+                - generic [ref=f25e696]:
+                  - generic [ref=f25e697]:
+                    - generic [ref=f25e698]: Tedarikçi
+                    - textbox "Tedarikçi" [ref=f25e699]
+                  - generic [ref=f25e700]:
+                    - generic [ref=f25e701]: Fatura no
+                    - textbox "Fatura no" [ref=f25e702]
+                  - generic [ref=f25e703]:
+                    - generic [ref=f25e704]: Garanti bitiş
+                    - textbox "Garanti bitiş" [active] [ref=f25e705]: 2028-12-01
+                - generic [ref=f25e706]:
+                  - generic [ref=f25e707]: Not
+                  - textbox "Not" [ref=f25e708]
+              - generic [ref=f25e709]:
+                - button "Vazgeç" [ref=f25e710]
+                - button "Kaydet" [ref=f25e711]
+  - status

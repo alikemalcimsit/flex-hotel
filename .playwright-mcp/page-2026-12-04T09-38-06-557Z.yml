@@ -1,0 +1,336 @@
+- generic [ref=f124e2]:
+  - generic [ref=f124e6]:
+    - link "İçeriğe geç" [ref=f124e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f124e8]:
+      - generic [ref=f124e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f124e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f124e12]:
+            - generic [ref=f124e13]: Flex
+            - text: Hotel
+        - generic [ref=f124e19]:
+          - generic [ref=f124e20]: Demo Otel
+          - generic [ref=f124e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f124e22]:
+          - generic [ref=f124e23]:
+            - paragraph [ref=f124e24]: Genel
+            - list [ref=f124e25]:
+              - listitem [ref=f124e26]:
+                - link "Panel" [ref=f124e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f124e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f124e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f124e40]: Görevler
+                  - generic [aria-hidden] [ref=f124e41]: "2"
+                  - generic [ref=f124e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f124e43]:
+                - link "Kılavuz" [ref=f124e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f124e49]:
+            - paragraph [ref=f124e50]: Ön büro
+            - list [ref=f124e51]:
+              - listitem [ref=f124e52]:
+                - button "Giriş / çıkış" [ref=f124e53]
+              - listitem [ref=f124e60]:
+                - button "Rezervasyonlar" [ref=f124e61]
+              - listitem [ref=f124e67]:
+                - link "Oda planı" [ref=f124e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f124e74]:
+                - button "Odalar" [ref=f124e75]
+              - listitem [ref=f124e83]:
+                - link "Misafirler" [ref=f124e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f124e91]:
+                - link "Folyolar" [ref=f124e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f124e98]:
+                - button "Kasa" [ref=f124e99]
+              - listitem [ref=f124e106]:
+                - link "Sanal POS" [ref=f124e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f124e112]:
+                - link "KBS" [ref=f124e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f124e119]:
+                - link "Mesajlar" [ref=f124e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f124e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f124e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f124e132]: İstekler
+                  - generic [aria-hidden] [ref=f124e133]: "1"
+                  - generic [ref=f124e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f124e135]:
+                - button "Gün kapanış" [ref=f124e136]
+          - generic [ref=f124e143]:
+            - paragraph [ref=f124e144]: Kat ve teknik
+            - list [ref=f124e145]:
+              - listitem [ref=f124e146]:
+                - button "Kat hizmetleri" [ref=f124e147]
+              - listitem [ref=f124e154]:
+                - button "Minibar & çamaşır" [ref=f124e155]
+              - listitem [ref=f124e162]:
+                - link "Toplanacak tepsiler" [ref=f124e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f124e168]:
+                - link "Kayıp eşya" [ref=f124e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f124e176]:
+                - button "Teknik servis" [ref=f124e177]
+          - generic [ref=f124e183]:
+            - paragraph [ref=f124e184]: Satış ve pazarlama
+            - list [ref=f124e185]:
+              - listitem [ref=f124e186]:
+                - link "Satış CRM" [ref=f124e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f124e192]:
+                - link "Acenteler" [ref=f124e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f124e199]:
+                - link "Acente primleri" [ref=f124e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f124e206]:
+                - link "Kanallar" [ref=f124e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f124e213]:
+                - link "Promosyonlar" [ref=f124e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f124e221]:
+                - link "Sadakat" [ref=f124e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f124e227]:
+                - link "Anketler" [ref=f124e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f124e233]:
+                - link "Yorumlar" [ref=f124e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f124e239]:
+            - paragraph [ref=f124e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f124e241]:
+              - listitem [ref=f124e242]:
+                - button "Restoran" [ref=f124e243]
+              - listitem [ref=f124e250]:
+                - button "Mutfak" [expanded] [ref=f124e251]
+                - list [ref=f124e257]:
+                  - listitem [ref=f124e258]:
+                    - link "Reçeteler" [ref=f124e259] [cursor=pointer]:
+                      - /url: /mutfak
+                  - listitem [ref=f124e260]:
+                    - link "Malzeme kartları" [ref=f124e261] [cursor=pointer]:
+                      - /url: /mutfak/malzemeler
+              - listitem [ref=f124e262]:
+                - link "Etkinlikler" [ref=f124e263] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f124e269]:
+                - link "Spa" [ref=f124e270] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f124e276]:
+            - paragraph [ref=f124e277]: Finans ve raporlar
+            - list [ref=f124e278]:
+              - listitem [ref=f124e279]:
+                - button "Faturalar" [ref=f124e280]
+              - listitem [ref=f124e287]:
+                - button "Ön muhasebe" [ref=f124e288]
+              - listitem [ref=f124e295]:
+                - button "Genel muhasebe" [ref=f124e296]
+              - listitem [ref=f124e302]:
+                - link "Bütçe" [ref=f124e303] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f124e309]:
+                - button "Raporlar" [ref=f124e310]
+          - generic [ref=f124e317]:
+            - paragraph [ref=f124e318]: Satın alma ve stok
+            - list [ref=f124e319]:
+              - listitem [ref=f124e320]:
+                - button "Satın alma" [ref=f124e321]
+              - listitem [ref=f124e329]:
+                - button "Stok" [ref=f124e330]
+              - listitem [ref=f124e338]:
+                - button "Demirbaş" [ref=f124e339]
+          - generic [ref=f124e346]:
+            - paragraph [ref=f124e347]: Personel
+            - list [ref=f124e348]:
+              - listitem [ref=f124e349]:
+                - link "Personel" [ref=f124e350] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f124e357]:
+                - button "İK" [ref=f124e358]
+              - listitem [ref=f124e365]:
+                - link "İzinlerim" [ref=f124e366] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f124e372]:
+            - paragraph [ref=f124e373]: Yönetim
+            - list [ref=f124e374]:
+              - listitem [ref=f124e375]:
+                - button "Onaylar" [ref=f124e376]
+              - listitem [ref=f124e382]:
+                - link "Fiyat önerileri" [ref=f124e383] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f124e389]:
+                - button "Bildirimler" [ref=f124e390]
+              - listitem [ref=f124e397]:
+                - button "Aktivite" [ref=f124e398]
+              - listitem [ref=f124e404]:
+                - link "Excel'den yükle" [ref=f124e405] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f124e410]:
+                - button "Zincir" [ref=f124e411]
+              - listitem [ref=f124e418]:
+                - button "Donanım" [ref=f124e419]
+              - listitem [ref=f124e426]:
+                - button "Entegrasyon" [ref=f124e427]
+              - listitem [ref=f124e434]:
+                - link "Aktörler" [ref=f124e435] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f124e442]:
+                - link "Paketim" [ref=f124e443] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f124e450]:
+      - banner [ref=f124e451]:
+        - generic [ref=f124e452]:
+          - button "Menüyü daralt" [expanded] [ref=f124e453]
+          - navigation "Konum" [ref=f124e457]:
+            - list [ref=f124e458]:
+              - listitem [ref=f124e459]:
+                - generic [ref=f124e460]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f124e463]:
+                - generic [ref=f124e464]: Mutfak
+              - listitem [ref=f124e467]:
+                - generic [ref=f124e468]: Reçeteler
+        - generic [ref=f124e469]:
+          - link "16 iş onay bekliyor" [ref=f124e470] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f124e473]: "16"
+            - generic [ref=f124e474]: onay
+          - generic [ref=f124e475]:
+            - button "Uyarılar, 92 yeni" [ref=f124e476]:
+              - generic [aria-hidden] [ref=f124e480]: "92"
+            - generic [ref=f124e481]: 92 yeni uyarı
+          - button "Tam ekran" [ref=f124e482]
+          - button "Selin Arslan Müdür" [ref=f124e486]:
+            - generic [aria-hidden] [ref=f124e487]: SA
+            - generic [ref=f124e488]:
+              - generic [ref=f124e489]: Selin Arslan
+              - generic [ref=f124e490]: Müdür
+      - main [ref=f124e493]:
+        - generic [ref=f124e495]:
+          - generic [ref=f124e497]:
+            - heading "Mutfak" [level=1] [ref=f124e498]
+            - paragraph [ref=f124e499]: Reçeteler, malzeme kartları, porsiyon maliyeti ve kâr marjı. Banket menüsü, malzeme ihtiyacı ve üretim planı reçeteden hesaplanır.
+          - navigation "Mutfak sayfaları" [ref=f124e500]:
+            - list [ref=f124e501]:
+              - listitem [ref=f124e502]:
+                - link "Reçeteler" [ref=f124e503] [cursor=pointer]:
+                  - /url: /mutfak
+              - listitem [ref=f124e506]:
+                - link "Malzeme kartları" [ref=f124e507] [cursor=pointer]:
+                  - /url: /mutfak/malzemeler
+          - generic [ref=f124e512]:
+            - generic [ref=f124e513]:
+              - generic [ref=f124e514]:
+                - generic [ref=f124e515]:
+                  - generic [ref=f124e516]: Ara
+                  - textbox "Ara" [ref=f124e517]:
+                    - /placeholder: Ad ya da kod
+                - generic [ref=f124e518]:
+                  - generic [ref=f124e519]: Grup
+                  - combobox "Grup" [ref=f124e521] [cursor=pointer]:
+                    - option "Bütün gruplar" [selected]
+                    - option "Kırmızı et"
+                    - option "Beyaz et"
+                    - option "Deniz ürünleri"
+                    - option "Süt ürünleri ve yumurta"
+                    - option "Sebze ve meyve"
+                    - option "Kuru gıda ve bakliyat"
+                    - option "Yağ, sos ve baharat"
+                    - option "Unlu mamul"
+                    - option "İçecek"
+                    - option "Donuk"
+                    - option "Diğer"
+                - generic [ref=f124e522]:
+                  - generic [ref=f124e523]: Durum
+                  - combobox "Durum" [ref=f124e525] [cursor=pointer]:
+                    - option "Kullanımda" [selected]
+                    - option "Pasif"
+                    - option "Hepsi"
+              - button "Malzeme ekle" [ref=f124e527]
+            - table [ref=f124e532]:
+              - rowgroup [ref=f124e533]:
+                - row [ref=f124e534]:
+                  - columnheader "Malzeme" [ref=f124e535]
+                  - columnheader "Grup" [ref=f124e536]
+                  - columnheader "Birim maliyet" [ref=f124e537]
+                  - columnheader "Alerjen" [ref=f124e538]
+                  - columnheader "Reçetede" [ref=f124e539]
+                  - columnheader "Durum" [ref=f124e540]
+                  - columnheader "İşlem" [ref=f124e541]
+              - rowgroup [ref=f124e542]:
+                - row [ref=f124e543]:
+                  - cell [ref=f124e544]:
+                    - generic [ref=f124e545]:
+                      - paragraph [ref=f124e550]: Malzeme kartı yok
+                      - paragraph [ref=f124e551]: Et, sebze, kuru gıda… her malzemenin stok birimini ve birim maliyetini girin; reçete maliyeti bunlardan hesaplanır.
+            - dialog "Yeni malzeme" [ref=f124e552]:
+              - generic [ref=f124e553]:
+                - heading "Yeni malzeme" [level=2] [ref=f124e554]
+                - button "Kapat" [ref=f124e555]
+              - generic [ref=f124e559]:
+                - generic [ref=f124e560]:
+                  - generic [ref=f124e561]: Ad
+                  - textbox "Ad" [ref=f124e562]: Dana kıyma
+                - generic [ref=f124e563]:
+                  - generic [ref=f124e564]: Kod (isteğe bağlı)
+                  - textbox "Kod (isteğe bağlı)" [ref=f124e565]
+                - generic [ref=f124e566]:
+                  - generic [ref=f124e567]: Grup
+                  - combobox "Grup" [ref=f124e569] [cursor=pointer]:
+                    - option "Kırmızı et" [selected]
+                    - option "Beyaz et"
+                    - option "Deniz ürünleri"
+                    - option "Süt ürünleri ve yumurta"
+                    - option "Sebze ve meyve"
+                    - option "Kuru gıda ve bakliyat"
+                    - option "Yağ, sos ve baharat"
+                    - option "Unlu mamul"
+                    - option "İçecek"
+                    - option "Donuk"
+                    - option "Diğer"
+                - generic [ref=f124e570]:
+                  - generic [ref=f124e571]:
+                    - generic [ref=f124e572]: Stok birimi
+                    - combobox "Stok birimi" [ref=f124e574] [cursor=pointer]:
+                      - option "kg" [selected]
+                      - option "g"
+                      - option "L"
+                      - option "ml"
+                      - option "adet"
+                  - paragraph [ref=f124e575]: Satın alınan / sayılan birim.
+                - generic [ref=f124e576]:
+                  - generic [ref=f124e577]:
+                    - generic [ref=f124e578]: Birim maliyet (TRY / kg, KDV hariç)
+                    - textbox "Birim maliyet (TRY / kg, KDV hariç)" [active] [ref=f124e579]: 520,00
+                  - paragraph [ref=f124e580]: Tahmini alış fiyatı; ilk mal kabulde gerçek alış fiyatı, sonra hareketli ortalama maliyet yazılır.
+                - generic [ref=f124e582]:
+                  - generic [ref=f124e583]: Alerjenler
+                  - group "Alerjenler" [ref=f124e584]:
+                    - button "Gluten" [ref=f124e585]
+                    - button "Kabuklular" [ref=f124e586]
+                    - button "Yumurta" [ref=f124e587]
+                    - button "Balık" [ref=f124e588]
+                    - button "Yer fıstığı" [ref=f124e589]
+                    - button "Soya" [ref=f124e590]
+                    - button "Süt (laktoz)" [ref=f124e591]
+                    - button "Sert kabuklu meyve" [ref=f124e592]
+                    - button "Kereviz" [ref=f124e593]
+                    - button "Hardal" [ref=f124e594]
+                    - button "Susam" [ref=f124e595]
+                    - button "Sülfit" [ref=f124e596]
+                    - button "Acı bakla" [ref=f124e597]
+                    - button "Yumuşakçalar" [ref=f124e598]
+              - generic [ref=f124e599]:
+                - button "Vazgeç" [ref=f124e600]
+                - button "Kaydet" [ref=f124e601]
+  - status

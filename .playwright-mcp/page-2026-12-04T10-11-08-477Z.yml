@@ -1,0 +1,445 @@
+- generic [ref=f155e2]:
+  - generic [ref=f155e6]:
+    - link "İçeriğe geç" [ref=f155e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f155e8]:
+      - generic [ref=f155e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f155e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f155e12]:
+            - generic [ref=f155e13]: Flex
+            - text: Hotel
+        - generic [ref=f155e19]:
+          - generic [ref=f155e20]: Demo Otel
+          - generic [ref=f155e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f155e22]:
+          - generic [ref=f155e23]:
+            - paragraph [ref=f155e24]: Genel
+            - list [ref=f155e25]:
+              - listitem [ref=f155e26]:
+                - link "Panel" [ref=f155e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f155e35]:
+                - link "Görevler" [ref=f155e36] [cursor=pointer]:
+                  - /url: /gorevler
+              - listitem [ref=f155e41]:
+                - link "Kılavuz" [ref=f155e42] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f155e47]:
+            - paragraph [ref=f155e48]: Ön büro
+            - list [ref=f155e49]:
+              - listitem [ref=f155e50]:
+                - button "Giriş / çıkış" [ref=f155e51]
+              - listitem [ref=f155e58]:
+                - button "Rezervasyonlar" [ref=f155e59]
+              - listitem [ref=f155e65]:
+                - link "Oda planı" [ref=f155e66] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f155e72]:
+                - button "Odalar" [ref=f155e73]
+              - listitem [ref=f155e81]:
+                - link "Misafirler" [ref=f155e82] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f155e89]:
+                - link "Folyolar" [ref=f155e90] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f155e96]:
+                - button "Kasa" [ref=f155e97]
+              - listitem [ref=f155e104]:
+                - link "Sanal POS" [ref=f155e105] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f155e110]:
+                - link "KBS" [ref=f155e111] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f155e117]:
+                - link "Mesajlar" [ref=f155e118] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f155e123]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f155e124] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f155e130]: İstekler
+                  - generic [aria-hidden] [ref=f155e131]: "1"
+                  - generic [ref=f155e132]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f155e133]:
+                - button "Gün kapanış" [ref=f155e134]
+          - generic [ref=f155e141]:
+            - paragraph [ref=f155e142]: Kat ve teknik
+            - list [ref=f155e143]:
+              - listitem [ref=f155e144]:
+                - button "Kat hizmetleri" [ref=f155e145]
+              - listitem [ref=f155e152]:
+                - button "Minibar & çamaşır" [ref=f155e153]
+              - listitem [ref=f155e160]:
+                - link "Toplanacak tepsiler" [ref=f155e161] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f155e166]:
+                - link "Kayıp eşya" [ref=f155e167] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f155e174]:
+                - button "Teknik servis" [ref=f155e175]
+          - generic [ref=f155e181]:
+            - paragraph [ref=f155e182]: Satış ve pazarlama
+            - list [ref=f155e183]:
+              - listitem [ref=f155e184]:
+                - link "Satış CRM" [ref=f155e185] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f155e190]:
+                - link "Sadakat" [ref=f155e191] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f155e196]:
+                - link "Anketler" [ref=f155e197] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f155e202]:
+                - link "Yorumlar" [ref=f155e203] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f155e208]:
+            - paragraph [ref=f155e209]: Yiyecek, içecek ve etkinlik
+            - list [ref=f155e210]:
+              - listitem [ref=f155e211]:
+                - link "Etkinlikler" [ref=f155e212] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f155e218]:
+                - link "Spa" [ref=f155e219] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f155e225]:
+            - paragraph [ref=f155e226]: Finans ve raporlar
+            - list [ref=f155e227]:
+              - listitem [ref=f155e228]:
+                - button "Faturalar" [ref=f155e229]
+          - generic [ref=f155e236]:
+            - paragraph [ref=f155e237]: Personel
+            - list [ref=f155e238]:
+              - listitem [ref=f155e239]:
+                - link "İzinlerim" [ref=f155e240] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f155e246]:
+            - paragraph [ref=f155e247]: Yönetim
+            - list [ref=f155e248]:
+              - listitem [ref=f155e249]:
+                - button "Bildirimler" [ref=f155e250]
+              - listitem [ref=f155e257]:
+                - link "Excel'den yükle" [ref=f155e258] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f155e263]:
+                - button "Donanım" [ref=f155e264]
+    - generic [ref=f155e271]:
+      - banner [ref=f155e272]:
+        - generic [ref=f155e273]:
+          - button "Menüyü daralt" [expanded] [ref=f155e274]
+          - navigation "Konum" [ref=f155e278]:
+            - list [ref=f155e279]:
+              - listitem [ref=f155e280]:
+                - generic [ref=f155e281]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f155e284]:
+                - generic [ref=f155e285]: Etkinlikler
+        - generic [ref=f155e286]:
+          - generic [ref=f155e287]:
+            - button "Uyarılar, 2 yeni" [ref=f155e288]:
+              - generic [aria-hidden] [ref=f155e292]: "2"
+            - generic [ref=f155e293]: 2 yeni uyarı
+          - button "Tam ekran" [ref=f155e294]
+          - button "Resepsiyon Ön büro" [ref=f155e298]:
+            - generic [aria-hidden] [ref=f155e299]: R
+            - generic [ref=f155e300]:
+              - generic [ref=f155e301]: Resepsiyon
+              - generic [ref=f155e302]: Ön büro
+      - main [ref=f155e305]:
+        - generic [ref=f155e307]:
+          - generic [ref=f155e309]:
+            - heading "Etkinlikler" [level=1] [ref=f155e310]
+            - paragraph [ref=f155e311]: "Düğün, toplantı, gala: salon takvimi, sıralı opsiyon, teklif → sözleşme → proforma ve etkinlik ödemeleri."
+          - region "Özet" [ref=f155e312]:
+            - generic [ref=f155e314]:
+              - generic [ref=f155e315]: Açık dosya
+              - generic [ref=f155e316]: "7"
+              - generic [ref=f155e317]: 5 talep · 0 opsiyon · 2 kesin
+            - generic [ref=f155e323]:
+              - generic [ref=f155e324]: Opsiyonu doluyor
+              - generic [ref=f155e325]: "0"
+              - generic [ref=f155e326]: 2 gün içinde son günü gelen opsiyonlar
+            - generic [ref=f155e332]:
+              - generic [ref=f155e333]: Gecikmiş ödeme
+              - generic [ref=f155e334]: "3"
+              - generic [ref=f155e335]: 1.937.840,00 TRY vadesi geçti
+            - generic [ref=f155e340]:
+              - generic [ref=f155e341]: Önümüzdeki hafta
+              - generic [ref=f155e342]: "0"
+              - generic [ref=f155e343]: 0 kişi · faturaya hazır 0
+          - navigation "Etkinlik sayfaları" [ref=f155e349]:
+            - list [ref=f155e350]:
+              - listitem [ref=f155e351]:
+                - link "Dosyalar" [ref=f155e352] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f155e355]:
+                - link "Salon takvimi" [ref=f155e356] [cursor=pointer]:
+                  - /url: /etkinlikler/takvim
+              - listitem [ref=f155e360]:
+                - link "Set menüler" [ref=f155e361] [cursor=pointer]:
+                  - /url: /etkinlikler/menuler
+              - listitem [ref=f155e365]:
+                - link "Malzeme ihtiyacı" [ref=f155e366] [cursor=pointer]:
+                  - /url: /etkinlikler/malzeme
+              - listitem [ref=f155e371]:
+                - link "Mutfak planı" [ref=f155e372] [cursor=pointer]:
+                  - /url: /etkinlikler/mutfak-plani
+              - listitem [ref=f155e376]:
+                - link "Salon ve tanımlar" [ref=f155e377] [cursor=pointer]:
+                  - /url: /etkinlikler/tanimlar
+          - generic [ref=f155e381]:
+            - generic [ref=f155e382]:
+              - group "Durum" [ref=f155e383]:
+                - button "Hepsi" [pressed] [ref=f155e384]
+                - button "Talep" [ref=f155e385]
+                - button "Opsiyonlu" [ref=f155e386]
+                - button "Kesin" [ref=f155e387]
+                - button "Gerçekleşti" [ref=f155e388]
+                - button "İptal" [ref=f155e389]
+                - button "Kaybedildi" [ref=f155e390]
+              - generic [ref=f155e391]: Canlı
+            - generic [ref=f155e392]:
+              - generic [ref=f155e393]:
+                - generic [ref=f155e394]: Ara
+                - textbox "Ara" [ref=f155e395]:
+                  - /placeholder: Numara, etkinlik ya da müşteri
+              - generic [ref=f155e396]:
+                - generic [ref=f155e397]: Tür
+                - combobox "Tür" [ref=f155e399] [cursor=pointer]:
+                  - option "Bütün türler" [selected]
+                  - option "Düğün"
+                  - option "Nişan / kına"
+                  - option "Toplantı"
+                  - option "Konferans / seminer"
+                  - option "Gala / balo"
+                  - option "Doğum günü"
+                  - option "Kokteyl"
+                  - option "Diğer"
+              - generic [ref=f155e400]:
+                - generic [ref=f155e401]: Başlangıç
+                - textbox "Başlangıç" [ref=f155e402]
+              - generic [ref=f155e403]:
+                - generic [ref=f155e404]: Bitiş
+                - textbox "Bitiş" [ref=f155e405]
+              - generic [ref=f155e406]:
+                - switch "Yalnızca benim dosyalarım" [ref=f155e407]
+                - text: Benim dosyalarım
+            - generic [ref=f155e410]:
+              - table [ref=f155e412]:
+                - rowgroup [ref=f155e413]:
+                  - row [ref=f155e414]:
+                    - columnheader "Dosya" [ref=f155e415]
+                    - columnheader "İlk oturum" [ref=f155e416]
+                    - columnheader "Kişi" [ref=f155e417]
+                    - columnheader "Durum" [ref=f155e418]
+                    - columnheader "Tutar / bakiye" [ref=f155e419]
+                - rowgroup [ref=f155e420]:
+                  - row [ref=f155e421]:
+                    - cell [ref=f155e422]:
+                      - link "Ekim bayi toplantısı ETK-2026-0001 · Öztürk İnşaat A.Ş." [ref=f155e423] [cursor=pointer]:
+                        - /url: /etkinlikler/35ecb2e2-49a8-4a53-bd12-148871d87776
+                        - generic [ref=f155e424]: Ekim bayi toplantısı
+                        - generic [ref=f155e425]: ETK-2026-0001 · Öztürk İnşaat A.Ş.
+                    - cell "07 Eki 2026 09:30 Toplantı · 1 oturum" [ref=f155e426]:
+                      - generic [ref=f155e427]:
+                        - generic [ref=f155e428]: 07 Eki 2026 09:30
+                        - generic [ref=f155e429]: Toplantı · 1 oturum
+                    - cell "118 garanti" [ref=f155e430]:
+                      - generic [ref=f155e431]:
+                        - generic [ref=f155e432]: "118"
+                        - generic [ref=f155e433]: garanti
+                    - cell "Gerçekleşti" [ref=f155e434]
+                    - cell "240.700,00 TRY 11.600,00 TRY kalan" [ref=f155e438]:
+                      - generic [ref=f155e439]:
+                        - generic [ref=f155e440]: 240.700,00 TRY
+                        - generic [ref=f155e441]: 11.600,00 TRY kalan
+                  - row [ref=f155e442]:
+                    - cell [ref=f155e443]:
+                      - link "Yılmaz – Kaya düğünü ETK-2026-0002 · Elif Yılmaz" [ref=f155e444] [cursor=pointer]:
+                        - /url: /etkinlikler/73c870ec-c3ce-4d05-bf0f-83dcdf882be7
+                        - generic [ref=f155e445]: Yılmaz – Kaya düğünü
+                        - generic [ref=f155e446]: ETK-2026-0002 · Elif Yılmaz
+                    - cell "19 Eki 2026 19:00 Düğün · 1 oturum" [ref=f155e447]:
+                      - generic [ref=f155e448]:
+                        - generic [ref=f155e449]: 19 Eki 2026 19:00
+                        - generic [ref=f155e450]: Düğün · 1 oturum
+                    - cell "372 garanti" [ref=f155e451]:
+                      - generic [ref=f155e452]:
+                        - generic [ref=f155e453]: "372"
+                        - generic [ref=f155e454]: garanti
+                    - cell "Gerçekleşti" [ref=f155e455]
+                    - cell "1.150.600,00 TRY 850.600,00 TRY kalan" [ref=f155e459]:
+                      - generic [ref=f155e460]:
+                        - generic [ref=f155e461]: 1.150.600,00 TRY
+                        - generic [ref=f155e462]: 850.600,00 TRY kalan
+                  - row [ref=f155e463]:
+                    - cell [ref=f155e464]:
+                      - link "Yeşilırmak Enerji yönetim kurulu ETK-2026-0004 · Yeşilırmak Enerji" [ref=f155e465] [cursor=pointer]:
+                        - /url: /etkinlikler/8aae9530-306e-4009-a84d-b64dc382e37d
+                        - generic [ref=f155e466]: Yeşilırmak Enerji yönetim kurulu
+                        - generic [ref=f155e467]: ETK-2026-0004 · Yeşilırmak Enerji
+                    - cell "02 Kas 2026 10:00 Toplantı · 1 oturum" [ref=f155e468]:
+                      - generic [ref=f155e469]:
+                        - generic [ref=f155e470]: 02 Kas 2026 10:00
+                        - generic [ref=f155e471]: Toplantı · 1 oturum
+                    - cell "14 garanti" [ref=f155e472]:
+                      - generic [ref=f155e473]:
+                        - generic [ref=f155e474]: "14"
+                        - generic [ref=f155e475]: garanti
+                    - cell "Kesin" [ref=f155e476]
+                    - cell "27.500,00 TRY 22.500,00 TRY kalan" [ref=f155e480]:
+                      - generic [ref=f155e481]:
+                        - generic [ref=f155e482]: 27.500,00 TRY
+                        - generic [ref=f155e483]: 22.500,00 TRY kalan
+                  - row [ref=f155e484]:
+                    - cell [ref=f155e485]:
+                      - link "Anadolu Sigorta çeyrek değerlendirme ETK-2026-0008 · Anadolu Sigorta A.Ş." [ref=f155e486] [cursor=pointer]:
+                        - /url: /etkinlikler/9db93ac0-1a0e-478e-b53d-bb592637e010
+                        - generic [ref=f155e487]: Anadolu Sigorta çeyrek değerlendirme
+                        - generic [ref=f155e488]: ETK-2026-0008 · Anadolu Sigorta A.Ş.
+                    - cell "05 Kas 2026 09:30 Toplantı · 1 oturum" [ref=f155e489]:
+                      - generic [ref=f155e490]:
+                        - generic [ref=f155e491]: 05 Kas 2026 09:30
+                        - generic [ref=f155e492]: Toplantı · 1 oturum
+                    - cell "45 tahmini" [ref=f155e493]:
+                      - generic [ref=f155e494]:
+                        - generic [ref=f155e495]: "45"
+                        - generic [ref=f155e496]: tahmini
+                    - cell "Talep" [ref=f155e497]
+                    - cell "46.250,00 TRY 46.250,00 TRY kalan" [ref=f155e501]:
+                      - generic [ref=f155e502]:
+                        - generic [ref=f155e503]: 46.250,00 TRY
+                        - generic [ref=f155e504]: 46.250,00 TRY kalan
+                  - row [ref=f155e505]:
+                    - cell [ref=f155e506]:
+                      - link "Başkent Kardiyoloji Günleri ETK-2026-0003 · Başkent Tıp Derneği" [ref=f155e507] [cursor=pointer]:
+                        - /url: /etkinlikler/409e5bdc-00af-4e6e-a494-52a53fdb3824
+                        - generic [ref=f155e508]: Başkent Kardiyoloji Günleri
+                        - generic [ref=f155e509]: ETK-2026-0003 · Başkent Tıp Derneği
+                    - cell "08 Kas 2026 09:00 Konferans / seminer · 6 oturum" [ref=f155e510]:
+                      - generic [ref=f155e511]:
+                        - generic [ref=f155e512]: 08 Kas 2026 09:00
+                        - generic [ref=f155e513]: Konferans / seminer · 6 oturum
+                    - cell "480 garanti" [ref=f155e514]:
+                      - generic [ref=f155e515]:
+                        - generic [ref=f155e516]: "480"
+                        - generic [ref=f155e517]: garanti
+                    - cell "Kesin" [ref=f155e518]
+                    - cell "1.601.200,00 TRY 1.120.840,00 TRY kalan" [ref=f155e522]:
+                      - generic [ref=f155e523]:
+                        - generic [ref=f155e524]: 1.601.200,00 TRY
+                        - generic [ref=f155e525]: 1.120.840,00 TRY kalan
+                  - row [ref=f155e526]:
+                    - cell [ref=f155e527]:
+                      - link "Aydın – Demir nişanı ETK-2026-0006 · Can Aydın" [ref=f155e528] [cursor=pointer]:
+                        - /url: /etkinlikler/9d0313cb-c11b-4a27-bde2-941a3932295f
+                        - generic [ref=f155e529]: Aydın – Demir nişanı
+                        - generic [ref=f155e530]: ETK-2026-0006 · Can Aydın
+                    - cell "24 Kas 2026 19:00 Nişan / kına · 1 oturum" [ref=f155e531]:
+                      - generic [ref=f155e532]:
+                        - generic [ref=f155e533]: 24 Kas 2026 19:00
+                        - generic [ref=f155e534]: Nişan / kına · 1 oturum
+                    - cell "220 tahmini" [ref=f155e535]:
+                      - generic [ref=f155e536]:
+                        - generic [ref=f155e537]: "220"
+                        - generic [ref=f155e538]: tahmini
+                    - cell "Talep" [ref=f155e539]
+                    - cell "428.000,00 TRY 428.000,00 TRY kalan" [ref=f155e543]:
+                      - generic [ref=f155e544]:
+                        - generic [ref=f155e545]: 428.000,00 TRY
+                        - generic [ref=f155e546]: 428.000,00 TRY kalan
+                  - row [ref=f155e547]:
+                    - cell [ref=f155e548]:
+                      - link "Arslan mezuniyet yemeği ETK-2026-0007 · Zeynep Arslan" [ref=f155e549] [cursor=pointer]:
+                        - /url: /etkinlikler/93c2ce3f-da61-41fa-a60c-1ced8ae913d8
+                        - generic [ref=f155e550]: Arslan mezuniyet yemeği
+                        - generic [ref=f155e551]: ETK-2026-0007 · Zeynep Arslan
+                    - cell "24 Kas 2026 20:00 Diğer · 1 oturum" [ref=f155e552]:
+                      - generic [ref=f155e553]:
+                        - generic [ref=f155e554]: 24 Kas 2026 20:00
+                        - generic [ref=f155e555]: Diğer · 1 oturum
+                    - cell "150 tahmini" [ref=f155e556]:
+                      - generic [ref=f155e557]:
+                        - generic [ref=f155e558]: "150"
+                        - generic [ref=f155e559]: tahmini
+                    - cell "Talep" [ref=f155e560]
+                    - cell "330.000,00 TRY 330.000,00 TRY kalan" [ref=f155e564]:
+                      - generic [ref=f155e565]:
+                        - generic [ref=f155e566]: 330.000,00 TRY
+                        - generic [ref=f155e567]: 330.000,00 TRY kalan
+                  - row [ref=f155e568]:
+                    - cell [ref=f155e569]:
+                      - link "Ürün tanıtım lansmanı ETK-2026-0011 · Polat Otomotiv" [ref=f155e570] [cursor=pointer]:
+                        - /url: /etkinlikler/f3b76d1c-f178-4a0d-81cf-d576344eda20
+                        - generic [ref=f155e571]: Ürün tanıtım lansmanı
+                        - generic [ref=f155e572]: ETK-2026-0011 · Polat Otomotiv
+                    - cell "01 Ara 2026 18:00 Kokteyl · 1 oturum" [ref=f155e573]:
+                      - generic [ref=f155e574]:
+                        - generic [ref=f155e575]: 01 Ara 2026 18:00
+                        - generic [ref=f155e576]: Kokteyl · 1 oturum
+                    - cell "200 tahmini" [ref=f155e577]:
+                      - generic [ref=f155e578]:
+                        - generic [ref=f155e579]: "200"
+                        - generic [ref=f155e580]: tahmini
+                    - cell "Kaybedildi" [ref=f155e581]
+                    - cell "— —" [ref=f155e585]:
+                      - generic [ref=f155e586]:
+                        - generic [ref=f155e587]: —
+                        - generic [ref=f155e588]: —
+                  - row [ref=f155e589]:
+                    - cell [ref=f155e590]:
+                      - link "Polat Otomotiv bahar galası ETK-2026-0005 · Polat Otomotiv" [ref=f155e591] [cursor=pointer]:
+                        - /url: /etkinlikler/8a2c6393-16c8-44f8-9cb0-06b3fa424831
+                        - generic [ref=f155e592]: Polat Otomotiv bahar galası
+                        - generic [ref=f155e593]: ETK-2026-0005 · Polat Otomotiv
+                    - cell "11 Ara 2026 19:30 Gala / balo · 1 oturum" [ref=f155e594]:
+                      - generic [ref=f155e595]:
+                        - generic [ref=f155e596]: 11 Ara 2026 19:30
+                        - generic [ref=f155e597]: Gala / balo · 1 oturum
+                    - cell "180 garanti" [ref=f155e598]:
+                      - generic [ref=f155e599]:
+                        - generic [ref=f155e600]: "180"
+                        - generic [ref=f155e601]: garanti
+                    - cell "İptal" [ref=f155e602]
+                    - cell "248.500,00 TRY 51.500,00 TRY iade edilecek" [ref=f155e606]:
+                      - generic [ref=f155e607]:
+                        - generic [ref=f155e608]: 248.500,00 TRY
+                        - generic [ref=f155e609]: 51.500,00 TRY iade edilecek
+                  - row [ref=f155e610]:
+                    - cell [ref=f155e611]:
+                      - link "Yıl sonu personel partisi ETK-2026-0009 · Anadolu Sigorta A.Ş." [ref=f155e612] [cursor=pointer]:
+                        - /url: /etkinlikler/8037ac8a-dec6-4c34-8ffc-08cc14424927
+                        - generic [ref=f155e613]: Yıl sonu personel partisi
+                        - generic [ref=f155e614]: ETK-2026-0009 · Anadolu Sigorta A.Ş.
+                    - cell "26 Ara 2026 20:00 Gala / balo · 1 oturum" [ref=f155e615]:
+                      - generic [ref=f155e616]:
+                        - generic [ref=f155e617]: 26 Ara 2026 20:00
+                        - generic [ref=f155e618]: Gala / balo · 1 oturum
+                    - cell "300 tahmini" [ref=f155e619]:
+                      - generic [ref=f155e620]:
+                        - generic [ref=f155e621]: "300"
+                        - generic [ref=f155e622]: tahmini
+                    - cell "Talep" [ref=f155e623]
+                    - cell "860.000,00 TRY 860.000,00 TRY kalan" [ref=f155e627]:
+                      - generic [ref=f155e628]:
+                        - generic [ref=f155e629]: 860.000,00 TRY
+                        - generic [ref=f155e630]: 860.000,00 TRY kalan
+                  - row [ref=f155e631]:
+                    - cell [ref=f155e632]:
+                      - link "Doğum günü kokteyli ETK-2026-0010 · Zeynep Arslan" [ref=f155e633] [cursor=pointer]:
+                        - /url: /etkinlikler/05c48960-6179-4a56-9cc3-8554474f2287
+                        - generic [ref=f155e634]: Doğum günü kokteyli
+                        - generic [ref=f155e635]: ETK-2026-0010 · Zeynep Arslan
+                    - cell "Program yok Doğum günü · 0 oturum" [ref=f155e636]:
+                      - generic [ref=f155e637]:
+                        - generic [ref=f155e638]: Program yok
+                        - generic [ref=f155e639]: Doğum günü · 0 oturum
+                    - cell "60 tahmini" [ref=f155e640]:
+                      - generic [ref=f155e641]:
+                        - generic [ref=f155e642]: "60"
+                        - generic [ref=f155e643]: tahmini
+                    - cell "Talep" [ref=f155e644]
+                    - cell "0,00 TRY —" [ref=f155e648]:
+                      - generic [ref=f155e649]:
+                        - generic [ref=f155e650]: 0,00 TRY
+                        - generic [ref=f155e651]: —
+              - paragraph [ref=f155e653]: Toplam 11 kayıt
+  - status

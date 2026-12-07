@@ -1,0 +1,326 @@
+- generic [ref=f31e2]:
+  - generic [ref=f31e6]:
+    - link "İçeriğe geç" [ref=f31e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f31e8]:
+      - generic [ref=f31e9]:
+        - generic [ref=f31e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f31e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f31e12]:
+              - generic [ref=f31e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f31e14]
+        - generic [ref=f31e22]:
+          - generic [ref=f31e23]: Demo Otel
+          - generic [ref=f31e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f31e25]:
+          - generic [ref=f31e26]:
+            - paragraph [ref=f31e27]: Genel
+            - list [ref=f31e28]:
+              - listitem [ref=f31e29]:
+                - link "Panel" [ref=f31e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f31e38]:
+                - link "Görevler 7 manuel görev açık, 7 tanesini kimse üstlenmedi" [ref=f31e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f31e43]: Görevler
+                  - generic [aria-hidden] [ref=f31e44]: "7"
+                  - generic [ref=f31e45]: 7 manuel görev açık, 7 tanesini kimse üstlenmedi
+              - listitem [ref=f31e46]:
+                - link "Kılavuz" [ref=f31e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f31e52]:
+            - paragraph [ref=f31e53]: Ön büro
+            - list [ref=f31e54]:
+              - listitem [ref=f31e55]:
+                - button "Giriş / çıkış" [ref=f31e56]
+              - listitem [ref=f31e63]:
+                - button "Rezervasyonlar" [ref=f31e64]
+              - listitem [ref=f31e70]:
+                - link "Oda planı" [ref=f31e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f31e77]:
+                - button "Odalar" [ref=f31e78]
+              - listitem [ref=f31e86]:
+                - link "Misafirler" [ref=f31e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f31e94]:
+                - link "Folyolar" [ref=f31e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f31e101]:
+                - button "Kasa" [ref=f31e102]
+              - listitem [ref=f31e109]:
+                - link "Sanal POS" [ref=f31e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f31e115]:
+                - link "KBS" [ref=f31e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f31e122]:
+                - link "Mesajlar" [ref=f31e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f31e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f31e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f31e135]: İstekler
+                  - generic [aria-hidden] [ref=f31e136]: "1"
+                  - generic [ref=f31e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f31e138]:
+                - button "Gün kapanış" [ref=f31e139]
+          - generic [ref=f31e146]:
+            - paragraph [ref=f31e147]: Kat ve teknik
+            - list [ref=f31e148]:
+              - listitem [ref=f31e149]:
+                - button "Kat hizmetleri" [ref=f31e150]
+              - listitem [ref=f31e157]:
+                - button "Minibar & çamaşır" [ref=f31e158]
+              - listitem [ref=f31e165]:
+                - link "Toplanacak tepsiler" [ref=f31e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f31e171]:
+                - link "Kayıp eşya" [ref=f31e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f31e179]:
+                - button "Teknik servis" [ref=f31e180]
+          - generic [ref=f31e186]:
+            - paragraph [ref=f31e187]: Satış ve pazarlama
+            - list [ref=f31e188]:
+              - listitem [ref=f31e189]:
+                - link "Satış CRM" [ref=f31e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f31e195]:
+                - link "Acenteler" [ref=f31e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f31e202]:
+                - link "Acente primleri" [ref=f31e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f31e209]:
+                - link "Kanallar" [ref=f31e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f31e216]:
+                - link "Promosyonlar" [ref=f31e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f31e224]:
+                - link "Sadakat" [ref=f31e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f31e230]:
+                - link "Anketler" [ref=f31e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f31e236]:
+                - link "Yorumlar" [ref=f31e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f31e242]:
+            - paragraph [ref=f31e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f31e244]:
+              - listitem [ref=f31e245]:
+                - button "Restoran" [ref=f31e246]
+              - listitem [ref=f31e253]:
+                - button "Mutfak" [ref=f31e254]
+              - listitem [ref=f31e260]:
+                - link "Etkinlikler" [ref=f31e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f31e267]:
+                - link "Spa" [ref=f31e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f31e274]:
+            - paragraph [ref=f31e275]: Finans ve raporlar
+            - list [ref=f31e276]:
+              - listitem [ref=f31e277]:
+                - button "Faturalar" [ref=f31e278]
+              - listitem [ref=f31e285]:
+                - button "Ön muhasebe" [ref=f31e286]
+              - listitem [ref=f31e293]:
+                - button "Genel muhasebe" [ref=f31e294]
+              - listitem [ref=f31e300]:
+                - link "Bütçe" [ref=f31e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f31e307]:
+                - button "Raporlar" [ref=f31e308]
+          - generic [ref=f31e315]:
+            - paragraph [ref=f31e316]: Satın alma ve stok
+            - list [ref=f31e317]:
+              - listitem [ref=f31e318]:
+                - button "Satın alma" [ref=f31e319]
+              - listitem [ref=f31e327]:
+                - button "Stok" [ref=f31e328]
+              - listitem [ref=f31e336]:
+                - button "Demirbaş" [ref=f31e337]
+          - generic [ref=f31e344]:
+            - paragraph [ref=f31e345]: Personel
+            - list [ref=f31e346]:
+              - listitem [ref=f31e347]:
+                - link "Personel" [ref=f31e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f31e355]:
+                - button "Bordro" [ref=f31e356]
+              - listitem [ref=f31e363]:
+                - button "İK" [ref=f31e364]
+              - listitem [ref=f31e371]:
+                - link "İzinlerim" [ref=f31e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f31e378]:
+            - paragraph [ref=f31e379]: Yönetim
+            - list [ref=f31e380]:
+              - listitem [ref=f31e381]:
+                - button "Onaylar" [ref=f31e382]
+              - listitem [ref=f31e388]:
+                - link "Fiyat önerileri" [ref=f31e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f31e395]:
+                - button "Bildirimler" [ref=f31e396]
+              - listitem [ref=f31e403]:
+                - button "Aktivite" [ref=f31e404]
+              - listitem [ref=f31e410]:
+                - link "Excel'den yükle" [ref=f31e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f31e416]:
+                - link "Eski sistemden geçiş" [ref=f31e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f31e423]:
+                - button "Zincir" [ref=f31e424]
+              - listitem [ref=f31e431]:
+                - button "Donanım" [ref=f31e432]
+              - listitem [ref=f31e439]:
+                - button "Entegrasyon" [ref=f31e440]
+              - listitem [ref=f31e447]:
+                - link "Aktörler" [ref=f31e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f31e455]:
+                - button "Ayarlar" [ref=f31e456]
+    - generic [ref=f31e463]:
+      - banner [ref=f31e464]:
+        - generic [ref=f31e465]:
+          - button "Menüyü aç" [ref=f31e466]
+          - navigation "Konum" [ref=f31e469]:
+            - list [ref=f31e470]:
+              - listitem [ref=f31e471]:
+                - generic [ref=f31e472]: Satış ve pazarlama
+              - listitem [ref=f31e475]:
+                - generic [ref=f31e476]: Anketler
+        - generic [ref=f31e477]:
+          - link "21 iş onay bekliyor" [ref=f31e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f31e481]: "21"
+            - generic [ref=f31e482]: onay
+          - generic [ref=f31e483]:
+            - button "Uyarılar, 95 yeni" [ref=f31e484]:
+              - generic [aria-hidden] [ref=f31e488]: "95"
+            - generic [ref=f31e489]: 95 yeni uyarı
+          - button "Tam ekran" [ref=f31e490]
+          - button "Admin Yönetici" [ref=f31e494]:
+            - generic [aria-hidden] [ref=f31e495]: A
+            - generic [ref=f31e496]:
+              - generic [ref=f31e497]: Admin
+              - generic [ref=f31e498]: Yönetici
+      - main [ref=f31e501]:
+        - generic [ref=f31e503]:
+          - generic [ref=f31e505]:
+            - heading "Anket ve memnuniyet" [level=1] [ref=f31e506]
+            - paragraph [ref=f31e507]: "Çıkıştan sonra ve konaklama içinde misafire giden anketler: NPS, bölüm puanları, yorumlar ve AI özeti; düşük puanın takibi."
+          - navigation "Anket sayfaları" [ref=f31e508]:
+            - list [ref=f31e509]:
+              - listitem [ref=f31e510]:
+                - link "Rapor" [ref=f31e511] [cursor=pointer]:
+                  - /url: /anketler/rapor
+              - listitem [ref=f31e515]:
+                - link "Cevaplar" [ref=f31e516] [cursor=pointer]:
+                  - /url: /anketler/cevaplar
+              - listitem [ref=f31e519]:
+                - link "Takip" [ref=f31e520] [cursor=pointer]:
+                  - /url: /anketler/takip
+              - listitem [ref=f31e524]:
+                - link "Sorular" [ref=f31e525] [cursor=pointer]:
+                  - /url: /anketler/tasarim
+              - listitem [ref=f31e528]:
+                - link "Ayarlar" [ref=f31e529] [cursor=pointer]:
+                  - /url: /anketler/ayarlar
+          - generic [ref=f31e549]:
+            - generic [ref=f31e639]:
+              - paragraph [ref=f31e640]: Bağlantı adresi yok
+              - generic [ref=f31e641]:
+                - text: Anket bağlantısı otelin herkese açık adresiyle kurulur; misafir portalı ayarlarında adres girilmeden anket gitmez.
+                - link "Misafir portalı ayarları" [ref=f31e642] [cursor=pointer]:
+                  - /url: /on-buro/online-check-in/ayarlar
+            - generic [ref=f31e643]: "Açık bildirim kanalı yok (e-posta / SMS): anketler gitmez. Ayarlar → Bildirimler."
+            - region "Çıkış sonrası anket" [ref=f31e550]:
+              - generic [ref=f31e552]:
+                - heading "Çıkış sonrası anket" [level=2] [ref=f31e553]
+                - paragraph [ref=f31e554]: Çıkış yapmış misafire, çıkış gününden sonra ayardaki saatte gider (en fazla iki gün geç).
+              - generic [ref=f31e555]:
+                - generic [ref=f31e556]:
+                  - checkbox "Çıkış sonrası anket açık" [checked] [ref=f31e558] [cursor=pointer]
+                  - generic [ref=f31e559] [cursor=pointer]: Çıkış sonrası anket açık
+                - generic [ref=f31e560]:
+                  - generic [ref=f31e561]:
+                    - generic [ref=f31e562]:
+                      - generic [ref=f31e563]: Çıkıştan kaç gün sonra
+                      - textbox "Çıkıştan kaç gün sonra" [ref=f31e564]: "0"
+                    - paragraph [ref=f31e565]: "0–7; 0: aynı gün"
+                  - generic [ref=f31e566]:
+                    - generic [ref=f31e567]:
+                      - generic [ref=f31e568]: Gönderim saati (otel saatiyle)
+                      - textbox "Gönderim saati (otel saatiyle)" [ref=f31e569]: "6"
+                    - paragraph [ref=f31e570]: 6–21
+            - region "Ara anket" [ref=f31e571]:
+              - generic [ref=f31e573]:
+                - heading "Ara anket" [level=2] [ref=f31e574]
+                - paragraph [ref=f31e575]: "İçerideki misafire girişin ertesi günü 1–2 soru: sorun konaklama bitmeden çözülsün. Düşük puan resepsiyonun ziline kritik uyarı düşer."
+              - generic [ref=f31e576]:
+                - generic [ref=f31e577]:
+                  - checkbox "Ara anket açık" [checked] [ref=f31e579] [cursor=pointer]
+                  - generic [ref=f31e580] [cursor=pointer]: Ara anket açık
+                - generic [ref=f31e581]:
+                  - generic [ref=f31e582]:
+                    - generic [ref=f31e583]:
+                      - generic [ref=f31e584]: Gönderim saati (otel saatiyle)
+                      - textbox "Gönderim saati (otel saatiyle)" [ref=f31e585]: "18"
+                    - paragraph [ref=f31e586]: 9–21
+                  - generic [ref=f31e587]:
+                    - generic [ref=f31e588]:
+                      - generic [ref=f31e589]: En kısa konaklama (gece)
+                      - textbox "En kısa konaklama (gece)" [ref=f31e590]: "2"
+                    - paragraph [ref=f31e591]: 2–14; daha kısaya gitmez
+            - region "Gönderim kuralları ve düşük puan" [ref=f31e592]:
+              - generic [ref=f31e594]:
+                - heading "Gönderim kuralları ve düşük puan" [level=2] [ref=f31e595]
+                - paragraph [ref=f31e596]: "Düşük puan takip kaydı açar: kim aradı, ne yapıldı, nasıl kapandı."
+              - generic [ref=f31e597]:
+                - generic [ref=f31e598]:
+                  - generic [ref=f31e599]:
+                    - generic [ref=f31e600]: Aynı misafire en az kaç gün arayla
+                    - textbox "Aynı misafire en az kaç gün arayla" [ref=f31e601]: "30"
+                  - paragraph [ref=f31e602]: 0–365; sık gelen misafir her konaklamada anket almasın
+                - generic [ref=f31e603]:
+                  - generic [ref=f31e604]:
+                    - generic [ref=f31e605]: Bağlantı kaç gün geçerli
+                    - textbox "Bağlantı kaç gün geçerli" [ref=f31e606]: "14"
+                  - paragraph [ref=f31e607]: 3–60
+                - generic [ref=f31e608]:
+                  - generic [ref=f31e609]:
+                    - generic [ref=f31e610]: NPS bu ve altıysa düşük
+                    - textbox "NPS bu ve altıysa düşük" [ref=f31e611]: "6"
+                  - paragraph [ref=f31e612]: 0–8; sektörde 0–6 "eleştiren"
+                - generic [ref=f31e613]:
+                  - generic [ref=f31e614]:
+                    - generic [ref=f31e615]: Herhangi bir puan bu ve altıysa düşük
+                    - textbox "Herhangi bir puan bu ve altıysa düşük" [ref=f31e616]: "2"
+                  - paragraph [ref=f31e617]: 1–3 (1–5 ölçeğinde)
+            - region "Yorum bağlantıları" [ref=f31e618]:
+              - generic [ref=f31e620]:
+                - heading "Yorum bağlantıları" [level=2] [ref=f31e621]
+                - paragraph [ref=f31e622]: Anketi bitiren her misafire, puanından bağımsız gösterilir. Yalnız memnunlara göstermek Google kurallarına aykırıdır.
+              - generic [ref=f31e623]:
+                - generic [ref=f31e625]:
+                  - generic [ref=f31e626]: Google yorum bağlantısı
+                  - textbox "Google yorum bağlantısı" [ref=f31e627]:
+                    - /placeholder: https://g.page/r/…/review
+                    - text: https://g.page/r/demo-otel/review
+                - generic [ref=f31e629]:
+                  - generic [ref=f31e630]: TripAdvisor bağlantısı
+                  - textbox "TripAdvisor bağlantısı" [ref=f31e631]:
+                    - /placeholder: https://www.tripadvisor.com/…
+            - button "Kaydet" [ref=f31e633]
+  - status:
+    - generic [ref=f31e648]:
+      - generic [ref=f31e653]: Anket ayarları kaydedildi
+      - button "Bildirimi kapat" [ref=f31e654]

@@ -1,0 +1,527 @@
+- generic [ref=f140e2]:
+  - generic [ref=f140e6]:
+    - link "İçeriğe geç" [ref=f140e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f140e8]:
+      - generic [ref=f140e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f140e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f140e12]:
+            - generic [ref=f140e13]: Flex
+            - text: Hotel
+        - generic [ref=f140e19]:
+          - generic [ref=f140e20]: Demo Otel
+          - generic [ref=f140e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f140e22]:
+          - generic [ref=f140e23]:
+            - paragraph [ref=f140e24]: Genel
+            - list [ref=f140e25]:
+              - listitem [ref=f140e26]:
+                - link "Panel" [ref=f140e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f140e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f140e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f140e40]: Görevler
+                  - generic [aria-hidden] [ref=f140e41]: "2"
+                  - generic [ref=f140e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f140e43]:
+                - link "Kılavuz" [ref=f140e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f140e49]:
+            - paragraph [ref=f140e50]: Ön büro
+            - list [ref=f140e51]:
+              - listitem [ref=f140e52]:
+                - button "Giriş / çıkış" [ref=f140e53]
+              - listitem [ref=f140e60]:
+                - button "Rezervasyonlar" [ref=f140e61]
+              - listitem [ref=f140e67]:
+                - link "Oda planı" [ref=f140e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f140e74]:
+                - button "Odalar" [ref=f140e75]
+              - listitem [ref=f140e83]:
+                - link "Misafirler" [ref=f140e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f140e91]:
+                - link "Folyolar" [ref=f140e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f140e98]:
+                - button "Kasa" [ref=f140e99]
+              - listitem [ref=f140e106]:
+                - link "Sanal POS" [ref=f140e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f140e112]:
+                - link "KBS" [ref=f140e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f140e119]:
+                - link "Mesajlar" [ref=f140e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f140e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f140e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f140e132]: İstekler
+                  - generic [aria-hidden] [ref=f140e133]: "1"
+                  - generic [ref=f140e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f140e135]:
+                - button "Gün kapanış" [ref=f140e136]
+          - generic [ref=f140e143]:
+            - paragraph [ref=f140e144]: Kat ve teknik
+            - list [ref=f140e145]:
+              - listitem [ref=f140e146]:
+                - button "Kat hizmetleri" [ref=f140e147]
+              - listitem [ref=f140e154]:
+                - button "Minibar & çamaşır" [ref=f140e155]
+              - listitem [ref=f140e162]:
+                - link "Toplanacak tepsiler" [ref=f140e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f140e168]:
+                - link "Kayıp eşya" [ref=f140e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f140e176]:
+                - button "Teknik servis" [ref=f140e177]
+          - generic [ref=f140e183]:
+            - paragraph [ref=f140e184]: Satış ve pazarlama
+            - list [ref=f140e185]:
+              - listitem [ref=f140e186]:
+                - link "Satış CRM" [ref=f140e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f140e192]:
+                - link "Acenteler" [ref=f140e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f140e199]:
+                - link "Acente primleri" [ref=f140e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f140e206]:
+                - link "Kanallar" [ref=f140e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f140e213]:
+                - link "Promosyonlar" [ref=f140e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f140e221]:
+                - link "Sadakat" [ref=f140e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f140e227]:
+                - link "Anketler" [ref=f140e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f140e233]:
+                - link "Yorumlar" [ref=f140e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f140e239]:
+            - paragraph [ref=f140e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f140e241]:
+              - listitem [ref=f140e242]:
+                - button "Restoran" [expanded] [ref=f140e243]
+                - list [ref=f140e250]:
+                  - listitem [ref=f140e251]:
+                    - link "Masa planı" [ref=f140e252] [cursor=pointer]:
+                      - /url: /pos/masalar
+                  - listitem [ref=f140e253]:
+                    - link "Mutfak ekranı" [ref=f140e254] [cursor=pointer]:
+                      - /url: /pos/mutfak-ekrani
+                  - listitem [ref=f140e255]:
+                    - link "Oda servisi" [ref=f140e256] [cursor=pointer]:
+                      - /url: /pos/oda-servisi
+                  - listitem [ref=f140e257]:
+                    - link "Paket servis" [ref=f140e258] [cursor=pointer]:
+                      - /url: /pos/paket
+                  - listitem [ref=f140e259]:
+                    - link "Adisyonlar" [ref=f140e260] [cursor=pointer]:
+                      - /url: /pos/adisyonlar
+                  - listitem [ref=f140e261]:
+                    - link "Vardiyalar" [ref=f140e262] [cursor=pointer]:
+                      - /url: /pos/vardiyalar
+                  - listitem [ref=f140e263]:
+                    - link "Satış raporu" [ref=f140e264] [cursor=pointer]:
+                      - /url: /pos/rapor
+                  - listitem [ref=f140e265]:
+                    - link "Menü ve tanımlar" [ref=f140e266] [cursor=pointer]:
+                      - /url: /pos/tanimlar
+              - listitem [ref=f140e267]:
+                - button "Mutfak" [ref=f140e268]
+              - listitem [ref=f140e274]:
+                - link "Etkinlikler" [ref=f140e275] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f140e281]:
+                - link "Spa" [ref=f140e282] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f140e288]:
+            - paragraph [ref=f140e289]: Finans ve raporlar
+            - list [ref=f140e290]:
+              - listitem [ref=f140e291]:
+                - button "Faturalar" [ref=f140e292]
+              - listitem [ref=f140e299]:
+                - button "Ön muhasebe" [ref=f140e300]
+              - listitem [ref=f140e307]:
+                - button "Genel muhasebe" [ref=f140e308]
+              - listitem [ref=f140e314]:
+                - link "Bütçe" [ref=f140e315] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f140e321]:
+                - button "Raporlar" [ref=f140e322]
+          - generic [ref=f140e329]:
+            - paragraph [ref=f140e330]: Satın alma ve stok
+            - list [ref=f140e331]:
+              - listitem [ref=f140e332]:
+                - button "Satın alma" [ref=f140e333]
+              - listitem [ref=f140e341]:
+                - button "Stok" [ref=f140e342]
+              - listitem [ref=f140e350]:
+                - button "Demirbaş" [ref=f140e351]
+          - generic [ref=f140e358]:
+            - paragraph [ref=f140e359]: Personel
+            - list [ref=f140e360]:
+              - listitem [ref=f140e361]:
+                - link "Personel" [ref=f140e362] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f140e369]:
+                - button "İK" [ref=f140e370]
+              - listitem [ref=f140e377]:
+                - link "İzinlerim" [ref=f140e378] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f140e384]:
+            - paragraph [ref=f140e385]: Yönetim
+            - list [ref=f140e386]:
+              - listitem [ref=f140e387]:
+                - button "Onaylar" [ref=f140e388]
+              - listitem [ref=f140e394]:
+                - link "Fiyat önerileri" [ref=f140e395] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f140e401]:
+                - button "Bildirimler" [ref=f140e402]
+              - listitem [ref=f140e409]:
+                - button "Aktivite" [ref=f140e410]
+              - listitem [ref=f140e416]:
+                - link "Excel'den yükle" [ref=f140e417] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f140e422]:
+                - button "Zincir" [ref=f140e423]
+              - listitem [ref=f140e430]:
+                - button "Donanım" [ref=f140e431]
+              - listitem [ref=f140e438]:
+                - button "Entegrasyon" [ref=f140e439]
+              - listitem [ref=f140e446]:
+                - link "Aktörler" [ref=f140e447] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f140e454]:
+                - link "Paketim" [ref=f140e455] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f140e462]:
+      - banner [ref=f140e463]:
+        - generic [ref=f140e464]:
+          - button "Menüyü daralt" [expanded] [ref=f140e465]
+          - navigation "Konum" [ref=f140e469]:
+            - list [ref=f140e470]:
+              - listitem [ref=f140e471]:
+                - generic [ref=f140e472]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f140e475]:
+                - generic [ref=f140e476]: Restoran
+              - listitem [ref=f140e479]:
+                - generic [ref=f140e480]: Masa planı
+        - generic [ref=f140e481]:
+          - link "16 iş onay bekliyor" [ref=f140e482] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f140e485]: "16"
+            - generic [ref=f140e486]: onay
+          - generic [ref=f140e487]:
+            - button "Uyarılar, 92 yeni" [ref=f140e488]:
+              - generic [aria-hidden] [ref=f140e492]: "92"
+            - generic [ref=f140e493]: 92 yeni uyarı
+          - button "Tam ekran" [ref=f140e494]
+          - button "Selin Arslan Müdür" [ref=f140e498]:
+            - generic [aria-hidden] [ref=f140e499]: SA
+            - generic [ref=f140e500]:
+              - generic [ref=f140e501]: Selin Arslan
+              - generic [ref=f140e502]: Müdür
+      - main [ref=f140e505]:
+        - generic [ref=f140e507]:
+          - generic [ref=f140e509]:
+            - heading "Restoran" [level=1] [ref=f140e510]
+            - paragraph [ref=f140e511]: Masa planı, oda servisi, paket servis, adisyon, sipariş, ödeme / odaya yaz ve garson vardiyası. İkram, iptal ve indirim şef garsonun; eşik üstü dört göz onaylı.
+          - navigation "Restoran sayfaları" [ref=f140e512]:
+            - list [ref=f140e513]:
+              - listitem [ref=f140e514]:
+                - link "Masa planı" [ref=f140e515] [cursor=pointer]:
+                  - /url: /pos/masalar
+              - listitem [ref=f140e519]:
+                - link "Mutfak ekranı" [ref=f140e520] [cursor=pointer]:
+                  - /url: /pos/mutfak-ekrani
+              - listitem [ref=f140e524]:
+                - link "Oda servisi" [ref=f140e525] [cursor=pointer]:
+                  - /url: /pos/oda-servisi
+              - listitem [ref=f140e530]:
+                - link "Paket servis" [ref=f140e531] [cursor=pointer]:
+                  - /url: /pos/paket
+              - listitem [ref=f140e536]:
+                - link "Adisyonlar" [ref=f140e537] [cursor=pointer]:
+                  - /url: /pos/adisyonlar
+              - listitem [ref=f140e540]:
+                - link "Vardiyalar" [ref=f140e541] [cursor=pointer]:
+                  - /url: /pos/vardiyalar
+              - listitem [ref=f140e545]:
+                - link "Satış raporu" [ref=f140e546] [cursor=pointer]:
+                  - /url: /pos/rapor
+              - listitem [ref=f140e550]:
+                - link "Menü ve tanımlar" [ref=f140e551] [cursor=pointer]:
+                  - /url: /pos/tanimlar
+          - generic [ref=f140e555]:
+            - region "Vardiyam" [ref=f140e556]:
+              - generic [ref=f140e557]: Vardiyam · açılış 12:45
+              - generic [ref=f140e561]:
+                - text: Avans
+                - strong [ref=f140e562]: 1.000,00 TRY
+              - generic [ref=f140e563]:
+                - text: Kasada olması gereken
+                - strong [ref=f140e564]: 1.960,00 TRY
+              - generic [ref=f140e565]:
+                - text: Açık adisyon
+                - strong [ref=f140e566]: "0"
+              - link "Vardiya ve kapanış" [ref=f140e567] [cursor=pointer]:
+                - /url: /pos/vardiyalar/878d5a0c-84f3-41ad-a74a-b287b1fd24af
+            - group "Satış noktası" [ref=f140e568]:
+              - button "Ana Restoran" [pressed] [ref=f140e569]
+              - button "Lobi Bar" [ref=f140e570]
+              - button "Havuz Bar" [ref=f140e571]
+            - generic [ref=f140e572]:
+              - generic [ref=f140e573]:
+                - generic [ref=f140e574]:
+                  - text: Boş
+                  - strong [ref=f140e576]: "32"
+                - generic [ref=f140e577]:
+                  - text: Dolu
+                  - strong [ref=f140e579]: "3"
+                - generic [ref=f140e580]:
+                  - text: Hesap istiyor
+                  - strong [ref=f140e582]: "1"
+                - button "Masasız adisyon" [ref=f140e583]
+              - region "İç salon" [ref=f140e586]:
+                - heading "İç salon" [level=3] [ref=f140e587]
+                - list [ref=f140e588]:
+                  - listitem [ref=f140e589]:
+                    - 'button "Masa 1: Boş" [ref=f140e590]':
+                      - generic [ref=f140e591]:
+                        - generic [ref=f140e592]: "1"
+                        - generic [ref=f140e593]: "4"
+                      - generic [ref=f140e598]: Boş
+                  - listitem [ref=f140e599]:
+                    - 'button "Masa 2: Boş" [ref=f140e600]':
+                      - generic [ref=f140e601]:
+                        - generic [ref=f140e602]: "2"
+                        - generic [ref=f140e603]: "4"
+                      - generic [ref=f140e608]: Boş
+                  - listitem [ref=f140e609]:
+                    - 'button "Masa 3: Dolu, ADS-2026-000374" [ref=f140e610]':
+                      - generic [ref=f140e611]:
+                        - generic [ref=f140e612]: "3"
+                        - generic [ref=f140e613]: "4"
+                      - generic [ref=f140e618]:
+                        - generic [ref=f140e619]: "#374 · 912 sa 32 dk"
+                        - generic [ref=f140e620]: 2.630,00 TRY
+                  - listitem [ref=f140e621]:
+                    - 'button "Masa 4: Boş" [ref=f140e622]':
+                      - generic [ref=f140e623]:
+                        - generic [ref=f140e624]: "4"
+                        - generic [ref=f140e625]: "4"
+                      - generic [ref=f140e630]: Boş
+                  - listitem [ref=f140e631]:
+                    - 'button "Masa 5: Hesap istiyor, ADS-2026-000375" [ref=f140e632]':
+                      - generic [ref=f140e633]:
+                        - generic [ref=f140e634]: "5"
+                        - generic [ref=f140e635]: "4"
+                      - generic [ref=f140e640]:
+                        - generic [ref=f140e641]: "#375 · 912 sa 32 dk"
+                        - generic [ref=f140e642]: 960,00 TRY
+                  - listitem [ref=f140e643]:
+                    - 'button "Masa 6: Boş" [ref=f140e644]':
+                      - generic [ref=f140e645]:
+                        - generic [ref=f140e646]: "6"
+                        - generic [ref=f140e647]: "4"
+                      - generic [ref=f140e652]: Boş
+                  - listitem [ref=f140e653]:
+                    - 'button "Masa 7: Dolu, ADS-2026-000376" [ref=f140e654]':
+                      - generic [ref=f140e655]:
+                        - generic [ref=f140e656]: "7"
+                        - generic [ref=f140e657]: "3"
+                      - generic [ref=f140e662]:
+                        - generic [ref=f140e663]: "#376 · 912 sa 32 dk"
+                        - generic [ref=f140e664]: 4.340,00 TRY
+                  - listitem [ref=f140e665]:
+                    - 'button "Masa 8: Boş" [ref=f140e666]':
+                      - generic [ref=f140e667]:
+                        - generic [ref=f140e668]: "8"
+                        - generic [ref=f140e669]: "4"
+                      - generic [ref=f140e674]: Boş
+                  - listitem [ref=f140e675]:
+                    - 'button "Masa 9: Boş" [ref=f140e676]':
+                      - generic [ref=f140e677]:
+                        - generic [ref=f140e678]: "9"
+                        - generic [ref=f140e679]: "4"
+                      - generic [ref=f140e684]: Boş
+                  - listitem [ref=f140e685]:
+                    - 'button "Masa 10: Boş" [ref=f140e686]':
+                      - generic [ref=f140e687]:
+                        - generic [ref=f140e688]: "10"
+                        - generic [ref=f140e689]: "4"
+                      - generic [ref=f140e694]: Boş
+                  - listitem [ref=f140e695]:
+                    - 'button "Masa 11: Boş" [ref=f140e696]':
+                      - generic [ref=f140e697]:
+                        - generic [ref=f140e698]: "11"
+                        - generic [ref=f140e699]: "4"
+                      - generic [ref=f140e704]: Boş
+                  - listitem [ref=f140e705]:
+                    - 'button "Masa 12: Boş" [ref=f140e706]':
+                      - generic [ref=f140e707]:
+                        - generic [ref=f140e708]: "12"
+                        - generic [ref=f140e709]: "4"
+                      - generic [ref=f140e714]: Boş
+                  - listitem [ref=f140e715]:
+                    - 'button "Masa 13: Boş" [ref=f140e716]':
+                      - generic [ref=f140e717]:
+                        - generic [ref=f140e718]: "13"
+                        - generic [ref=f140e719]: "4"
+                      - generic [ref=f140e724]: Boş
+                  - listitem [ref=f140e725]:
+                    - 'button "Masa 14: Boş" [ref=f140e726]':
+                      - generic [ref=f140e727]:
+                        - generic [ref=f140e728]: "14"
+                        - generic [ref=f140e729]: "4"
+                      - generic [ref=f140e734]: Boş
+                  - listitem [ref=f140e735]:
+                    - 'button "Masa 15: Boş" [ref=f140e736]':
+                      - generic [ref=f140e737]:
+                        - generic [ref=f140e738]: "15"
+                        - generic [ref=f140e739]: "4"
+                      - generic [ref=f140e744]: Boş
+                  - listitem [ref=f140e745]:
+                    - 'button "Masa 16: Boş" [ref=f140e746]':
+                      - generic [ref=f140e747]:
+                        - generic [ref=f140e748]: "16"
+                        - generic [ref=f140e749]: "4"
+                      - generic [ref=f140e754]: Boş
+                  - listitem [ref=f140e755]:
+                    - 'button "Masa 17: Boş" [ref=f140e756]':
+                      - generic [ref=f140e757]:
+                        - generic [ref=f140e758]: "17"
+                        - generic [ref=f140e759]: "4"
+                      - generic [ref=f140e764]: Boş
+                  - listitem [ref=f140e765]:
+                    - 'button "Masa 18: Boş" [ref=f140e766]':
+                      - generic [ref=f140e767]:
+                        - generic [ref=f140e768]: "18"
+                        - generic [ref=f140e769]: "4"
+                      - generic [ref=f140e774]: Boş
+                  - listitem [ref=f140e775]:
+                    - 'button "Masa 19: Boş" [ref=f140e776]':
+                      - generic [ref=f140e777]:
+                        - generic [ref=f140e778]: "19"
+                        - generic [ref=f140e779]: "4"
+                      - generic [ref=f140e784]: Boş
+                  - listitem [ref=f140e785]:
+                    - 'button "Masa 20: Boş" [ref=f140e786]':
+                      - generic [ref=f140e787]:
+                        - generic [ref=f140e788]: "20"
+                        - generic [ref=f140e789]: "4"
+                      - generic [ref=f140e794]: Boş
+                  - listitem [ref=f140e795]:
+                    - 'button "Masa 21: Boş" [ref=f140e796]':
+                      - generic [ref=f140e797]:
+                        - generic [ref=f140e798]: "21"
+                        - generic [ref=f140e799]: "4"
+                      - generic [ref=f140e804]: Boş
+                  - listitem [ref=f140e805]:
+                    - 'button "Masa 22: Boş" [ref=f140e806]':
+                      - generic [ref=f140e807]:
+                        - generic [ref=f140e808]: "22"
+                        - generic [ref=f140e809]: "4"
+                      - generic [ref=f140e814]: Boş
+                  - listitem [ref=f140e815]:
+                    - 'button "Masa 23: Boş" [ref=f140e816]':
+                      - generic [ref=f140e817]:
+                        - generic [ref=f140e818]: "23"
+                        - generic [ref=f140e819]: "4"
+                      - generic [ref=f140e824]: Boş
+                  - listitem [ref=f140e825]:
+                    - 'button "Masa 24: Boş" [ref=f140e826]':
+                      - generic [ref=f140e827]:
+                        - generic [ref=f140e828]: "24"
+                        - generic [ref=f140e829]: "4"
+                      - generic [ref=f140e834]: Boş
+              - region "Teras" [ref=f140e835]:
+                - heading "Teras" [level=3] [ref=f140e836]
+                - list [ref=f140e837]:
+                  - listitem [ref=f140e838]:
+                    - 'button "Masa T1: Dolu, ADS-2026-000377" [ref=f140e839]':
+                      - generic [ref=f140e840]:
+                        - generic [ref=f140e841]: T1
+                        - generic [ref=f140e842]: "3"
+                      - generic [ref=f140e847]:
+                        - generic [ref=f140e848]: "#377 · 912 sa 32 dk"
+                        - generic [ref=f140e849]: 1.820,00 TRY
+                  - listitem [ref=f140e850]:
+                    - 'button "Masa T2: Boş" [ref=f140e851]':
+                      - generic [ref=f140e852]:
+                        - generic [ref=f140e853]: T2
+                        - generic [ref=f140e854]: "4"
+                      - generic [ref=f140e859]: Boş
+                  - listitem [ref=f140e860]:
+                    - 'button "Masa T3: Boş" [ref=f140e861]':
+                      - generic [ref=f140e862]:
+                        - generic [ref=f140e863]: T3
+                        - generic [ref=f140e864]: "4"
+                      - generic [ref=f140e869]: Boş
+                  - listitem [ref=f140e870]:
+                    - 'button "Masa T4: Boş" [ref=f140e871]':
+                      - generic [ref=f140e872]:
+                        - generic [ref=f140e873]: T4
+                        - generic [ref=f140e874]: "4"
+                      - generic [ref=f140e879]: Boş
+                  - listitem [ref=f140e880]:
+                    - 'button "Masa T5: Boş" [ref=f140e881]':
+                      - generic [ref=f140e882]:
+                        - generic [ref=f140e883]: T5
+                        - generic [ref=f140e884]: "4"
+                      - generic [ref=f140e889]: Boş
+                  - listitem [ref=f140e890]:
+                    - 'button "Masa T6: Boş" [ref=f140e891]':
+                      - generic [ref=f140e892]:
+                        - generic [ref=f140e893]: T6
+                        - generic [ref=f140e894]: "4"
+                      - generic [ref=f140e899]: Boş
+                  - listitem [ref=f140e900]:
+                    - 'button "Masa T7: Boş" [ref=f140e901]':
+                      - generic [ref=f140e902]:
+                        - generic [ref=f140e903]: T7
+                        - generic [ref=f140e904]: "4"
+                      - generic [ref=f140e909]: Boş
+                  - listitem [ref=f140e910]:
+                    - 'button "Masa T8: Boş" [ref=f140e911]':
+                      - generic [ref=f140e912]:
+                        - generic [ref=f140e913]: T8
+                        - generic [ref=f140e914]: "4"
+                      - generic [ref=f140e919]: Boş
+                  - listitem [ref=f140e920]:
+                    - 'button "Masa T9: Boş" [ref=f140e921]':
+                      - generic [ref=f140e922]:
+                        - generic [ref=f140e923]: T9
+                        - generic [ref=f140e924]: "4"
+                      - generic [ref=f140e929]: Boş
+                  - listitem [ref=f140e930]:
+                    - 'button "Masa T10: Boş" [ref=f140e931]':
+                      - generic [ref=f140e932]:
+                        - generic [ref=f140e933]: T10
+                        - generic [ref=f140e934]: "4"
+                      - generic [ref=f140e939]: Boş
+                  - listitem [ref=f140e940]:
+                    - 'button "Masa T11: Boş" [ref=f140e941]':
+                      - generic [ref=f140e942]:
+                        - generic [ref=f140e943]: T11
+                        - generic [ref=f140e944]: "4"
+                      - generic [ref=f140e949]: Boş
+                  - listitem [ref=f140e950]:
+                    - 'button "Masa T12: Boş" [ref=f140e951]':
+                      - generic [ref=f140e952]:
+                        - generic [ref=f140e953]: T12
+                        - generic [ref=f140e954]: "4"
+                      - generic [ref=f140e959]: Boş
+  - status

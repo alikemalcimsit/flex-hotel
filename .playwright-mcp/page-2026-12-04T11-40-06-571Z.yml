@@ -1,0 +1,306 @@
+- generic [ref=f61e2]:
+  - generic [ref=f61e6]:
+    - link "İçeriğe geç" [ref=f61e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f61e8]:
+      - generic [ref=f61e9]:
+        - generic [ref=f61e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f61e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f61e12]:
+              - generic [ref=f61e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f61e14]
+        - generic [ref=f61e22]:
+          - generic [ref=f61e23]: Demo Otel
+          - generic [ref=f61e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f61e25]:
+          - generic [ref=f61e26]:
+            - paragraph [ref=f61e27]: Genel
+            - list [ref=f61e28]:
+              - listitem [ref=f61e29]:
+                - link "Panel" [ref=f61e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f61e38]:
+                - link "Görevler 10 manuel görev açık, 10 tanesini kimse üstlenmedi" [ref=f61e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f61e43]: Görevler
+                  - generic [aria-hidden] [ref=f61e44]: "10"
+                  - generic [ref=f61e45]: 10 manuel görev açık, 10 tanesini kimse üstlenmedi
+              - listitem [ref=f61e46]:
+                - link "Kılavuz" [ref=f61e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f61e52]:
+            - paragraph [ref=f61e53]: Ön büro
+            - list [ref=f61e54]:
+              - listitem [ref=f61e55]:
+                - button "Giriş / çıkış" [ref=f61e56]
+              - listitem [ref=f61e63]:
+                - button "Rezervasyonlar" [ref=f61e64]
+              - listitem [ref=f61e70]:
+                - link "Oda planı" [ref=f61e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f61e77]:
+                - button "Odalar" [ref=f61e78]
+              - listitem [ref=f61e86]:
+                - link "Misafirler" [ref=f61e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f61e94]:
+                - link "Folyolar" [ref=f61e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f61e101]:
+                - button "Kasa" [ref=f61e102]
+              - listitem [ref=f61e109]:
+                - link "Sanal POS" [ref=f61e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f61e115]:
+                - link "KBS" [ref=f61e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f61e122]:
+                - link "Mesajlar" [ref=f61e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f61e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f61e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f61e135]: İstekler
+                  - generic [aria-hidden] [ref=f61e136]: "1"
+                  - generic [ref=f61e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f61e138]:
+                - button "Gün kapanış" [ref=f61e139]
+          - generic [ref=f61e146]:
+            - paragraph [ref=f61e147]: Kat ve teknik
+            - list [ref=f61e148]:
+              - listitem [ref=f61e149]:
+                - button "Kat hizmetleri" [ref=f61e150]
+              - listitem [ref=f61e157]:
+                - button "Minibar & çamaşır" [ref=f61e158]
+              - listitem [ref=f61e165]:
+                - link "Toplanacak tepsiler" [ref=f61e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f61e171]:
+                - link "Kayıp eşya" [ref=f61e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f61e179]:
+                - button "Teknik servis" [ref=f61e180]
+          - generic [ref=f61e186]:
+            - paragraph [ref=f61e187]: Satış ve pazarlama
+            - list [ref=f61e188]:
+              - listitem [ref=f61e189]:
+                - link "Satış CRM" [ref=f61e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f61e195]:
+                - link "Acenteler" [ref=f61e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f61e202]:
+                - link "Acente primleri" [ref=f61e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f61e209]:
+                - link "Kanallar" [ref=f61e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f61e216]:
+                - link "Promosyonlar" [ref=f61e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f61e224]:
+                - link "Sadakat" [ref=f61e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f61e230]:
+                - link "Anketler" [ref=f61e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f61e236]:
+                - link "Yorumlar" [ref=f61e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f61e242]:
+            - paragraph [ref=f61e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f61e244]:
+              - listitem [ref=f61e245]:
+                - button "Restoran" [ref=f61e246]
+              - listitem [ref=f61e253]:
+                - button "Mutfak" [ref=f61e254]
+              - listitem [ref=f61e260]:
+                - link "Etkinlikler" [ref=f61e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f61e267]:
+                - link "Spa" [ref=f61e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f61e274]:
+            - paragraph [ref=f61e275]: Finans ve raporlar
+            - list [ref=f61e276]:
+              - listitem [ref=f61e277]:
+                - button "Faturalar" [ref=f61e278]
+              - listitem [ref=f61e285]:
+                - button "Ön muhasebe" [ref=f61e286]
+              - listitem [ref=f61e293]:
+                - button "Genel muhasebe" [ref=f61e294]
+              - listitem [ref=f61e300]:
+                - link "Bütçe" [ref=f61e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f61e307]:
+                - button "Raporlar" [ref=f61e308]
+          - generic [ref=f61e315]:
+            - paragraph [ref=f61e316]: Satın alma ve stok
+            - list [ref=f61e317]:
+              - listitem [ref=f61e318]:
+                - button "Satın alma" [ref=f61e319]
+              - listitem [ref=f61e327]:
+                - button "Stok" [ref=f61e328]
+              - listitem [ref=f61e336]:
+                - button "Demirbaş" [ref=f61e337]
+          - generic [ref=f61e344]:
+            - paragraph [ref=f61e345]: Personel
+            - list [ref=f61e346]:
+              - listitem [ref=f61e347]:
+                - link "Personel" [ref=f61e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f61e355]:
+                - button "Bordro" [ref=f61e356]
+              - listitem [ref=f61e363]:
+                - button "İK" [ref=f61e364]
+              - listitem [ref=f61e371]:
+                - link "İzinlerim" [ref=f61e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f61e378]:
+            - paragraph [ref=f61e379]: Yönetim
+            - list [ref=f61e380]:
+              - listitem [ref=f61e381]:
+                - button "Onaylar" [ref=f61e382]
+              - listitem [ref=f61e388]:
+                - link "Fiyat önerileri" [ref=f61e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f61e395]:
+                - button "Bildirimler" [ref=f61e396]
+              - listitem [ref=f61e403]:
+                - button "Aktivite" [ref=f61e404]
+              - listitem [ref=f61e410]:
+                - link "Excel'den yükle" [ref=f61e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f61e416]:
+                - link "Eski sistemden geçiş" [ref=f61e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f61e423]:
+                - button "Zincir" [ref=f61e424]
+              - listitem [ref=f61e431]:
+                - button "Donanım" [ref=f61e432]
+              - listitem [ref=f61e439]:
+                - button "Entegrasyon" [expanded] [ref=f61e440]
+                - list [ref=f61e447]:
+                  - listitem [ref=f61e448]:
+                    - link "Uygulamalar" [ref=f61e449] [cursor=pointer]:
+                      - /url: /entegrasyonlar/uygulamalar
+                  - listitem [ref=f61e450]:
+                    - link "Webhook teslimatları" [ref=f61e451] [cursor=pointer]:
+                      - /url: /entegrasyonlar/teslimatlar
+              - listitem [ref=f61e452]:
+                - link "Aktörler" [ref=f61e453] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f61e460]:
+                - button "Ayarlar" [ref=f61e461]
+    - generic [ref=f61e468]:
+      - banner [ref=f61e469]:
+        - generic [ref=f61e470]:
+          - button "Menüyü aç" [ref=f61e471]
+          - navigation "Konum" [ref=f61e474]:
+            - list [ref=f61e475]:
+              - listitem [ref=f61e476]:
+                - generic [ref=f61e477]: Yönetim
+              - listitem [ref=f61e480]:
+                - generic [ref=f61e481]: Entegrasyon
+              - listitem [ref=f61e484]:
+                - generic [ref=f61e485]: Uygulamalar
+        - generic [ref=f61e486]:
+          - 'button "Açık otel: Demo Otel. Başka otele geçmek için tıklayın." [ref=f61e488]':
+            - generic [ref=f61e492]: DEMO
+          - link "24 iş onay bekliyor" [ref=f61e495] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f61e498]: "24"
+            - generic [ref=f61e499]: onay
+          - generic [ref=f61e500]:
+            - button "Uyarılar, 99’dan fazla yeni" [ref=f61e501]:
+              - generic [aria-hidden] [ref=f61e505]: 99+
+            - generic [ref=f61e506]: 99+ yeni uyarı
+          - button "Tam ekran" [ref=f61e507]
+          - button "Admin Yönetici" [ref=f61e511]:
+            - generic [aria-hidden] [ref=f61e512]: A
+            - generic [ref=f61e513]:
+              - generic [ref=f61e514]: Admin
+              - generic [ref=f61e515]: Yönetici
+      - main [ref=f61e518]:
+        - generic [ref=f61e600]:
+          - link "Uygulamalar" [ref=f61e601] [cursor=pointer]:
+            - /url: /entegrasyonlar/uygulamalar
+          - generic [ref=f61e604]:
+            - generic [ref=f61e605]:
+              - heading "Kurumsal CRM (test)" [level=1] [ref=f61e606]
+              - paragraph [ref=f61e607]: Açıklama yok
+            - generic [ref=f61e609]:
+              - button "Düzenle" [ref=f61e610]
+              - button "Kapat" [ref=f61e613]
+              - button "Sil" [ref=f61e617]
+          - generic [ref=f61e620]:
+            - generic [ref=f61e621]: Açık
+            - generic [ref=f61e623]: Dakikada 10 istek
+            - generic [aria-hidden] [ref=f61e624]: ·
+            - generic [ref=f61e625]: Opsiyonlu — resepsiyon kesinleştirir
+            - generic [aria-hidden] [ref=f61e626]: ·
+            - generic [ref=f61e627]: it@demo-otel.test
+          - region "API anahtarları" [ref=f61e628]:
+            - generic [ref=f61e629]:
+              - generic [ref=f61e630]:
+                - heading "API anahtarları" [level=2] [ref=f61e631]
+                - paragraph [ref=f61e632]: Her ortam / sunucu için ayrı anahtar; sızan anahtar tek başına iptal edilir. En fazla 10 geçerli anahtar.
+              - button "Yeni anahtar" [ref=f61e634]
+            - paragraph [ref=f61e638]: Henüz anahtar yok. Dış sistem anahtarsız bağlanamaz.
+          - region "Webhook abonelikleri" [ref=f61e639]:
+            - generic [ref=f61e640]:
+              - generic [ref=f61e641]:
+                - heading "Webhook abonelikleri" [level=2] [ref=f61e642]
+                - paragraph [ref=f61e643]: Seçilen olaylar adrese imzalı POST olarak gider; başarısızsa ~45 saat boyunca yeniden denenir. En fazla 10 abonelik.
+              - button "Yeni abonelik" [ref=f61e645]
+            - paragraph [ref=f61e648]: "Abonelik yok: dış sistem değişiklikleri yalnız API'den çekerek öğrenir."
+          - dialog "Yeni anahtar — Kurumsal CRM (test)" [ref=f61e658]:
+            - generic [ref=f61e659]:
+              - heading "Yeni anahtar — Kurumsal CRM (test)" [level=2] [ref=f61e660]
+              - button "Kapat" [ref=f61e661]
+            - generic [ref=f61e665]:
+              - generic [ref=f61e666]:
+                - generic [ref=f61e667]: Ad
+                - textbox "Ad" [active] [ref=f61e668]:
+                  - /placeholder: ör. Üretim sunucusu
+                  - text: test-sunucu
+              - group "Kapsamlar" [ref=f61e669]:
+                - generic [ref=f61e671]:
+                  - checkbox "Müsaitlik ve fiyat Oda tipleri, tarih aralığında boş oda sayısı ve fiyat." [checked] [ref=f61e673] [cursor=pointer]
+                  - generic [ref=f61e674] [cursor=pointer]:
+                    - text: Müsaitlik ve fiyat
+                    - generic [ref=f61e675]: Oda tipleri, tarih aralığında boş oda sayısı ve fiyat.
+                - generic [ref=f61e676]:
+                  - checkbox "Rezervasyonları okuma Rezervasyon listesi ve ayrıntısı; misafirin yalnız adı. Değişenleri çekmek (senkron) için." [checked] [ref=f61e678] [cursor=pointer]
+                  - generic [ref=f61e679] [cursor=pointer]:
+                    - text: Rezervasyonları okuma
+                    - generic [ref=f61e680]: Rezervasyon listesi ve ayrıntısı; misafirin yalnız adı. Değişenleri çekmek (senkron) için.
+                - generic [ref=f61e681]:
+                  - checkbox "Rezervasyon açma / değiştirme / iptal Paneldeki kurallarla (fiyat motoru, müsaitlik, iptal cezası) rezervasyon açar; yalnız bu uygulamanın açtıklarını değiştirir / iptal eder." [ref=f61e683] [cursor=pointer]
+                  - generic [ref=f61e684] [cursor=pointer]:
+                    - text: Rezervasyon açma / değiştirme / iptal
+                    - generic [ref=f61e685]: Paneldeki kurallarla (fiyat motoru, müsaitlik, iptal cezası) rezervasyon açar; yalnız bu uygulamanın açtıklarını değiştirir / iptal eder.
+                - generic [ref=f61e686]:
+                  - checkbox "Misafir kartlarını okuma (ad, iletişim) Misafirin adı, e-postası, telefonu, uyruğu. Kimlik belgesi bilgisi API ile hiç verilmez." [ref=f61e688] [cursor=pointer]
+                  - generic [ref=f61e689] [cursor=pointer]:
+                    - text: Misafir kartlarını okuma (ad, iletişim)
+                    - generic [ref=f61e690]: Misafirin adı, e-postası, telefonu, uyruğu. Kimlik belgesi bilgisi API ile hiç verilmez.
+                - generic [ref=f61e691]:
+                  - 'checkbox "Yurt kapısı: kart okutma (turnike) Yalnız öğrenci yurdu türündeki tesiste: turnike / kart okuyucu kartı okutur, giriş-çıkış kaydı açılır; cevapta geçti / reddedildi ve öğrencinin yalnız adı döner." [ref=f61e693] [cursor=pointer]'
+                  - generic [ref=f61e694] [cursor=pointer]:
+                    - text: "Yurt kapısı: kart okutma (turnike)"
+                    - generic [ref=f61e695]: "Yalnız öğrenci yurdu türündeki tesiste: turnike / kart okuyucu kartı okutur, giriş-çıkış kaydı açılır; cevapta geçti / reddedildi ve öğrencinin yalnız adı döner."
+              - generic [ref=f61e696]:
+                - generic [ref=f61e697]: Geçerlilik
+                - combobox "Geçerlilik" [ref=f61e699] [cursor=pointer]:
+                  - option "Süresiz (iptal edilene kadar)"
+                  - option "30 gün" [selected]
+                  - option "90 gün"
+                  - option "180 gün"
+                  - option "365 gün"
+            - generic [ref=f61e700]:
+              - button "Vazgeç" [ref=f61e701]
+              - button "Anahtarı oluştur" [ref=f61e702]
+  - status

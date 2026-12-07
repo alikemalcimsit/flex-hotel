@@ -1,0 +1,370 @@
+- generic [ref=f64e2]:
+  - generic [ref=f64e6]:
+    - link "İçeriğe geç" [ref=f64e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f64e8]:
+      - generic [ref=f64e9]:
+        - generic [ref=f64e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f64e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f64e12]:
+              - generic [ref=f64e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f64e14]
+        - generic [ref=f64e22]:
+          - generic [ref=f64e23]: Demo Otel
+          - generic [ref=f64e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f64e25]:
+          - generic [ref=f64e26]:
+            - paragraph [ref=f64e27]: Genel
+            - list [ref=f64e28]:
+              - listitem [ref=f64e29]:
+                - link "Panel" [ref=f64e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f64e38]:
+                - link "Görevler 10 manuel görev açık, 10 tanesini kimse üstlenmedi" [ref=f64e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f64e43]: Görevler
+                  - generic [aria-hidden] [ref=f64e44]: "10"
+                  - generic [ref=f64e45]: 10 manuel görev açık, 10 tanesini kimse üstlenmedi
+              - listitem [ref=f64e46]:
+                - link "Kılavuz" [ref=f64e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f64e52]:
+            - paragraph [ref=f64e53]: Ön büro
+            - list [ref=f64e54]:
+              - listitem [ref=f64e55]:
+                - button "Giriş / çıkış" [ref=f64e56]
+              - listitem [ref=f64e63]:
+                - button "Rezervasyonlar" [ref=f64e64]
+              - listitem [ref=f64e70]:
+                - link "Oda planı" [ref=f64e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f64e77]:
+                - button "Odalar" [ref=f64e78]
+              - listitem [ref=f64e86]:
+                - link "Misafirler" [ref=f64e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f64e94]:
+                - link "Folyolar" [ref=f64e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f64e101]:
+                - button "Kasa" [ref=f64e102]
+              - listitem [ref=f64e109]:
+                - link "Sanal POS" [ref=f64e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f64e115]:
+                - link "KBS" [ref=f64e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f64e122]:
+                - link "Mesajlar" [ref=f64e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f64e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f64e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f64e135]: İstekler
+                  - generic [aria-hidden] [ref=f64e136]: "1"
+                  - generic [ref=f64e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f64e138]:
+                - button "Gün kapanış" [ref=f64e139]
+          - generic [ref=f64e146]:
+            - paragraph [ref=f64e147]: Kat ve teknik
+            - list [ref=f64e148]:
+              - listitem [ref=f64e149]:
+                - button "Kat hizmetleri" [ref=f64e150]
+              - listitem [ref=f64e157]:
+                - button "Minibar & çamaşır" [ref=f64e158]
+              - listitem [ref=f64e165]:
+                - link "Toplanacak tepsiler" [ref=f64e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f64e171]:
+                - link "Kayıp eşya" [ref=f64e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f64e179]:
+                - button "Teknik servis" [ref=f64e180]
+          - generic [ref=f64e186]:
+            - paragraph [ref=f64e187]: Satış ve pazarlama
+            - list [ref=f64e188]:
+              - listitem [ref=f64e189]:
+                - link "Satış CRM" [ref=f64e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f64e195]:
+                - link "Acenteler" [ref=f64e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f64e202]:
+                - link "Acente primleri" [ref=f64e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f64e209]:
+                - link "Kanallar" [ref=f64e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f64e216]:
+                - link "Promosyonlar" [ref=f64e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f64e224]:
+                - link "Sadakat" [ref=f64e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f64e230]:
+                - link "Anketler" [ref=f64e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f64e236]:
+                - link "Yorumlar" [ref=f64e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f64e242]:
+            - paragraph [ref=f64e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f64e244]:
+              - listitem [ref=f64e245]:
+                - button "Restoran" [ref=f64e246]
+              - listitem [ref=f64e253]:
+                - button "Mutfak" [ref=f64e254]
+              - listitem [ref=f64e260]:
+                - link "Etkinlikler" [ref=f64e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f64e267]:
+                - link "Spa" [ref=f64e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f64e274]:
+            - paragraph [ref=f64e275]: Finans ve raporlar
+            - list [ref=f64e276]:
+              - listitem [ref=f64e277]:
+                - button "Faturalar" [ref=f64e278]
+              - listitem [ref=f64e285]:
+                - button "Ön muhasebe" [ref=f64e286]
+              - listitem [ref=f64e293]:
+                - button "Genel muhasebe" [ref=f64e294]
+              - listitem [ref=f64e300]:
+                - link "Bütçe" [ref=f64e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f64e307]:
+                - button "Raporlar" [ref=f64e308]
+          - generic [ref=f64e315]:
+            - paragraph [ref=f64e316]: Satın alma ve stok
+            - list [ref=f64e317]:
+              - listitem [ref=f64e318]:
+                - button "Satın alma" [ref=f64e319]
+              - listitem [ref=f64e327]:
+                - button "Stok" [ref=f64e328]
+              - listitem [ref=f64e336]:
+                - button "Demirbaş" [ref=f64e337]
+          - generic [ref=f64e344]:
+            - paragraph [ref=f64e345]: Personel
+            - list [ref=f64e346]:
+              - listitem [ref=f64e347]:
+                - link "Personel" [ref=f64e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f64e355]:
+                - button "Bordro" [ref=f64e356]
+              - listitem [ref=f64e363]:
+                - button "İK" [ref=f64e364]
+              - listitem [ref=f64e371]:
+                - link "İzinlerim" [ref=f64e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f64e378]:
+            - paragraph [ref=f64e379]: Yönetim
+            - list [ref=f64e380]:
+              - listitem [ref=f64e381]:
+                - button "Onaylar" [ref=f64e382]
+              - listitem [ref=f64e388]:
+                - link "Fiyat önerileri" [ref=f64e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f64e395]:
+                - button "Bildirimler" [ref=f64e396]
+              - listitem [ref=f64e403]:
+                - button "Aktivite" [ref=f64e404]
+              - listitem [ref=f64e410]:
+                - link "Excel'den yükle" [ref=f64e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f64e416]:
+                - link "Eski sistemden geçiş" [ref=f64e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f64e423]:
+                - button "Zincir" [ref=f64e424]
+              - listitem [ref=f64e431]:
+                - button "Donanım" [expanded] [ref=f64e432]
+                - list [ref=f64e439]:
+                  - listitem [ref=f64e440]:
+                    - link "Cihazlar" [ref=f64e441] [cursor=pointer]:
+                      - /url: /donanim/cihazlar
+                  - listitem [ref=f64e442]:
+                    - link "Köprüler" [ref=f64e443] [cursor=pointer]:
+                      - /url: /donanim/kopruler
+                  - listitem [ref=f64e444]:
+                    - link "Komutlar" [ref=f64e445] [cursor=pointer]:
+                      - /url: /donanim/komutlar
+              - listitem [ref=f64e446]:
+                - button "Entegrasyon" [ref=f64e447]
+              - listitem [ref=f64e454]:
+                - link "Aktörler" [ref=f64e455] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f64e462]:
+                - button "Ayarlar" [ref=f64e463]
+    - generic [ref=f64e470]:
+      - banner [ref=f64e471]:
+        - generic [ref=f64e472]:
+          - button "Menüyü aç" [ref=f64e473]
+          - navigation "Konum" [ref=f64e476]:
+            - list [ref=f64e477]:
+              - listitem [ref=f64e478]:
+                - generic [ref=f64e479]: Yönetim
+              - listitem [ref=f64e482]:
+                - generic [ref=f64e483]: Donanım
+              - listitem [ref=f64e486]:
+                - generic [ref=f64e487]: Cihazlar
+        - generic [ref=f64e488]:
+          - 'button "Açık otel: Demo Otel. Başka otele geçmek için tıklayın." [ref=f64e490]':
+            - generic [ref=f64e494]: DEMO
+          - link "24 iş onay bekliyor" [ref=f64e497] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f64e500]: "24"
+            - generic [ref=f64e501]: onay
+          - generic [ref=f64e502]:
+            - button "Uyarılar, 99’dan fazla yeni" [ref=f64e503]:
+              - generic [aria-hidden] [ref=f64e507]: 99+
+            - generic [ref=f64e508]: 99+ yeni uyarı
+          - button "Tam ekran" [ref=f64e509]
+          - button "Admin Yönetici" [ref=f64e513]:
+            - generic [aria-hidden] [ref=f64e514]: A
+            - generic [ref=f64e515]:
+              - generic [ref=f64e516]: Admin
+              - generic [ref=f64e517]: Yönetici
+      - main [ref=f64e520]:
+        - generic [ref=f64e522]:
+          - generic [ref=f64e524]:
+            - heading "Donanım" [level=1] [ref=f64e525]
+            - paragraph [ref=f64e526]: Kapı kilidi, santral ve POS cihazı. Girişte kart kodlanır, oda telefonu açılır; çıkışta kapanır. Otelin ağındaki sistemlere köprü üzerinden bağlanılır.
+          - navigation "Donanım sayfaları" [ref=f64e527]:
+            - list [ref=f64e528]:
+              - listitem [ref=f64e529]:
+                - link "Cihazlar" [ref=f64e530] [cursor=pointer]:
+                  - /url: /donanim/cihazlar
+              - listitem [ref=f64e534]:
+                - link "Köprüler" [ref=f64e535] [cursor=pointer]:
+                  - /url: /donanim/kopruler
+              - listitem [ref=f64e540]:
+                - link "Komutlar" [ref=f64e541] [cursor=pointer]:
+                  - /url: /donanim/komutlar
+          - generic [ref=f64e544]:
+            - generic [ref=f64e545]:
+              - paragraph [ref=f64e546]: Her türden (kilit, santral, POS) tek açık cihaz olur. Test cihazları donanım olmadan bütün akışı dener.
+              - button "Yeni cihaz" [ref=f64e547]
+            - region "Santral" [ref=f64e551]:
+              - generic [ref=f64e552]:
+                - generic [ref=f64e553]:
+                  - heading "Santral" [level=2] [ref=f64e554]
+                  - paragraph [ref=f64e555]: Santral (oda telefonu) · Test santrali
+                - generic [ref=f64e556]: Kapalı
+              - generic [ref=f64e559]:
+                - generic [ref=f64e560]:
+                  - generic [ref=f64e561]: Hazır
+                  - generic [ref=f64e563]: Bilinmiyor
+                  - generic [ref=f64e565]: Köprüsüz (sunucuda)
+                - paragraph [ref=f64e567]: Sırada 0 komut
+                - generic [ref=f64e568]:
+                  - button "Bağlantıyı test et" [ref=f64e569]
+                  - button "Düzenle" [ref=f64e572]
+                  - button "Sil" [ref=f64e575]
+            - dialog "Yeni cihaz" [ref=f64e578]:
+              - generic [ref=f64e579]:
+                - heading "Yeni cihaz" [level=2] [ref=f64e580]
+                - button "Kapat" [ref=f64e581]
+              - generic [ref=f64e585]:
+                - generic [ref=f64e586]:
+                  - generic [ref=f64e587]:
+                    - generic [ref=f64e588]: Cihaz adı
+                    - textbox "Cihaz adı" [active] [ref=f64e589]:
+                      - /placeholder: ör. Kilit sistemi
+                  - generic [ref=f64e590]:
+                    - generic [ref=f64e591]: Tür
+                    - combobox "Tür" [ref=f64e593] [cursor=pointer]:
+                      - option "Kapı kilidi (kart kodlama)" [selected]
+                      - option "Santral (oda telefonu)"
+                      - option "POS cihazı (kart ödemesi)"
+                - group "Sistem" [ref=f64e594]:
+                  - generic [ref=f64e596]:
+                    - generic [ref=f64e597] [cursor=pointer]:
+                      - generic [ref=f64e598]:
+                        - 'radio "Test kilit sistemi Hazır Donanım olmadan bütün akışı dener: girişte kart kodlanır, çıkışta iptal olur. Hiçbir yere bağlanmaz." [checked] [ref=f64e599]'
+                        - generic [ref=f64e600]: Test kilit sistemi
+                        - generic [ref=f64e601]: Hazır
+                      - generic [ref=f64e603]: "Donanım olmadan bütün akışı dener: girişte kart kodlanır, çıkışta iptal olur. Hiçbir yere bağlanmaz."
+                    - generic [ref=f64e604] [cursor=pointer]:
+                      - generic [ref=f64e605]:
+                        - radio "Salto (PMS Industry Standard, TCP/IP) Yazıldı — saha denemesi bekliyor Salto'nun resmî arayüz dokümanı iş ortaklarına verilir; adaptör protokolün herkese açık MIT lisanslı istemcisine göre yazıldı. Yeni kart, kopya, çıkış. Oda taşımada eski oda iptal edilip yeni oda için kart istenir. Salto'da FIAS lisansı varsa \"FIAS kilit arayüzü\" de seçilebilir. Kaynak belge" [ref=f64e606]
+                        - generic [ref=f64e607]: Salto (PMS Industry Standard, TCP/IP)
+                        - generic [ref=f64e608]: Yazıldı — saha denemesi bekliyor
+                      - generic [ref=f64e610]: Salto'nun resmî arayüz dokümanı iş ortaklarına verilir; adaptör protokolün herkese açık MIT lisanslı istemcisine göre yazıldı. Yeni kart, kopya, çıkış. Oda taşımada eski oda iptal edilip yeni oda için kart istenir. Salto'da FIAS lisansı varsa "FIAS kilit arayüzü" de seçilebilir.
+                      - link "Kaynak belge" [ref=f64e611]:
+                        - /url: https://github.com/bookingexperts/salto
+                    - generic [ref=f64e612] [cursor=pointer]:
+                      - generic [ref=f64e613]:
+                        - 'radio "FIAS kilit arayüzü (Oracle / Fidelio uyumlu) Yazıldı — saha denemesi bekliyor Oracle''ın herkese açık FIAS 2.20.25 spesifikasyonundaki kart kayıtları (KR yeni / kopya, KD sil, KM taşı, KZ oku). Vingcard Visionline, Salto, dormakaba Ambiance, Onity gibi sistemlerin \"Fidelio / Opera\" arayüzü (lisansı varsa) bununla bağlanır. Köprü Oracle arayüzünün yerini alır: kilit sistemi köprüye bağlanır. Kaynak belge" [ref=f64e614]'
+                        - generic [ref=f64e615]: FIAS kilit arayüzü (Oracle / Fidelio uyumlu)
+                        - generic [ref=f64e616]: Yazıldı — saha denemesi bekliyor
+                      - generic [ref=f64e618]: "Oracle'ın herkese açık FIAS 2.20.25 spesifikasyonundaki kart kayıtları (KR yeni / kopya, KD sil, KM taşı, KZ oku). Vingcard Visionline, Salto, dormakaba Ambiance, Onity gibi sistemlerin \"Fidelio / Opera\" arayüzü (lisansı varsa) bununla bağlanır. Köprü Oracle arayüzünün yerini alır: kilit sistemi köprüye bağlanır."
+                      - link "Kaynak belge" [ref=f64e619]:
+                        - /url: https://docs.oracle.com/cd/E94145_01/docs/HGBU-HPI-IFC8-FIAS-Specification2.25.pdf
+                    - generic [ref=f64e620] [cursor=pointer]:
+                      - generic [ref=f64e621]:
+                        - radio "ASSA ABLOY Vingcard Visionline (doğrudan) Doküman bekliyor Visionline'ın doğrudan arayüzü iş ortağı programıyla verilir; doküman bekleniyor. Visionline'da FIAS (Opera) arayüz lisansı varsa bugün \"FIAS kilit arayüzü\"nü seçin." [ref=f64e622]
+                        - generic [ref=f64e623]: ASSA ABLOY Vingcard Visionline (doğrudan)
+                        - generic [ref=f64e624]: Doküman bekliyor
+                      - generic [ref=f64e626]: Visionline'ın doğrudan arayüzü iş ortağı programıyla verilir; doküman bekleniyor. Visionline'da FIAS (Opera) arayüz lisansı varsa bugün "FIAS kilit arayüzü"nü seçin.
+                    - generic [ref=f64e627] [cursor=pointer]:
+                      - generic [ref=f64e628]:
+                        - radio "dormakaba Ambiance / Saflok (doğrudan) Doküman bekliyor dormakaba'nın PMS arayüz dokümanı üreticiden istenmeli. Sistemde FIAS arayüzü varsa bugün \"FIAS kilit arayüzü\"nü seçin." [ref=f64e629]
+                        - generic [ref=f64e630]: dormakaba Ambiance / Saflok (doğrudan)
+                        - generic [ref=f64e631]: Doküman bekliyor
+                      - generic [ref=f64e633]: dormakaba'nın PMS arayüz dokümanı üreticiden istenmeli. Sistemde FIAS arayüzü varsa bugün "FIAS kilit arayüzü"nü seçin.
+                    - generic [ref=f64e634] [cursor=pointer]:
+                      - generic [ref=f64e635]:
+                        - radio "Onity (doğrudan) Doküman bekliyor Onity'nin PMS arayüz dokümanı üreticiden istenmeli. Sistemde FIAS arayüzü varsa bugün \"FIAS kilit arayüzü\"nü seçin." [ref=f64e636]
+                        - generic [ref=f64e637]: Onity (doğrudan)
+                        - generic [ref=f64e638]: Doküman bekliyor
+                      - generic [ref=f64e640]: Onity'nin PMS arayüz dokümanı üreticiden istenmeli. Sistemde FIAS arayüzü varsa bugün "FIAS kilit arayüzü"nü seçin.
+                - group "Bağlantı bilgileri" [ref=f64e641]:
+                  - generic [ref=f64e644]:
+                    - generic [ref=f64e645]: Test davranışı
+                    - combobox "Test davranışı" [ref=f64e647] [cursor=pointer]:
+                      - option "Kabul eder" [selected]
+                      - option "Reddeder (kalıcı hata → elle yapılacak görevi)"
+                      - option "Ulaşılamaz (geçici hata, yeniden denenir)"
+                - generic [ref=f64e648]:
+                  - generic [ref=f64e649]:
+                    - generic [ref=f64e650]: Köprü
+                    - combobox "Köprü" [ref=f64e652] [cursor=pointer]:
+                      - option "Köprüsüz (sunucuda çalışır)" [selected]
+                  - generic [ref=f64e653]:
+                    - generic [ref=f64e654]: Girişte varsayılan kart sayısı
+                    - combobox "Girişte varsayılan kart sayısı" [ref=f64e656] [cursor=pointer]:
+                      - 'option "0 (varsayılan: kart verilmez)"'
+                      - option "1"
+                      - option "2" [selected]
+                      - option "3"
+                      - option "4"
+                      - option "5"
+                      - option "6"
+                - group "Kodlayıcılar" [ref=f64e657]:
+                  - paragraph [ref=f64e659]: Kilit sistemindeki kodlayıcının kodu (ör. Salto'da kodlayıcı adı, FIAS'ta KC numarası) ve ekranda görünen adı. Girişte seçilir.
+                  - generic [ref=f64e660]:
+                    - generic [ref=f64e661]:
+                      - generic [ref=f64e662]: Kod
+                      - textbox "Kod" [ref=f64e663]: "1"
+                    - generic [ref=f64e664]:
+                      - generic [ref=f64e665]: Ad
+                      - textbox "Ad" [ref=f64e666]: Resepsiyon
+                    - button "Kodlayıcıyı kaldır" [ref=f64e667]
+                  - button "Kodlayıcı ekle" [ref=f64e671]
+                - generic [ref=f64e674]:
+                  - generic [ref=f64e675]:
+                    - checkbox "Girişte / çıkışta kendiliğinden çalışsın Kapalıysa yalnız elle (kart kopyala, yeniden kodla) komut gider." [checked] [ref=f64e677] [cursor=pointer]
+                    - generic [ref=f64e678] [cursor=pointer]:
+                      - text: Girişte / çıkışta kendiliğinden çalışsın
+                      - generic [ref=f64e679]: Kapalıysa yalnız elle (kart kopyala, yeniden kodla) komut gider.
+                  - generic [ref=f64e680]:
+                    - checkbox "Cihaz açık (canlı) Açıkken konaklama olayları bu cihaza komut gönderir. Türde tek açık cihaz olur." [ref=f64e682] [cursor=pointer]
+                    - generic [ref=f64e683] [cursor=pointer]:
+                      - text: Cihaz açık (canlı)
+                      - generic [ref=f64e684]: Açıkken konaklama olayları bu cihaza komut gönderir. Türde tek açık cihaz olur.
+              - generic [ref=f64e685]:
+                - button "Vazgeç" [ref=f64e686]
+                - button "Kaydet" [ref=f64e687]
+  - status

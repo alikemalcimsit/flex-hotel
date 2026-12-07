@@ -1,0 +1,282 @@
+- generic [ref=f13e2]:
+  - generic [ref=f13e6]:
+    - link "İçeriğe geç" [ref=f13e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f13e8]:
+      - generic [ref=f13e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f13e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f13e12]:
+            - generic [ref=f13e13]: Flex
+            - text: Hotel
+        - generic [ref=f13e19]:
+          - generic [ref=f13e20]: Demo Otel
+          - generic [ref=f13e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f13e22]:
+          - generic [ref=f13e23]:
+            - paragraph [ref=f13e24]: Genel
+            - list [ref=f13e25]:
+              - listitem [ref=f13e26]:
+                - link "Panel" [ref=f13e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f13e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f13e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f13e40]: Görevler
+                  - generic [aria-hidden] [ref=f13e41]: "2"
+                  - generic [ref=f13e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f13e43]:
+                - link "Kılavuz" [ref=f13e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f13e49]:
+            - paragraph [ref=f13e50]: Klinik
+            - list [ref=f13e51]:
+              - listitem [ref=f13e52]:
+                - link "Randevu takvimi" [ref=f13e53] [cursor=pointer]:
+                  - /url: /klinik/takvim
+              - listitem [ref=f13e59]:
+                - link "Hastalar" [ref=f13e60] [cursor=pointer]:
+                  - /url: /klinik/hastalar
+              - listitem [ref=f13e67]:
+                - link "Tedavi planları" [ref=f13e68] [cursor=pointer]:
+                  - /url: /klinik/tedavi-planlari
+              - listitem [ref=f13e75]:
+                - link "Hizmetler & hekimler" [ref=f13e76] [cursor=pointer]:
+                  - /url: /klinik/tanimlar
+              - listitem [ref=f13e81]:
+                - link "Klinik ayarı" [ref=f13e82] [cursor=pointer]:
+                  - /url: /klinik/ayar
+          - generic [ref=f13e88]:
+            - paragraph [ref=f13e89]: Ön büro
+            - list [ref=f13e90]:
+              - listitem [ref=f13e91]:
+                - button "Giriş / çıkış" [ref=f13e92]
+              - listitem [ref=f13e99]:
+                - button "Rezervasyonlar" [ref=f13e100]
+              - listitem [ref=f13e106]:
+                - link "Oda / yatak planı" [ref=f13e107] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f13e113]:
+                - link "Misafirler" [ref=f13e114] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f13e121]:
+                - link "Sadakat" [ref=f13e122] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f13e127]:
+                - link "KBS" [ref=f13e128] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f13e134]:
+                - link "Satış CRM" [ref=f13e135] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f13e140]:
+                - link "Folyolar" [ref=f13e141] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f13e147]:
+                - button "Kasa" [ref=f13e148]
+              - listitem [ref=f13e155]:
+                - link "Sanal POS" [ref=f13e156] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f13e161]:
+                - button "Minibar & çamaşır" [ref=f13e162]
+              - listitem [ref=f13e169]:
+                - button "Kat hizmetleri" [ref=f13e170]
+              - listitem [ref=f13e177]:
+                - link "Kayıp eşya" [ref=f13e178] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f13e185]:
+                - button "Teknik servis" [ref=f13e186]
+              - listitem [ref=f13e192]:
+                - button "Raporlar" [ref=f13e193]
+              - listitem [ref=f13e200]:
+                - button "Gün kapanış" [ref=f13e201]
+              - listitem [ref=f13e208]:
+                - link "Bütçe" [ref=f13e209] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f13e215]:
+                - link "Acenteler" [ref=f13e216] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f13e222]:
+                - link "Acente primleri" [ref=f13e223] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f13e229]:
+                - link "Etkinlikler" [ref=f13e230] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f13e236]:
+                - button "Restoran" [ref=f13e237]
+              - listitem [ref=f13e244]:
+                - link "Promosyonlar" [ref=f13e245] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f13e252]:
+                - link "Kanallar" [ref=f13e253] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f13e259]:
+                - link "Mesajlar" [ref=f13e260] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f13e265]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f13e266] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f13e272]: İstekler
+                  - generic [aria-hidden] [ref=f13e273]: "1"
+                  - generic [ref=f13e274]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f13e275]:
+                - link "Anketler" [ref=f13e276] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f13e281]:
+                - link "Yorumlar" [ref=f13e282] [cursor=pointer]:
+                  - /url: /yorumlar
+              - listitem [ref=f13e287]:
+                - link "Spa" [ref=f13e288] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f13e294]:
+                - button "Mutfak" [ref=f13e295]
+              - listitem [ref=f13e301]:
+                - button "Satın alma" [ref=f13e302]
+              - listitem [ref=f13e310]:
+                - button "Stok" [ref=f13e311]
+              - listitem [ref=f13e319]:
+                - button "Demirbaş" [ref=f13e320]
+              - listitem [ref=f13e327]:
+                - button "Faturalar" [ref=f13e328]
+              - listitem [ref=f13e335]:
+                - link "Personel" [ref=f13e336] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f13e343]:
+                - button "Bordro" [ref=f13e344]
+              - listitem [ref=f13e351]:
+                - button "İK" [ref=f13e352]
+              - listitem [ref=f13e359]:
+                - link "İzinlerim" [ref=f13e360] [cursor=pointer]:
+                  - /url: /ik/benim
+              - listitem [ref=f13e366]:
+                - button "Ön muhasebe" [ref=f13e367]
+              - listitem [ref=f13e374]:
+                - button "Genel muhasebe" [ref=f13e375]
+              - listitem [ref=f13e381]:
+                - link "Toplanacak tepsiler" [ref=f13e382] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f13e387]:
+                - button "Muayene odaları" [ref=f13e388]
+          - generic [ref=f13e396]:
+            - paragraph [ref=f13e397]: Yönetim
+            - list [ref=f13e398]:
+              - listitem [ref=f13e399]:
+                - button "Onaylar" [ref=f13e400]
+              - listitem [ref=f13e406]:
+                - link "Fiyat önerileri" [ref=f13e407] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f13e413]:
+                - button "Bildirimler" [ref=f13e414]
+              - listitem [ref=f13e421]:
+                - button "Aktivite" [ref=f13e422]
+              - listitem [ref=f13e428]:
+                - link "Excel'den yükle" [ref=f13e429] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f13e434]:
+                - button "Zincir" [ref=f13e435]
+              - listitem [ref=f13e442]:
+                - button "Donanım" [ref=f13e443]
+              - listitem [ref=f13e450]:
+                - button "Entegrasyon" [ref=f13e451]
+              - listitem [ref=f13e458]:
+                - link "Aktörler" [ref=f13e459] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f13e466]:
+                - button "Ayarlar" [ref=f13e467]
+    - generic [ref=f13e474]:
+      - banner [ref=f13e475]:
+        - generic [ref=f13e476]:
+          - button "Menüyü daralt" [expanded] [ref=f13e477]
+          - navigation "Konum" [ref=f13e481]:
+            - list [ref=f13e482]:
+              - listitem [ref=f13e483]:
+                - generic [ref=f13e484]: Klinik
+              - listitem [ref=f13e487]:
+                - generic [ref=f13e488]: Hizmetler & hekimler
+        - generic [ref=f13e489]:
+          - generic [ref=f13e490]:
+            - button "Uyarılar, 40 yeni" [ref=f13e491]:
+              - generic [aria-hidden] [ref=f13e495]: "40"
+            - generic [ref=f13e496]: 40 yeni uyarı
+          - button "Tam ekran" [ref=f13e497]
+          - button "Admin Yönetici" [ref=f13e501]:
+            - generic [aria-hidden] [ref=f13e502]: A
+            - generic [ref=f13e503]:
+              - generic [ref=f13e504]: Admin
+              - generic [ref=f13e505]: Yönetici
+      - main [ref=f13e508]:
+        - generic [ref=f13e509]:
+          - generic [ref=f13e510]:
+            - generic [ref=f13e512]:
+              - heading "Hizmetler & hekimler" [level=1] [ref=f13e513]
+              - paragraph [ref=f13e514]: Hizmet kataloğu, hekimler ve çalışma saatleri, izinler, uzmanlıklar ve cihazlar. Muayene odaları / yataklar çekirdeğin odalarıdır.
+            - generic [ref=f13e515]:
+              - generic [ref=f13e516]:
+                - heading "Hizmetler" [level=2] [ref=f13e517]
+                - button "Hizmet ekle" [ref=f13e518]
+              - list [ref=f13e521]:
+                - listitem [ref=f13e522]: Hizmet yok.
+            - generic [ref=f13e523]:
+              - generic [ref=f13e524]:
+                - heading "Hekimler" [level=2] [ref=f13e525]
+                - button "Hekim ekle" [ref=f13e526]
+              - list [ref=f13e529]:
+                - listitem [ref=f13e530]: Hekim yok.
+            - generic [ref=f13e531]:
+              - generic [ref=f13e532]:
+                - heading "Uzmanlıklar" [level=2] [ref=f13e534]
+                - list [ref=f13e535]:
+                  - listitem [ref=f13e536]: Kayıt yok.
+                - generic [ref=f13e537]:
+                  - generic [ref=f13e538]:
+                    - generic [ref=f13e539]: Yeni
+                    - textbox "Yeni" [ref=f13e540]: Diş hekimliği
+                  - button "Ekle" [ref=f13e550]
+              - generic [ref=f13e541]:
+                - heading "Cihazlar" [level=2] [ref=f13e543]
+                - list [ref=f13e544]:
+                  - listitem [ref=f13e545]: Kayıt yok.
+                - generic [ref=f13e546]:
+                  - generic [ref=f13e547]:
+                    - generic [ref=f13e548]: Yeni
+                    - textbox "Yeni" [ref=f13e549]
+                  - button "Ekle" [disabled]
+          - dialog "Yeni hizmet" [ref=f13e553]:
+            - generic [ref=f13e554]:
+              - heading "Yeni hizmet" [level=2] [ref=f13e555]
+              - button "Kapat" [ref=f13e556]
+            - generic [ref=f13e560]:
+              - generic [ref=f13e561]:
+                - generic [ref=f13e562]: Ad
+                - textbox "Ad" [active] [ref=f13e563]:
+                  - /placeholder: İmplant seansı
+              - generic [ref=f13e564]:
+                - generic [ref=f13e565]: Süre (dakika)
+                - textbox "Süre (dakika)" [ref=f13e566]: "30"
+              - generic [ref=f13e567]:
+                - generic [ref=f13e568]: Fiyat (otelin vergi ayarına göre)
+                - textbox "Fiyat (otelin vergi ayarına göre)" [ref=f13e569]
+              - generic [ref=f13e570]:
+                - generic [ref=f13e571]: Vergi kategorisi
+                - combobox "Vergi kategorisi" [ref=f13e573] [cursor=pointer]:
+                  - option "Oda"
+                  - option "Restoran"
+                  - option "Minibar"
+                  - option "Çamaşırhane"
+                  - option "SPA"
+                  - option "Diğer" [selected]
+              - generic [ref=f13e574]:
+                - generic [ref=f13e575]: Uzmanlık
+                - combobox "Uzmanlık" [ref=f13e577] [cursor=pointer]:
+                  - option "Seçilmedi" [selected]
+              - generic [ref=f13e578]:
+                - generic [ref=f13e579]: Cihaz (randevuda tutulur)
+                - combobox "Cihaz (randevuda tutulur)" [ref=f13e581] [cursor=pointer]:
+                  - option "Cihaz gerekmez" [selected]
+              - generic [ref=f13e582]:
+                - checkbox "Etkin (randevu / planda seçilir)" [checked] [ref=f13e584] [cursor=pointer]
+                - generic [ref=f13e585] [cursor=pointer]: Etkin (randevu / planda seçilir)
+              - paragraph [ref=f13e586]: Fiyat değişikliği yalnız yeni randevu ve planlara yansır. Vergi oranı Ayarlar → Vergiler'de kategoriye bağlanır (sağlık hizmeti için "Diğer").
+            - generic [ref=f13e588]:
+              - button "Vazgeç" [ref=f13e589]
+              - button "Kaydet" [ref=f13e590]
+  - status

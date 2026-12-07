@@ -1,0 +1,884 @@
+- generic [ref=f78e2]:
+  - generic [ref=f78e6]:
+    - link "İçeriğe geç" [ref=f78e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f78e8]:
+      - generic [ref=f78e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f78e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f78e12]:
+            - generic [ref=f78e13]: Flex
+            - text: Hotel
+        - generic [ref=f78e19]:
+          - generic [ref=f78e20]: Demo Otel
+          - generic [ref=f78e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f78e22]:
+          - generic [ref=f78e23]:
+            - paragraph [ref=f78e24]: Genel
+            - list [ref=f78e25]:
+              - listitem [ref=f78e26]:
+                - link "Panel" [ref=f78e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f78e35]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f78e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f78e40]: Görevler
+                  - generic [aria-hidden] [ref=f78e41]: "5"
+                  - generic [ref=f78e42]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f78e43]:
+                - link "Kılavuz" [ref=f78e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f78e49]:
+            - paragraph [ref=f78e50]: Ön büro
+            - list [ref=f78e51]:
+              - listitem [ref=f78e52]:
+                - button "Giriş / çıkış" [ref=f78e53]
+              - listitem [ref=f78e60]:
+                - button "Rezervasyonlar" [ref=f78e61]
+              - listitem [ref=f78e67]:
+                - link "Oda planı" [ref=f78e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f78e74]:
+                - button "Odalar" [ref=f78e75]
+              - listitem [ref=f78e83]:
+                - link "Misafirler" [ref=f78e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f78e91]:
+                - link "Folyolar" [ref=f78e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f78e98]:
+                - button "Kasa" [ref=f78e99]
+              - listitem [ref=f78e106]:
+                - link "Sanal POS" [ref=f78e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f78e112]:
+                - link "KBS" [ref=f78e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f78e119]:
+                - link "Mesajlar" [ref=f78e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f78e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f78e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f78e132]: İstekler
+                  - generic [aria-hidden] [ref=f78e133]: "1"
+                  - generic [ref=f78e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f78e135]:
+                - button "Gün kapanış" [ref=f78e136]
+          - generic [ref=f78e143]:
+            - paragraph [ref=f78e144]: Kat ve teknik
+            - list [ref=f78e145]:
+              - listitem [ref=f78e146]:
+                - button "Kat hizmetleri" [expanded] [ref=f78e147]
+                - list [ref=f78e154]:
+                  - listitem [ref=f78e155]:
+                    - link "Görev panosu" [ref=f78e156] [cursor=pointer]:
+                      - /url: /kat-hizmetleri/gorevler
+                  - listitem [ref=f78e157]:
+                    - link "Görevlerim" [ref=f78e158] [cursor=pointer]:
+                      - /url: /kat-hizmetleri/gorevlerim
+                  - listitem [ref=f78e159]:
+                    - link "Kontrol" [ref=f78e160] [cursor=pointer]:
+                      - /url: /kat-hizmetleri/kontrol
+                  - listitem [ref=f78e161]:
+                    - link "Kat haritası" [ref=f78e162] [cursor=pointer]:
+                      - /url: /kat-hizmetleri/harita
+              - listitem [ref=f78e163]:
+                - button "Minibar & çamaşır" [ref=f78e164]
+              - listitem [ref=f78e171]:
+                - link "Toplanacak tepsiler" [ref=f78e172] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f78e177]:
+                - link "Kayıp eşya" [ref=f78e178] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f78e185]:
+                - button "Teknik servis" [ref=f78e186]
+          - generic [ref=f78e192]:
+            - paragraph [ref=f78e193]: Satış ve pazarlama
+            - list [ref=f78e194]:
+              - listitem [ref=f78e195]:
+                - link "Satış CRM" [ref=f78e196] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f78e201]:
+                - link "Acenteler" [ref=f78e202] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f78e208]:
+                - link "Acente primleri" [ref=f78e209] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f78e215]:
+                - link "Kanallar" [ref=f78e216] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f78e222]:
+                - link "Promosyonlar" [ref=f78e223] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f78e230]:
+                - link "Sadakat" [ref=f78e231] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f78e236]:
+                - link "Anketler" [ref=f78e237] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f78e242]:
+                - link "Yorumlar" [ref=f78e243] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f78e248]:
+            - paragraph [ref=f78e249]: Yiyecek, içecek ve etkinlik
+            - list [ref=f78e250]:
+              - listitem [ref=f78e251]:
+                - button "Restoran" [ref=f78e252]
+              - listitem [ref=f78e259]:
+                - button "Mutfak" [ref=f78e260]
+              - listitem [ref=f78e266]:
+                - link "Etkinlikler" [ref=f78e267] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f78e273]:
+                - link "Spa" [ref=f78e274] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f78e280]:
+            - paragraph [ref=f78e281]: Finans ve raporlar
+            - list [ref=f78e282]:
+              - listitem [ref=f78e283]:
+                - button "Faturalar" [ref=f78e284]
+              - listitem [ref=f78e291]:
+                - button "Ön muhasebe" [ref=f78e292]
+              - listitem [ref=f78e299]:
+                - button "Genel muhasebe" [ref=f78e300]
+              - listitem [ref=f78e306]:
+                - link "Bütçe" [ref=f78e307] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f78e313]:
+                - button "Raporlar" [ref=f78e314]
+          - generic [ref=f78e321]:
+            - paragraph [ref=f78e322]: Satın alma ve stok
+            - list [ref=f78e323]:
+              - listitem [ref=f78e324]:
+                - button "Satın alma" [ref=f78e325]
+              - listitem [ref=f78e333]:
+                - button "Stok" [ref=f78e334]
+              - listitem [ref=f78e342]:
+                - button "Demirbaş" [ref=f78e343]
+          - generic [ref=f78e350]:
+            - paragraph [ref=f78e351]: Personel
+            - list [ref=f78e352]:
+              - listitem [ref=f78e353]:
+                - link "Personel" [ref=f78e354] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f78e361]:
+                - button "Bordro" [ref=f78e362]
+              - listitem [ref=f78e369]:
+                - button "İK" [ref=f78e370]
+              - listitem [ref=f78e377]:
+                - link "İzinlerim" [ref=f78e378] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f78e384]:
+            - paragraph [ref=f78e385]: Yönetim
+            - list [ref=f78e386]:
+              - listitem [ref=f78e387]:
+                - button "Onaylar" [ref=f78e388]
+              - listitem [ref=f78e394]:
+                - link "Fiyat önerileri" [ref=f78e395] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f78e401]:
+                - button "Bildirimler" [ref=f78e402]
+              - listitem [ref=f78e409]:
+                - button "Aktivite" [ref=f78e410]
+              - listitem [ref=f78e416]:
+                - link "Excel'den yükle" [ref=f78e417] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f78e422]:
+                - link "Eski sistemden geçiş" [ref=f78e423] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f78e429]:
+                - button "Zincir" [ref=f78e430]
+              - listitem [ref=f78e437]:
+                - button "Donanım" [ref=f78e438]
+              - listitem [ref=f78e445]:
+                - button "Entegrasyon" [ref=f78e446]
+              - listitem [ref=f78e453]:
+                - link "Aktörler" [ref=f78e454] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f78e461]:
+                - button "Ayarlar" [ref=f78e462]
+    - generic [ref=f78e469]:
+      - banner [ref=f78e470]:
+        - generic [ref=f78e471]:
+          - button "Menüyü daralt" [expanded] [ref=f78e472]
+          - navigation "Konum" [ref=f78e476]:
+            - list [ref=f78e477]:
+              - listitem [ref=f78e478]:
+                - generic [ref=f78e479]: Kat ve teknik
+              - listitem [ref=f78e482]:
+                - generic [ref=f78e483]: Kat hizmetleri
+              - listitem [ref=f78e486]:
+                - generic [ref=f78e487]: Görev panosu
+        - generic [ref=f78e488]:
+          - link "11 iş onay bekliyor" [ref=f78e489] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f78e492]: "11"
+            - generic [ref=f78e493]: onay
+          - generic [ref=f78e494]:
+            - button "Uyarılar, 60 yeni" [ref=f78e495]:
+              - generic [aria-hidden] [ref=f78e499]: "60"
+            - generic [ref=f78e500]: 60 yeni uyarı
+          - button "Tam ekran" [ref=f78e501]
+          - button "Admin Yönetici" [ref=f78e505]:
+            - generic [aria-hidden] [ref=f78e506]: A
+            - generic [ref=f78e507]:
+              - generic [ref=f78e508]: Admin
+              - generic [ref=f78e509]: Yönetici
+      - main [ref=f78e512]:
+        - generic [ref=f78e514]:
+          - generic [ref=f78e516]:
+            - heading "Kat hizmetleri" [level=1] [ref=f78e517]
+            - paragraph [ref=f78e518]: "Günlük temizlik görevleri: çıkış yapan oda otomatik listeye düşer, görevli telefonundan işaretler, kat şefi kontrol eder. Temizliği zamanında işaretlenen oda akşam satışına yetişir."
+          - navigation "Kat hizmeti sayfaları" [ref=f78e519]:
+            - list [ref=f78e520]:
+              - listitem [ref=f78e521]:
+                - link "Görev panosu" [ref=f78e522] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/gorevler
+              - listitem [ref=f78e525]:
+                - link "Görevlerim" [ref=f78e526] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/gorevlerim
+              - listitem [ref=f78e530]:
+                - link "Kontrol" [ref=f78e531] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/kontrol
+              - listitem [ref=f78e535]:
+                - link "Kat haritası" [ref=f78e536] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/harita
+          - generic [ref=f78e540]:
+            - generic [ref=f78e541]:
+              - button "Bekleyen 40 Henüz başlanmadı" [ref=f78e542]:
+                - generic [ref=f78e543]:
+                  - generic [ref=f78e544]: Bekleyen
+                  - generic [ref=f78e545]: "40"
+                  - generic [ref=f78e546]: Henüz başlanmadı
+              - button "Temizleniyor 1 Görevli odada" [ref=f78e551]:
+                - generic [ref=f78e552]:
+                  - generic [ref=f78e553]: Temizleniyor
+                  - generic [ref=f78e554]: "1"
+                  - generic [ref=f78e555]: Görevli odada
+              - button "Biten 0 Bugün tamamlanan" [ref=f78e561]:
+                - generic [ref=f78e562]:
+                  - generic [ref=f78e563]: Biten
+                  - generic [ref=f78e564]: "0"
+                  - generic [ref=f78e565]: Bugün tamamlanan
+              - generic [ref=f78e571]:
+                - generic [ref=f78e572]: Kontrol bekleyen
+                - generic [ref=f78e573]: "0"
+                - generic [ref=f78e574]: Şef onayı bekliyor
+              - button "Sorunlu 0 Görevli sorun bildirdi" [ref=f78e579]:
+                - generic [ref=f78e580]:
+                  - generic [ref=f78e581]: Sorunlu
+                  - generic [ref=f78e582]: "0"
+                  - generic [ref=f78e583]: Görevli sorun bildirdi
+            - generic [ref=f78e587]:
+              - generic [ref=f78e588]:
+                - generic [ref=f78e589]:
+                  - generic [ref=f78e590]: Gün
+                  - textbox "Gün" [ref=f78e591]
+                - generic [ref=f78e592]:
+                  - generic [ref=f78e593]: Durum
+                  - combobox "Durum" [ref=f78e595] [cursor=pointer]:
+                    - option "Tüm durumlar" [selected]
+                    - option "Bekliyor"
+                    - option "Temizleniyor"
+                    - option "Bitti"
+                    - option "İptal"
+                - generic [ref=f78e596]:
+                  - generic [ref=f78e597]: İş tipi
+                  - combobox "İş tipi" [ref=f78e599] [cursor=pointer]:
+                    - option "Tüm tipler" [selected]
+                    - option "Çıkış temizliği"
+                    - option "Konaklama temizliği"
+                    - option "Detaylı temizlik"
+                    - option "Misafir isteği"
+                - generic [ref=f78e600]:
+                  - generic [ref=f78e601]: Kat
+                  - spinbutton "Kat" [ref=f78e602]
+                - generic [ref=f78e603]: Canlı
+              - button "Yeni görev" [ref=f78e606]
+            - generic [ref=f78e609]:
+              - table [ref=f78e611]:
+                - rowgroup [ref=f78e612]:
+                  - row [ref=f78e613]:
+                    - columnheader "Açık görevlerin tümünü seç" [ref=f78e614]:
+                      - checkbox "Açık görevlerin tümünü seç" [ref=f78e615]
+                    - columnheader "Oda" [ref=f78e616]
+                    - columnheader "Kat" [ref=f78e617]
+                    - columnheader "İş" [ref=f78e618]
+                    - columnheader "Öncelik" [ref=f78e619]
+                    - columnheader "Durum" [ref=f78e620]
+                    - columnheader "Görevli" [ref=f78e621]
+                    - columnheader "Not" [ref=f78e622]
+                    - columnheader "İşlem" [ref=f78e623]
+                - rowgroup [ref=f78e624]:
+                  - row [ref=f78e625]:
+                    - cell [ref=f78e626]:
+                      - checkbox "312 görevini seç" [ref=f78e627]
+                    - cell "312" [ref=f78e628]
+                    - cell "3" [ref=f78e630]
+                    - cell "Çıkış temizliği" [ref=f78e631]
+                    - cell "Yüksek" [ref=f78e632]
+                    - cell "Temizleniyor" [ref=f78e635]
+                    - cell "Admin" [ref=f78e639]
+                    - cell "—" [ref=f78e640]
+                    - cell [ref=f78e641]:
+                      - generic [ref=f78e642]:
+                        - button "Bitir" [ref=f78e643]
+                        - button "Sorun" [ref=f78e644]
+                        - button "İptal" [ref=f78e647]
+                  - row [ref=f78e650]:
+                    - cell [ref=f78e651]:
+                      - checkbox "101 görevini seç" [ref=f78e652]
+                    - cell [ref=f78e653]:
+                      - generic [ref=f78e654]:
+                        - text: "101"
+                        - generic [ref=f78e655]: Devreden
+                    - cell "1" [ref=f78e657]
+                    - cell "Konaklama temizliği" [ref=f78e658]
+                    - cell "Normal" [ref=f78e659]
+                    - cell "Bekliyor" [ref=f78e662]
+                    - cell "—" [ref=f78e666]
+                    - cell "—" [ref=f78e667]
+                    - cell [ref=f78e668]:
+                      - generic [ref=f78e669]:
+                        - button "Başlat" [ref=f78e670]
+                        - button "Bitir" [ref=f78e671]
+                        - button "Sorun" [ref=f78e672]
+                        - button "İptal" [ref=f78e675]
+                  - row [ref=f78e678]:
+                    - cell [ref=f78e679]:
+                      - checkbox "102 görevini seç" [ref=f78e680]
+                    - cell [ref=f78e681]:
+                      - generic [ref=f78e682]:
+                        - text: "102"
+                        - generic [ref=f78e683]: Devreden
+                    - cell "1" [ref=f78e685]
+                    - cell "Konaklama temizliği" [ref=f78e686]
+                    - cell "Normal" [ref=f78e687]
+                    - cell "Bekliyor" [ref=f78e690]
+                    - cell "—" [ref=f78e694]
+                    - cell "—" [ref=f78e695]
+                    - cell [ref=f78e696]:
+                      - generic [ref=f78e697]:
+                        - button "Başlat" [ref=f78e698]
+                        - button "Bitir" [ref=f78e699]
+                        - button "Sorun" [ref=f78e700]
+                        - button "İptal" [ref=f78e703]
+                  - row [ref=f78e706]:
+                    - cell [ref=f78e707]:
+                      - checkbox "103 görevini seç" [ref=f78e708]
+                    - cell [ref=f78e709]:
+                      - generic [ref=f78e710]:
+                        - text: "103"
+                        - generic [ref=f78e711]: Devreden
+                    - cell "1" [ref=f78e713]
+                    - cell "Konaklama temizliği" [ref=f78e714]
+                    - cell "Normal" [ref=f78e715]
+                    - cell "Bekliyor" [ref=f78e718]
+                    - cell "—" [ref=f78e722]
+                    - cell "—" [ref=f78e723]
+                    - cell [ref=f78e724]:
+                      - generic [ref=f78e725]:
+                        - button "Başlat" [ref=f78e726]
+                        - button "Bitir" [ref=f78e727]
+                        - button "Sorun" [ref=f78e728]
+                        - button "İptal" [ref=f78e731]
+                  - row [ref=f78e734]:
+                    - cell [ref=f78e735]:
+                      - checkbox "104 görevini seç" [ref=f78e736]
+                    - cell [ref=f78e737]:
+                      - generic [ref=f78e738]:
+                        - text: "104"
+                        - generic [ref=f78e739]: Devreden
+                    - cell "1" [ref=f78e741]
+                    - cell "Konaklama temizliği" [ref=f78e742]
+                    - cell "Normal" [ref=f78e743]
+                    - cell "Bekliyor" [ref=f78e746]
+                    - cell "—" [ref=f78e750]
+                    - cell "—" [ref=f78e751]
+                    - cell [ref=f78e752]:
+                      - generic [ref=f78e753]:
+                        - button "Başlat" [ref=f78e754]
+                        - button "Bitir" [ref=f78e755]
+                        - button "Sorun" [ref=f78e756]
+                        - button "İptal" [ref=f78e759]
+                  - row [ref=f78e762]:
+                    - cell [ref=f78e763]:
+                      - checkbox "105 görevini seç" [ref=f78e764]
+                    - cell [ref=f78e765]:
+                      - generic [ref=f78e766]:
+                        - text: "105"
+                        - generic [ref=f78e767]: Devreden
+                    - cell "1" [ref=f78e769]
+                    - cell "Konaklama temizliği" [ref=f78e770]
+                    - cell "Normal" [ref=f78e771]
+                    - cell "Bekliyor" [ref=f78e774]
+                    - cell "—" [ref=f78e778]
+                    - cell "—" [ref=f78e779]
+                    - cell [ref=f78e780]:
+                      - generic [ref=f78e781]:
+                        - button "Başlat" [ref=f78e782]
+                        - button "Bitir" [ref=f78e783]
+                        - button "Sorun" [ref=f78e784]
+                        - button "İptal" [ref=f78e787]
+                  - row [ref=f78e790]:
+                    - cell [ref=f78e791]:
+                      - checkbox "107 görevini seç" [ref=f78e792]
+                    - cell [ref=f78e793]:
+                      - generic [ref=f78e794]:
+                        - text: "107"
+                        - generic [ref=f78e795]: Devreden
+                    - cell "1" [ref=f78e797]
+                    - cell "Konaklama temizliği" [ref=f78e798]
+                    - cell "Normal" [ref=f78e799]
+                    - cell "Bekliyor" [ref=f78e802]
+                    - cell "—" [ref=f78e806]
+                    - cell "—" [ref=f78e807]
+                    - cell [ref=f78e808]:
+                      - generic [ref=f78e809]:
+                        - button "Başlat" [ref=f78e810]
+                        - button "Bitir" [ref=f78e811]
+                        - button "Sorun" [ref=f78e812]
+                        - button "İptal" [ref=f78e815]
+                  - row [ref=f78e818]:
+                    - cell [ref=f78e819]:
+                      - checkbox "108 görevini seç" [ref=f78e820]
+                    - cell [ref=f78e821]:
+                      - generic [ref=f78e822]:
+                        - text: "108"
+                        - generic [ref=f78e823]: Devreden
+                    - cell "1" [ref=f78e825]
+                    - cell "Konaklama temizliği" [ref=f78e826]
+                    - cell "Normal" [ref=f78e827]
+                    - cell "Bekliyor" [ref=f78e830]
+                    - cell "—" [ref=f78e834]
+                    - cell "—" [ref=f78e835]
+                    - cell [ref=f78e836]:
+                      - generic [ref=f78e837]:
+                        - button "Başlat" [ref=f78e838]
+                        - button "Bitir" [ref=f78e839]
+                        - button "Sorun" [ref=f78e840]
+                        - button "İptal" [ref=f78e843]
+                  - row [ref=f78e846]:
+                    - cell [ref=f78e847]:
+                      - checkbox "109 görevini seç" [ref=f78e848]
+                    - cell [ref=f78e849]:
+                      - generic [ref=f78e850]:
+                        - text: "109"
+                        - generic [ref=f78e851]: Devreden
+                    - cell "1" [ref=f78e853]
+                    - cell "Konaklama temizliği" [ref=f78e854]
+                    - cell "Normal" [ref=f78e855]
+                    - cell "Bekliyor" [ref=f78e858]
+                    - cell "—" [ref=f78e862]
+                    - cell "—" [ref=f78e863]
+                    - cell [ref=f78e864]:
+                      - generic [ref=f78e865]:
+                        - button "Başlat" [ref=f78e866]
+                        - button "Bitir" [ref=f78e867]
+                        - button "Sorun" [ref=f78e868]
+                        - button "İptal" [ref=f78e871]
+                  - row [ref=f78e874]:
+                    - cell [ref=f78e875]:
+                      - checkbox "110 görevini seç" [ref=f78e876]
+                    - cell [ref=f78e877]:
+                      - generic [ref=f78e878]:
+                        - text: "110"
+                        - generic [ref=f78e879]: Devreden
+                    - cell "1" [ref=f78e881]
+                    - cell "Konaklama temizliği" [ref=f78e882]
+                    - cell "Normal" [ref=f78e883]
+                    - cell "Bekliyor" [ref=f78e886]
+                    - cell "—" [ref=f78e890]
+                    - cell "—" [ref=f78e891]
+                    - cell [ref=f78e892]:
+                      - generic [ref=f78e893]:
+                        - button "Başlat" [ref=f78e894]
+                        - button "Bitir" [ref=f78e895]
+                        - button "Sorun" [ref=f78e896]
+                        - button "İptal" [ref=f78e899]
+                  - row [ref=f78e902]:
+                    - cell [ref=f78e903]:
+                      - checkbox "112 görevini seç" [ref=f78e904]
+                    - cell "112" [ref=f78e905]
+                    - cell "1" [ref=f78e907]
+                    - cell "Konaklama temizliği" [ref=f78e908]
+                    - cell "Normal" [ref=f78e909]
+                    - cell "Bekliyor" [ref=f78e912]
+                    - cell "—" [ref=f78e916]
+                    - cell "—" [ref=f78e917]
+                    - cell [ref=f78e918]:
+                      - generic [ref=f78e919]:
+                        - button "Başlat" [ref=f78e920]
+                        - button "Bitir" [ref=f78e921]
+                        - button "Sorun" [ref=f78e922]
+                        - button "İptal" [ref=f78e925]
+                  - row [ref=f78e928]:
+                    - cell [ref=f78e929]:
+                      - checkbox "113 görevini seç" [ref=f78e930]
+                    - cell [ref=f78e931]:
+                      - generic [ref=f78e932]:
+                        - text: "113"
+                        - generic [ref=f78e933]: Devreden
+                    - cell "1" [ref=f78e935]
+                    - cell "Konaklama temizliği" [ref=f78e936]
+                    - cell "Normal" [ref=f78e937]
+                    - cell "Bekliyor" [ref=f78e940]
+                    - cell "—" [ref=f78e944]
+                    - cell "—" [ref=f78e945]
+                    - cell [ref=f78e946]:
+                      - generic [ref=f78e947]:
+                        - button "Başlat" [ref=f78e948]
+                        - button "Bitir" [ref=f78e949]
+                        - button "Sorun" [ref=f78e950]
+                        - button "İptal" [ref=f78e953]
+                  - row [ref=f78e956]:
+                    - cell [ref=f78e957]:
+                      - checkbox "114 görevini seç" [ref=f78e958]
+                    - cell [ref=f78e959]:
+                      - generic [ref=f78e960]:
+                        - text: "114"
+                        - generic [ref=f78e961]: Bugün giriş var
+                        - generic [ref=f78e963]: Devreden
+                    - cell "1" [ref=f78e965]
+                    - cell "Konaklama temizliği" [ref=f78e966]
+                    - cell "Normal" [ref=f78e967]
+                    - cell "Bekliyor" [ref=f78e970]
+                    - cell "—" [ref=f78e974]
+                    - cell "—" [ref=f78e975]
+                    - cell [ref=f78e976]:
+                      - generic [ref=f78e977]:
+                        - button "Başlat" [ref=f78e978]
+                        - button "Bitir" [ref=f78e979]
+                        - button "Sorun" [ref=f78e980]
+                        - button "İptal" [ref=f78e983]
+                  - row [ref=f78e986]:
+                    - cell [ref=f78e987]:
+                      - checkbox "115 görevini seç" [ref=f78e988]
+                    - cell [ref=f78e989]:
+                      - generic [ref=f78e990]:
+                        - text: "115"
+                        - generic [ref=f78e991]: Devreden
+                    - cell "1" [ref=f78e993]
+                    - cell "Konaklama temizliği" [ref=f78e994]
+                    - cell "Normal" [ref=f78e995]
+                    - cell "Bekliyor" [ref=f78e998]
+                    - cell "—" [ref=f78e1002]
+                    - cell "—" [ref=f78e1003]
+                    - cell [ref=f78e1004]:
+                      - generic [ref=f78e1005]:
+                        - button "Başlat" [ref=f78e1006]
+                        - button "Bitir" [ref=f78e1007]
+                        - button "Sorun" [ref=f78e1008]
+                        - button "İptal" [ref=f78e1011]
+                  - row [ref=f78e1014]:
+                    - cell [ref=f78e1015]:
+                      - checkbox "116 görevini seç" [ref=f78e1016]
+                    - cell [ref=f78e1017]:
+                      - generic [ref=f78e1018]:
+                        - text: "116"
+                        - generic [ref=f78e1019]: Devreden
+                    - cell "1" [ref=f78e1021]
+                    - cell "Konaklama temizliği" [ref=f78e1022]
+                    - cell "Normal" [ref=f78e1023]
+                    - cell "Bekliyor" [ref=f78e1026]
+                    - cell "—" [ref=f78e1030]
+                    - cell "—" [ref=f78e1031]
+                    - cell [ref=f78e1032]:
+                      - generic [ref=f78e1033]:
+                        - button "Başlat" [ref=f78e1034]
+                        - button "Bitir" [ref=f78e1035]
+                        - button "Sorun" [ref=f78e1036]
+                        - button "İptal" [ref=f78e1039]
+                  - row [ref=f78e1042]:
+                    - cell [ref=f78e1043]:
+                      - checkbox "117 görevini seç" [ref=f78e1044]
+                    - cell [ref=f78e1045]:
+                      - generic [ref=f78e1046]:
+                        - text: "117"
+                        - generic [ref=f78e1047]: Devreden
+                    - cell "1" [ref=f78e1049]
+                    - cell "Konaklama temizliği" [ref=f78e1050]
+                    - cell "Normal" [ref=f78e1051]
+                    - cell "Bekliyor" [ref=f78e1054]
+                    - cell "—" [ref=f78e1058]
+                    - cell "—" [ref=f78e1059]
+                    - cell [ref=f78e1060]:
+                      - generic [ref=f78e1061]:
+                        - button "Başlat" [ref=f78e1062]
+                        - button "Bitir" [ref=f78e1063]
+                        - button "Sorun" [ref=f78e1064]
+                        - button "İptal" [ref=f78e1067]
+                  - row [ref=f78e1070]:
+                    - cell [ref=f78e1071]:
+                      - checkbox "119 görevini seç" [ref=f78e1072]
+                    - cell [ref=f78e1073]:
+                      - generic [ref=f78e1074]:
+                        - text: "119"
+                        - generic [ref=f78e1075]: Devreden
+                    - cell "1" [ref=f78e1077]
+                    - cell "Konaklama temizliği" [ref=f78e1078]
+                    - cell "Normal" [ref=f78e1079]
+                    - cell "Bekliyor" [ref=f78e1082]
+                    - cell "—" [ref=f78e1086]
+                    - cell "—" [ref=f78e1087]
+                    - cell [ref=f78e1088]:
+                      - generic [ref=f78e1089]:
+                        - button "Başlat" [ref=f78e1090]
+                        - button "Bitir" [ref=f78e1091]
+                        - button "Sorun" [ref=f78e1092]
+                        - button "İptal" [ref=f78e1095]
+                  - row [ref=f78e1098]:
+                    - cell [ref=f78e1099]:
+                      - checkbox "201 görevini seç" [ref=f78e1100]
+                    - cell [ref=f78e1101]:
+                      - generic [ref=f78e1102]:
+                        - text: "201"
+                        - generic [ref=f78e1103]: Devreden
+                    - cell "2" [ref=f78e1105]
+                    - cell "Konaklama temizliği" [ref=f78e1106]
+                    - cell "Normal" [ref=f78e1107]
+                    - cell "Bekliyor" [ref=f78e1110]
+                    - cell "—" [ref=f78e1114]
+                    - cell "—" [ref=f78e1115]
+                    - cell [ref=f78e1116]:
+                      - generic [ref=f78e1117]:
+                        - button "Başlat" [ref=f78e1118]
+                        - button "Bitir" [ref=f78e1119]
+                        - button "Sorun" [ref=f78e1120]
+                        - button "İptal" [ref=f78e1123]
+                  - row [ref=f78e1126]:
+                    - cell [ref=f78e1127]:
+                      - checkbox "202 görevini seç" [ref=f78e1128]
+                    - cell [ref=f78e1129]:
+                      - generic [ref=f78e1130]:
+                        - text: "202"
+                        - generic [ref=f78e1131]: Devreden
+                    - cell "2" [ref=f78e1133]
+                    - cell "Konaklama temizliği" [ref=f78e1134]
+                    - cell "Normal" [ref=f78e1135]
+                    - cell "Bekliyor" [ref=f78e1138]
+                    - cell "—" [ref=f78e1142]
+                    - cell "—" [ref=f78e1143]
+                    - cell [ref=f78e1144]:
+                      - generic [ref=f78e1145]:
+                        - button "Başlat" [ref=f78e1146]
+                        - button "Bitir" [ref=f78e1147]
+                        - button "Sorun" [ref=f78e1148]
+                        - button "İptal" [ref=f78e1151]
+                  - row [ref=f78e1154]:
+                    - cell [ref=f78e1155]:
+                      - checkbox "203 görevini seç" [ref=f78e1156]
+                    - cell [ref=f78e1157]:
+                      - generic [ref=f78e1158]:
+                        - text: "203"
+                        - generic [ref=f78e1159]: Devreden
+                    - cell "2" [ref=f78e1161]
+                    - cell "Konaklama temizliği" [ref=f78e1162]
+                    - cell "Normal" [ref=f78e1163]
+                    - cell "Bekliyor" [ref=f78e1166]
+                    - cell "—" [ref=f78e1170]
+                    - cell "—" [ref=f78e1171]
+                    - cell [ref=f78e1172]:
+                      - generic [ref=f78e1173]:
+                        - button "Başlat" [ref=f78e1174]
+                        - button "Bitir" [ref=f78e1175]
+                        - button "Sorun" [ref=f78e1176]
+                        - button "İptal" [ref=f78e1179]
+                  - row [ref=f78e1182]:
+                    - cell [ref=f78e1183]:
+                      - checkbox "207 görevini seç" [ref=f78e1184]
+                    - cell [ref=f78e1185]:
+                      - generic [ref=f78e1186]:
+                        - text: "207"
+                        - generic [ref=f78e1187]: Devreden
+                    - cell "2" [ref=f78e1189]
+                    - cell "Konaklama temizliği" [ref=f78e1190]
+                    - cell "Normal" [ref=f78e1191]
+                    - cell "Bekliyor" [ref=f78e1194]
+                    - cell "—" [ref=f78e1198]
+                    - cell "—" [ref=f78e1199]
+                    - cell [ref=f78e1200]:
+                      - generic [ref=f78e1201]:
+                        - button "Başlat" [ref=f78e1202]
+                        - button "Bitir" [ref=f78e1203]
+                        - button "Sorun" [ref=f78e1204]
+                        - button "İptal" [ref=f78e1207]
+                  - row [ref=f78e1210]:
+                    - cell [ref=f78e1211]:
+                      - checkbox "208 görevini seç" [ref=f78e1212]
+                    - cell [ref=f78e1213]:
+                      - generic [ref=f78e1214]:
+                        - text: "208"
+                        - generic [ref=f78e1215]: Devreden
+                    - cell "2" [ref=f78e1217]
+                    - cell "Konaklama temizliği" [ref=f78e1218]
+                    - cell "Normal" [ref=f78e1219]
+                    - cell "Bekliyor" [ref=f78e1222]
+                    - cell "—" [ref=f78e1226]
+                    - cell "—" [ref=f78e1227]
+                    - cell [ref=f78e1228]:
+                      - generic [ref=f78e1229]:
+                        - button "Başlat" [ref=f78e1230]
+                        - button "Bitir" [ref=f78e1231]
+                        - button "Sorun" [ref=f78e1232]
+                        - button "İptal" [ref=f78e1235]
+                  - row [ref=f78e1238]:
+                    - cell [ref=f78e1239]:
+                      - checkbox "209 görevini seç" [ref=f78e1240]
+                    - cell [ref=f78e1241]:
+                      - generic [ref=f78e1242]:
+                        - text: "209"
+                        - generic [ref=f78e1243]: Devreden
+                    - cell "2" [ref=f78e1245]
+                    - cell "Konaklama temizliği" [ref=f78e1246]
+                    - cell "Normal" [ref=f78e1247]
+                    - cell "Bekliyor" [ref=f78e1250]
+                    - cell "—" [ref=f78e1254]
+                    - cell "—" [ref=f78e1255]
+                    - cell [ref=f78e1256]:
+                      - generic [ref=f78e1257]:
+                        - button "Başlat" [ref=f78e1258]
+                        - button "Bitir" [ref=f78e1259]
+                        - button "Sorun" [ref=f78e1260]
+                        - button "İptal" [ref=f78e1263]
+                  - row [ref=f78e1266]:
+                    - cell [ref=f78e1267]:
+                      - checkbox "210 görevini seç" [ref=f78e1268]
+                    - cell [ref=f78e1269]:
+                      - generic [ref=f78e1270]:
+                        - text: "210"
+                        - generic [ref=f78e1271]: Devreden
+                    - cell "2" [ref=f78e1273]
+                    - cell "Konaklama temizliği" [ref=f78e1274]
+                    - cell "Normal" [ref=f78e1275]
+                    - cell "Bekliyor" [ref=f78e1278]
+                    - cell "—" [ref=f78e1282]
+                    - cell "—" [ref=f78e1283]
+                    - cell [ref=f78e1284]:
+                      - generic [ref=f78e1285]:
+                        - button "Başlat" [ref=f78e1286]
+                        - button "Bitir" [ref=f78e1287]
+                        - button "Sorun" [ref=f78e1288]
+                        - button "İptal" [ref=f78e1291]
+                  - row [ref=f78e1294]:
+                    - cell [ref=f78e1295]:
+                      - checkbox "212 görevini seç" [ref=f78e1296]
+                    - cell [ref=f78e1297]:
+                      - generic [ref=f78e1298]:
+                        - text: "212"
+                        - generic [ref=f78e1299]: Devreden
+                    - cell "2" [ref=f78e1301]
+                    - cell "Konaklama temizliği" [ref=f78e1302]
+                    - cell "Normal" [ref=f78e1303]
+                    - cell "Bekliyor" [ref=f78e1306]
+                    - cell "—" [ref=f78e1310]
+                    - cell "—" [ref=f78e1311]
+                    - cell [ref=f78e1312]:
+                      - generic [ref=f78e1313]:
+                        - button "Başlat" [ref=f78e1314]
+                        - button "Bitir" [ref=f78e1315]
+                        - button "Sorun" [ref=f78e1316]
+                        - button "İptal" [ref=f78e1319]
+                  - row [ref=f78e1322]:
+                    - cell [ref=f78e1323]:
+                      - checkbox "213 görevini seç" [ref=f78e1324]
+                    - cell [ref=f78e1325]:
+                      - generic [ref=f78e1326]:
+                        - text: "213"
+                        - generic [ref=f78e1327]: Devreden
+                    - cell "2" [ref=f78e1329]
+                    - cell "Konaklama temizliği" [ref=f78e1330]
+                    - cell "Normal" [ref=f78e1331]
+                    - cell "Bekliyor" [ref=f78e1334]
+                    - cell "—" [ref=f78e1338]
+                    - cell "—" [ref=f78e1339]
+                    - cell [ref=f78e1340]:
+                      - generic [ref=f78e1341]:
+                        - button "Başlat" [ref=f78e1342]
+                        - button "Bitir" [ref=f78e1343]
+                        - button "Sorun" [ref=f78e1344]
+                        - button "İptal" [ref=f78e1347]
+                  - row [ref=f78e1350]:
+                    - cell [ref=f78e1351]:
+                      - checkbox "215 görevini seç" [ref=f78e1352]
+                    - cell [ref=f78e1353]:
+                      - generic [ref=f78e1354]:
+                        - text: "215"
+                        - generic [ref=f78e1355]: Devreden
+                    - cell "2" [ref=f78e1357]
+                    - cell "Konaklama temizliği" [ref=f78e1358]
+                    - cell "Normal" [ref=f78e1359]
+                    - cell "Bekliyor" [ref=f78e1362]
+                    - cell "—" [ref=f78e1366]
+                    - cell "—" [ref=f78e1367]
+                    - cell [ref=f78e1368]:
+                      - generic [ref=f78e1369]:
+                        - button "Başlat" [ref=f78e1370]
+                        - button "Bitir" [ref=f78e1371]
+                        - button "Sorun" [ref=f78e1372]
+                        - button "İptal" [ref=f78e1375]
+                  - row [ref=f78e1378]:
+                    - cell [ref=f78e1379]:
+                      - checkbox "216 görevini seç" [ref=f78e1380]
+                    - cell [ref=f78e1381]:
+                      - generic [ref=f78e1382]:
+                        - text: "216"
+                        - generic [ref=f78e1383]: Devreden
+                    - cell "2" [ref=f78e1385]
+                    - cell "Konaklama temizliği" [ref=f78e1386]
+                    - cell "Normal" [ref=f78e1387]
+                    - cell "Bekliyor" [ref=f78e1390]
+                    - cell "—" [ref=f78e1394]
+                    - cell "—" [ref=f78e1395]
+                    - cell [ref=f78e1396]:
+                      - generic [ref=f78e1397]:
+                        - button "Başlat" [ref=f78e1398]
+                        - button "Bitir" [ref=f78e1399]
+                        - button "Sorun" [ref=f78e1400]
+                        - button "İptal" [ref=f78e1403]
+                  - row [ref=f78e1406]:
+                    - cell [ref=f78e1407]:
+                      - checkbox "217 görevini seç" [ref=f78e1408]
+                    - cell [ref=f78e1409]:
+                      - generic [ref=f78e1410]:
+                        - text: "217"
+                        - generic [ref=f78e1411]: Devreden
+                    - cell "2" [ref=f78e1413]
+                    - cell "Konaklama temizliği" [ref=f78e1414]
+                    - cell "Normal" [ref=f78e1415]
+                    - cell "Bekliyor" [ref=f78e1418]
+                    - cell "—" [ref=f78e1422]
+                    - cell "—" [ref=f78e1423]
+                    - cell [ref=f78e1424]:
+                      - generic [ref=f78e1425]:
+                        - button "Başlat" [ref=f78e1426]
+                        - button "Bitir" [ref=f78e1427]
+                        - button "Sorun" [ref=f78e1428]
+                        - button "İptal" [ref=f78e1431]
+                  - row [ref=f78e1434]:
+                    - cell [ref=f78e1435]:
+                      - checkbox "218 görevini seç" [ref=f78e1436]
+                    - cell [ref=f78e1437]:
+                      - generic [ref=f78e1438]:
+                        - text: "218"
+                        - generic [ref=f78e1439]: Devreden
+                    - cell "2" [ref=f78e1441]
+                    - cell "Konaklama temizliği" [ref=f78e1442]
+                    - cell "Normal" [ref=f78e1443]
+                    - cell "Bekliyor" [ref=f78e1446]
+                    - cell "—" [ref=f78e1450]
+                    - cell "—" [ref=f78e1451]
+                    - cell [ref=f78e1452]:
+                      - generic [ref=f78e1453]:
+                        - button "Başlat" [ref=f78e1454]
+                        - button "Bitir" [ref=f78e1455]
+                        - button "Sorun" [ref=f78e1456]
+                        - button "İptal" [ref=f78e1459]
+              - generic [ref=f78e1462]:
+                - paragraph [ref=f78e1463]: Toplam 41 kayıt
+                - navigation "Sayfalama" [ref=f78e1464]:
+                  - button "Önceki sayfa" [disabled]
+                  - generic [ref=f78e1465]: 1 / 2
+                  - button "Sonraki sayfa" [ref=f78e1466]
+  - status

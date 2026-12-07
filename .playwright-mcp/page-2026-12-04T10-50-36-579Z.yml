@@ -1,0 +1,329 @@
+- generic [ref=f33e2]:
+  - generic [ref=f33e6]:
+    - link "İçeriğe geç" [ref=f33e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f33e8]:
+      - generic [ref=f33e9]:
+        - generic [ref=f33e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f33e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f33e12]:
+              - generic [ref=f33e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f33e14]
+        - generic [ref=f33e22]:
+          - generic [ref=f33e23]: Demo Otel
+          - generic [ref=f33e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f33e25]:
+          - generic [ref=f33e26]:
+            - paragraph [ref=f33e27]: Genel
+            - list [ref=f33e28]:
+              - listitem [ref=f33e29]:
+                - link "Panel" [ref=f33e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f33e38]:
+                - link "Görevler 7 manuel görev açık, 7 tanesini kimse üstlenmedi" [ref=f33e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f33e43]: Görevler
+                  - generic [aria-hidden] [ref=f33e44]: "7"
+                  - generic [ref=f33e45]: 7 manuel görev açık, 7 tanesini kimse üstlenmedi
+              - listitem [ref=f33e46]:
+                - link "Kılavuz" [ref=f33e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f33e52]:
+            - paragraph [ref=f33e53]: Ön büro
+            - list [ref=f33e54]:
+              - listitem [ref=f33e55]:
+                - button "Giriş / çıkış" [expanded] [ref=f33e56]
+                - list [ref=f33e63]:
+                  - listitem [ref=f33e64]:
+                    - link "Gelecekler" [ref=f33e65] [cursor=pointer]:
+                      - /url: /on-buro/gelecekler
+                  - listitem [ref=f33e66]:
+                    - link "Gidecekler" [ref=f33e67] [cursor=pointer]:
+                      - /url: /on-buro/gidecekler
+                  - listitem [ref=f33e68]:
+                    - link "Konaklayanlar" [ref=f33e69] [cursor=pointer]:
+                      - /url: /on-buro/konaklayanlar
+                  - listitem [ref=f33e70]:
+                    - link "Online check-in" [ref=f33e71] [cursor=pointer]:
+                      - /url: /on-buro/online-check-in
+              - listitem [ref=f33e72]:
+                - button "Rezervasyonlar" [ref=f33e73]
+              - listitem [ref=f33e79]:
+                - link "Oda planı" [ref=f33e80] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f33e86]:
+                - button "Odalar" [ref=f33e87]
+              - listitem [ref=f33e95]:
+                - link "Misafirler" [ref=f33e96] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f33e103]:
+                - link "Folyolar" [ref=f33e104] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f33e110]:
+                - button "Kasa" [ref=f33e111]
+              - listitem [ref=f33e118]:
+                - link "Sanal POS" [ref=f33e119] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f33e124]:
+                - link "KBS" [ref=f33e125] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f33e131]:
+                - link "Mesajlar" [ref=f33e132] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f33e137]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f33e138] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f33e144]: İstekler
+                  - generic [aria-hidden] [ref=f33e145]: "1"
+                  - generic [ref=f33e146]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f33e147]:
+                - button "Gün kapanış" [ref=f33e148]
+          - generic [ref=f33e155]:
+            - paragraph [ref=f33e156]: Kat ve teknik
+            - list [ref=f33e157]:
+              - listitem [ref=f33e158]:
+                - button "Kat hizmetleri" [ref=f33e159]
+              - listitem [ref=f33e166]:
+                - button "Minibar & çamaşır" [ref=f33e167]
+              - listitem [ref=f33e174]:
+                - link "Toplanacak tepsiler" [ref=f33e175] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f33e180]:
+                - link "Kayıp eşya" [ref=f33e181] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f33e188]:
+                - button "Teknik servis" [ref=f33e189]
+          - generic [ref=f33e195]:
+            - paragraph [ref=f33e196]: Satış ve pazarlama
+            - list [ref=f33e197]:
+              - listitem [ref=f33e198]:
+                - link "Satış CRM" [ref=f33e199] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f33e204]:
+                - link "Acenteler" [ref=f33e205] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f33e211]:
+                - link "Acente primleri" [ref=f33e212] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f33e218]:
+                - link "Kanallar" [ref=f33e219] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f33e225]:
+                - link "Promosyonlar" [ref=f33e226] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f33e233]:
+                - link "Sadakat" [ref=f33e234] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f33e239]:
+                - link "Anketler" [ref=f33e240] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f33e245]:
+                - link "Yorumlar" [ref=f33e246] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f33e251]:
+            - paragraph [ref=f33e252]: Yiyecek, içecek ve etkinlik
+            - list [ref=f33e253]:
+              - listitem [ref=f33e254]:
+                - button "Restoran" [ref=f33e255]
+              - listitem [ref=f33e262]:
+                - button "Mutfak" [ref=f33e263]
+              - listitem [ref=f33e269]:
+                - link "Etkinlikler" [ref=f33e270] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f33e276]:
+                - link "Spa" [ref=f33e277] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f33e283]:
+            - paragraph [ref=f33e284]: Finans ve raporlar
+            - list [ref=f33e285]:
+              - listitem [ref=f33e286]:
+                - button "Faturalar" [ref=f33e287]
+              - listitem [ref=f33e294]:
+                - button "Ön muhasebe" [ref=f33e295]
+              - listitem [ref=f33e302]:
+                - button "Genel muhasebe" [ref=f33e303]
+              - listitem [ref=f33e309]:
+                - link "Bütçe" [ref=f33e310] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f33e316]:
+                - button "Raporlar" [ref=f33e317]
+          - generic [ref=f33e324]:
+            - paragraph [ref=f33e325]: Satın alma ve stok
+            - list [ref=f33e326]:
+              - listitem [ref=f33e327]:
+                - button "Satın alma" [ref=f33e328]
+              - listitem [ref=f33e336]:
+                - button "Stok" [ref=f33e337]
+              - listitem [ref=f33e345]:
+                - button "Demirbaş" [ref=f33e346]
+          - generic [ref=f33e353]:
+            - paragraph [ref=f33e354]: Personel
+            - list [ref=f33e355]:
+              - listitem [ref=f33e356]:
+                - link "Personel" [ref=f33e357] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f33e364]:
+                - button "Bordro" [ref=f33e365]
+              - listitem [ref=f33e372]:
+                - button "İK" [ref=f33e373]
+              - listitem [ref=f33e380]:
+                - link "İzinlerim" [ref=f33e381] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f33e387]:
+            - paragraph [ref=f33e388]: Yönetim
+            - list [ref=f33e389]:
+              - listitem [ref=f33e390]:
+                - button "Onaylar" [ref=f33e391]
+              - listitem [ref=f33e397]:
+                - link "Fiyat önerileri" [ref=f33e398] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f33e404]:
+                - button "Bildirimler" [ref=f33e405]
+              - listitem [ref=f33e412]:
+                - button "Aktivite" [ref=f33e413]
+              - listitem [ref=f33e419]:
+                - link "Excel'den yükle" [ref=f33e420] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f33e425]:
+                - link "Eski sistemden geçiş" [ref=f33e426] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f33e432]:
+                - button "Zincir" [ref=f33e433]
+              - listitem [ref=f33e440]:
+                - button "Donanım" [ref=f33e441]
+              - listitem [ref=f33e448]:
+                - button "Entegrasyon" [ref=f33e449]
+              - listitem [ref=f33e456]:
+                - link "Aktörler" [ref=f33e457] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f33e464]:
+                - button "Ayarlar" [ref=f33e465]
+    - generic [ref=f33e472]:
+      - banner [ref=f33e473]:
+        - generic [ref=f33e474]:
+          - button "Menüyü aç" [ref=f33e475]
+          - navigation "Konum" [ref=f33e478]:
+            - list [ref=f33e479]:
+              - listitem [ref=f33e480]:
+                - generic [ref=f33e481]: Ön büro
+              - listitem [ref=f33e484]:
+                - generic [ref=f33e485]: Giriş / çıkış
+              - listitem [ref=f33e488]:
+                - generic [ref=f33e489]: Online check-in
+        - generic [ref=f33e490]:
+          - link "21 iş onay bekliyor" [ref=f33e491] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f33e494]: "21"
+            - generic [ref=f33e495]: onay
+          - generic [ref=f33e496]:
+            - button "Uyarılar, 95 yeni" [ref=f33e497]:
+              - generic [aria-hidden] [ref=f33e501]: "95"
+            - generic [ref=f33e502]: 95 yeni uyarı
+          - button "Tam ekran" [ref=f33e503]
+          - button "Admin Yönetici" [ref=f33e507]:
+            - generic [aria-hidden] [ref=f33e508]: A
+            - generic [ref=f33e509]:
+              - generic [ref=f33e510]: Admin
+              - generic [ref=f33e511]: Yönetici
+      - main [ref=f33e514]:
+        - generic [ref=f33e516]:
+          - generic [ref=f33e518]:
+            - heading "Giriş / çıkış" [level=1] [ref=f33e519]
+            - paragraph [ref=f33e520]: "Giriş ve çıkış tek tıkla; oda durumu ve bildirimler kendiliğinden güncellenir. Otelin günü: 05 Ara 2026."
+          - generic [ref=f33e521]:
+            - generic [ref=f33e523]:
+              - generic [ref=f33e524]: Gelecek
+              - generic [ref=f33e525]: "3"
+              - generic [ref=f33e526]: 2 giriş yapıldı
+            - generic [ref=f33e532]:
+              - generic [ref=f33e533]: Gidecek
+              - generic [ref=f33e534]: "45"
+              - generic [ref=f33e535]: 2 çıkış yapıldı
+            - generic [ref=f33e540]:
+              - generic [ref=f33e541]: İçeride
+              - generic [ref=f33e542]: "46"
+              - generic [ref=f33e543]: Şu an konaklayan
+            - generic [ref=f33e550]:
+              - generic [ref=f33e551]: Gecikmiş çıkış
+              - generic [ref=f33e552]: "45"
+              - generic [ref=f33e553]: Çıkış günü geçmiş
+          - navigation "Ön büro sayfaları" [ref=f33e557]:
+            - list [ref=f33e558]:
+              - listitem [ref=f33e559]:
+                - link "Gelecekler" [ref=f33e560] [cursor=pointer]:
+                  - /url: /on-buro/gelecekler
+              - listitem [ref=f33e563]:
+                - link "Gidecekler" [ref=f33e564] [cursor=pointer]:
+                  - /url: /on-buro/gidecekler
+              - listitem [ref=f33e567]:
+                - link "Konaklayanlar" [ref=f33e568] [cursor=pointer]:
+                  - /url: /on-buro/konaklayanlar
+              - listitem [ref=f33e573]:
+                - link "Online check-in" [ref=f33e574] [cursor=pointer]:
+                  - /url: /on-buro/online-check-in
+          - generic [ref=f33e578]:
+            - link "← Online check-in" [ref=f33e580] [cursor=pointer]:
+              - /url: /on-buro/online-check-in
+            - region "Portal ve davet" [ref=f33e581]:
+              - generic [ref=f33e583]:
+                - heading "Portal ve davet" [level=2] [ref=f33e584]
+                - paragraph [ref=f33e585]: "Misafir rezervasyonuna özel bağlantıyla portala girer: online check-in, folyo, istek ve oda servisi."
+              - generic [ref=f33e586]:
+                - generic [ref=f33e587]:
+                  - checkbox "Misafir portalı açık Kapalıyken bağlantılar açılmaz, davet gitmez." [checked] [ref=f33e589] [cursor=pointer]
+                  - generic [ref=f33e590] [cursor=pointer]:
+                    - text: Misafir portalı açık
+                    - generic [ref=f33e591]: Kapalıyken bağlantılar açılmaz, davet gitmez.
+                - generic [ref=f33e592]:
+                  - generic [ref=f33e593]:
+                    - generic [ref=f33e594]: Portal adresi (davet bağlantısının tabanı)
+                    - textbox "Portal adresi (davet bağlantısının tabanı)" [ref=f33e595]:
+                      - /placeholder: https://hotel.flexai.tr
+                      - text: http://localhost:5173
+                  - paragraph [ref=f33e596]: Panelin misafirin açabileceği adresi, yol olmadan. Boşsa otomatik davet gitmez; personel bağlantıyı yine kopyalayabilir.
+                - generic [ref=f33e597]:
+                  - generic [ref=f33e598]:
+                    - generic [ref=f33e599]:
+                      - generic [ref=f33e600]: "Davet: girişten kaç gün önce"
+                      - 'textbox "Davet: girişten kaç gün önce" [ref=f33e601]': "3"
+                    - paragraph [ref=f33e602]: "0–14; 0: yalnız elle"
+                  - generic [ref=f33e603]:
+                    - generic [ref=f33e604]:
+                      - generic [ref=f33e605]: Online check-in kaç gün önce açılır
+                      - textbox "Online check-in kaç gün önce açılır" [ref=f33e606]: "7"
+                    - paragraph [ref=f33e607]: 1–30
+                  - generic [ref=f33e608]:
+                    - generic [ref=f33e609]:
+                      - generic [ref=f33e610]: Belge fotoğrafı saklama (gün)
+                      - textbox "Belge fotoğrafı saklama (gün)" [ref=f33e611]: "7"
+                    - paragraph [ref=f33e612]: 0–90; çıkıştan (gelmeyende girişten) sonra silinir
+                - generic [ref=f33e613]: Portalda sohbetin açılması için portal adresini web sohbeti kanalının izinli site adreslerine ekleyin (Ayarlar → Mesaj kanalları).
+            - region "Misafire gösterilen metinler" [ref=f33e618]:
+              - generic [ref=f33e620]:
+                - heading "Misafire gösterilen metinler" [level=2] [ref=f33e621]
+                - paragraph [ref=f33e622]: Boş bırakılan metin varsayılan metne düşer (otelin giriş / çıkış saatiyle). KVKK metnini veri sorumlusu bilgilerinizle hukukçunuza gözden geçirtin.
+              - generic [ref=f33e623]:
+                - group "Dil" [ref=f33e624]:
+                  - button "Türkçe" [pressed] [ref=f33e625]
+                  - button "English" [ref=f33e626]
+                  - button "Deutsch" [ref=f33e627]
+                  - button "Русский" [ref=f33e628]
+                - generic [ref=f33e629]:
+                  - generic [ref=f33e630]: Karşılama
+                  - textbox "Karşılama" [ref=f33e631]:
+                    - /placeholder: Konaklamanıza hazırlanıyoruz. Online check-in ile girişte beklemeden odanıza geçin.
+                - generic [ref=f33e632]:
+                  - generic [ref=f33e633]: Konaklama kuralları
+                  - textbox "Konaklama kuralları" [ref=f33e634]:
+                    - /placeholder: "Giriş saati {checkInTime}, çıkış saati {checkOutTime}. Konaklama süresince odada sigara içilmez. Odadaki eksik ya da hasar çıkışta folyoya yansıtılır. Yasal zorunluluk gereği her yetişkin misafirin kimlik bilgisi girişte kayıt altına alınır. Ziyaretçiler resepsiyona bildirilmelidir."
+                - generic [ref=f33e635]:
+                  - generic [ref=f33e636]: KVKK aydınlatma metni
+                  - textbox "KVKK aydınlatma metni" [ref=f33e637]:
+                    - /placeholder: 6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca kimlik bilgileriniz ve belge fotoğrafınız; konaklama sözleşmesinin kurulması, 1774 sayılı Kimlik Bildirme Kanunu kapsamındaki yasal bildirim yükümlülüğü ve girişte kimliğinizin doğrulanması amacıyla işlenir. Belge fotoğrafları bu amaç sona erince, en geç çıkışınızdan sonra ayarlarda belirtilen süre içinde silinir. Verileriniz yetkili kamu kurumları dışında üçüncü kişilerle paylaşılmaz. Kanunun 11. maddesindeki haklarınız için otelimize başvurabilirsiniz.
+            - button "Kaydet" [ref=f33e639]
+  - status:
+    - generic [ref=f33e642]:
+      - generic [ref=f33e647]: Misafir portalı ayarları kaydedildi
+      - button "Bildirimi kapat" [ref=f33e648]

@@ -1,0 +1,282 @@
+- generic [ref=f131e2]:
+  - generic [ref=f131e6]:
+    - link "İçeriğe geç" [ref=f131e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f131e8]:
+      - generic [ref=f131e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f131e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f131e12]:
+            - generic [ref=f131e13]: Flex
+            - text: Hotel
+        - generic [ref=f131e19]:
+          - generic [ref=f131e20]: Demo Otel
+          - generic [ref=f131e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f131e22]:
+          - generic [ref=f131e23]:
+            - paragraph [ref=f131e24]: Genel
+            - list [ref=f131e25]:
+              - listitem [ref=f131e26]:
+                - link "Panel" [ref=f131e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f131e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f131e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f131e40]: Görevler
+                  - generic [aria-hidden] [ref=f131e41]: "2"
+                  - generic [ref=f131e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f131e43]:
+                - link "Kılavuz" [ref=f131e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f131e49]:
+            - paragraph [ref=f131e50]: Ön büro
+            - list [ref=f131e51]:
+              - listitem [ref=f131e52]:
+                - button "Giriş / çıkış" [ref=f131e53]
+              - listitem [ref=f131e60]:
+                - button "Rezervasyonlar" [ref=f131e61]
+              - listitem [ref=f131e67]:
+                - link "Oda planı" [ref=f131e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f131e74]:
+                - button "Odalar" [ref=f131e75]
+              - listitem [ref=f131e83]:
+                - link "Misafirler" [ref=f131e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f131e91]:
+                - link "Folyolar" [ref=f131e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f131e98]:
+                - button "Kasa" [ref=f131e99]
+              - listitem [ref=f131e106]:
+                - link "Sanal POS" [ref=f131e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f131e112]:
+                - link "KBS" [ref=f131e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f131e119]:
+                - link "Mesajlar" [ref=f131e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f131e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f131e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f131e132]: İstekler
+                  - generic [aria-hidden] [ref=f131e133]: "1"
+                  - generic [ref=f131e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f131e135]:
+                - button "Gün kapanış" [ref=f131e136]
+          - generic [ref=f131e143]:
+            - paragraph [ref=f131e144]: Kat ve teknik
+            - list [ref=f131e145]:
+              - listitem [ref=f131e146]:
+                - button "Kat hizmetleri" [ref=f131e147]
+              - listitem [ref=f131e154]:
+                - button "Minibar & çamaşır" [ref=f131e155]
+              - listitem [ref=f131e162]:
+                - link "Toplanacak tepsiler" [ref=f131e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f131e168]:
+                - link "Kayıp eşya" [ref=f131e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f131e176]:
+                - button "Teknik servis" [ref=f131e177]
+          - generic [ref=f131e183]:
+            - paragraph [ref=f131e184]: Satış ve pazarlama
+            - list [ref=f131e185]:
+              - listitem [ref=f131e186]:
+                - link "Satış CRM" [ref=f131e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f131e192]:
+                - link "Acenteler" [ref=f131e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f131e199]:
+                - link "Acente primleri" [ref=f131e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f131e206]:
+                - link "Kanallar" [ref=f131e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f131e213]:
+                - link "Promosyonlar" [ref=f131e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f131e221]:
+                - link "Sadakat" [ref=f131e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f131e227]:
+                - link "Anketler" [ref=f131e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f131e233]:
+                - link "Yorumlar" [ref=f131e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f131e239]:
+            - paragraph [ref=f131e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f131e241]:
+              - listitem [ref=f131e242]:
+                - button "Restoran" [ref=f131e243]
+              - listitem [ref=f131e250]:
+                - button "Mutfak" [expanded] [ref=f131e251]
+                - list [ref=f131e257]:
+                  - listitem [ref=f131e258]:
+                    - link "Reçeteler" [ref=f131e259] [cursor=pointer]:
+                      - /url: /mutfak
+                  - listitem [ref=f131e260]:
+                    - link "Malzeme kartları" [ref=f131e261] [cursor=pointer]:
+                      - /url: /mutfak/malzemeler
+              - listitem [ref=f131e262]:
+                - link "Etkinlikler" [ref=f131e263] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f131e269]:
+                - link "Spa" [ref=f131e270] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f131e276]:
+            - paragraph [ref=f131e277]: Finans ve raporlar
+            - list [ref=f131e278]:
+              - listitem [ref=f131e279]:
+                - button "Faturalar" [ref=f131e280]
+              - listitem [ref=f131e287]:
+                - button "Ön muhasebe" [ref=f131e288]
+              - listitem [ref=f131e295]:
+                - button "Genel muhasebe" [ref=f131e296]
+              - listitem [ref=f131e302]:
+                - link "Bütçe" [ref=f131e303] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f131e309]:
+                - button "Raporlar" [ref=f131e310]
+          - generic [ref=f131e317]:
+            - paragraph [ref=f131e318]: Satın alma ve stok
+            - list [ref=f131e319]:
+              - listitem [ref=f131e320]:
+                - button "Satın alma" [ref=f131e321]
+              - listitem [ref=f131e329]:
+                - button "Stok" [ref=f131e330]
+              - listitem [ref=f131e338]:
+                - button "Demirbaş" [ref=f131e339]
+          - generic [ref=f131e346]:
+            - paragraph [ref=f131e347]: Personel
+            - list [ref=f131e348]:
+              - listitem [ref=f131e349]:
+                - link "Personel" [ref=f131e350] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f131e357]:
+                - button "İK" [ref=f131e358]
+              - listitem [ref=f131e365]:
+                - link "İzinlerim" [ref=f131e366] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f131e372]:
+            - paragraph [ref=f131e373]: Yönetim
+            - list [ref=f131e374]:
+              - listitem [ref=f131e375]:
+                - button "Onaylar" [ref=f131e376]
+              - listitem [ref=f131e382]:
+                - link "Fiyat önerileri" [ref=f131e383] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f131e389]:
+                - button "Bildirimler" [ref=f131e390]
+              - listitem [ref=f131e397]:
+                - button "Aktivite" [ref=f131e398]
+              - listitem [ref=f131e404]:
+                - link "Excel'den yükle" [ref=f131e405] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f131e410]:
+                - button "Zincir" [ref=f131e411]
+              - listitem [ref=f131e418]:
+                - button "Donanım" [ref=f131e419]
+              - listitem [ref=f131e426]:
+                - button "Entegrasyon" [ref=f131e427]
+              - listitem [ref=f131e434]:
+                - link "Aktörler" [ref=f131e435] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f131e442]:
+                - link "Paketim" [ref=f131e443] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f131e450]:
+      - banner [ref=f131e451]:
+        - generic [ref=f131e452]:
+          - button "Menüyü daralt" [expanded] [ref=f131e453]
+          - navigation "Konum" [ref=f131e457]:
+            - list [ref=f131e458]:
+              - listitem [ref=f131e459]:
+                - generic [ref=f131e460]: Yiyecek, içecek ve etkinlik
+              - listitem [ref=f131e463]:
+                - generic [ref=f131e464]: Mutfak
+              - listitem [ref=f131e467]:
+                - generic [ref=f131e468]: Reçeteler
+        - generic [ref=f131e469]:
+          - link "16 iş onay bekliyor" [ref=f131e470] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f131e473]: "16"
+            - generic [ref=f131e474]: onay
+          - generic [ref=f131e475]:
+            - button "Uyarılar, 92 yeni" [ref=f131e476]:
+              - generic [aria-hidden] [ref=f131e480]: "92"
+            - generic [ref=f131e481]: 92 yeni uyarı
+          - button "Tam ekran" [ref=f131e482]
+          - button "Selin Arslan Müdür" [ref=f131e486]:
+            - generic [aria-hidden] [ref=f131e487]: SA
+            - generic [ref=f131e488]:
+              - generic [ref=f131e489]: Selin Arslan
+              - generic [ref=f131e490]: Müdür
+      - main [ref=f131e493]:
+        - generic [ref=f131e495]:
+          - generic [ref=f131e497]:
+            - heading "Mutfak" [level=1] [ref=f131e498]
+            - paragraph [ref=f131e499]: Reçeteler, malzeme kartları, porsiyon maliyeti ve kâr marjı. Banket menüsü, malzeme ihtiyacı ve üretim planı reçeteden hesaplanır.
+          - navigation "Mutfak sayfaları" [ref=f131e500]:
+            - list [ref=f131e501]:
+              - listitem [ref=f131e502]:
+                - link "Reçeteler" [ref=f131e503] [cursor=pointer]:
+                  - /url: /mutfak
+              - listitem [ref=f131e506]:
+                - link "Malzeme kartları" [ref=f131e507] [cursor=pointer]:
+                  - /url: /mutfak/malzemeler
+          - generic [ref=f131e512]:
+            - generic [ref=f131e513]:
+              - generic [ref=f131e514]:
+                - generic [ref=f131e515]:
+                  - generic [ref=f131e516]: Ara
+                  - textbox "Ara" [ref=f131e517]:
+                    - /placeholder: Reçete adı ya da kod
+                - generic [ref=f131e518]:
+                  - generic [ref=f131e519]: Tür
+                  - combobox "Tür" [ref=f131e521] [cursor=pointer]:
+                    - option "Hepsi" [selected]
+                    - option "Yemek"
+                    - option "Ara ürün"
+                - generic [ref=f131e522]:
+                  - generic [ref=f131e523]: İstasyon
+                  - combobox "İstasyon" [ref=f131e525] [cursor=pointer]:
+                    - option "Bütün istasyonlar" [selected]
+                    - option "Sıcak mutfak"
+                    - option "Soğuk mutfak"
+                    - option "Bar"
+                    - option "Pastane"
+                - generic [ref=f131e526]:
+                  - generic [ref=f131e527]: Durum
+                  - combobox "Durum" [ref=f131e529] [cursor=pointer]:
+                    - option "Kullanımda" [selected]
+                    - option "Pasif"
+                    - option "Hepsi"
+                - generic [ref=f131e530]:
+                  - checkbox "Yalnız menü ürünleri Kâr marjı tablosu" [ref=f131e532] [cursor=pointer]
+                  - generic [ref=f131e533] [cursor=pointer]:
+                    - text: Yalnız menü ürünleri
+                    - generic [ref=f131e534]: Kâr marjı tablosu
+              - button "Yeni reçete" [ref=f131e536]
+            - paragraph [ref=f131e539]: "Maliyet güncel malzeme maliyetiyle (KDV hariç). Gıda maliyeti %30 üstü sarı, %38 üstü kırmızı: fiyat ya da reçete gözden geçirilmeli."
+            - table [ref=f131e542]:
+              - rowgroup [ref=f131e543]:
+                - row [ref=f131e544]:
+                  - columnheader "Reçete" [ref=f131e545]
+                  - columnheader "Tür · istasyon" [ref=f131e546]
+                  - columnheader "Verim" [ref=f131e547]
+                  - columnheader "Hazırlık" [ref=f131e548]
+                  - columnheader "Maliyet" [ref=f131e549]
+                  - columnheader "Satış (KDV hariç) · gıda maliyeti" [ref=f131e550]
+                  - columnheader "Alerjen" [ref=f131e551]
+                  - columnheader "Durum" [ref=f131e552]
+              - rowgroup [ref=f131e553]:
+                - row [ref=f131e554]:
+                  - cell [ref=f131e555]:
+                    - generic [ref=f131e556]:
+                      - paragraph [ref=f131e561]: Reçete yok
+                      - paragraph [ref=f131e562]: Önce malzeme kartlarını, sonra ara ürünleri (sos, fond) ve yemekleri girin; banket menüsü yemek reçetelerinden kurulur.
+  - status

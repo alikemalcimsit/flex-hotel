@@ -1,0 +1,432 @@
+- generic [ref=f115e2]:
+  - generic [ref=f115e6]:
+    - link "İçeriğe geç" [ref=f115e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f115e8]:
+      - generic [ref=f115e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f115e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f115e12]:
+            - generic [ref=f115e13]: Flex
+            - text: Hotel
+        - generic [ref=f115e19]:
+          - generic [ref=f115e20]: Demo Otel
+          - generic [ref=f115e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f115e22]:
+          - generic [ref=f115e23]:
+            - paragraph [ref=f115e24]: Genel
+            - list [ref=f115e25]:
+              - listitem [ref=f115e26]:
+                - link "Panel" [ref=f115e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f115e35]:
+                - link "Görevler 7 manuel görev açık, 7 tanesini kimse üstlenmedi" [ref=f115e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f115e40]: Görevler
+                  - generic [aria-hidden] [ref=f115e41]: "7"
+                  - generic [ref=f115e42]: 7 manuel görev açık, 7 tanesini kimse üstlenmedi
+              - listitem [ref=f115e43]:
+                - link "Kılavuz" [ref=f115e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f115e49]:
+            - paragraph [ref=f115e50]: Ön büro
+            - list [ref=f115e51]:
+              - listitem [ref=f115e52]:
+                - button "Giriş / çıkış" [ref=f115e53]
+              - listitem [ref=f115e60]:
+                - button "Rezervasyonlar" [ref=f115e61]
+              - listitem [ref=f115e67]:
+                - link "Oda planı" [ref=f115e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f115e74]:
+                - button "Odalar" [ref=f115e75]
+              - listitem [ref=f115e83]:
+                - link "Misafirler" [ref=f115e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f115e91]:
+                - link "Folyolar" [ref=f115e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f115e98]:
+                - button "Kasa" [ref=f115e99]
+              - listitem [ref=f115e106]:
+                - link "Sanal POS" [ref=f115e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f115e112]:
+                - link "KBS" [ref=f115e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f115e119]:
+                - link "Mesajlar" [ref=f115e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f115e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f115e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f115e132]: İstekler
+                  - generic [aria-hidden] [ref=f115e133]: "1"
+                  - generic [ref=f115e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f115e135]:
+                - button "Gün kapanış" [ref=f115e136]
+          - generic [ref=f115e143]:
+            - paragraph [ref=f115e144]: Kat ve teknik
+            - list [ref=f115e145]:
+              - listitem [ref=f115e146]:
+                - button "Kat hizmetleri" [ref=f115e147]
+              - listitem [ref=f115e154]:
+                - button "Minibar & çamaşır" [ref=f115e155]
+              - listitem [ref=f115e162]:
+                - link "Toplanacak tepsiler" [ref=f115e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f115e168]:
+                - link "Kayıp eşya" [ref=f115e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f115e176]:
+                - button "Teknik servis" [ref=f115e177]
+          - generic [ref=f115e183]:
+            - paragraph [ref=f115e184]: Satış ve pazarlama
+            - list [ref=f115e185]:
+              - listitem [ref=f115e186]:
+                - link "Satış CRM" [ref=f115e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f115e192]:
+                - link "Acenteler" [ref=f115e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f115e199]:
+                - link "Acente primleri" [ref=f115e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f115e206]:
+                - link "Kanallar" [ref=f115e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f115e213]:
+                - link "Promosyonlar" [ref=f115e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f115e221]:
+                - link "Sadakat" [ref=f115e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f115e227]:
+                - link "Anketler" [ref=f115e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f115e233]:
+                - link "Yorumlar" [ref=f115e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f115e239]:
+            - paragraph [ref=f115e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f115e241]:
+              - listitem [ref=f115e242]:
+                - button "Restoran" [ref=f115e243]
+              - listitem [ref=f115e250]:
+                - button "Mutfak" [ref=f115e251]
+              - listitem [ref=f115e257]:
+                - link "Etkinlikler" [ref=f115e258] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f115e264]:
+                - link "Spa" [ref=f115e265] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f115e271]:
+            - paragraph [ref=f115e272]: Finans ve raporlar
+            - list [ref=f115e273]:
+              - listitem [ref=f115e274]:
+                - button "Faturalar" [ref=f115e275]
+              - listitem [ref=f115e282]:
+                - button "Ön muhasebe" [expanded] [ref=f115e283]
+                - list [ref=f115e290]:
+                  - listitem [ref=f115e291]:
+                    - link "Cariler" [ref=f115e292] [cursor=pointer]:
+                      - /url: /muhasebe/cariler
+                  - listitem [ref=f115e293]:
+                    - link "Kasa / banka" [ref=f115e294] [cursor=pointer]:
+                      - /url: /muhasebe/kasa-banka
+                  - listitem [ref=f115e295]:
+                    - link "Çek / senet" [ref=f115e296] [cursor=pointer]:
+                      - /url: /muhasebe/cek-senet
+                  - listitem [ref=f115e297]:
+                    - link "Fişler" [ref=f115e298] [cursor=pointer]:
+                      - /url: /muhasebe/fisler
+              - listitem [ref=f115e299]:
+                - button "Genel muhasebe" [ref=f115e300]
+              - listitem [ref=f115e306]:
+                - link "Bütçe" [ref=f115e307] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f115e313]:
+                - button "Raporlar" [ref=f115e314]
+          - generic [ref=f115e321]:
+            - paragraph [ref=f115e322]: Satın alma ve stok
+            - list [ref=f115e323]:
+              - listitem [ref=f115e324]:
+                - button "Satın alma" [ref=f115e325]
+              - listitem [ref=f115e333]:
+                - button "Stok" [ref=f115e334]
+              - listitem [ref=f115e342]:
+                - button "Demirbaş" [ref=f115e343]
+          - generic [ref=f115e350]:
+            - paragraph [ref=f115e351]: Personel
+            - list [ref=f115e352]:
+              - listitem [ref=f115e353]:
+                - link "Personel" [ref=f115e354] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f115e361]:
+                - button "İK" [ref=f115e362]
+              - listitem [ref=f115e369]:
+                - link "İzinlerim" [ref=f115e370] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f115e376]:
+            - paragraph [ref=f115e377]: Yönetim
+            - list [ref=f115e378]:
+              - listitem [ref=f115e379]:
+                - button "Onaylar" [ref=f115e380]
+              - listitem [ref=f115e386]:
+                - link "Fiyat önerileri" [ref=f115e387] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f115e393]:
+                - button "Bildirimler" [ref=f115e394]
+              - listitem [ref=f115e401]:
+                - button "Aktivite" [ref=f115e402]
+              - listitem [ref=f115e408]:
+                - link "Excel'den yükle" [ref=f115e409] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f115e414]:
+                - button "Zincir" [ref=f115e415]
+              - listitem [ref=f115e422]:
+                - button "Donanım" [ref=f115e423]
+              - listitem [ref=f115e430]:
+                - button "Entegrasyon" [ref=f115e431]
+              - listitem [ref=f115e438]:
+                - link "Aktörler" [ref=f115e439] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f115e446]:
+                - link "Paketim" [ref=f115e447] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f115e454]:
+      - banner [ref=f115e455]:
+        - generic [ref=f115e456]:
+          - button "Menüyü daralt" [expanded] [ref=f115e457]
+          - navigation "Konum" [ref=f115e461]:
+            - list [ref=f115e462]:
+              - listitem [ref=f115e463]:
+                - generic [ref=f115e464]: Finans ve raporlar
+              - listitem [ref=f115e467]:
+                - generic [ref=f115e468]: Ön muhasebe
+        - generic [ref=f115e469]:
+          - link "14 iş onay bekliyor" [ref=f115e470] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f115e473]: "14"
+            - generic [ref=f115e474]: onay
+          - generic [ref=f115e475]:
+            - button "Uyarılar, 90 yeni" [ref=f115e476]:
+              - generic [aria-hidden] [ref=f115e480]: "90"
+            - generic [ref=f115e481]: 90 yeni uyarı
+          - button "Tam ekran" [ref=f115e482]
+          - button "Selin Arslan Müdür" [ref=f115e486]:
+            - generic [aria-hidden] [ref=f115e487]: SA
+            - generic [ref=f115e488]:
+              - generic [ref=f115e489]: Selin Arslan
+              - generic [ref=f115e490]: Müdür
+      - main [ref=f115e493]:
+        - generic [ref=f115e495]:
+          - generic [ref=f115e497]:
+            - heading "Ön muhasebe" [level=1] [ref=f115e498]
+            - paragraph [ref=f115e499]: Acente, tedarikçi ve şirket carileri; kasa, banka, çek ve senet tek yerde. Ön büro, etkinlik ve restoran tahsilatları, mal kabuller ve primler kendiliğinden işlenir.
+          - navigation "Muhasebe sayfaları" [ref=f115e500]:
+            - list [ref=f115e501]:
+              - listitem [ref=f115e502]:
+                - link "Cariler" [ref=f115e503] [cursor=pointer]:
+                  - /url: /muhasebe/cariler
+              - listitem [ref=f115e508]:
+                - link "Yaşlandırma" [ref=f115e509] [cursor=pointer]:
+                  - /url: /muhasebe/yaslandirma
+              - listitem [ref=f115e513]:
+                - link "Kasa / banka" [ref=f115e514] [cursor=pointer]:
+                  - /url: /muhasebe/kasa-banka
+              - listitem [ref=f115e518]:
+                - link "Çek / senet" [ref=f115e519] [cursor=pointer]:
+                  - /url: /muhasebe/cek-senet
+              - listitem [ref=f115e523]:
+                - link "Fişler" [ref=f115e524] [cursor=pointer]:
+                  - /url: /muhasebe/fisler
+              - listitem [ref=f115e529]:
+                - link "Ayarlar" [ref=f115e530] [cursor=pointer]:
+                  - /url: /muhasebe/ayarlar
+          - generic [ref=f115e534]:
+            - region "Başlangıç ve onay" [ref=f115e535]:
+              - generic [ref=f115e536]:
+                - generic [ref=f115e537]:
+                  - heading "Başlangıç ve onay" [level=2] [ref=f115e538]
+                  - paragraph [ref=f115e539]: Başlangıç gününden (dahil) sonraki tahsilat, mal kabul, prim ve etkinlik bedeli otomatik işlenir; öncesi için cari / kasa / banka açılış bakiyesi girilir. Ödeme fişi eşiğe eşit ya da üstündeyse başka bir yetkili onaylar.
+                - button "Düzenle" [ref=f115e541]
+              - generic [ref=f115e544]:
+                - term [ref=f115e545]: Başlangıç günü
+                - definition [ref=f115e546]: 16 Kas 2026
+                - term [ref=f115e547]: Ödeme fişi onay eşiği
+                - definition [ref=f115e548]: 50.000,00 TRY
+            - region "Tahsilat eşlemesi" [ref=f115e549]:
+              - generic [ref=f115e550]:
+                - generic [ref=f115e551]:
+                  - heading "Tahsilat eşlemesi" [level=2] [ref=f115e552]
+                  - paragraph [ref=f115e553]: Ön büro, etkinlik ve restoran tahsilatının yöntem (ve döviz) başına hangi kasaya / bankaya gireceği. Para birimi boş satır o yöntemin bütün tahsilatını karşılar; dövizli nakit için ayrıca döviz kasası eşleyin, yoksa otel parasına çevrilip girer.
+                - generic [ref=f115e555]:
+                  - button "Eksik satırları ekle" [ref=f115e556]
+                  - button "Kaydet" [disabled]
+              - table [ref=f115e566]:
+                - rowgroup [ref=f115e567]:
+                  - row [ref=f115e568]:
+                    - columnheader "Kanal" [ref=f115e569]
+                    - columnheader "Yöntem" [ref=f115e570]
+                    - columnheader "Para birimi" [ref=f115e571]
+                    - columnheader "Hesap" [ref=f115e572]
+                    - columnheader [ref=f115e573]
+                - rowgroup [ref=f115e574]:
+                  - row [ref=f115e761]:
+                    - cell "Ön büro (folyo)" [ref=f115e762]
+                    - cell "Nakit" [ref=f115e763]
+                    - cell [ref=f115e764]:
+                      - textbox "Hepsi" [ref=f115e766]
+                    - cell [ref=f115e767]:
+                      - combobox [ref=f115e770] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "Ön büro kasası · Kasa · TRY" [selected]
+                        - option "İş Bankası TL · Banka · TRY"
+                    - cell [ref=f115e771]:
+                      - button "Kaldır" [ref=f115e772]
+                  - row [ref=f115e775]:
+                    - cell "Ön büro (folyo)" [ref=f115e776]
+                    - cell "Kredi kartı" [ref=f115e777]
+                    - cell "Hepsi" [ref=f115e778]
+                    - cell [ref=f115e779]:
+                      - combobox [ref=f115e782] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e783]:
+                      - button "Kaldır" [ref=f115e784]
+                  - row [ref=f115e787]:
+                    - cell "Ön büro (folyo)" [ref=f115e788]
+                    - cell "Havale / EFT" [ref=f115e789]
+                    - cell "Hepsi" [ref=f115e790]
+                    - cell [ref=f115e791]:
+                      - combobox [ref=f115e794] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e795]:
+                      - button "Kaldır" [ref=f115e796]
+                  - row [ref=f115e799]:
+                    - cell "Ön büro (folyo)" [ref=f115e800]
+                    - cell "Sanal POS" [ref=f115e801]
+                    - cell "Hepsi" [ref=f115e802]
+                    - cell [ref=f115e803]:
+                      - combobox [ref=f115e806] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e807]:
+                      - button "Kaldır" [ref=f115e808]
+                  - row [ref=f115e811]:
+                    - cell "Etkinlik" [ref=f115e812]
+                    - cell "Nakit" [ref=f115e813]
+                    - cell [ref=f115e814]:
+                      - textbox "Hepsi" [ref=f115e816]
+                    - cell [ref=f115e817]:
+                      - combobox [ref=f115e820] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "Ön büro kasası · Kasa · TRY" [selected]
+                        - option "İş Bankası TL · Banka · TRY"
+                    - cell [ref=f115e821]:
+                      - button "Kaldır" [ref=f115e822]
+                  - row [ref=f115e825]:
+                    - cell "Etkinlik" [ref=f115e826]
+                    - cell "Kredi kartı" [ref=f115e827]
+                    - cell "Hepsi" [ref=f115e828]
+                    - cell [ref=f115e829]:
+                      - combobox [ref=f115e832] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e833]:
+                      - button "Kaldır" [ref=f115e834]
+                  - row [ref=f115e837]:
+                    - cell "Etkinlik" [ref=f115e838]
+                    - cell "Havale / EFT" [ref=f115e839]
+                    - cell "Hepsi" [ref=f115e840]
+                    - cell [ref=f115e841]:
+                      - combobox [ref=f115e844] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e845]:
+                      - button "Kaldır" [ref=f115e846]
+                  - row [ref=f115e849]:
+                    - cell "Etkinlik" [ref=f115e850]
+                    - cell "Sanal POS" [ref=f115e851]
+                    - cell "Hepsi" [ref=f115e852]
+                    - cell [ref=f115e853]:
+                      - combobox [ref=f115e856] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e857]:
+                      - button "Kaldır" [ref=f115e858]
+                  - row [ref=f115e861]:
+                    - cell "Restoran ve oda servisi" [ref=f115e862]
+                    - cell "Nakit" [ref=f115e863]
+                    - cell [ref=f115e864]:
+                      - textbox "Hepsi" [ref=f115e866]
+                    - cell [ref=f115e867]:
+                      - combobox [ref=f115e870] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "Ön büro kasası · Kasa · TRY" [selected]
+                        - option "İş Bankası TL · Banka · TRY"
+                    - cell [ref=f115e871]:
+                      - button "Kaldır" [ref=f115e872]
+                  - row [ref=f115e875]:
+                    - cell "Restoran ve oda servisi" [ref=f115e876]
+                    - cell "Kredi kartı" [ref=f115e877]
+                    - cell "Hepsi" [ref=f115e878]
+                    - cell [ref=f115e879]:
+                      - combobox [ref=f115e882] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e883]:
+                      - button "Kaldır" [ref=f115e884]
+                  - row [ref=f115e887]:
+                    - cell "Restoran ve oda servisi" [ref=f115e888]
+                    - cell "Sanal POS" [ref=f115e889]
+                    - cell "Hepsi" [ref=f115e890]
+                    - cell [ref=f115e891]:
+                      - combobox [ref=f115e894] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e895]:
+                      - button "Kaldır" [ref=f115e896]
+                  - row [ref=f115e899]:
+                    - cell "Spa ve spor salonu" [ref=f115e900]
+                    - cell "Nakit" [ref=f115e901]
+                    - cell [ref=f115e902]:
+                      - textbox "Hepsi" [ref=f115e904]
+                    - cell [ref=f115e905]:
+                      - combobox [ref=f115e908] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "Ön büro kasası · Kasa · TRY" [selected]
+                        - option "İş Bankası TL · Banka · TRY"
+                    - cell [ref=f115e909]:
+                      - button "Kaldır" [ref=f115e910]
+                  - row [ref=f115e913]:
+                    - cell "Spa ve spor salonu" [ref=f115e914]
+                    - cell "Kredi kartı" [ref=f115e915]
+                    - cell "Hepsi" [ref=f115e916]
+                    - cell [ref=f115e917]:
+                      - combobox [ref=f115e920] [cursor=pointer]:
+                        - option "Eşleme yok"
+                        - option "İş Bankası TL · Banka · TRY" [selected]
+                    - cell [ref=f115e921]:
+                      - button "Kaldır" [ref=f115e922]
+            - region "Eksik kayıtları eşitle" [ref=f115e577]:
+              - generic [ref=f115e579]:
+                - heading "Eksik kayıtları eşitle" [level=2] [ref=f115e580]
+                - paragraph [ref=f115e581]: Muhasebe aktörü kapalıyken ya da eşleme eksikken muhasebeye işlenemeyen ödemeleri, mal kabulleri, primleri ve etkinlik bedellerini dönem için işler (en fazla 400 gün). İşlenmiş belge ikinci kez yazılmaz.
+              - generic [ref=f115e582]:
+                - generic [ref=f115e583]:
+                  - generic [ref=f115e584]: Başlangıç
+                  - textbox "Başlangıç" [ref=f115e585]: 2026-12-01
+                - generic [ref=f115e586]:
+                  - generic [ref=f115e587]: Bitiş
+                  - textbox "Bitiş" [ref=f115e588]: 2026-12-05
+                - button "Eşitle" [ref=f115e589]
+              - generic [ref=f115e938]:
+                - paragraph [ref=f115e939]: 01 Ara 2026 – 05 Ara 2026
+                - generic [ref=f115e940]: 4 belge işlendi, 0 belge zaten işlenmişti ya da etkisizdi.
+  - status:
+    - generic [ref=f115e941]:
+      - generic [ref=f115e946]: 4 belge işlendi
+      - button "Bildirimi kapat" [ref=f115e947]

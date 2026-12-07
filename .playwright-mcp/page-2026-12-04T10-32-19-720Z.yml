@@ -1,0 +1,335 @@
+- generic [ref=f18e2]:
+  - generic [ref=f18e6]:
+    - link "İçeriğe geç" [ref=f18e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f18e8]:
+      - generic [ref=f18e9]:
+        - generic [ref=f18e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f18e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f18e12]:
+              - generic [ref=f18e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f18e14]
+        - generic [ref=f18e22]:
+          - generic [ref=f18e23]: Demo Otel
+          - generic [ref=f18e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f18e25]:
+          - generic [ref=f18e26]:
+            - paragraph [ref=f18e27]: Genel
+            - list [ref=f18e28]:
+              - listitem [ref=f18e29]:
+                - link "Panel" [ref=f18e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f18e38]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f18e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f18e43]: Görevler
+                  - generic [aria-hidden] [ref=f18e44]: "5"
+                  - generic [ref=f18e45]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f18e46]:
+                - link "Kılavuz" [ref=f18e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f18e52]:
+            - paragraph [ref=f18e53]: Ön büro
+            - list [ref=f18e54]:
+              - listitem [ref=f18e55]:
+                - button "Giriş / çıkış" [ref=f18e56]
+              - listitem [ref=f18e63]:
+                - button "Rezervasyonlar" [ref=f18e64]
+              - listitem [ref=f18e70]:
+                - link "Oda planı" [ref=f18e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f18e77]:
+                - button "Odalar" [ref=f18e78]
+              - listitem [ref=f18e86]:
+                - link "Misafirler" [ref=f18e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f18e94]:
+                - link "Folyolar" [ref=f18e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f18e101]:
+                - button "Kasa" [ref=f18e102]
+              - listitem [ref=f18e109]:
+                - link "Sanal POS" [ref=f18e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f18e115]:
+                - link "KBS" [ref=f18e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f18e122]:
+                - link "Mesajlar" [ref=f18e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f18e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f18e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f18e135]: İstekler
+                  - generic [aria-hidden] [ref=f18e136]: "1"
+                  - generic [ref=f18e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f18e138]:
+                - button "Gün kapanış" [ref=f18e139]
+          - generic [ref=f18e146]:
+            - paragraph [ref=f18e147]: Kat ve teknik
+            - list [ref=f18e148]:
+              - listitem [ref=f18e149]:
+                - button "Kat hizmetleri" [ref=f18e150]
+              - listitem [ref=f18e157]:
+                - button "Minibar & çamaşır" [ref=f18e158]
+              - listitem [ref=f18e165]:
+                - link "Toplanacak tepsiler" [ref=f18e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f18e171]:
+                - link "Kayıp eşya" [ref=f18e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f18e179]:
+                - button "Teknik servis" [ref=f18e180]
+          - generic [ref=f18e186]:
+            - paragraph [ref=f18e187]: Satış ve pazarlama
+            - list [ref=f18e188]:
+              - listitem [ref=f18e189]:
+                - link "Satış CRM" [ref=f18e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f18e195]:
+                - link "Acenteler" [ref=f18e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f18e202]:
+                - link "Acente primleri" [ref=f18e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f18e209]:
+                - link "Kanallar" [ref=f18e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f18e216]:
+                - link "Promosyonlar" [ref=f18e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f18e224]:
+                - link "Sadakat" [ref=f18e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f18e230]:
+                - link "Anketler" [ref=f18e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f18e236]:
+                - link "Yorumlar" [ref=f18e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f18e242]:
+            - paragraph [ref=f18e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f18e244]:
+              - listitem [ref=f18e245]:
+                - button "Restoran" [ref=f18e246]
+              - listitem [ref=f18e253]:
+                - button "Mutfak" [ref=f18e254]
+              - listitem [ref=f18e260]:
+                - link "Etkinlikler" [ref=f18e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f18e267]:
+                - link "Spa" [ref=f18e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f18e274]:
+            - paragraph [ref=f18e275]: Finans ve raporlar
+            - list [ref=f18e276]:
+              - listitem [ref=f18e277]:
+                - button "Faturalar" [ref=f18e278]
+              - listitem [ref=f18e285]:
+                - button "Ön muhasebe" [ref=f18e286]
+              - listitem [ref=f18e293]:
+                - button "Genel muhasebe" [ref=f18e294]
+              - listitem [ref=f18e300]:
+                - link "Bütçe" [ref=f18e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f18e307]:
+                - button "Raporlar" [ref=f18e308]
+          - generic [ref=f18e315]:
+            - paragraph [ref=f18e316]: Satın alma ve stok
+            - list [ref=f18e317]:
+              - listitem [ref=f18e318]:
+                - button "Satın alma" [ref=f18e319]
+              - listitem [ref=f18e327]:
+                - button "Stok" [ref=f18e328]
+              - listitem [ref=f18e336]:
+                - button "Demirbaş" [ref=f18e337]
+          - generic [ref=f18e344]:
+            - paragraph [ref=f18e345]: Personel
+            - list [ref=f18e346]:
+              - listitem [ref=f18e347]:
+                - link "Personel" [ref=f18e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f18e355]:
+                - button "Bordro" [ref=f18e356]
+              - listitem [ref=f18e363]:
+                - button "İK" [ref=f18e364]
+              - listitem [ref=f18e371]:
+                - link "İzinlerim" [ref=f18e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f18e378]:
+            - paragraph [ref=f18e379]: Yönetim
+            - list [ref=f18e380]:
+              - listitem [ref=f18e381]:
+                - button "Onaylar" [ref=f18e382]
+              - listitem [ref=f18e388]:
+                - link "Fiyat önerileri" [ref=f18e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f18e395]:
+                - button "Bildirimler" [ref=f18e396]
+              - listitem [ref=f18e403]:
+                - button "Aktivite" [ref=f18e404]
+              - listitem [ref=f18e410]:
+                - link "Excel'den yükle" [ref=f18e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f18e416]:
+                - link "Eski sistemden geçiş" [ref=f18e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f18e423]:
+                - button "Zincir" [ref=f18e424]
+              - listitem [ref=f18e431]:
+                - button "Donanım" [ref=f18e432]
+              - listitem [ref=f18e439]:
+                - button "Entegrasyon" [ref=f18e440]
+              - listitem [ref=f18e447]:
+                - link "Aktörler" [ref=f18e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f18e455]:
+                - button "Ayarlar" [expanded] [ref=f18e456]
+                - list [ref=f18e463]:
+                  - listitem [ref=f18e464]:
+                    - link "Otel bilgileri" [ref=f18e465] [cursor=pointer]:
+                      - /url: /ayarlar/otel
+                  - listitem [ref=f18e466]:
+                    - link "Oda tipleri" [ref=f18e467] [cursor=pointer]:
+                      - /url: /ayarlar/oda-tipleri
+                  - listitem [ref=f18e468]:
+                    - link "Vergiler" [ref=f18e469] [cursor=pointer]:
+                      - /url: /ayarlar/vergiler
+                  - listitem [ref=f18e470]:
+                    - link "Sezonlar" [ref=f18e471] [cursor=pointer]:
+                      - /url: /ayarlar/sezonlar
+                  - listitem [ref=f18e472]:
+                    - link "Fiyat planları" [ref=f18e473] [cursor=pointer]:
+                      - /url: /ayarlar/fiyat-planlari
+                  - listitem [ref=f18e474]:
+                    - link "Paketler" [ref=f18e475] [cursor=pointer]:
+                      - /url: /ayarlar/paketler
+                  - listitem [ref=f18e476]:
+                    - link "Dinamik fiyat" [ref=f18e477] [cursor=pointer]:
+                      - /url: /ayarlar/dinamik-fiyat
+                  - listitem [ref=f18e478]:
+                    - link "Genel parametreler" [ref=f18e479] [cursor=pointer]:
+                      - /url: /ayarlar/genel
+                  - listitem [ref=f18e480]:
+                    - link "Kullanıcılar" [ref=f18e481] [cursor=pointer]:
+                      - /url: /ayarlar/kullanicilar
+                  - listitem [ref=f18e482]:
+                    - link "Roller & İzinler" [ref=f18e483] [cursor=pointer]:
+                      - /url: /ayarlar/roller
+                  - listitem [ref=f18e484]:
+                    - link "AI asistanı" [ref=f18e485] [cursor=pointer]:
+                      - /url: /ayarlar/ai
+                  - listitem [ref=f18e486]:
+                    - link "Mesaj kanalları" [ref=f18e487] [cursor=pointer]:
+                      - /url: /ayarlar/mesaj-kanallari
+                  - listitem [ref=f18e488]:
+                    - link "Paketim" [ref=f18e489] [cursor=pointer]:
+                      - /url: /ayarlar/paketim
+    - generic [ref=f18e490]:
+      - banner [ref=f18e491]:
+        - generic [ref=f18e492]:
+          - button "Menüyü aç" [ref=f18e493]
+          - navigation "Konum" [ref=f18e496]:
+            - list [ref=f18e497]:
+              - listitem [ref=f18e498]:
+                - generic [ref=f18e499]: Yönetim
+              - listitem [ref=f18e502]:
+                - generic [ref=f18e503]: Ayarlar
+              - listitem [ref=f18e506]:
+                - generic [ref=f18e507]: Vergiler
+        - generic [ref=f18e508]:
+          - link "17 iş onay bekliyor" [ref=f18e509] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f18e512]: "17"
+            - generic [ref=f18e513]: onay
+          - generic [ref=f18e514]:
+            - button "Uyarılar, 87 yeni" [ref=f18e515]:
+              - generic [aria-hidden] [ref=f18e519]: "87"
+            - generic [ref=f18e520]: 87 yeni uyarı
+          - button "Tam ekran" [ref=f18e521]
+          - button "Admin Yönetici" [ref=f18e525]:
+            - generic [aria-hidden] [ref=f18e526]: A
+            - generic [ref=f18e527]:
+              - generic [ref=f18e528]: Admin
+              - generic [ref=f18e529]: Yönetici
+      - main [ref=f18e532]:
+        - generic [ref=f18e534]:
+          - generic [ref=f18e536]:
+            - heading "Ayarlar" [level=1] [ref=f18e537]
+            - paragraph [ref=f18e538]: Otelin tanımları. Rezervasyon, müsaitlik ve fiyat hesabı bu sayfadaki değerleri kullanır.
+          - navigation "Ayar sayfaları" [ref=f18e539]:
+            - list [ref=f18e540]:
+              - listitem [ref=f18e541]:
+                - link "Otel bilgileri" [ref=f18e542] [cursor=pointer]:
+                  - /url: /ayarlar/otel
+              - listitem [ref=f18e546]:
+                - link "Oda tipleri" [ref=f18e547] [cursor=pointer]:
+                  - /url: /ayarlar/oda-tipleri
+              - listitem [ref=f18e551]:
+                - link "Vergiler" [ref=f18e552] [cursor=pointer]:
+                  - /url: /ayarlar/vergiler
+              - listitem [ref=f18e557]:
+                - link "Sezonlar" [ref=f18e558] [cursor=pointer]:
+                  - /url: /ayarlar/sezonlar
+              - listitem [ref=f18e562]:
+                - link "Fiyat planları" [ref=f18e563] [cursor=pointer]:
+                  - /url: /ayarlar/fiyat-planlari
+              - listitem [ref=f18e567]:
+                - link "Paketler" [ref=f18e568] [cursor=pointer]:
+                  - /url: /ayarlar/paketler
+              - listitem [ref=f18e573]:
+                - link "Dinamik fiyat" [ref=f18e574] [cursor=pointer]:
+                  - /url: /ayarlar/dinamik-fiyat
+              - listitem [ref=f18e577]:
+                - link "Genel parametreler" [ref=f18e578] [cursor=pointer]:
+                  - /url: /ayarlar/genel
+              - listitem [ref=f18e581]:
+                - link "Kullanıcılar" [ref=f18e582] [cursor=pointer]:
+                  - /url: /ayarlar/kullanicilar
+              - listitem [ref=f18e586]:
+                - link "Roller & İzinler" [ref=f18e587] [cursor=pointer]:
+                  - /url: /ayarlar/roller
+              - listitem [ref=f18e591]:
+                - link "AI asistanı" [ref=f18e592] [cursor=pointer]:
+                  - /url: /ayarlar/ai
+              - listitem [ref=f18e597]:
+                - link "Mesaj kanalları" [ref=f18e598] [cursor=pointer]:
+                  - /url: /ayarlar/mesaj-kanallari
+              - listitem [ref=f18e601]:
+                - link "Paketim" [ref=f18e602] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+          - generic [ref=f18e607]:
+            - generic [ref=f18e608]:
+              - generic [ref=f18e610]:
+                - generic [ref=f18e611]: Ara
+                - searchbox "Ara" [ref=f18e612]
+              - button "Yeni vergi" [ref=f18e614]
+            - generic [ref=f18e620]:
+              - paragraph [ref=f18e621]: Bazı kalemlere vergi uygulanmıyor
+              - generic [ref=f18e622]: Minibar, Çamaşırhane, SPA, Diğer kalemleri folyoya vergisiz yazılıyor (faturada KDV çıkmaz). Bilerek değilse bir verginin "Uygulandığı kalemler"ine ekleyin.
+            - generic [ref=f18e623]:
+              - table [ref=f18e625]:
+                - rowgroup [ref=f18e626]:
+                  - row [ref=f18e627]:
+                    - columnheader "Ad" [ref=f18e628]
+                    - columnheader "Oran" [ref=f18e629]
+                    - columnheader "Fiyata dahil" [ref=f18e630]
+                    - columnheader "Uygulandığı kalemler" [ref=f18e631]
+                    - columnheader "İşlem" [ref=f18e632]
+                - rowgroup [ref=f18e633]:
+                  - row [ref=f18e634]:
+                    - cell "KDV" [ref=f18e635]
+                    - cell "%10" [ref=f18e636]
+                    - cell "Dahil" [ref=f18e637]
+                    - cell "Oda Restoran" [ref=f18e640]:
+                      - generic [ref=f18e641]:
+                        - generic [ref=f18e642]: Oda
+                        - generic [ref=f18e643]: Restoran
+                    - cell [ref=f18e644]:
+                      - generic [ref=f18e645]:
+                        - button "Düzenle" [ref=f18e646]
+                        - button "Sil" [ref=f18e649]
+              - paragraph [ref=f18e653]: Toplam 1 kayıt
+  - status

@@ -1,0 +1,435 @@
+- generic [ref=f91e2]:
+  - generic [ref=f91e6]:
+    - link "İçeriğe geç" [ref=f91e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f91e8]:
+      - generic [ref=f91e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f91e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f91e12]:
+            - generic [ref=f91e13]: Flex
+            - text: Hotel
+        - generic [ref=f91e19]:
+          - generic [ref=f91e20]: Demo Otel
+          - generic [ref=f91e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f91e22]:
+          - generic [ref=f91e23]:
+            - paragraph [ref=f91e24]: Genel
+            - list [ref=f91e25]:
+              - listitem [ref=f91e26]:
+                - link "Panel" [ref=f91e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f91e35]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f91e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f91e40]: Görevler
+                  - generic [aria-hidden] [ref=f91e41]: "5"
+                  - generic [ref=f91e42]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f91e43]:
+                - link "Kılavuz" [ref=f91e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f91e49]:
+            - paragraph [ref=f91e50]: Ön büro
+            - list [ref=f91e51]:
+              - listitem [ref=f91e52]:
+                - button "Giriş / çıkış" [ref=f91e53]
+              - listitem [ref=f91e60]:
+                - button "Rezervasyonlar" [ref=f91e61]
+              - listitem [ref=f91e67]:
+                - link "Oda planı" [ref=f91e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f91e74]:
+                - button "Odalar" [ref=f91e75]
+              - listitem [ref=f91e83]:
+                - link "Misafirler" [ref=f91e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f91e91]:
+                - link "Folyolar" [ref=f91e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f91e98]:
+                - button "Kasa" [ref=f91e99]
+              - listitem [ref=f91e106]:
+                - link "Sanal POS" [ref=f91e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f91e112]:
+                - link "KBS" [ref=f91e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f91e119]:
+                - link "Mesajlar" [ref=f91e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f91e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f91e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f91e132]: İstekler
+                  - generic [aria-hidden] [ref=f91e133]: "1"
+                  - generic [ref=f91e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f91e135]:
+                - button "Gün kapanış" [expanded] [ref=f91e136]
+                - list [ref=f91e143]:
+                  - listitem [ref=f91e144]:
+                    - link "Kapanış" [ref=f91e145] [cursor=pointer]:
+                      - /url: /gun-kapanis
+                  - listitem [ref=f91e146]:
+                    - link "Geçmiş" [ref=f91e147] [cursor=pointer]:
+                      - /url: /gun-kapanis/gecmis
+          - generic [ref=f91e148]:
+            - paragraph [ref=f91e149]: Kat ve teknik
+            - list [ref=f91e150]:
+              - listitem [ref=f91e151]:
+                - button "Kat hizmetleri" [ref=f91e152]
+              - listitem [ref=f91e159]:
+                - button "Minibar & çamaşır" [ref=f91e160]
+              - listitem [ref=f91e167]:
+                - link "Toplanacak tepsiler" [ref=f91e168] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f91e173]:
+                - link "Kayıp eşya" [ref=f91e174] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f91e181]:
+                - button "Teknik servis" [ref=f91e182]
+          - generic [ref=f91e188]:
+            - paragraph [ref=f91e189]: Satış ve pazarlama
+            - list [ref=f91e190]:
+              - listitem [ref=f91e191]:
+                - link "Satış CRM" [ref=f91e192] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f91e197]:
+                - link "Acenteler" [ref=f91e198] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f91e204]:
+                - link "Acente primleri" [ref=f91e205] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f91e211]:
+                - link "Kanallar" [ref=f91e212] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f91e218]:
+                - link "Promosyonlar" [ref=f91e219] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f91e226]:
+                - link "Sadakat" [ref=f91e227] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f91e232]:
+                - link "Anketler" [ref=f91e233] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f91e238]:
+                - link "Yorumlar" [ref=f91e239] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f91e244]:
+            - paragraph [ref=f91e245]: Yiyecek, içecek ve etkinlik
+            - list [ref=f91e246]:
+              - listitem [ref=f91e247]:
+                - button "Restoran" [ref=f91e248]
+              - listitem [ref=f91e255]:
+                - button "Mutfak" [ref=f91e256]
+              - listitem [ref=f91e262]:
+                - link "Etkinlikler" [ref=f91e263] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f91e269]:
+                - link "Spa" [ref=f91e270] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f91e276]:
+            - paragraph [ref=f91e277]: Finans ve raporlar
+            - list [ref=f91e278]:
+              - listitem [ref=f91e279]:
+                - button "Faturalar" [ref=f91e280]
+              - listitem [ref=f91e287]:
+                - button "Ön muhasebe" [ref=f91e288]
+              - listitem [ref=f91e295]:
+                - button "Genel muhasebe" [ref=f91e296]
+              - listitem [ref=f91e302]:
+                - link "Bütçe" [ref=f91e303] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f91e309]:
+                - button "Raporlar" [ref=f91e310]
+          - generic [ref=f91e317]:
+            - paragraph [ref=f91e318]: Satın alma ve stok
+            - list [ref=f91e319]:
+              - listitem [ref=f91e320]:
+                - button "Satın alma" [ref=f91e321]
+              - listitem [ref=f91e329]:
+                - button "Stok" [ref=f91e330]
+              - listitem [ref=f91e338]:
+                - button "Demirbaş" [ref=f91e339]
+          - generic [ref=f91e346]:
+            - paragraph [ref=f91e347]: Personel
+            - list [ref=f91e348]:
+              - listitem [ref=f91e349]:
+                - link "Personel" [ref=f91e350] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f91e357]:
+                - button "Bordro" [ref=f91e358]
+              - listitem [ref=f91e365]:
+                - button "İK" [ref=f91e366]
+              - listitem [ref=f91e373]:
+                - link "İzinlerim" [ref=f91e374] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f91e380]:
+            - paragraph [ref=f91e381]: Yönetim
+            - list [ref=f91e382]:
+              - listitem [ref=f91e383]:
+                - button "Onaylar" [ref=f91e384]
+              - listitem [ref=f91e390]:
+                - link "Fiyat önerileri" [ref=f91e391] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f91e397]:
+                - button "Bildirimler" [ref=f91e398]
+              - listitem [ref=f91e405]:
+                - button "Aktivite" [ref=f91e406]
+              - listitem [ref=f91e412]:
+                - link "Excel'den yükle" [ref=f91e413] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f91e418]:
+                - link "Eski sistemden geçiş" [ref=f91e419] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f91e425]:
+                - button "Zincir" [ref=f91e426]
+              - listitem [ref=f91e433]:
+                - button "Donanım" [ref=f91e434]
+              - listitem [ref=f91e441]:
+                - button "Entegrasyon" [ref=f91e442]
+              - listitem [ref=f91e449]:
+                - link "Aktörler" [ref=f91e450] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f91e457]:
+                - button "Ayarlar" [ref=f91e458]
+    - generic [ref=f91e465]:
+      - banner [ref=f91e466]:
+        - generic [ref=f91e467]:
+          - button "Menüyü daralt" [expanded] [ref=f91e468]
+          - navigation "Konum" [ref=f91e472]:
+            - list [ref=f91e473]:
+              - listitem [ref=f91e474]:
+                - generic [ref=f91e475]: Ön büro
+              - listitem [ref=f91e478]:
+                - generic [ref=f91e479]: Gün kapanış
+              - listitem [ref=f91e482]:
+                - generic [ref=f91e483]: Kapanış
+        - generic [ref=f91e484]:
+          - link "17 iş onay bekliyor" [ref=f91e485] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f91e488]: "17"
+            - generic [ref=f91e489]: onay
+          - generic [ref=f91e490]:
+            - button "Uyarılar, 66 yeni" [ref=f91e491]:
+              - generic [aria-hidden] [ref=f91e495]: "66"
+            - generic [ref=f91e496]: 66 yeni uyarı
+          - button "Tam ekran" [ref=f91e497]
+          - button "Admin Yönetici" [ref=f91e501]:
+            - generic [aria-hidden] [ref=f91e502]: A
+            - generic [ref=f91e503]:
+              - generic [ref=f91e504]: Admin
+              - generic [ref=f91e505]: Yönetici
+      - main [ref=f91e508]:
+        - generic [ref=f91e510]:
+          - generic [ref=f91e512]:
+            - heading "Gün kapanış" [level=1] [ref=f91e513]
+            - paragraph [ref=f91e514]: "Kapatılacak iş günü: 2026-12-05"
+          - list [ref=f91e515]:
+            - listitem [ref=f91e516]:
+              - generic [ref=f91e517]: "1"
+              - text: Çıkışlar
+            - listitem [ref=f91e518]:
+              - generic [ref=f91e519]: "2"
+              - text: Gelmeyenler
+            - listitem [ref=f91e520]:
+              - generic [ref=f91e521]: "3"
+              - text: Oda ücretleri
+            - listitem [ref=f91e522]:
+              - generic [ref=f91e523]: "4"
+              - text: Kasa sayımı
+            - listitem [ref=f91e524]:
+              - generic [ref=f91e525]: "5"
+              - text: Fark
+            - listitem [ref=f91e526]:
+              - generic [ref=f91e527]: "6"
+              - text: Kapat
+          - generic [ref=f91e529]:
+            - generic [ref=f91e530]:
+              - heading "Çıkışlar" [level=2] [ref=f91e531]
+              - button "Listeyi yenile" [ref=f91e532]
+            - generic [ref=f91e536]: Aşağıdaki 45 konaklamanın çıkış günü geldi ama çıkışı yapılmadı. Her biri için çıkışı yapın ya da konaklamayı uzatın; liste boşalınca gün kapanır.
+            - list [ref=f91e541]:
+              - listitem [ref=f91e542]:
+                - generic [ref=f91e543]: DMO-000172 Oda 111 · Oğuz Demir · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e544] [cursor=pointer]:
+                  - /url: /rezervasyonlar/3b25b6b6-0e78-4c34-9b5d-14d28f7a9696
+              - listitem [ref=f91e545]:
+                - generic [ref=f91e546]: DMO-003152 Oda 214 · John Smith · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e547] [cursor=pointer]:
+                  - /url: /rezervasyonlar/53155a87-fafa-4522-a96f-c07b192ef24e
+              - listitem [ref=f91e548]:
+                - generic [ref=f91e549]: DMO-003510 Oda 120 · Ece Şahin · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e550] [cursor=pointer]:
+                  - /url: /rezervasyonlar/5cfa8e26-fc87-4c54-a2f0-3ff8b8d98203
+              - listitem [ref=f91e551]:
+                - generic [ref=f91e552]: DMO-003432 Oda 118 · Deniz Şahin · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e553] [cursor=pointer]:
+                  - /url: /rezervasyonlar/691b3fe8-8ffa-4d15-8c17-3e4107fe1175
+              - listitem [ref=f91e554]:
+                - generic [ref=f91e555]: DMO-000800 Oda 206 · İrem Şahin · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e556] [cursor=pointer]:
+                  - /url: /rezervasyonlar/6f01c086-d8dd-4dbc-81b2-c63fdfe9a097
+              - listitem [ref=f91e557]:
+                - generic [ref=f91e558]: DMO-000080 Oda 204 · Lars Nilsson · çıkış 27 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e559] [cursor=pointer]:
+                  - /url: /rezervasyonlar/a9c4adc8-1152-40e3-892c-415b8996e8ef
+              - listitem [ref=f91e560]:
+                - generic [ref=f91e561]: DMO-001714 Oda 114 · Emma Brown · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e562] [cursor=pointer]:
+                  - /url: /rezervasyonlar/34ebca06-79d3-4b2f-8e33-b904cafb1f1c
+              - listitem [ref=f91e563]:
+                - generic [ref=f91e564]: DMO-003886 Oda 219 · Ivan Petrov · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e565] [cursor=pointer]:
+                  - /url: /rezervasyonlar/51695a45-07f7-4b84-8ae7-7ad528a51542
+              - listitem [ref=f91e566]:
+                - generic [ref=f91e567]: DMO-000624 Oda 109 · Defne Polat · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e568] [cursor=pointer]:
+                  - /url: /rezervasyonlar/7fee6358-8c43-4761-9534-52e254bcf2ef
+              - listitem [ref=f91e569]:
+                - generic [ref=f91e570]: DMO-002264 Oda 216 · Ayşe Demir · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e571] [cursor=pointer]:
+                  - /url: /rezervasyonlar/845a7cd4-cc85-4f91-8ce7-a858eecc3337
+              - listitem [ref=f91e572]:
+                - generic [ref=f91e573]: DMO-002436 Oda 101 · Onur Polat · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e574] [cursor=pointer]:
+                  - /url: /rezervasyonlar/906c0a7d-a17b-44a0-a50d-228c50169774
+              - listitem [ref=f91e575]:
+                - generic [ref=f91e576]: DMO-002174 Oda 209 · Can Şimşek · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e577] [cursor=pointer]:
+                  - /url: /rezervasyonlar/a6b26ad1-cdd2-460d-b9cd-96210c6a7484
+              - listitem [ref=f91e578]:
+                - generic [ref=f91e579]: DMO-001067 Oda 103 · Burak Özdemir · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e580] [cursor=pointer]:
+                  - /url: /rezervasyonlar/a7f75cc1-ba61-40d3-98ca-37cf0cc8f954
+              - listitem [ref=f91e581]:
+                - generic [ref=f91e582]: DMO-004679 Oda 301 · Selin Kara · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e583] [cursor=pointer]:
+                  - /url: /rezervasyonlar/c82387cf-24cb-4a89-b1eb-89e05b0a12ab
+              - listitem [ref=f91e584]:
+                - generic [ref=f91e585]: DMO-001898 Oda 119 · Defne Doğan · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e586] [cursor=pointer]:
+                  - /url: /rezervasyonlar/d7ddeecd-4907-4b7e-9aa5-1cec0bed4c73
+              - listitem [ref=f91e587]:
+                - generic [ref=f91e588]: DMO-004234 Oda 311 · Ece Yıldız · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e589] [cursor=pointer]:
+                  - /url: /rezervasyonlar/e97622ce-5130-4e1d-9907-518f0e0b2d02
+              - listitem [ref=f91e590]:
+                - generic [ref=f91e591]: DMO-002978 Oda 308 · Tolga Erdoğan · çıkış 28 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e592] [cursor=pointer]:
+                  - /url: /rezervasyonlar/ef948b0d-c916-4736-a8bb-07d1ba87c1f9
+              - listitem [ref=f91e593]:
+                - generic [ref=f91e594]: DMO-002352 Oda 115 · Mustafa Koç · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e595] [cursor=pointer]:
+                  - /url: /rezervasyonlar/108654cd-de5c-4571-95af-e7659780bd92
+              - listitem [ref=f91e596]:
+                - generic [ref=f91e597]: DMO-001628 Oda 113 · Kerem Kılıç · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e598] [cursor=pointer]:
+                  - /url: /rezervasyonlar/17b92a4a-1cef-416f-adec-962d20ef6bfc
+              - listitem [ref=f91e599]:
+                - generic [ref=f91e600]: DMO-001163 Oda 105 · Barış Kurt · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e601] [cursor=pointer]:
+                  - /url: /rezervasyonlar/1b8fdbbe-a980-49d9-8de5-af7c7feab809
+              - listitem [ref=f91e602]:
+                - generic [ref=f91e603]: DMO-001258 Oda 207 · Can Şahin · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e604] [cursor=pointer]:
+                  - /url: /rezervasyonlar/43559710-7862-4b0e-a556-6a6714ad31a2
+              - listitem [ref=f91e605]:
+                - generic [ref=f91e606]: DMO-002077 Oda 117 · Onur Kılıç · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e607] [cursor=pointer]:
+                  - /url: /rezervasyonlar/56153282-582a-448d-94ec-38b544cd8e7a
+              - listitem [ref=f91e608]:
+                - generic [ref=f91e609]: DMO-001448 Oda 302 · Gizem Aydın · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e610] [cursor=pointer]:
+                  - /url: /rezervasyonlar/5d1da8fe-adcd-49fc-a6ec-dcaf423b3ddb
+              - listitem [ref=f91e611]:
+                - generic [ref=f91e612]: DMO-002519 Oda 304 · Selin Çetin · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e613] [cursor=pointer]:
+                  - /url: /rezervasyonlar/6e27601d-4e13-4db2-a009-930fc7d2a8ff
+              - listitem [ref=f91e614]:
+                - generic [ref=f91e615]: DMO-002803 Oda 116 · Barış Kılıç · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e616] [cursor=pointer]:
+                  - /url: /rezervasyonlar/83ed65e0-61d9-445b-a91c-83c8740abc94
+              - listitem [ref=f91e617]:
+                - generic [ref=f91e618]: DMO-001812 Oda 104 · Can Yılmaz · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e619] [cursor=pointer]:
+                  - /url: /rezervasyonlar/9b8b7dc0-ae40-455a-b664-27aeae251831
+              - listitem [ref=f91e620]:
+                - generic [ref=f91e621]: DMO-000704 Oda 201 · Burak Demir · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e622] [cursor=pointer]:
+                  - /url: /rezervasyonlar/9e5d1b82-b1cb-4b59-99f0-d67db25c7c8a
+              - listitem [ref=f91e623]:
+                - generic [ref=f91e624]: DMO-001530 Oda 110 · Jan de Vries · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e625] [cursor=pointer]:
+                  - /url: /rezervasyonlar/c6e4774b-70ec-4820-9352-8379ea25ec50
+              - listitem [ref=f91e626]:
+                - generic [ref=f91e627]: DMO-003978 Oda 218 · Aslı Polat · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e628] [cursor=pointer]:
+                  - /url: /rezervasyonlar/e06afc14-96ef-448b-8a0c-cf6ad6e11ccd
+              - listitem [ref=f91e629]:
+                - generic [ref=f91e630]: DMO-002887 Oda 307 · Lars Nilsson · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e631] [cursor=pointer]:
+                  - /url: /rezervasyonlar/e7b86ccb-e3ea-477f-a669-53eee7c818e1
+              - listitem [ref=f91e632]:
+                - generic [ref=f91e633]: DMO-004408 Oda 217 · Emre Kılıç · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e634] [cursor=pointer]:
+                  - /url: /rezervasyonlar/eca5affc-ff4d-4d92-9800-d8d70f4fce12
+              - listitem [ref=f91e635]:
+                - generic [ref=f91e636]: DMO-003609 Oda 208 · Aslı Doğan · çıkış 29 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e637] [cursor=pointer]:
+                  - /url: /rezervasyonlar/f34281bb-7e9e-4b2f-8105-82a5bdb7c17f
+              - listitem [ref=f91e638]:
+                - generic [ref=f91e639]: DMO-000533 Oda 108 · Seda Kurt · çıkış 30 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e640] [cursor=pointer]:
+                  - /url: /rezervasyonlar/782f1eb8-ec5a-4eef-9c9e-9a16eeb7a01b
+              - listitem [ref=f91e641]:
+                - generic [ref=f91e642]: DMO-004318 Oda 215 · Anna Schmidt · çıkış 30 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e643] [cursor=pointer]:
+                  - /url: /rezervasyonlar/9ba238a8-d08c-42cf-88ed-2abc6573777a
+              - listitem [ref=f91e644]:
+                - generic [ref=f91e645]: DMO-000345 Oda 102 · Mia Kowalski · çıkış 30 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e646] [cursor=pointer]:
+                  - /url: /rezervasyonlar/9e1f3783-5217-46ab-bc1c-8e2696324b6e
+              - listitem [ref=f91e647]:
+                - generic [ref=f91e648]: DMO-004067 Oda 220 · Ece Özkan · çıkış 30 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e649] [cursor=pointer]:
+                  - /url: /rezervasyonlar/a181ed2c-1667-4277-bea4-2df17a2323de
+              - listitem [ref=f91e650]:
+                - generic [ref=f91e651]: DMO-004149 Oda 305 · John Smith · çıkış 30 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e652] [cursor=pointer]:
+                  - /url: /rezervasyonlar/c9fed6e8-e582-4785-91d2-2aaf36208874
+              - listitem [ref=f91e653]:
+                - generic [ref=f91e654]: DMO-002620 Oda 306 · Oğuz Kılıç · çıkış 31 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e655] [cursor=pointer]:
+                  - /url: /rezervasyonlar/22f2cacb-b3e3-4f55-b5c1-49553ebed86d
+              - listitem [ref=f91e656]:
+                - generic [ref=f91e657]: DMO-004497 Oda 213 · Merve Kılıç · çıkış 31 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e658] [cursor=pointer]:
+                  - /url: /rezervasyonlar/3836c521-3182-453e-bb23-9eb7ab50ac02
+              - listitem [ref=f91e659]:
+                - generic [ref=f91e660]: DMO-001991 Oda 210 · Kerem Çetin · çıkış 31 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e661] [cursor=pointer]:
+                  - /url: /rezervasyonlar/51b8e7ae-4bc8-461d-8b0b-ccf81f0c150d
+              - listitem [ref=f91e662]:
+                - generic [ref=f91e663]: DMO-002705 Oda 202 · Kerem Yıldız · çıkış 31 Eki 2026
+                - link "Rezervasyonu aç" [ref=f91e664] [cursor=pointer]:
+                  - /url: /rezervasyonlar/ef54ecf9-1b69-4148-a4d9-55268d1c4473
+              - listitem [ref=f91e665]:
+                - generic [ref=f91e666]: DMO-003066 Oda 310 · Kerem Yıldız · çıkış 01 Kas 2026
+                - link "Rezervasyonu aç" [ref=f91e667] [cursor=pointer]:
+                  - /url: /rezervasyonlar/31a5fd5d-cbae-45fe-bab1-fda3e29de191
+              - listitem [ref=f91e668]:
+                - generic [ref=f91e669]: DMO-004590 Oda 203 · Defne Yıldız · çıkış 01 Kas 2026
+                - link "Rezervasyonu aç" [ref=f91e670] [cursor=pointer]:
+                  - /url: /rezervasyonlar/df50092e-ff5c-49f9-b650-ef37c6b4cdd4
+              - listitem [ref=f91e671]:
+                - generic [ref=f91e672]: DMO-003795 Oda 212 · Jan de Vries · çıkış 02 Kas 2026
+                - link "Rezervasyonu aç" [ref=f91e673] [cursor=pointer]:
+                  - /url: /rezervasyonlar/613e5b99-a479-46a0-80dd-b0302b781c8f
+              - listitem [ref=f91e674]:
+                - generic [ref=f91e675]: DMO-000255 Oda 107 · Barış Yıldız · çıkış 02 Kas 2026
+                - link "Rezervasyonu aç" [ref=f91e676] [cursor=pointer]:
+                  - /url: /rezervasyonlar/bce9dc6e-7379-4897-a00a-4f810ae37829
+          - generic [ref=f91e677]:
+            - button "Geri" [disabled]
+            - button "İleri" [disabled]
+  - status

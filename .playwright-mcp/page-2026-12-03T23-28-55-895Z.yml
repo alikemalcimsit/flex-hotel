@@ -1,0 +1,339 @@
+- generic [ref=f18e2]:
+  - generic [ref=f18e6]:
+    - link "İçeriğe geç" [ref=f18e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f18e8]:
+      - generic [ref=f18e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f18e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f18e12]:
+            - generic [ref=f18e13]: Flex
+            - text: Hotel
+        - generic [ref=f18e19]:
+          - generic [ref=f18e20]: Demo Otel
+          - generic [ref=f18e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f18e22]:
+          - generic [ref=f18e23]:
+            - paragraph [ref=f18e24]: Genel
+            - list [ref=f18e25]:
+              - listitem [ref=f18e26]:
+                - link "Panel" [ref=f18e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f18e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f18e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f18e40]: Görevler
+                  - generic [aria-hidden] [ref=f18e41]: "2"
+                  - generic [ref=f18e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f18e43]:
+                - link "Kılavuz" [ref=f18e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f18e49]:
+            - paragraph [ref=f18e50]: Yurt
+            - list [ref=f18e51]:
+              - listitem [ref=f18e52]:
+                - link "Öğrenciler" [ref=f18e53] [cursor=pointer]:
+                  - /url: /yurt/ogrenciler
+              - listitem [ref=f18e60]:
+                - button "Kayıt ve taksit" [ref=f18e61]
+              - listitem [ref=f18e68]:
+                - button "Kapı ve yoklama" [ref=f18e69]
+              - listitem [ref=f18e76]:
+                - link "Yemek listesi" [ref=f18e77] [cursor=pointer]:
+                  - /url: /yurt/yemek
+              - listitem [ref=f18e83]:
+                - link "Odalar ve yataklar" [ref=f18e84] [cursor=pointer]:
+                  - /url: /yurt/odalar
+          - generic [ref=f18e91]:
+            - paragraph [ref=f18e92]: Ön büro
+            - list [ref=f18e93]:
+              - listitem [ref=f18e94]:
+                - button "Giriş / çıkış" [ref=f18e95]
+              - listitem [ref=f18e102]:
+                - button "Rezervasyonlar" [ref=f18e103]
+              - listitem [ref=f18e109]:
+                - link "Yatak planı" [ref=f18e110] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f18e116]:
+                - link "Misafirler" [ref=f18e117] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f18e124]:
+                - link "Sadakat" [ref=f18e125] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f18e130]:
+                - link "KBS" [ref=f18e131] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f18e137]:
+                - link "Satış CRM" [ref=f18e138] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f18e143]:
+                - link "Folyolar" [ref=f18e144] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f18e150]:
+                - button "Kasa" [ref=f18e151]
+              - listitem [ref=f18e158]:
+                - link "Sanal POS" [ref=f18e159] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f18e164]:
+                - button "Minibar & çamaşır" [ref=f18e165]
+              - listitem [ref=f18e172]:
+                - button "Kat hizmetleri" [ref=f18e173]
+              - listitem [ref=f18e180]:
+                - link "Kayıp eşya" [ref=f18e181] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f18e188]:
+                - button "Teknik servis" [ref=f18e189]
+              - listitem [ref=f18e195]:
+                - button "Raporlar" [ref=f18e196]
+              - listitem [ref=f18e203]:
+                - button "Gün kapanış" [ref=f18e204]
+              - listitem [ref=f18e211]:
+                - link "Bütçe" [ref=f18e212] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f18e218]:
+                - link "Acenteler" [ref=f18e219] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f18e225]:
+                - link "Acente primleri" [ref=f18e226] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f18e232]:
+                - link "Etkinlikler" [ref=f18e233] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f18e239]:
+                - button "Restoran" [ref=f18e240]
+              - listitem [ref=f18e247]:
+                - link "Promosyonlar" [ref=f18e248] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f18e255]:
+                - link "Kanallar" [ref=f18e256] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f18e262]:
+                - link "Mesajlar" [ref=f18e263] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f18e268]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f18e269] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f18e275]: İstekler
+                  - generic [aria-hidden] [ref=f18e276]: "1"
+                  - generic [ref=f18e277]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f18e278]:
+                - link "Anketler" [ref=f18e279] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f18e284]:
+                - link "Yorumlar" [ref=f18e285] [cursor=pointer]:
+                  - /url: /yorumlar
+              - listitem [ref=f18e290]:
+                - link "Spa" [ref=f18e291] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f18e297]:
+                - button "Mutfak" [ref=f18e298]
+              - listitem [ref=f18e304]:
+                - button "Satın alma" [ref=f18e305]
+              - listitem [ref=f18e313]:
+                - button "Stok" [ref=f18e314]
+              - listitem [ref=f18e322]:
+                - button "Demirbaş" [ref=f18e323]
+              - listitem [ref=f18e330]:
+                - button "Faturalar" [ref=f18e331]
+              - listitem [ref=f18e338]:
+                - link "Personel" [ref=f18e339] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f18e346]:
+                - button "Bordro" [ref=f18e347]
+              - listitem [ref=f18e354]:
+                - button "İK" [ref=f18e355]
+              - listitem [ref=f18e362]:
+                - link "İzinlerim" [ref=f18e363] [cursor=pointer]:
+                  - /url: /ik/benim
+              - listitem [ref=f18e369]:
+                - button "Ön muhasebe" [ref=f18e370]
+              - listitem [ref=f18e377]:
+                - button "Genel muhasebe" [ref=f18e378]
+              - listitem [ref=f18e384]:
+                - link "Toplanacak tepsiler" [ref=f18e385] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f18e390]:
+                - button "Yataklar" [ref=f18e391]
+          - generic [ref=f18e399]:
+            - paragraph [ref=f18e400]: Yönetim
+            - list [ref=f18e401]:
+              - listitem [ref=f18e402]:
+                - button "Onaylar" [ref=f18e403]
+              - listitem [ref=f18e409]:
+                - link "Fiyat önerileri" [ref=f18e410] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f18e416]:
+                - button "Bildirimler" [ref=f18e417]
+              - listitem [ref=f18e424]:
+                - button "Aktivite" [ref=f18e425]
+              - listitem [ref=f18e431]:
+                - link "Excel'den yükle" [ref=f18e432] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f18e437]:
+                - button "Zincir" [ref=f18e438]
+              - listitem [ref=f18e445]:
+                - button "Donanım" [expanded] [ref=f18e446]
+                - list [ref=f18e453]:
+                  - listitem [ref=f18e454]:
+                    - link "Cihazlar" [ref=f18e455] [cursor=pointer]:
+                      - /url: /donanim/cihazlar
+                  - listitem [ref=f18e456]:
+                    - link "Köprüler" [ref=f18e457] [cursor=pointer]:
+                      - /url: /donanim/kopruler
+                  - listitem [ref=f18e458]:
+                    - link "Komutlar" [ref=f18e459] [cursor=pointer]:
+                      - /url: /donanim/komutlar
+              - listitem [ref=f18e460]:
+                - button "Entegrasyon" [ref=f18e461]
+              - listitem [ref=f18e468]:
+                - link "Aktörler" [ref=f18e469] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f18e476]:
+                - button "Ayarlar" [ref=f18e477]
+    - generic [ref=f18e484]:
+      - banner [ref=f18e485]:
+        - generic [ref=f18e486]:
+          - button "Menüyü daralt" [expanded] [ref=f18e487]
+          - navigation "Konum" [ref=f18e491]:
+            - list [ref=f18e492]:
+              - listitem [ref=f18e493]:
+                - generic [ref=f18e494]: Yönetim
+              - listitem [ref=f18e497]:
+                - generic [ref=f18e498]: Donanım
+              - listitem [ref=f18e501]:
+                - generic [ref=f18e502]: Cihazlar
+        - generic [ref=f18e503]:
+          - generic [ref=f18e504]:
+            - button "Uyarılar, 40 yeni" [ref=f18e505]:
+              - generic [aria-hidden] [ref=f18e509]: "40"
+            - generic [ref=f18e510]: 40 yeni uyarı
+          - button "Tam ekran" [ref=f18e511]
+          - button "Admin Yönetici" [ref=f18e515]:
+            - generic [aria-hidden] [ref=f18e516]: A
+            - generic [ref=f18e517]:
+              - generic [ref=f18e518]: Admin
+              - generic [ref=f18e519]: Yönetici
+      - main [ref=f18e522]:
+        - generic [ref=f18e524]:
+          - generic [ref=f18e526]:
+            - heading "Donanım" [level=1] [ref=f18e527]
+            - paragraph [ref=f18e528]: Kapı kilidi, santral ve POS cihazı. Girişte kart kodlanır, oda telefonu açılır; çıkışta kapanır. Otelin ağındaki sistemlere köprü üzerinden bağlanılır.
+          - navigation "Donanım sayfaları" [ref=f18e529]:
+            - list [ref=f18e530]:
+              - listitem [ref=f18e531]:
+                - link "Cihazlar" [ref=f18e532] [cursor=pointer]:
+                  - /url: /donanim/cihazlar
+              - listitem [ref=f18e536]:
+                - link "Köprüler" [ref=f18e537] [cursor=pointer]:
+                  - /url: /donanim/kopruler
+              - listitem [ref=f18e542]:
+                - link "Komutlar" [ref=f18e543] [cursor=pointer]:
+                  - /url: /donanim/komutlar
+          - generic [ref=f18e546]:
+            - generic [ref=f18e547]:
+              - paragraph [ref=f18e548]: Her türden (kilit, santral, POS) tek açık cihaz olur. Test cihazları donanım olmadan bütün akışı dener.
+              - button "Yeni cihaz" [ref=f18e549]
+            - generic [ref=f18e552]:
+              - paragraph [ref=f18e557]: Henüz cihaz yok
+              - paragraph [ref=f18e558]: Kilit sistemini ve santrali ekleyin; otelin ağındaki sistemler için önce Köprüler sekmesinden bir köprü tanımlayın.
+            - dialog "Yeni cihaz" [ref=f18e559]:
+              - generic [ref=f18e560]:
+                - heading "Yeni cihaz" [level=2] [ref=f18e561]
+                - button "Kapat" [ref=f18e562]
+              - generic [ref=f18e566]:
+                - generic [ref=f18e567]:
+                  - generic [ref=f18e568]:
+                    - generic [ref=f18e569]: Cihaz adı
+                    - textbox "Cihaz adı" [ref=f18e570]:
+                      - /placeholder: ör. Kilit sistemi
+                      - text: Santral
+                  - generic [ref=f18e571]:
+                    - generic [ref=f18e572]: Tür
+                    - combobox "Tür" [ref=f18e574] [cursor=pointer]:
+                      - option "Kapı kilidi (kart kodlama)"
+                      - option "Santral (oda telefonu)" [selected]
+                      - option "POS cihazı (kart ödemesi)"
+                - group "Sistem" [ref=f18e575]:
+                  - generic [ref=f18e577]:
+                    - generic [ref=f18e671] [cursor=pointer]:
+                      - generic [ref=f18e672]:
+                        - 'radio "Test santrali Hazır Donanım olmadan dener: girişte hat açılır, çıkışta kapanır. Hiçbir yere bağlanmaz." [checked] [ref=f18e673]'
+                        - generic [ref=f18e674]: Test santrali
+                        - generic [ref=f18e675]: Hazır
+                      - generic [ref=f18e677]: "Donanım olmadan dener: girişte hat açılır, çıkışta kapanır. Hiçbir yere bağlanmaz."
+                    - generic [ref=f18e678] [cursor=pointer]:
+                      - generic [ref=f18e679]:
+                        - radio "Asterisk / FreePBX / Issabel (AMI) Yazıldı — saha denemesi bekliyor Asterisk'in herkese açık AMI belgesine göre (Login, DBPut / DBDel, Originate). Hat durumu Asterisk veritabanına yazılır; otelin arama planına kılavuzdaki kod parçası eklenir. Konuşma ücretleri (CDR) bu sürümde gelmez. Kaynak belge" [ref=f18e680]
+                        - generic [ref=f18e681]: Asterisk / FreePBX / Issabel (AMI)
+                        - generic [ref=f18e682]: Yazıldı — saha denemesi bekliyor
+                      - generic [ref=f18e684]: Asterisk'in herkese açık AMI belgesine göre (Login, DBPut / DBDel, Originate). Hat durumu Asterisk veritabanına yazılır; otelin arama planına kılavuzdaki kod parçası eklenir. Konuşma ücretleri (CDR) bu sürümde gelmez.
+                      - link "Kaynak belge" [ref=f18e685]:
+                        - /url: https://docs.asterisk.org/Configuration/Interfaces/Asterisk-Manager-Interface-AMI/
+                    - generic [ref=f18e686] [cursor=pointer]:
+                      - generic [ref=f18e687]:
+                        - 'radio "FIAS santral arayüzü (Alcatel, Panasonic, Avaya, Yeastar, Grandstream…) Yazıldı — saha denemesi bekliyor Oracle FIAS 2.20.25: GI / GO / GC (giriş, çıkış, oda taşıma), RE (rahatsız etmeyin, hat sınıfı), WR (uyandırma), santralden PS (konuşma ücreti → PA). Santralin otel arayüzü \"Fidelio / FIAS, TCP/IP\" seçilip köprüye yönlendirilir. Kaynak belge" [ref=f18e688]'
+                        - generic [ref=f18e689]: FIAS santral arayüzü (Alcatel, Panasonic, Avaya, Yeastar, Grandstream…)
+                        - generic [ref=f18e690]: Yazıldı — saha denemesi bekliyor
+                      - generic [ref=f18e692]: "Oracle FIAS 2.20.25: GI / GO / GC (giriş, çıkış, oda taşıma), RE (rahatsız etmeyin, hat sınıfı), WR (uyandırma), santralden PS (konuşma ücreti → PA). Santralin otel arayüzü \"Fidelio / FIAS, TCP/IP\" seçilip köprüye yönlendirilir."
+                      - link "Kaynak belge" [ref=f18e693]:
+                        - /url: https://docs.oracle.com/cd/E94145_01/docs/HGBU-HPI-IFC8-FIAS-Specification2.25.pdf
+                    - generic [ref=f18e694] [cursor=pointer]:
+                      - generic [ref=f18e695]:
+                        - radio "3CX Otel Modülü (Fidelio / FIAS uyumlu) Yazıldı — saha denemesi bekliyor 3CX Otel Modülü PMS bağlantısında Fidelio uyumlu arayüzü destekler (3CX belgesi); FIAS santral adaptörüyle bağlanır. 3CX'te PMS türü Fidelio, adres köprünün bilgisayarı seçilir. Kaynak belge" [ref=f18e696]
+                        - generic [ref=f18e697]: 3CX Otel Modülü (Fidelio / FIAS uyumlu)
+                        - generic [ref=f18e698]: Yazıldı — saha denemesi bekliyor
+                      - generic [ref=f18e700]: 3CX Otel Modülü PMS bağlantısında Fidelio uyumlu arayüzü destekler (3CX belgesi); FIAS santral adaptörüyle bağlanır. 3CX'te PMS türü Fidelio, adres köprünün bilgisayarı seçilir.
+                      - link "Kaynak belge" [ref=f18e701]:
+                        - /url: https://www.3cx.com/docs/hotel-pbx/
+                    - generic [ref=f18e702] [cursor=pointer]:
+                      - generic [ref=f18e703]:
+                        - radio "Karel (MS / DS serisi otel arayüzü) Doküman bekliyor Karel'in otel (PMS) arayüz dokümanı herkese açık değil; Karel'den istenmeli. Santralde FIAS arayüzü varsa bugün \"FIAS santral arayüzü\"nü seçin." [ref=f18e704]
+                        - generic [ref=f18e705]: Karel (MS / DS serisi otel arayüzü)
+                        - generic [ref=f18e706]: Doküman bekliyor
+                      - generic [ref=f18e708]: Karel'in otel (PMS) arayüz dokümanı herkese açık değil; Karel'den istenmeli. Santralde FIAS arayüzü varsa bugün "FIAS santral arayüzü"nü seçin.
+                - group "Bağlantı bilgileri" [ref=f18e622]:
+                  - generic [ref=f18e625]:
+                    - generic [ref=f18e626]: Test davranışı
+                    - combobox "Test davranışı" [ref=f18e628] [cursor=pointer]:
+                      - option "Kabul eder" [selected]
+                      - option "Reddeder (kalıcı hata → elle yapılacak görevi)"
+                      - option "Ulaşılamaz (geçici hata, yeniden denenir)"
+                - generic [ref=f18e629]:
+                  - generic [ref=f18e630]:
+                    - generic [ref=f18e631]: Köprü
+                    - combobox "Köprü" [ref=f18e633] [cursor=pointer]:
+                      - option "Köprüsüz (sunucuda çalışır)" [selected]
+                  - generic [ref=f18e709]:
+                    - generic [ref=f18e710]: Oda → dahili kalıbı
+                    - textbox "Oda → dahili kalıbı" [ref=f18e711]:
+                      - /placeholder: "{room} ya da 2{room}"
+                      - text: "{room}"
+                - group "Telefon ücreti (folyo)" [ref=f18e712]:
+                  - generic [ref=f18e714]:
+                    - checkbox "Konuşma ücretini içerideki misafirin folyosuna işle Santralin gönderdiği konuşma kaydı odadaki misafirin folyosuna \"Diğer\" kalemi olarak yazılır. Odada misafir yoksa iş Görevler’e düşer." [checked] [active] [ref=f18e716] [cursor=pointer]
+                    - generic [ref=f18e717] [cursor=pointer]:
+                      - text: Konuşma ücretini içerideki misafirin folyosuna işle
+                      - generic [ref=f18e718]: Santralin gönderdiği konuşma kaydı odadaki misafirin folyosuna "Diğer" kalemi olarak yazılır. Odada misafir yoksa iş Görevler’e düşer.
+                  - generic [ref=f18e719]:
+                    - generic [ref=f18e720]:
+                      - generic [ref=f18e721]: Dakika ücreti
+                      - textbox "Dakika ücreti" [ref=f18e722]: "0.00"
+                    - generic [ref=f18e723]:
+                      - generic [ref=f18e724]: Kâr payı (%)
+                      - textbox "Kâr payı (%)" [ref=f18e725]: "0"
+                  - paragraph [ref=f18e726]: Santral tutar gönderirse o esas alınır; göndermezse başlayan her dakika dakika ücretiyle sayılır. Kâr payı ikisine de eklenir.
+                - generic [ref=f18e655]:
+                  - generic [ref=f18e656]:
+                    - checkbox "Girişte / çıkışta kendiliğinden çalışsın Kapalıysa yalnız elle (kart kopyala, yeniden kodla) komut gider." [checked] [ref=f18e658] [cursor=pointer]
+                    - generic [ref=f18e659] [cursor=pointer]:
+                      - text: Girişte / çıkışta kendiliğinden çalışsın
+                      - generic [ref=f18e660]: Kapalıysa yalnız elle (kart kopyala, yeniden kodla) komut gider.
+                  - generic [ref=f18e661]:
+                    - checkbox "Cihaz açık (canlı) Açıkken konaklama olayları bu cihaza komut gönderir. Türde tek açık cihaz olur." [ref=f18e663] [cursor=pointer]
+                    - generic [ref=f18e664] [cursor=pointer]:
+                      - text: Cihaz açık (canlı)
+                      - generic [ref=f18e665]: Açıkken konaklama olayları bu cihaza komut gönderir. Türde tek açık cihaz olur.
+              - generic [ref=f18e666]:
+                - button "Vazgeç" [ref=f18e667]
+                - button "Kaydet" [ref=f18e668]
+  - status

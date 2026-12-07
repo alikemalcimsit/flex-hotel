@@ -1,0 +1,308 @@
+- generic [ref=f146e2]:
+  - generic [ref=f146e734]:
+    - link "İçeriğe geç" [ref=f146e735] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f146e736]:
+      - generic [ref=f146e737]:
+        - link "FlexHotel — panel ana sayfası" [ref=f146e739] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f146e740]:
+            - generic [ref=f146e741]: Flex
+            - text: Hotel
+        - generic [ref=f146e747]:
+          - generic [ref=f146e748]: Demo Otel
+          - generic [ref=f146e749]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f146e750]:
+          - generic [ref=f146e751]:
+            - paragraph [ref=f146e752]: Genel
+            - list [ref=f146e753]:
+              - listitem [ref=f146e754]:
+                - link "Panel" [ref=f146e755] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f146e763]:
+                - link "Görevler" [ref=f146e764] [cursor=pointer]:
+                  - /url: /gorevler
+              - listitem [ref=f146e769]:
+                - link "Kılavuz" [ref=f146e770] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f146e775]:
+            - paragraph [ref=f146e776]: Ön büro
+            - list [ref=f146e777]:
+              - listitem [ref=f146e778]:
+                - button "Giriş / çıkış" [ref=f146e779]
+              - listitem [ref=f146e786]:
+                - button "Rezervasyonlar" [ref=f146e787]
+              - listitem [ref=f146e793]:
+                - link "Oda planı" [ref=f146e794] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f146e800]:
+                - button "Odalar" [ref=f146e801]
+              - listitem [ref=f146e809]:
+                - link "Misafirler" [ref=f146e810] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f146e817]:
+                - link "Folyolar" [ref=f146e818] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f146e824]:
+                - button "Kasa" [ref=f146e825]
+              - listitem [ref=f146e832]:
+                - link "Sanal POS" [ref=f146e833] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f146e838]:
+                - link "KBS" [ref=f146e839] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f146e845]:
+                - link "Mesajlar" [ref=f146e846] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f146e851]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f146e852] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f146e858]: İstekler
+                  - generic [aria-hidden] [ref=f146e859]: "1"
+                  - generic [ref=f146e860]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f146e861]:
+                - button "Gün kapanış" [ref=f146e862]
+          - generic [ref=f146e869]:
+            - paragraph [ref=f146e870]: Kat ve teknik
+            - list [ref=f146e871]:
+              - listitem [ref=f146e872]:
+                - button "Kat hizmetleri" [ref=f146e873]
+              - listitem [ref=f146e880]:
+                - button "Minibar & çamaşır" [ref=f146e881]
+              - listitem [ref=f146e888]:
+                - link "Toplanacak tepsiler" [ref=f146e889] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f146e894]:
+                - link "Kayıp eşya" [ref=f146e895] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f146e902]:
+                - button "Teknik servis" [ref=f146e903]
+          - generic [ref=f146e909]:
+            - paragraph [ref=f146e910]: Satış ve pazarlama
+            - list [ref=f146e911]:
+              - listitem [ref=f146e912]:
+                - link "Satış CRM" [ref=f146e913] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f146e918]:
+                - link "Sadakat" [ref=f146e919] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f146e924]:
+                - link "Anketler" [ref=f146e925] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f146e930]:
+                - link "Yorumlar" [ref=f146e931] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f146e936]:
+            - paragraph [ref=f146e937]: Yiyecek, içecek ve etkinlik
+            - list [ref=f146e938]:
+              - listitem [ref=f146e939]:
+                - link "Etkinlikler" [ref=f146e940] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f146e946]:
+                - link "Spa" [ref=f146e947] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f146e953]:
+            - paragraph [ref=f146e954]: Finans ve raporlar
+            - list [ref=f146e955]:
+              - listitem [ref=f146e956]:
+                - button "Faturalar" [ref=f146e957]
+          - generic [ref=f146e964]:
+            - paragraph [ref=f146e965]: Personel
+            - list [ref=f146e966]:
+              - listitem [ref=f146e967]:
+                - link "İzinlerim" [ref=f146e968] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f146e974]:
+            - paragraph [ref=f146e975]: Yönetim
+            - list [ref=f146e976]:
+              - listitem [ref=f146e977]:
+                - button "Bildirimler" [ref=f146e978]
+              - listitem [ref=f146e985]:
+                - link "Excel'den yükle" [ref=f146e986] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f146e991]:
+                - button "Donanım" [ref=f146e992]
+    - generic [ref=f146e999]:
+      - banner [ref=f146e1000]:
+        - generic [ref=f146e1001]:
+          - button "Menüyü daralt" [expanded] [ref=f146e1002]
+          - navigation "Konum" [ref=f146e1006]:
+            - list [ref=f146e1007]:
+              - listitem [ref=f146e1008]:
+                - generic [ref=f146e1009]: Genel
+              - listitem [ref=f146e1012]:
+                - generic [ref=f146e1013]: Panel
+        - generic [ref=f146e1014]:
+          - generic [ref=f146e1015]:
+            - button "Uyarılar, 1 yeni" [ref=f146e1016]:
+              - generic [aria-hidden] [ref=f146e1020]: "1"
+            - generic [ref=f146e1021]: 1 yeni uyarı
+          - button "Tam ekran" [ref=f146e1022]
+          - button "Resepsiyon Ön büro" [ref=f146e1026]:
+            - generic [aria-hidden] [ref=f146e1027]: R
+            - generic [ref=f146e1028]:
+              - generic [ref=f146e1029]: Resepsiyon
+              - generic [ref=f146e1030]: Ön büro
+      - main [ref=f146e1033]:
+        - generic [ref=f146e1035]:
+          - generic [ref=f146e1037]:
+            - generic [ref=f146e1038]:
+              - paragraph [ref=f146e1039]: 4 Aralık 2026 Cuma
+              - heading "Hoş geldiniz, Resepsiyon" [level=1] [ref=f146e1040]
+              - paragraph [ref=f146e1041]: Demo Otel paneli. Sistem durumu aşağıda; bölümlere hızlı erişim kartlarından geçebilirsiniz.
+            - link "Müsaitliğe bak" [ref=f146e1042] [cursor=pointer]:
+              - /url: /odalar/musaitlik
+          - region "Sistem durumu" [ref=f146e1046]:
+            - generic [ref=f146e1047]:
+              - heading "Sistem durumu" [level=2] [ref=f146e1048]
+              - paragraph [ref=f146e1049]: Son kontrol 13:03:06 · 30 sn’de bir
+            - list [ref=f146e1050]:
+              - listitem [ref=f146e1051]:
+                - generic [ref=f146e1052]: Çalışıyor
+                - paragraph [ref=f146e1060]: Sunucu
+                - paragraph [ref=f146e1061]: API ve sağlık kontrolü
+              - listitem [ref=f146e1062]:
+                - generic [ref=f146e1063]: Bağlı
+                - paragraph [ref=f146e1070]: Veritabanı
+                - paragraph [ref=f146e1071]: PostgreSQL
+              - listitem [ref=f146e1072]:
+                - generic [ref=f146e1073]: Bağlı
+                - paragraph [ref=f146e1079]: Canlı bağlantı
+                - paragraph [ref=f146e1080]: Anlık güncellemeler (Socket.IO)
+              - listitem [ref=f146e1081]:
+                - generic [ref=f146e1082]: "%67 isabet"
+                - paragraph [ref=f146e1089]: Önbellek
+                - paragraph [ref=f146e1090]: 28 kayıt · 148 isabet · 72 ıska
+          - region "Giriş / çıkış" [ref=f146e1091]:
+            - heading "Giriş / çıkış" [level=2] [ref=f146e1092]
+            - list [ref=f146e1093]:
+              - listitem [ref=f146e1094]:
+                - link "Gelecekler" [ref=f146e1095] [cursor=pointer]:
+                  - /url: /on-buro/gelecekler
+              - listitem [ref=f146e1103]:
+                - link "Gidecekler" [ref=f146e1104] [cursor=pointer]:
+                  - /url: /on-buro/gidecekler
+              - listitem [ref=f146e1112]:
+                - link "Konaklayanlar" [ref=f146e1113] [cursor=pointer]:
+                  - /url: /on-buro/konaklayanlar
+              - listitem [ref=f146e1123]:
+                - link "Online check-in" [ref=f146e1124] [cursor=pointer]:
+                  - /url: /on-buro/online-check-in
+          - region "Rezervasyonlar" [ref=f146e1133]:
+            - heading "Rezervasyonlar" [level=2] [ref=f146e1134]
+            - list [ref=f146e1135]:
+              - listitem [ref=f146e1136]:
+                - link "Liste" [ref=f146e1137] [cursor=pointer]:
+                  - /url: /rezervasyonlar/liste
+              - listitem [ref=f146e1145]:
+                - link "Yeni rezervasyon" [ref=f146e1146] [cursor=pointer]:
+                  - /url: /rezervasyonlar/yeni
+              - listitem [ref=f146e1154]:
+                - link "Bekleme listesi" [ref=f146e1155] [cursor=pointer]:
+                  - /url: /rezervasyonlar/bekleme-listesi
+              - listitem [ref=f146e1164]:
+                - link "Gruplar" [ref=f146e1165] [cursor=pointer]:
+                  - /url: /gruplar
+          - region "Odalar" [ref=f146e1175]:
+            - heading "Odalar" [level=2] [ref=f146e1176]
+            - list [ref=f146e1177]:
+              - listitem [ref=f146e1178]:
+                - link "Oda listesi Doluluk, kat hizmeti, arıza kayıtları" [ref=f146e1179] [cursor=pointer]:
+                  - /url: /odalar/liste
+                  - generic [ref=f146e1183]:
+                    - generic [ref=f146e1184]: Oda listesi
+                    - generic [ref=f146e1185]: Doluluk, kat hizmeti, arıza kayıtları
+              - listitem [ref=f146e1188]:
+                - link "Müsaitlik Oda tipi bazında boş oda takvimi" [ref=f146e1189] [cursor=pointer]:
+                  - /url: /odalar/musaitlik
+                  - generic [ref=f146e1194]:
+                    - generic [ref=f146e1195]: Müsaitlik
+                    - generic [ref=f146e1196]: Oda tipi bazında boş oda takvimi
+              - listitem [ref=f146e1199]:
+                - link "Oda atama Bekleyen rezervasyonlara oda ata" [ref=f146e1200] [cursor=pointer]:
+                  - /url: /odalar/atama
+                  - generic [ref=f146e1205]:
+                    - generic [ref=f146e1206]: Oda atama
+                    - generic [ref=f146e1207]: Bekleyen rezervasyonlara oda ata
+          - region "Kasa" [ref=f146e1210]:
+            - heading "Kasa" [level=2] [ref=f146e1211]
+            - list [ref=f146e1212]:
+              - listitem [ref=f146e1213]:
+                - link "Günlük kasa" [ref=f146e1214] [cursor=pointer]:
+                  - /url: /kasa/gun
+              - listitem [ref=f146e1223]:
+                - link "Döviz kurları" [ref=f146e1224] [cursor=pointer]:
+                  - /url: /kasa/kurlar
+          - region "Gün kapanış" [ref=f146e1233]:
+            - heading "Gün kapanış" [level=2] [ref=f146e1234]
+            - list [ref=f146e1235]:
+              - listitem [ref=f146e1236]:
+                - link "Kapanış" [ref=f146e1237] [cursor=pointer]:
+                  - /url: /gun-kapanis
+              - listitem [ref=f146e1246]:
+                - link "Geçmiş" [ref=f146e1247] [cursor=pointer]:
+                  - /url: /gun-kapanis/gecmis
+          - region "Kat hizmetleri" [ref=f146e1255]:
+            - heading "Kat hizmetleri" [level=2] [ref=f146e1256]
+            - list [ref=f146e1257]:
+              - listitem [ref=f146e1258]:
+                - link "Görev panosu" [ref=f146e1259] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/gorevler
+              - listitem [ref=f146e1267]:
+                - link "Kat haritası" [ref=f146e1268] [cursor=pointer]:
+                  - /url: /kat-hizmetleri/harita
+          - region "Minibar & çamaşır" [ref=f146e1277]:
+            - heading "Minibar & çamaşır" [level=2] [ref=f146e1278]
+            - list [ref=f146e1279]:
+              - listitem [ref=f146e1280]:
+                - link "Minibar girişi" [ref=f146e1281] [cursor=pointer]:
+                  - /url: /ek-hizmetler/minibar
+              - listitem [ref=f146e1289]:
+                - link "Minibar kayıtları" [ref=f146e1290] [cursor=pointer]:
+                  - /url: /ek-hizmetler/minibar-kayitlari
+              - listitem [ref=f146e1298]:
+                - link "Çamaşırhane" [ref=f146e1299] [cursor=pointer]:
+                  - /url: /ek-hizmetler/camasir
+              - listitem [ref=f146e1308]:
+                - link "Günlük rapor" [ref=f146e1309] [cursor=pointer]:
+                  - /url: /ek-hizmetler/rapor
+          - region "Teknik servis" [ref=f146e1318]:
+            - heading "Teknik servis" [level=2] [ref=f146e1319]
+            - list [ref=f146e1320]:
+              - listitem [ref=f146e1321]:
+                - link "Arızalar" [ref=f146e1322] [cursor=pointer]:
+                  - /url: /teknik-servis
+              - listitem [ref=f146e1330]:
+                - link "Bana atananlar" [ref=f146e1331] [cursor=pointer]:
+                  - /url: /teknik-servis/benim
+          - region "Faturalar" [ref=f146e1340]:
+            - heading "Faturalar" [level=2] [ref=f146e1341]
+            - list [ref=f146e1342]:
+              - listitem [ref=f146e1343]:
+                - link "Faturalanacaklar" [ref=f146e1344] [cursor=pointer]:
+                  - /url: /faturalar/faturalanacaklar
+              - listitem [ref=f146e1353]:
+                - link "Taslaklar" [ref=f146e1354] [cursor=pointer]:
+                  - /url: /faturalar/taslaklar
+              - listitem [ref=f146e1362]:
+                - link "Kesilenler" [ref=f146e1363] [cursor=pointer]:
+                  - /url: /faturalar/liste
+          - region "Bildirimler" [ref=f146e1372]:
+            - heading "Bildirimler" [level=2] [ref=f146e1373]
+            - list [ref=f146e1374]:
+              - listitem [ref=f146e1375]:
+                - link "Gönderim geçmişi" [ref=f146e1376] [cursor=pointer]:
+                  - /url: /bildirimler/gecmis
+          - region "Giriş / çıkış" [ref=f146e1385]:
+            - heading "Donanım" [level=2] [ref=f146e1386]
+            - list [ref=f146e1387]:
+              - listitem [ref=f146e1388]:
+                - link "Cihazlar" [ref=f146e1389] [cursor=pointer]:
+                  - /url: /donanim/cihazlar
+              - listitem [ref=f146e1398]:
+                - link "Köprüler" [ref=f146e1399] [cursor=pointer]:
+                  - /url: /donanim/kopruler
+              - listitem [ref=f146e1409]:
+                - link "Komutlar" [ref=f146e1410] [cursor=pointer]:
+                  - /url: /donanim/komutlar
+  - status

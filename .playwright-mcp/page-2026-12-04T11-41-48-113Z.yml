@@ -1,0 +1,575 @@
+- generic [ref=f62e2]:
+  - generic [ref=f62e6]:
+    - link "İçeriğe geç" [ref=f62e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f62e8]:
+      - generic [ref=f62e9]:
+        - generic [ref=f62e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f62e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f62e12]:
+              - generic [ref=f62e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f62e14]
+        - generic [ref=f62e22]:
+          - generic [ref=f62e23]: Demo Otel
+          - generic [ref=f62e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f62e25]:
+          - generic [ref=f62e26]:
+            - paragraph [ref=f62e27]: Genel
+            - list [ref=f62e28]:
+              - listitem [ref=f62e29]:
+                - link "Panel" [ref=f62e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f62e38]:
+                - link "Görevler 10 manuel görev açık, 10 tanesini kimse üstlenmedi" [ref=f62e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f62e43]: Görevler
+                  - generic [aria-hidden] [ref=f62e44]: "10"
+                  - generic [ref=f62e45]: 10 manuel görev açık, 10 tanesini kimse üstlenmedi
+              - listitem [ref=f62e46]:
+                - link "Kılavuz" [ref=f62e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f62e52]:
+            - paragraph [ref=f62e53]: Ön büro
+            - list [ref=f62e54]:
+              - listitem [ref=f62e55]:
+                - button "Giriş / çıkış" [ref=f62e56]
+              - listitem [ref=f62e63]:
+                - button "Rezervasyonlar" [ref=f62e64]
+              - listitem [ref=f62e70]:
+                - link "Oda planı" [ref=f62e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f62e77]:
+                - button "Odalar" [ref=f62e78]
+              - listitem [ref=f62e86]:
+                - link "Misafirler" [ref=f62e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f62e94]:
+                - link "Folyolar" [ref=f62e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f62e101]:
+                - button "Kasa" [ref=f62e102]
+              - listitem [ref=f62e109]:
+                - link "Sanal POS" [ref=f62e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f62e115]:
+                - link "KBS" [ref=f62e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f62e122]:
+                - link "Mesajlar" [ref=f62e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f62e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f62e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f62e135]: İstekler
+                  - generic [aria-hidden] [ref=f62e136]: "1"
+                  - generic [ref=f62e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f62e138]:
+                - button "Gün kapanış" [ref=f62e139]
+          - generic [ref=f62e146]:
+            - paragraph [ref=f62e147]: Kat ve teknik
+            - list [ref=f62e148]:
+              - listitem [ref=f62e149]:
+                - button "Kat hizmetleri" [ref=f62e150]
+              - listitem [ref=f62e157]:
+                - button "Minibar & çamaşır" [ref=f62e158]
+              - listitem [ref=f62e165]:
+                - link "Toplanacak tepsiler" [ref=f62e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f62e171]:
+                - link "Kayıp eşya" [ref=f62e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f62e179]:
+                - button "Teknik servis" [ref=f62e180]
+          - generic [ref=f62e186]:
+            - paragraph [ref=f62e187]: Satış ve pazarlama
+            - list [ref=f62e188]:
+              - listitem [ref=f62e189]:
+                - link "Satış CRM" [ref=f62e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f62e195]:
+                - link "Acenteler" [ref=f62e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f62e202]:
+                - link "Acente primleri" [ref=f62e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f62e209]:
+                - link "Kanallar" [ref=f62e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f62e216]:
+                - link "Promosyonlar" [ref=f62e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f62e224]:
+                - link "Sadakat" [ref=f62e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f62e230]:
+                - link "Anketler" [ref=f62e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f62e236]:
+                - link "Yorumlar" [ref=f62e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f62e242]:
+            - paragraph [ref=f62e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f62e244]:
+              - listitem [ref=f62e245]:
+                - button "Restoran" [ref=f62e246]
+              - listitem [ref=f62e253]:
+                - button "Mutfak" [ref=f62e254]
+              - listitem [ref=f62e260]:
+                - link "Etkinlikler" [ref=f62e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f62e267]:
+                - link "Spa" [ref=f62e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f62e274]:
+            - paragraph [ref=f62e275]: Finans ve raporlar
+            - list [ref=f62e276]:
+              - listitem [ref=f62e277]:
+                - button "Faturalar" [ref=f62e278]
+              - listitem [ref=f62e285]:
+                - button "Ön muhasebe" [ref=f62e286]
+              - listitem [ref=f62e293]:
+                - button "Genel muhasebe" [ref=f62e294]
+              - listitem [ref=f62e300]:
+                - link "Bütçe" [ref=f62e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f62e307]:
+                - button "Raporlar" [ref=f62e308]
+          - generic [ref=f62e315]:
+            - paragraph [ref=f62e316]: Satın alma ve stok
+            - list [ref=f62e317]:
+              - listitem [ref=f62e318]:
+                - button "Satın alma" [ref=f62e319]
+              - listitem [ref=f62e327]:
+                - button "Stok" [ref=f62e328]
+              - listitem [ref=f62e336]:
+                - button "Demirbaş" [ref=f62e337]
+          - generic [ref=f62e344]:
+            - paragraph [ref=f62e345]: Personel
+            - list [ref=f62e346]:
+              - listitem [ref=f62e347]:
+                - link "Personel" [ref=f62e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f62e355]:
+                - button "Bordro" [ref=f62e356]
+              - listitem [ref=f62e363]:
+                - button "İK" [ref=f62e364]
+              - listitem [ref=f62e371]:
+                - link "İzinlerim" [ref=f62e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f62e378]:
+            - paragraph [ref=f62e379]: Yönetim
+            - list [ref=f62e380]:
+              - listitem [ref=f62e381]:
+                - button "Onaylar" [ref=f62e382]
+              - listitem [ref=f62e388]:
+                - link "Fiyat önerileri" [ref=f62e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f62e395]:
+                - button "Bildirimler" [ref=f62e396]
+              - listitem [ref=f62e403]:
+                - button "Aktivite" [ref=f62e404]
+              - listitem [ref=f62e410]:
+                - link "Excel'den yükle" [ref=f62e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f62e416]:
+                - link "Eski sistemden geçiş" [ref=f62e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f62e423]:
+                - button "Zincir" [ref=f62e424]
+              - listitem [ref=f62e431]:
+                - button "Donanım" [ref=f62e432]
+              - listitem [ref=f62e439]:
+                - button "Entegrasyon" [ref=f62e440]
+              - listitem [ref=f62e447]:
+                - link "Aktörler" [ref=f62e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f62e455]:
+                - button "Ayarlar" [ref=f62e456]
+    - generic [ref=f62e463]:
+      - banner [ref=f62e464]:
+        - generic [ref=f62e465]:
+          - button "Menüyü aç" [ref=f62e466]
+          - navigation "Konum" [ref=f62e469]:
+            - list [ref=f62e470]:
+              - listitem [ref=f62e471]:
+                - generic [ref=f62e472]: Yönetim
+              - listitem [ref=f62e475]:
+                - generic [ref=f62e476]: Aktörler
+        - generic [ref=f62e477]:
+          - 'button "Açık otel: Demo Otel. Başka otele geçmek için tıklayın." [ref=f62e479]':
+            - generic [ref=f62e483]: DEMO
+          - link "24 iş onay bekliyor" [ref=f62e486] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f62e489]: "24"
+            - generic [ref=f62e490]: onay
+          - generic [ref=f62e491]:
+            - button "Uyarılar, 99’dan fazla yeni" [ref=f62e492]:
+              - generic [aria-hidden] [ref=f62e496]: 99+
+            - generic [ref=f62e497]: 99+ yeni uyarı
+          - button "Tam ekran" [ref=f62e498]
+          - button "Admin Yönetici" [ref=f62e502]:
+            - generic [aria-hidden] [ref=f62e503]: A
+            - generic [ref=f62e504]:
+              - generic [ref=f62e505]: Admin
+              - generic [ref=f62e506]: Yönetici
+      - main [ref=f62e509]:
+        - generic [ref=f62e511]:
+          - generic [ref=f62e513]:
+            - heading "Aktörler" [level=1] [ref=f62e514]
+            - paragraph [ref=f62e515]: "İşi kendiliğinden yapan parçalar: oda atama, bildirim, kanal geçitleri, AI ajanları. Kapatılan aktörün işi kaybolmaz; “Görevler”e düşer ve personel elle yapar."
+          - region "LLM ajanları — bugün" [ref=f62e516]:
+            - generic [ref=f62e517]:
+              - generic [ref=f62e518]:
+                - heading "LLM ajanları — bugün" [level=2] [ref=f62e519]
+                - paragraph [ref=f62e520]: Bütçe otelin tamamı için; ajanlar paylaşır. Tutarlar ayardaki model fiyatlarıyla hesaplanan tahmindir, sağlayıcının faturasıyla küçük farklar olabilir.
+              - button "AI ayarları" [ref=f62e522]
+            - generic [ref=f62e526]:
+              - generic [ref=f62e527]:
+                - progressbar "Bugünkü AI harcamasının bütçeye oranı" [ref=f62e528]
+                - paragraph [ref=f62e531]: $0,2756 / $3,00 günlük bütçe
+              - list [ref=f62e532]:
+                - listitem [ref=f62e533]:
+                  - generic [ref=f62e534]:
+                    - link "Bütçe yorum ajanı" [ref=f62e535] [cursor=pointer]:
+                      - /url: /aktorler/budget-agent
+                    - paragraph [ref=f62e536]: Açık
+                  - generic [ref=f62e537]: $0,00
+                - listitem [ref=f62e538]:
+                  - generic [ref=f62e539]:
+                    - link "Concierge ajanı" [ref=f62e540] [cursor=pointer]:
+                      - /url: /aktorler/concierge-agent
+                    - paragraph [ref=f62e541]: Açık
+                  - generic [ref=f62e542]: $0,00
+                - listitem [ref=f62e543]:
+                  - generic [ref=f62e544]:
+                    - link "Geri bildirim ajanı" [ref=f62e545] [cursor=pointer]:
+                      - /url: /aktorler/insight-agent
+                    - paragraph [ref=f62e546]: Açık
+                  - generic [ref=f62e547]: $0,014
+                - listitem [ref=f62e548]:
+                  - generic [ref=f62e549]:
+                    - link "Niyet ajanı" [ref=f62e550] [cursor=pointer]:
+                      - /url: /aktorler/router-agent
+                    - paragraph [ref=f62e551]: Açık
+                  - generic [ref=f62e552]: $0,00
+                - listitem [ref=f62e553]:
+                  - generic [ref=f62e554]:
+                    - link "pricing-agent" [ref=f62e555] [cursor=pointer]:
+                      - /url: /aktorler/pricing-agent
+                    - paragraph [ref=f62e556]: Açık
+                  - generic [ref=f62e557]: $0,2616
+                - listitem [ref=f62e558]:
+                  - generic [ref=f62e559]:
+                    - link "Rapor ajanı" [ref=f62e560] [cursor=pointer]:
+                      - /url: /aktorler/report-agent
+                    - paragraph [ref=f62e561]: Açık
+                  - generic [ref=f62e562]: $0,00
+          - region "Aktörler" [ref=f62e563]:
+            - generic [ref=f62e565]:
+              - heading "Aktörler" [level=2] [ref=f62e566]
+              - paragraph [ref=f62e567]: Sayaçlar son 24 saatin. Satıra tıklayınca aktörün ne dinlediği, ne yayınladığı ve kapatılınca neyin duracağı görünür.
+            - table [ref=f62e569]:
+              - rowgroup [ref=f62e570]:
+                - row [ref=f62e571]:
+                  - columnheader "Aktör" [ref=f62e572]
+                  - columnheader "Tür" [ref=f62e573]
+                  - columnheader "Paket" [ref=f62e574]
+                  - columnheader "Durum" [ref=f62e575]
+                  - columnheader "İş · uyarı · hata" [ref=f62e576]
+                  - columnheader "Açık görev" [ref=f62e577]
+                  - columnheader "Açık / kapalı" [ref=f62e578]
+              - rowgroup [ref=f62e579]:
+                - row [ref=f62e580]:
+                  - cell [ref=f62e581]:
+                    - link "Bildirim aktörü" [ref=f62e582] [cursor=pointer]:
+                      - /url: /aktorler/notification-worker
+                    - paragraph [ref=f62e583]: notification-worker
+                    - paragraph [ref=f62e584]: Rezervasyon onayı, oda bilgisi, hoş geldiniz ve teşekkür bildirimlerini şablondan hazırlayıp gönderim kuyruğuna yazar. Kapalıyken misafire bildirim gitmez; iş personele manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e585]
+                  - cell "@hotelos/notification-worker" [ref=f62e588]
+                  - cell [ref=f62e589]:
+                    - generic [ref=f62e590]: Sorunsuz
+                    - paragraph [ref=f62e596]: Son iş 10 dk önce
+                  - cell "66 · 0 · 0" [ref=f62e597]
+                  - cell "0" [ref=f62e598]
+                  - cell [ref=f62e599]:
+                    - 'switch "Bildirim aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e600]'
+                - row [ref=f62e603]:
+                  - cell [ref=f62e604]:
+                    - link "Folyo aktörü" [ref=f62e605] [cursor=pointer]:
+                      - /url: /aktorler/billing-worker
+                    - paragraph [ref=f62e606]: billing-worker
+                    - paragraph [ref=f62e607]: "Misafir giriş yapınca folyoyu açar ve erken giriş ücretini, her gece oda ücretlerini, çıkışta kalan geceleri ve geç çıkış ücretini işler; bakiyesi kapanan folyoyu kapatır. İptal / gelmedi ücretini, restoran ve minibar harcamalarını, teslim edilen çamaşırı, spa randevusunu ve bedelini, santralden gelen telefon konuşmasını folyoya yazar (çıkmış misafirin açık folyosuna geç kalem). Girişte alınan nakit / havale teminatını ödeme olarak işler. Giriş, çıkış ya da iptal geri alınınca kendi işlediği ücreti ve teminatı ters kayıtla düşer. Çıkmış misafirin folyosu ödemeyle sıfırlanınca folyoyu kapatır; kapanan folyonun fatura taslağını açar (alıcı: folyo cariye aktarıldıysa cari, değilse misafir). Kapalıyken bu işler manuel görev olarak düşer."
+                  - cell "Kural tabanlı" [ref=f62e608]
+                  - cell "@hotelos/billing-worker" [ref=f62e611]
+                  - cell [ref=f62e612]:
+                    - generic [ref=f62e613]: Sorunsuz
+                    - paragraph [ref=f62e619]: Son iş 1 sa 11 dk önce
+                  - cell "233 · 0 · 0" [ref=f62e620]
+                  - cell "0" [ref=f62e621]
+                  - cell [ref=f62e622]:
+                    - 'switch "Folyo aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e623]'
+                - row [ref=f62e626]:
+                  - cell [ref=f62e627]:
+                    - link "Kanal aktörü" [ref=f62e628] [cursor=pointer]:
+                      - /url: /aktorler/channel-sync-worker
+                    - paragraph [ref=f62e629]: channel-sync-worker
+                    - paragraph [ref=f62e630]: Müsaitlik ya da fiyat değişince bağlı kanalları (Channex, iCal) işaretler; zamanlanmış iş farkı birleştirip kanala gönderir. Kanaldan gelen rezervasyonu (yeni, değişiklik, iptal) açar / değiştirir / iptal eder. Kapalıyken kanala hiçbir şey gitmez (açılınca tam eşitleme yapılır); gelen rezervasyonlar manuel görev olarak resepsiyona düşer.
+                  - cell "Kural tabanlı" [ref=f62e631]
+                  - cell "@hotelos/channel-sync-worker" [ref=f62e634]
+                  - cell [ref=f62e635]:
+                    - generic [ref=f62e636]: İş gelmedi
+                    - paragraph [ref=f62e642]: Henüz iş yok
+                  - cell "0 · 0 · 0" [ref=f62e643]
+                  - cell "0" [ref=f62e644]
+                  - cell [ref=f62e645]:
+                    - 'switch "Kanal aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e646]'
+                - row [ref=f62e649]:
+                  - cell [ref=f62e650]:
+                    - link "Kat hizmeti aktörü" [ref=f62e651] [cursor=pointer]:
+                      - /url: /aktorler/housekeeping-worker
+                    - paragraph [ref=f62e652]: housekeeping-worker
+                    - paragraph [ref=f62e653]: Misafir çıkışında çıkış temizliği, arıza kaydı kapanınca detaylı temizlik görevi açar; misafirin kat isteğini göreve çevirir. Görevli başlayınca odayı "Temizleniyor", bitirince "Temiz", kat şefi onaylayınca "Kontrol edildi" yapar; bağlı misafir isteğini kapatır. Kapalıyken bu işler manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e654]
+                  - cell "@hotelos/housekeeping-worker" [ref=f62e657]
+                  - cell [ref=f62e658]:
+                    - generic [ref=f62e659]: Sorunsuz
+                    - paragraph [ref=f62e665]: Son iş 2 sa 20 dk önce
+                  - cell "4 · 0 · 0" [ref=f62e666]
+                  - cell "0" [ref=f62e667]
+                  - cell [ref=f62e668]:
+                    - 'switch "Kat hizmeti aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e669]'
+                - row [ref=f62e672]:
+                  - cell [ref=f62e673]:
+                    - link "KBS aktörü" [ref=f62e674] [cursor=pointer]:
+                      - /url: /aktorler/kbs-worker
+                    - paragraph [ref=f62e675]: kbs-worker
+                    - paragraph [ref=f62e676]: Misafir girince belgesi girilmiş her kişi (rezervasyon sahibi ve refakatçiler) için KBS giriş bildirimini sıraya alır; çıkışta çıkış, içerideyken oda değişince oda değişikliği bildirimi açar. Giriş geri alınırsa gönderilmemiş bildirimi iptal eder, gönderilmişse çıkışla kapatır; çıkış geri alınırsa yeniden giriş bildirir. Zorunlu bilgisi eksik kişide ön büroya zil çalar. Kapalıyken iş KBS yetkilisine manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e677]
+                  - cell "@hotelos/kbs-worker" [ref=f62e680]
+                  - cell [ref=f62e681]:
+                    - generic [ref=f62e682]: Sorunsuz
+                    - paragraph [ref=f62e688]: Son iş 10 dk önce
+                  - cell "36 · 0 · 0" [ref=f62e689]
+                  - cell "0" [ref=f62e690]
+                  - cell [ref=f62e691]:
+                    - 'switch "KBS aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e692]'
+                - row [ref=f62e695]:
+                  - cell [ref=f62e696]:
+                    - link "Muhasebe aktörü" [ref=f62e697] [cursor=pointer]:
+                      - /url: /aktorler/accounting-worker
+                    - paragraph [ref=f62e698]: accounting-worker
+                    - paragraph [ref=f62e699]: "Ön büro, etkinlik, restoran ve spa tahsilatlarını yöntem eşlemesine göre kasaya / bankaya işler; \"Acente / cari\" ve voucher'la kapatılan folyoyu seçilen cariye borç yazar. Etkinlik tahsilatını müşteri carisinden düşer, gerçekleşen etkinliğin bedelini (iptalde iptal bedelini) müşteri carisine borç yazar. Mal kabulü tedarikçi carisine vadeli borcumuz olarak, onaylanan acente primini acente carisine alacak olarak işler. Ödeme iptalini ters kayıtla düşer. Kesilen faturanın numarasını alacağı doğuran cari harekete bağlar; serbest faturayı cariye borç yazar, iptalinde bağı çözer ve serbest faturanın borcunu ters kayıtla düşer. Onaylanan bordroyu personel (net ücret), SGK, vergi dairesi, BES ve icra / nafaka carilerine tahakkuk ettirir; maaş ödemesini kasadan / bankadan çıkış ve personel carisine borç olarak işler. Genel muhasebe (48): yazdığı her cari / kasa-banka hareketini belgenin yevmiye fişine çevirir (kasa hesabı, cari kontrol hesabı, gelir / KDV / stok / gider karşı hesapları kurallardan); gün kapanışında günün gelir fişini yazar (folyo kalemleri, adisyonlar, spa). Kapalıyken ya da işleyemediğinde iş manuel görev olarak düşer."
+                  - cell "Kural tabanlı" [ref=f62e700]
+                  - cell "@hotelos/accounting-worker" [ref=f62e703]
+                  - cell [ref=f62e704]:
+                    - generic [ref=f62e705]: Hata var
+                    - paragraph [ref=f62e711]: Son iş 1 sa 25 dk önce
+                  - cell "22 · 0 · 4" [ref=f62e712]
+                  - cell "0" [ref=f62e713]
+                  - cell [ref=f62e714]:
+                    - 'switch "Muhasebe aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e715]'
+                - row [ref=f62e718]:
+                  - cell [ref=f62e719]:
+                    - link "Oda aktörü" [ref=f62e720] [cursor=pointer]:
+                      - /url: /aktorler/room-worker
+                    - paragraph [ref=f62e721]: room-worker
+                    - paragraph [ref=f62e722]: Yeni rezervasyona uygun odayı otomatik seçip atar; misafir giriş yapınca odayı dolu, çıkış yapınca boş ve kirli olarak işaretler; yanlışlıkla yapılan giriş ya da çıkış geri alınınca doluluğu düzeltir. Kapalıyken bu işler manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e723]
+                  - cell "@hotelos/room-worker" [ref=f62e726]
+                  - cell [ref=f62e727]:
+                    - generic [ref=f62e728]: Sorunsuz
+                    - paragraph [ref=f62e734]: Son iş 10 dk önce
+                  - cell "34 · 0 · 0" [ref=f62e735]
+                  - cell "0" [ref=f62e736]
+                  - cell [ref=f62e737]:
+                    - 'switch "Oda aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e738]'
+                - row [ref=f62e741]:
+                  - cell [ref=f62e742]:
+                    - link "Restoran aktörü" [ref=f62e743] [cursor=pointer]:
+                      - /url: /aktorler/fnb-worker
+                    - paragraph [ref=f62e744]: fnb-worker
+                    - paragraph [ref=f62e745]: "Online sipariş sayfasından kartla (Sanal POS) ödenen paket siparişi mutfağa düşürür: paket servis noktasının açık vardiyasında adisyon ve tur açar (kalemler müşterinin ödediği fiyatla), ön ödemeyi adisyona yazar, garsona haber verir. Sipariş bu arada iptal edildiyse mutfağa göndermez, iade için uyarı çalar. Açık vardiya yoksa ya da toplam tutmazsa iş garsonun önüne düşer. Kapalıyken ödenmiş sipariş garsona manuel görev olarak düşer (panoda \"Mutfağa gönder\")."
+                  - cell "Kural tabanlı" [ref=f62e746]
+                  - cell "@hotelos/fnb-worker" [ref=f62e749]
+                  - cell [ref=f62e750]:
+                    - generic [ref=f62e751]: İş gelmedi
+                    - paragraph [ref=f62e757]: Henüz iş yok
+                  - cell "0 · 0 · 0" [ref=f62e758]
+                  - cell "0" [ref=f62e759]
+                  - cell [ref=f62e760]:
+                    - 'switch "Restoran aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e761]'
+                - row [ref=f62e764]:
+                  - cell [ref=f62e765]:
+                    - link "Rezervasyon aktörü" [ref=f62e766] [cursor=pointer]:
+                      - /url: /aktorler/reservation-worker
+                    - paragraph [ref=f62e767]: reservation-worker
+                    - paragraph [ref=f62e768]: Kanaldan (WhatsApp, web chat, e-posta, OTA) gelen rezervasyon isteğini müsaitlik ve fiyat denetimiyle açar; yer yoksa gerekçeli ret yayınlar. Kapalıyken istekler manuel görev olarak personele düşer.
+                  - cell "Kural tabanlı" [ref=f62e769]
+                  - cell "@hotelos/reservation-worker" [ref=f62e772]
+                  - cell [ref=f62e773]:
+                    - generic [ref=f62e774]: Sorunsuz
+                    - paragraph [ref=f62e780]: Son iş 3 sa 32 dk önce
+                  - cell "1 · 0 · 0" [ref=f62e781]
+                  - cell "0" [ref=f62e782]
+                  - cell [ref=f62e783]:
+                    - 'switch "Rezervasyon aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e784]'
+                - row [ref=f62e787]:
+                  - cell [ref=f62e788]:
+                    - link "Sadakat aktörü" [ref=f62e789] [cursor=pointer]:
+                      - /url: /aktorler/loyalty-worker
+                    - paragraph [ref=f62e790]: loyalty-worker
+                    - paragraph [ref=f62e791]: Folyo kapanınca konaklamanın misafirine uygun harcamadan (vergi kalemleri hariç) seviyesinin çarpanıyla puan kazandırır; folyo yeniden açılınca kazanılanı geri alır, yeniden kapanınca farkı yazar. Spa kasasında ödenen tamamlanmış randevuya (ayarda açıksa) puan verir. Puanla yapılan folyo indirimi iptal edilince puanı iade eder. Seviye yükselince ön büroya haber verir. Kapalıyken iş sadakat yetkilisine manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e792]
+                  - cell "@hotelos/loyalty-worker" [ref=f62e795]
+                  - cell [ref=f62e796]:
+                    - generic [ref=f62e797]: Sorunsuz
+                    - paragraph [ref=f62e803]: Son iş 1 sa 11 dk önce
+                  - cell "5 · 0 · 0" [ref=f62e804]
+                  - cell "0" [ref=f62e805]
+                  - cell [ref=f62e806]:
+                    - 'switch "Sadakat aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e807]'
+                - row [ref=f62e810]:
+                  - cell [ref=f62e811]:
+                    - link "Stok aktörü" [ref=f62e812] [cursor=pointer]:
+                      - /url: /aktorler/inventory-worker
+                    - paragraph [ref=f62e813]: inventory-worker
+                    - paragraph [ref=f62e814]: Kapanan adisyonun ürünlerini (satılan, ikram, hazırlanıp iptal edilen) reçetelerinden malzemeye açar ve satış noktasının deposundan düşer; adisyon yeniden açılıp kapanırsa farkı düzeltir. Reçetesi olmayan ürünü atlar, tepsi / paket ücretini düşmez. Çıkış, fire, transfer ya da sayımla miktarı değişen malzeme minimumun altına inmişse (yoldaki ve talepteki düşüldükten sonra) satın alma talebi açar ve satın alma yetkilisine haber verir. Kapalıyken satış düşümü stok yetkilisine manuel görev olarak düşer.
+                  - cell "Kural tabanlı" [ref=f62e815]
+                  - cell "@hotelos/inventory-worker" [ref=f62e818]
+                  - cell [ref=f62e819]:
+                    - generic [ref=f62e820]: Hata var
+                    - paragraph [ref=f62e826]: Son iş 1 sa 55 dk önce
+                  - cell "3 · 0 · 1" [ref=f62e827]
+                  - cell [ref=f62e828]:
+                    - link "1" [ref=f62e829] [cursor=pointer]:
+                      - /url: /gorevler?aktor=inventory-worker
+                  - cell [ref=f62e830]:
+                    - 'switch "Stok aktörü: açık, kapatmak için tıklayın" [checked] [ref=f62e831]'
+                - row [ref=f62e834]:
+                  - cell [ref=f62e835]:
+                    - link "Web chat geçidi" [ref=f62e836] [cursor=pointer]:
+                      - /url: /aktorler/webchat-gateway
+                    - paragraph [ref=f62e837]: webchat-gateway
+                    - paragraph [ref=f62e838]: Misafire yazılan cevapları web sitesindeki sohbet balonuna iletir ve "gönderildi" olarak işaretler. Misafir çevrimdışıysa balon açılınca geçmişle birlikte alır.
+                  - cell "Kural tabanlı" [ref=f62e839]
+                  - cell "@hotelos/webchat-gateway" [ref=f62e842]
+                  - cell [ref=f62e843]:
+                    - generic [ref=f62e844]: Sorunsuz
+                    - paragraph [ref=f62e850]: Son iş 3 sa 20 dk önce
+                  - cell "6 · 0 · 0" [ref=f62e851]
+                  - cell "0" [ref=f62e852]
+                  - cell [ref=f62e853]:
+                    - 'switch "Web chat geçidi: açık, kapatmak için tıklayın" [checked] [ref=f62e854]'
+                - row [ref=f62e857]:
+                  - cell [ref=f62e858]:
+                    - link "WhatsApp geçidi" [ref=f62e859] [cursor=pointer]:
+                      - /url: /aktorler/whatsapp-gateway
+                    - paragraph [ref=f62e860]: whatsapp-gateway
+                    - paragraph [ref=f62e861]: Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu mesaja işler. 24 saat penceresi kapalıysa göndermez, sebebini yazar. Kapalıyken mesajlar "gönderim bekliyor" kalır.
+                  - cell "Kural tabanlı" [ref=f62e862]
+                  - cell "@hotelos/whatsapp-gateway" [ref=f62e865]
+                  - cell [ref=f62e866]:
+                    - generic [ref=f62e867]: İş gelmedi
+                    - paragraph [ref=f62e873]: Son iş 59 gün 23 sa önce
+                  - cell "0 · 0 · 0" [ref=f62e874]
+                  - cell "0" [ref=f62e875]
+                  - cell [ref=f62e876]:
+                    - 'switch "WhatsApp geçidi: açık, kapatmak için tıklayın" [checked] [ref=f62e877]'
+                - row [ref=f62e880]:
+                  - cell [ref=f62e881]:
+                    - link "Bütçe yorum ajanı" [ref=f62e882] [cursor=pointer]:
+                      - /url: /aktorler/budget-agent
+                    - paragraph [ref=f62e883]: budget-agent
+                    - paragraph [ref=f62e884]: "Sapma raporunda istenen dönemin bütçe sapmasını kısa bir Türkçe paragrafla yorumlar: en büyük sapmalar, oda gelirinde doluluk ve fiyat etkisi, eksik gerçekleşen. Rakamları sistem hesaplar, ajan yalnızca yorumlar."
+                  - cell "LLM ajanı" [ref=f62e885]
+                  - cell "@hotelos/budget-agent" [ref=f62e888]
+                  - cell [ref=f62e889]:
+                    - generic [ref=f62e890]: İş gelmedi
+                    - paragraph [ref=f62e896]: Henüz iş yok
+                  - cell "0 · 0 · 0" [ref=f62e897]
+                  - cell "0" [ref=f62e898]
+                  - cell [ref=f62e899]:
+                    - 'switch "Bütçe yorum ajanı: açık, kapatmak için tıklayın" [checked] [ref=f62e900]'
+                - row [ref=f62e903]:
+                  - cell [ref=f62e904]:
+                    - link "Concierge ajanı" [ref=f62e905] [cursor=pointer]:
+                      - /url: /aktorler/concierge-agent
+                    - paragraph [ref=f62e906]: concierge-agent
+                    - paragraph [ref=f62e907]: "Misafirle konuşur: müsaitlik ve fiyat bakar, teklif hazırlar, misafir açıkça onaylayınca rezervasyon ister; rezervasyon açılınca onay kodunu sohbete yazar. Şikâyet ve personel isteğini personele devreder."
+                  - cell "LLM ajanı" [ref=f62e908]
+                  - cell "@hotelos/concierge-agent" [ref=f62e911]
+                  - cell [ref=f62e912]:
+                    - generic [ref=f62e913]: Sorunsuz
+                    - paragraph [ref=f62e919]: Son iş 3 sa 21 dk önce
+                  - cell "5 · 0 · 0" [ref=f62e920]
+                  - cell "0" [ref=f62e921]
+                  - cell [ref=f62e922]:
+                    - 'switch "Concierge ajanı: açık, kapatmak için tıklayın" [checked] [ref=f62e923]'
+                - row [ref=f62e926]:
+                  - cell [ref=f62e927]:
+                    - link "Geri bildirim ajanı" [ref=f62e928] [cursor=pointer]:
+                      - /url: /aktorler/insight-agent
+                    - paragraph [ref=f62e929]: insight-agent
+                    - paragraph [ref=f62e930]: Misafir anketlerindeki ve yorum sitelerindeki (Google, Booking.com…) yorumlara duygu, konu ve departman etiketi verir, yorum siteleri için otel adına cevap önerir; seçilen dönem için ana temaları, örnek alıntıları ve önerileri yazar. Puanları sistem hesaplar; ajan yalnız metni yorumlar, kişi adı ve iletişim bilgisi görmez.
+                  - cell "LLM ajanı" [ref=f62e931]
+                  - cell "@hotelos/insight-agent" [ref=f62e934]
+                  - cell [ref=f62e935]:
+                    - generic [ref=f62e936]: Sorunsuz
+                    - paragraph [ref=f62e942]: Son iş 40 dk önce
+                  - cell "4 · 0 · 0" [ref=f62e943]
+                  - cell "0" [ref=f62e944]
+                  - cell [ref=f62e945]:
+                    - 'switch "Geri bildirim ajanı: açık, kapatmak için tıklayın" [checked] [ref=f62e946]'
+                - row [ref=f62e949]:
+                  - cell [ref=f62e950]:
+                    - link "Niyet ajanı" [ref=f62e951] [cursor=pointer]:
+                      - /url: /aktorler/router-agent
+                    - paragraph [ref=f62e952]: router-agent
+                    - paragraph [ref=f62e953]: Misafir mesajının niyetini (rezervasyon, soru, şikâyet, personel isteği) küçük modelle belirler. Concierge buna göre cevap verir ya da konuşmayı personele devreder. Kapalıyken AI konuşmaları personele düşer.
+                  - cell "LLM ajanı" [ref=f62e954]
+                  - cell "@hotelos/router-agent" [ref=f62e957]
+                  - cell [ref=f62e958]:
+                    - generic [ref=f62e959]: Sorunsuz
+                    - paragraph [ref=f62e965]: Son iş 3 sa 21 dk önce
+                  - cell "4 · 0 · 0" [ref=f62e966]
+                  - cell "0" [ref=f62e967]
+                  - cell [ref=f62e968]:
+                    - 'switch "Niyet ajanı: açık, kapatmak için tıklayın" [checked] [ref=f62e969]'
+                - row [ref=f62e972]:
+                  - cell [ref=f62e973]:
+                    - link "pricing-agent" [ref=f62e974] [cursor=pointer]:
+                      - /url: /aktorler/pricing-agent
+                    - paragraph [ref=f62e975]: pricing-agent
+                    - paragraph [ref=f62e976]: "Doluluk, kalan gün ve geçen yıl verisinden gerekçeli fiyat önerileri üretir. Fiyatı kendisi değiştirmez: her önerisi onay kuyruğuna düşer, personel karar verir."
+                  - cell "LLM ajanı" [ref=f62e977]
+                  - cell "—" [ref=f62e980]
+                  - cell [ref=f62e981]:
+                    - generic [ref=f62e982]: Hata var
+                    - paragraph [ref=f62e988]: Son iş 3 dk önce
+                  - cell "32 · 0 · 8" [ref=f62e989]
+                  - cell [ref=f62e990]:
+                    - link "8" [ref=f62e991] [cursor=pointer]:
+                      - /url: /gorevler?aktor=pricing-agent
+                  - cell [ref=f62e992]:
+                    - 'switch "pricing-agent: açık, kapatmak için tıklayın" [checked] [ref=f62e993]'
+                - row [ref=f62e996]:
+                  - cell [ref=f62e997]:
+                    - link "Rapor ajanı" [ref=f62e998] [cursor=pointer]:
+                      - /url: /aktorler/report-agent
+                    - paragraph [ref=f62e999]: report-agent
+                    - paragraph [ref=f62e1000]: Rapor asistanına yazılan soruyu doluluk, gelir, kırılım, tahmin ya da bütçe sapması raporuna çevirir; grafik ve kısa Türkçe yorum seçer. Tabloyu sistem çalıştırır (MCP rapor araçları). Kapalıyken soru rapor talebi olarak personele düşer.
+                  - cell "LLM ajanı" [ref=f62e1001]
+                  - cell "@hotelos/report-agent" [ref=f62e1004]
+                  - cell [ref=f62e1005]:
+                    - generic [ref=f62e1006]: Sorunsuz
+                    - paragraph [ref=f62e1012]: Son iş 3 sa 19 dk önce
+                  - cell "1 · 0 · 0" [ref=f62e1013]
+                  - cell [ref=f62e1014]:
+                    - link "1" [ref=f62e1015] [cursor=pointer]:
+                      - /url: /gorevler?aktor=report-agent
+                  - cell [ref=f62e1016]:
+                    - 'switch "Rapor ajanı: açık, kapatmak için tıklayın" [checked] [ref=f62e1017]'
+  - status

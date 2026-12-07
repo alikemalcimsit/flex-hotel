@@ -1,0 +1,549 @@
+- generic [ref=f7e3]:
+  - link "İçeriğe geç" [ref=f7e4] [cursor=pointer]:
+    - /url: "#icerik"
+  - navigation "Ana menü" [ref=f7e5]:
+    - list [ref=f7e7]:
+      - listitem [ref=f7e8]:
+        - link "Ana sayfa" [ref=f7e9] [cursor=pointer]:
+          - /url: /#anasayfa
+      - listitem [ref=f7e12]:
+        - link "Çözümler" [ref=f7e13] [cursor=pointer]:
+          - /url: /#cozumler
+      - listitem [ref=f7e15]:
+        - link "Hakkımızda" [ref=f7e16] [cursor=pointer]:
+          - /url: /#hakkimizda
+      - listitem [ref=f7e18]:
+        - link "Ekip" [ref=f7e19] [cursor=pointer]:
+          - /url: /#ekip
+      - listitem [ref=f7e21]:
+        - link "İletişim" [ref=f7e22] [cursor=pointer]:
+          - /url: /#iletisim
+      - listitem [ref=f7e24]:
+        - link "Demo" [ref=f7e25] [cursor=pointer]:
+          - /url: /demo
+  - main [ref=f7e27]:
+    - generic [ref=f7e29]:
+      - generic [ref=f7e30]:
+        - paragraph [ref=f7e31]:
+          - generic [ref=f7e32]:
+            - generic [ref=f7e33]: Flex
+            - text: AI
+          - generic [aria-hidden] [ref=f7e34]: ·
+          - generic [ref=f7e35]: Yapay zekâ çözümleri
+        - generic [ref=f7e36]:
+          - heading [level=1] [ref=f7e37]:
+            - text: İşin tekrarı
+            - generic [ref=f7e38]: yazılıma,
+            - generic [ref=f7e39]: kararlar size
+          - paragraph [ref=f7e40]: Sektöre özel iş yazılımları kuruyoruz ve içine kendi işini yapan yapay zekâ aktörleri yerleştiriyoruz.
+        - generic [ref=f7e41]:
+          - link "E-posta gönder" [ref=f7e42] [cursor=pointer]:
+            - /url: mailto:iletisim@flexai.tr
+          - link "Panele giriş" [ref=f7e46] [cursor=pointer]:
+            - /url: https://hotel.flexai.tr
+          - link "Projenizi konuşalım" [ref=f7e50] [cursor=pointer]:
+            - /url: /#iletisim
+          - link "FlexHotel ücretsiz demo" [ref=f7e53] [cursor=pointer]:
+            - /url: /demo
+      - list [ref=f7e58]:
+        - listitem [ref=f7e59]:
+          - generic [ref=f7e64]: Otonom aktör ağları
+        - listitem [ref=f7e65]:
+          - generic [ref=f7e69]: Doğal dil raporlama
+        - listitem [ref=f7e70]:
+          - generic [ref=f7e74]: Dinamik fiyatlama
+        - listitem [ref=f7e75]:
+          - generic [ref=f7e78]: WhatsApp entegrasyonu
+        - listitem [ref=f7e79]:
+          - generic [ref=f7e83]: Kimlik OCR
+        - listitem [ref=f7e84]:
+          - generic [ref=f7e88]: Açık API ve webhook
+        - listitem [ref=f7e89]:
+          - generic [ref=f7e93]: Çoklu dil ve para birimi
+        - listitem [ref=f7e94]:
+          - generic [ref=f7e98]: KBS bildirimi
+        - listitem [ref=f7e99]:
+          - generic [ref=f7e103]: Gerçek zamanlı takip
+        - listitem [ref=f7e104]:
+          - generic [ref=f7e108]: Rol bazlı yetkilendirme
+        - listitem [aria-hidden] [ref=f7e109]:
+          - generic [ref=f7e114]: Otonom aktör ağları
+        - listitem [aria-hidden] [ref=f7e115]:
+          - generic [ref=f7e119]: Doğal dil raporlama
+        - listitem [aria-hidden] [ref=f7e120]:
+          - generic [ref=f7e124]: Dinamik fiyatlama
+        - listitem [aria-hidden] [ref=f7e125]:
+          - generic [ref=f7e128]: WhatsApp entegrasyonu
+        - listitem [aria-hidden] [ref=f7e129]:
+          - generic [ref=f7e133]: Kimlik OCR
+        - listitem [aria-hidden] [ref=f7e134]:
+          - generic [ref=f7e138]: Açık API ve webhook
+        - listitem [aria-hidden] [ref=f7e139]:
+          - generic [ref=f7e143]: Çoklu dil ve para birimi
+        - listitem [aria-hidden] [ref=f7e144]:
+          - generic [ref=f7e148]: KBS bildirimi
+        - listitem [aria-hidden] [ref=f7e149]:
+          - generic [ref=f7e153]: Gerçek zamanlı takip
+        - listitem [aria-hidden] [ref=f7e154]:
+          - generic [ref=f7e158]: Rol bazlı yetkilendirme
+      - generic [ref=f7e160]:
+        - heading "Ne yapıyoruz?" [level=2] [ref=f7e161]
+        - list [ref=f7e162]:
+          - listitem [ref=f7e163]:
+            - generic [ref=f7e164]:
+              - heading [level=3] [ref=f7e165]:
+                - button "Otonom aktör ağları" [expanded] [ref=f7e166] [cursor=pointer]
+              - paragraph [ref=f7e176]: "Tek bir devasa yapay zekâ yerine, her biri tek işten sorumlu aktörler kuruyoruz: biri doluluğa göre fiyatı izliyor, biri gece denetimini kapatıp raporu yazıyor, biri misafirin WhatsApp mesajını yanıtlıyor. Aktörler birbirini tetikliyor, kendi sınırını aştığında işi insana devrediyor. Her kararın kaydı tutuluyor; sistem neyi neden yaptığını sonradan gösterebiliyor."
+          - listitem [ref=f7e177]:
+            - generic [ref=f7e178]:
+              - heading [level=3] [ref=f7e179]:
+                - button "Sektöre özel yazılım" [ref=f7e180] [cursor=pointer]
+              - paragraph [ref=f7e188]: İşi hazır bir pakete sığdırmaya çalışmıyoruz. Önce akışı çıkarıyor, sonra o akışa göre modül kuruyoruz. Her modül tek başına ayakta durur; birini kapatmak diğerini bozmaz. İşletme büyüdükçe sistem de büyür, baştan kurulmaz.
+          - listitem [ref=f7e189]:
+            - generic [ref=f7e190]:
+              - heading [level=3] [ref=f7e191]:
+                - button "Entegrasyon ve açık API" [ref=f7e192] [cursor=pointer]
+              - paragraph [ref=f7e200]: "Kullandığınız sistemler, kanal yöneticileri, muhasebe programları ve resmî servislerle konuşan webhook ile API katmanları. Dışa aktarım ilk günden var: veriniz bizim sistemimizde hapis kalmıyor, yarın başka bir çözüme geçmek isterseniz sizinle geliyor."
+          - listitem [ref=f7e201]:
+            - generic [ref=f7e202]:
+              - heading [level=3] [ref=f7e203]:
+                - button "Mevzuata uyum" [ref=f7e204] [cursor=pointer]
+              - paragraph [ref=f7e212]: KBS bildirimi, konaklama vergisi, kimlik doğrulama — bunlar sonradan yamalanan eklentiler değil, veri modelinin içinde. Kimlik OCR ile kayıt anında okunuyor, bildirim akışı kendiliğinden işliyor. Denetim geldiğinde hazırlanacak bir şey kalmıyor.
+    - generic [ref=f7e217]:
+      - paragraph [ref=f7e218]: Çözümler
+      - heading "Sektöre özel sistemler" [level=2] [ref=f7e219]
+      - paragraph [ref=f7e220]: "Aynı çekirdeği her sektöre yeniden kuruyoruz: akışı o işin kendi diline göre çıkarıyor, modülleri ona göre yerleştiriyoruz."
+      - generic [ref=f7e221]:
+        - article [ref=f7e222]:
+          - link [aria-hidden] [ref=f7e223] [cursor=pointer]:
+            - /url: /cozumler/flexhotel
+            - generic [ref=f7e229]:
+              - generic [ref=f7e236]:
+                - generic [ref=f7e237]: Flex
+                - generic [ref=f7e238]: Hotel
+              - list [ref=f7e243]:
+                - listitem [ref=f7e244]:
+                  - generic [ref=f7e248]: Anlık oda durumu
+                - listitem [ref=f7e251]:
+                  - generic [ref=f7e255]: KBS ve kimlik OCR
+                - listitem [ref=f7e258]:
+                  - generic [ref=f7e262]: Kanal ve açık API
+          - generic [ref=f7e265]:
+            - generic [ref=f7e266]:
+              - heading [level=3] [ref=f7e267]:
+                - link "FlexHotel" [ref=f7e268] [cursor=pointer]:
+                  - /url: /cozumler/flexhotel
+              - text: Otelcilik
+            - generic [ref=f7e269]:
+              - link "FlexHotel paneline giriş" [ref=f7e270] [cursor=pointer]:
+                - /url: https://hotel.flexai.tr
+              - link "FlexHotel ayrıntıları" [ref=f7e274] [cursor=pointer]:
+                - /url: /cozumler/flexhotel
+        - article [ref=f7e277]:
+          - link [aria-hidden] [ref=f7e278] [cursor=pointer]:
+            - /url: /cozumler/flexclinic
+            - generic [ref=f7e284]:
+              - generic [ref=f7e292]:
+                - generic [ref=f7e293]: Flex
+                - generic [ref=f7e294]: Clinic
+              - list [ref=f7e299]:
+                - listitem [ref=f7e300]:
+                  - generic [ref=f7e304]: 7/24 randevu asistanı
+                - listitem [ref=f7e307]:
+                  - generic [ref=f7e311]: Otomatik hatırlatma
+                - listitem [ref=f7e314]:
+                  - generic [ref=f7e318]: HBYS entegrasyonu
+          - generic [ref=f7e321]:
+            - generic [ref=f7e322]:
+              - heading [level=3] [ref=f7e323]:
+                - link "FlexClinic" [ref=f7e324] [cursor=pointer]:
+                  - /url: /cozumler/flexclinic
+              - text: Sağlık
+            - generic [ref=f7e325]:
+              - link "FlexClinic için görüşme talebi" [ref=f7e326] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexClinic ayrıntıları" [ref=f7e330] [cursor=pointer]:
+                - /url: /cozumler/flexclinic
+        - article [ref=f7e333]:
+          - link [aria-hidden] [ref=f7e334] [cursor=pointer]:
+            - /url: /cozumler/flexdental
+            - generic [ref=f7e340]:
+              - generic [ref=f7e345]:
+                - generic [ref=f7e346]: Flex
+                - generic [ref=f7e347]: Dental
+              - list [ref=f7e352]:
+                - listitem [ref=f7e353]:
+                  - generic [ref=f7e358]: Seanslı tedavi planı
+                - listitem [ref=f7e361]:
+                  - generic [ref=f7e364]: Röntgen dosyaları
+                - listitem [ref=f7e367]:
+                  - generic [ref=f7e371]: Ödeme ve taksit
+          - generic [ref=f7e374]:
+            - generic [ref=f7e375]:
+              - heading [level=3] [ref=f7e376]:
+                - link "FlexDental" [ref=f7e377] [cursor=pointer]:
+                  - /url: /cozumler/flexdental
+              - text: Diş Hekimliği
+            - generic [ref=f7e378]:
+              - link "FlexDental için görüşme talebi" [ref=f7e379] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexDental ayrıntıları" [ref=f7e383] [cursor=pointer]:
+                - /url: /cozumler/flexdental
+        - article [ref=f7e386]:
+          - link [aria-hidden] [ref=f7e387] [cursor=pointer]:
+            - /url: /cozumler/flexrealty
+            - generic [ref=f7e393]:
+              - generic [ref=f7e401]:
+                - generic [ref=f7e402]: Flex
+                - generic [ref=f7e403]: Realty
+              - list [ref=f7e408]:
+                - listitem [ref=f7e409]:
+                  - generic [ref=f7e413]: Mülk eşleştirme
+                - listitem [ref=f7e416]:
+                  - generic [ref=f7e419]: WhatsApp’tan portföy
+                - listitem [ref=f7e422]:
+                  - generic [ref=f7e425]: Sözleşme ve evrak
+          - generic [ref=f7e428]:
+            - generic [ref=f7e429]:
+              - heading [level=3] [ref=f7e430]:
+                - link "FlexRealty" [ref=f7e431] [cursor=pointer]:
+                  - /url: /cozumler/flexrealty
+              - text: Emlak
+            - generic [ref=f7e432]:
+              - link "FlexRealty için görüşme talebi" [ref=f7e433] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexRealty ayrıntıları" [ref=f7e437] [cursor=pointer]:
+                - /url: /cozumler/flexrealty
+        - article [ref=f7e440]:
+          - link [aria-hidden] [ref=f7e441] [cursor=pointer]:
+            - /url: /cozumler/flexfit
+            - generic [ref=f7e447]:
+              - generic [ref=f7e452]:
+                - generic [ref=f7e453]: Flex
+                - generic [ref=f7e454]: Fit
+              - list [ref=f7e459]:
+                - listitem [ref=f7e460]:
+                  - generic [ref=f7e465]: Üyelik ve paketler
+                - listitem [ref=f7e468]:
+                  - generic [ref=f7e472]: Antrenman önerisi
+                - listitem [ref=f7e475]:
+                  - generic [ref=f7e479]: Devamsızlık takibi
+          - generic [ref=f7e482]:
+            - generic [ref=f7e483]:
+              - heading [level=3] [ref=f7e484]:
+                - link "FlexFit" [ref=f7e485] [cursor=pointer]:
+                  - /url: /cozumler/flexfit
+              - text: Spor Salonu
+            - generic [ref=f7e486]:
+              - link "FlexFit için görüşme talebi" [ref=f7e487] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexFit ayrıntıları" [ref=f7e491] [cursor=pointer]:
+                - /url: /cozumler/flexfit
+        - article [ref=f7e494]:
+          - link [aria-hidden] [ref=f7e495] [cursor=pointer]:
+            - /url: /cozumler/flexspa
+            - generic [ref=f7e501]:
+              - generic [ref=f7e507]:
+                - generic [ref=f7e508]: Flex
+                - generic [ref=f7e509]: Spa
+              - list [ref=f7e514]:
+                - listitem [ref=f7e515]:
+                  - generic [ref=f7e520]: Personel bazlı takvim
+                - listitem [ref=f7e523]:
+                  - generic [ref=f7e527]: Randevu mesajları
+                - listitem [ref=f7e530]:
+                  - generic [ref=f7e534]: Ürün stok takibi
+          - generic [ref=f7e537]:
+            - generic [ref=f7e538]:
+              - heading [level=3] [ref=f7e539]:
+                - link "FlexSpa" [ref=f7e540] [cursor=pointer]:
+                  - /url: /cozumler/flexspa
+              - text: Güzellik / SPA
+            - generic [ref=f7e541]:
+              - link "FlexSpa için görüşme talebi" [ref=f7e542] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexSpa ayrıntıları" [ref=f7e546] [cursor=pointer]:
+                - /url: /cozumler/flexspa
+        - article [ref=f7e549]:
+          - link [aria-hidden] [ref=f7e550] [cursor=pointer]:
+            - /url: /cozumler/flexlegal
+            - generic [ref=f7e556]:
+              - generic [ref=f7e563]:
+                - generic [ref=f7e564]: Flex
+                - generic [ref=f7e565]: Legal
+              - list [ref=f7e570]:
+                - listitem [ref=f7e571]:
+                  - generic [ref=f7e575]: Süre hatırlatmaları
+                - listitem [ref=f7e578]:
+                  - generic [ref=f7e583]: Duruşma takvimi
+                - listitem [ref=f7e586]:
+                  - generic [ref=f7e590]: Müvekkil iletişimi
+          - generic [ref=f7e593]:
+            - generic [ref=f7e594]:
+              - heading [level=3] [ref=f7e595]:
+                - link "FlexLegal" [ref=f7e596] [cursor=pointer]:
+                  - /url: /cozumler/flexlegal
+              - text: Hukuk
+            - generic [ref=f7e597]:
+              - link "FlexLegal için görüşme talebi" [ref=f7e598] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexLegal ayrıntıları" [ref=f7e602] [cursor=pointer]:
+                - /url: /cozumler/flexlegal
+        - article [ref=f7e605]:
+          - link [aria-hidden] [ref=f7e606] [cursor=pointer]:
+            - /url: /cozumler/flexacademy
+            - generic [ref=f7e612]:
+              - generic [ref=f7e618]:
+                - generic [ref=f7e619]: Flex
+                - generic [ref=f7e620]: Academy
+              - list [ref=f7e625]:
+                - listitem [ref=f7e626]:
+                  - generic [ref=f7e631]: Kayıt ve devam takibi
+                - listitem [ref=f7e634]:
+                  - generic [ref=f7e638]: Veli bilgilendirme
+                - listitem [ref=f7e641]:
+                  - generic [ref=f7e645]: Ödeme ve taksit
+          - generic [ref=f7e648]:
+            - generic [ref=f7e649]:
+              - heading [level=3] [ref=f7e650]:
+                - link "FlexAcademy" [ref=f7e651] [cursor=pointer]:
+                  - /url: /cozumler/flexacademy
+              - text: Eğitim
+            - generic [ref=f7e652]:
+              - link "FlexAcademy için görüşme talebi" [ref=f7e653] [cursor=pointer]:
+                - /url: /#iletisim
+              - link "FlexAcademy ayrıntıları" [ref=f7e657] [cursor=pointer]:
+                - /url: /cozumler/flexacademy
+      - link "Sektörünüz listede yok mu? Konuşalım" [ref=f7e660] [cursor=pointer]:
+        - /url: /#iletisim
+    - generic [ref=f7e666]:
+      - paragraph [ref=f7e667]: Hakkımızda
+      - heading "Küçük ekip, tam sorumluluk" [level=2] [ref=f7e668]
+      - generic [ref=f7e669]:
+        - generic [ref=f7e670]:
+          - paragraph [ref=f7e671]: "FlexAI’ı, işletmelerde aynı sahneyi tekrar tekrar gördüğümüz için kurduk: biri sabah aynı ekrana aynı veriyi giriyor, bir diğeri o veriyi Excel’e kopyalıyor, akşam da birileri raporu elle topluyor. Yazılım varken kimsenin yapmaması gereken işler bunlar."
+          - paragraph [ref=f7e672]: "Yapay zekâyı vitrin olsun diye kullanmıyoruz. Bir işi aktöre devretmeden önce şunu soruyoruz: burada gerçekten karar verebilir mi, veremediğinde ne yapacak? Cevap net değilse o iş insanda kalıyor. “Yapay zekâlı” demek kolay; sorumluluğu doğru paylaştırmak zor olan kısım."
+        - generic [ref=f7e673]:
+          - paragraph [ref=f7e674]: "İlk ürünümüz FlexHotel bu yaklaşımla doğdu: otel operasyonunun tamamını kapsayan, modülleri birbirinden bağımsız çalışan, üstüne kendi kendine iş yapan aktörler eklenmiş bir sistem. Ön bürodan gece denetimine, kat hizmetlerinden KBS bildirimine kadar her parçası gerçek bir otelin gününe göre tasarlandı."
+          - paragraph [ref=f7e675]: İki kişiyiz ve bu bilinçli bir tercih. Mimarisini kuran, kodunu yazan, sunucusunu ayağa kaldıran ve arayan telefonu açan aynı kişiler. Arada aktarım kaybı olmuyor.
+      - figure "Aynı çekirdek her sektöre o işin diline göre yeniden kuruluyor. Bir sektörü seçin, orada ne kurulduğunu görün." [ref=f7e676]:
+        - generic [ref=f7e677]:
+          - generic [ref=f7e679]:
+            - generic [ref=f7e680]:
+              - generic [ref=f7e681]:
+                - generic [ref=f7e682]: Flex
+                - text: AI
+              - generic [ref=f7e683]: Ortak çekirdek
+            - list [ref=f7e684]:
+              - listitem [ref=f7e685]: Aktör ağı
+              - listitem [ref=f7e690]: Modüller
+              - listitem [ref=f7e694]: Açık API
+              - listitem [ref=f7e698]: Mevzuat
+          - link "Flex Hotel Otelcilik" [ref=f7e702] [cursor=pointer]:
+            - /url: /cozumler/flexhotel
+            - generic [ref=f7e708]:
+              - generic [ref=f7e709]:
+                - generic [ref=f7e710]: Flex
+                - generic [ref=f7e711]: Hotel
+              - generic [ref=f7e712]: Otelcilik
+          - link "Flex Clinic Sağlık" [ref=f7e713] [cursor=pointer]:
+            - /url: /cozumler/flexclinic
+            - generic [ref=f7e720]:
+              - generic [ref=f7e721]:
+                - generic [ref=f7e722]: Flex
+                - generic [ref=f7e723]: Clinic
+              - generic [ref=f7e724]: Sağlık
+          - link "Flex Dental Diş Hekimliği" [ref=f7e725] [cursor=pointer]:
+            - /url: /cozumler/flexdental
+            - generic [ref=f7e729]:
+              - generic [ref=f7e730]:
+                - generic [ref=f7e731]: Flex
+                - generic [ref=f7e732]: Dental
+              - generic [ref=f7e733]: Diş Hekimliği
+          - link "Flex Realty Emlak" [ref=f7e734] [cursor=pointer]:
+            - /url: /cozumler/flexrealty
+            - generic [ref=f7e741]:
+              - generic [ref=f7e742]:
+                - generic [ref=f7e743]: Flex
+                - generic [ref=f7e744]: Realty
+              - generic [ref=f7e745]: Emlak
+          - link "Flex Fit Spor Salonu" [ref=f7e746] [cursor=pointer]:
+            - /url: /cozumler/flexfit
+            - generic [ref=f7e750]:
+              - generic [ref=f7e751]:
+                - generic [ref=f7e752]: Flex
+                - generic [ref=f7e753]: Fit
+              - generic [ref=f7e754]: Spor Salonu
+          - link "Flex Spa Güzellik / SPA" [ref=f7e755] [cursor=pointer]:
+            - /url: /cozumler/flexspa
+            - generic [ref=f7e760]:
+              - generic [ref=f7e761]:
+                - generic [ref=f7e762]: Flex
+                - generic [ref=f7e763]: Spa
+              - generic [ref=f7e764]: Güzellik / SPA
+          - link "Flex Legal Hukuk" [ref=f7e765] [cursor=pointer]:
+            - /url: /cozumler/flexlegal
+            - generic [ref=f7e771]:
+              - generic [ref=f7e772]:
+                - generic [ref=f7e773]: Flex
+                - generic [ref=f7e774]: Legal
+              - generic [ref=f7e775]: Hukuk
+          - link "Flex Academy Eğitim" [ref=f7e776] [cursor=pointer]:
+            - /url: /cozumler/flexacademy
+            - generic [ref=f7e781]:
+              - generic [ref=f7e782]:
+                - generic [ref=f7e783]: Flex
+                - generic [ref=f7e784]: Academy
+              - generic [ref=f7e785]: Eğitim
+      - paragraph [ref=f7e787]: "FlexHotel’in bugünkü hâli, ölçülmüş hâliyle:"
+      - generic [ref=f7e788]:
+        - generic [ref=f7e789]:
+          - term [ref=f7e790]: bağımsız paket
+          - definition [ref=f7e791]: "37"
+        - generic [ref=f7e792]:
+          - term [ref=f7e793]: worker ve yapay zekâ aktörü
+          - definition [ref=f7e794]: "23"
+        - generic [ref=f7e795]:
+          - term [ref=f7e796]: veritabanı tablosu
+          - definition [ref=f7e797]: "71"
+        - generic [ref=f7e798]:
+          - term [ref=f7e799]: otomatik test
+          - definition [ref=f7e800]: "404"
+      - list [ref=f7e801]:
+        - listitem [ref=f7e802]:
+          - heading "Otomasyonu ölçülü kurarız" [level=3] [ref=f7e803]
+          - paragraph [ref=f7e807]: Her şeyi yapay zekâya yıkmıyoruz. Bir aktör, kararı verecek kadar güvenilir olduğu yerde devreye girer; olmadığı yerde işi insana bırakır ve neden bıraktığını yazar. Sessizce yanlış karar veren bir sistem, hiç karar vermeyenden kötüdür.
+        - listitem [ref=f7e808]:
+          - heading "Sistemi açık bırakırız" [level=3] [ref=f7e809]
+          - paragraph [ref=f7e813]: "API, webhook ve dışa aktarım ilk günden var. Verinizi rehin almıyoruz: yarın başka bir çözüme geçmek isterseniz her şey standart biçimlerde dışarı çıkar. Kalıcılığı bağımlılıkla değil, işe yararlıkla sağlamayı tercih ediyoruz."
+        - listitem [ref=f7e814]:
+          - heading "Mevzuatı sonraya bırakmayız" [level=3] [ref=f7e815]
+          - paragraph [ref=f7e819]: KBS, konaklama vergisi, kimlik doğrulama — bunlar “sonra bakarız” maddesi değil, ilk günden şemanın parçası. Sonradan eklenen uyum katmanı hem pahalı hem kırılgan olur.
+        - listitem [ref=f7e820]:
+          - heading "Kurduğumuzu biz işletiriz" [level=3] [ref=f7e821]
+          - paragraph [ref=f7e826]: Teslim edip kaybolmuyoruz. Sunucusundan yedeğine, güncellemesinden gece yarısı çıkan sorunun çözümüne kadar aynı iki kişi ilgileniyor. Kendi kurduğumuz sistemi kendimiz işlettiğimiz için baştan sağlam kurmak bizim de işimize geliyor.
+    - generic [ref=f7e828]:
+      - paragraph [ref=f7e829]: Süreç
+      - heading "Nasıl çalışıyoruz" [level=2] [ref=f7e830]
+      - paragraph [ref=f7e831]: Teklif verip kaybolmuyoruz, aylarca sürecek bir analiz raporu da yazmıyoruz. Dört adım, her adımın sonunda elinizde somut bir şey oluyor.
+      - list [ref=f7e832]:
+        - listitem [ref=f7e833]:
+          - text: "01"
+          - heading "Akışı çıkarırız" [level=3] [ref=f7e834]
+          - paragraph [ref=f7e835]: Sizi ve sahada çalışan ekibi dinliyoruz. Hangi iş günde kaç kez tekrar ediyor, kim kimi bekliyor, hangi bilgi hâlâ kâğıda ya da WhatsApp’a düşüyor. Bu adımın sonunda yazılım değil, işin haritası çıkıyor.
+        - listitem [ref=f7e836]:
+          - text: "02"
+          - heading "Kapsamı yazılı hale getiririz" [level=3] [ref=f7e837]
+          - paragraph [ref=f7e838]: "Ne yapılacağını, nasıl davranacağını ve “bitti” sayılması için neyin sağlanması gerektiğini yazıyoruz. Sürprizler burada bitiyor: sonradan “biz bunu böyle anlamamıştık” konuşması olmuyor."
+        - listitem [ref=f7e839]:
+          - text: "03"
+          - heading "Modül modül teslim ederiz" [level=3] [ref=f7e840]
+          - paragraph [ref=f7e841]: Aylar sonra tek seferde büyük teslimat yerine, çalışan parçalar. İlk modül devreye girdiğinde ekibiniz onu kullanmaya başlıyor; geri bildirim, sistemin geri kalanı daha yazılmadan elimize geliyor.
+        - listitem [ref=f7e842]:
+          - text: "04"
+          - heading "Kurup bırakmayız" [level=3] [ref=f7e843]
+          - paragraph [ref=f7e844]: Sunucu, yedek, sertifika, güncelleme ve sorun çözümü bizde. Sistemi biz işlettiğimiz için sağlam kurmak bizim de yükümüzü azaltıyor.
+    - generic [ref=f7e846]:
+      - paragraph [ref=f7e847]: Ekip
+      - heading "Kiminle çalışacaksınız" [level=2] [ref=f7e848]
+      - paragraph [ref=f7e849]: İki kişilik bir ekibiz. Projeyi anlattığınız kişi, kodu yazan kişiyle aynı. Arada aktarım kaybı ya da “ilgili birime ilettim” yok.
+      - generic [ref=f7e850]:
+        - article [ref=f7e851]:
+          - link [aria-hidden] [ref=f7e852] [cursor=pointer]:
+            - /url: /ekip/ahmet-yusuf-demir
+          - generic [ref=f7e856]:
+            - generic [ref=f7e857]:
+              - heading [level=3] [ref=f7e858]:
+                - link "Ahmet Yusuf Demir" [ref=f7e859] [cursor=pointer]:
+                  - /url: /ekip/ahmet-yusuf-demir
+              - text: Kurucu Ortak
+            - generic [ref=f7e860]:
+              - link "Ahmet Yusuf Demir ile iletişime geç" [ref=f7e861] [cursor=pointer]:
+                - /url: mailto:iletisim@flexai.tr
+              - link "Ahmet Yusuf Demir profil sayfası" [ref=f7e865] [cursor=pointer]:
+                - /url: /ekip/ahmet-yusuf-demir
+        - article [ref=f7e868]:
+          - link [aria-hidden] [ref=f7e869] [cursor=pointer]:
+            - /url: /ekip/ali-kemal-cimsit
+          - generic [ref=f7e873]:
+            - generic [ref=f7e874]:
+              - heading [level=3] [ref=f7e875]:
+                - link "Ali Kemal Cimşit" [ref=f7e876] [cursor=pointer]:
+                  - /url: /ekip/ali-kemal-cimsit
+              - text: Kurucu Ortak
+            - generic [ref=f7e877]:
+              - link "Ali Kemal Cimşit ile iletişime geç" [ref=f7e878] [cursor=pointer]:
+                - /url: mailto:iletisim@flexai.tr
+              - link "Ali Kemal Cimşit profil sayfası" [ref=f7e882] [cursor=pointer]:
+                - /url: /ekip/ali-kemal-cimsit
+    - generic [ref=f7e886]:
+      - paragraph [ref=f7e887]: İletişim
+      - heading "Hangi iş her gün tekrar ediyor?" [level=2] [ref=f7e888]
+      - generic [ref=f7e889]:
+        - generic [ref=f7e890]:
+          - paragraph [ref=f7e891]: İşletmenizde en çok zaman yiyen süreci birkaç cümleyle anlatın. Bakalım, yapay zekânın gerçekten fark yaratacağı yeri birlikte bulalım. Yaratmayacaksa onu da açıkça söyleriz — satmak için evet demiyoruz.
+          - generic [ref=f7e892]:
+            - generic [ref=f7e893]: "Konum:"
+            - generic [ref=f7e894]: Türkiye
+          - generic [ref=f7e895]:
+            - generic [ref=f7e896]: "E-posta:"
+            - link "iletisim@flexai.tr" [ref=f7e897] [cursor=pointer]:
+              - /url: mailto:iletisim@flexai.tr
+        - generic [ref=f7e898]:
+          - generic [ref=f7e899]:
+            - generic [ref=f7e900]: Adınız
+            - textbox "Adınız" [ref=f7e901]
+            - generic [ref=f7e902]: İşletmeniz ve sektörünüz
+            - textbox "İşletmeniz ve sektörünüz" [ref=f7e903]
+            - generic [ref=f7e904]: Her gün tekrar eden iş ne?
+            - textbox "Her gün tekrar eden iş ne?" [ref=f7e905]
+            - button "E-posta uygulamasında aç" [ref=f7e906] [cursor=pointer]
+          - status [ref=f7e907]: Form hiçbir yere kaydedilmez; e-posta uygulamanızda dolu bir taslak açılır, göndermek sizde.
+  - contentinfo [ref=f7e908]:
+    - generic [ref=f7e909]:
+      - generic [ref=f7e910]:
+        - generic [ref=f7e911]:
+          - generic [ref=f7e912]:
+            - generic [ref=f7e913]: Flex
+            - text: AI
+          - paragraph [ref=f7e914]: Yapay zekâ ile çalışan iş yazılımları
+          - generic [ref=f7e915]:
+            - link "E-posta gönder" [ref=f7e916] [cursor=pointer]:
+              - /url: mailto:iletisim@flexai.tr
+            - link "Panele giriş" [ref=f7e920] [cursor=pointer]:
+              - /url: https://hotel.flexai.tr
+        - navigation "Alt menü" [ref=f7e924]:
+          - list [ref=f7e925]:
+            - listitem [ref=f7e926]:
+              - link "Ana sayfa" [ref=f7e929] [cursor=pointer]:
+                - /url: /#anasayfa
+            - listitem [ref=f7e930]:
+              - link "Çözümler" [ref=f7e933] [cursor=pointer]:
+                - /url: /#cozumler
+            - listitem [ref=f7e934]:
+              - link "Hakkımızda" [ref=f7e938] [cursor=pointer]:
+                - /url: /#hakkimizda
+            - listitem [ref=f7e939]:
+              - link "Ekip" [ref=f7e944] [cursor=pointer]:
+                - /url: /#ekip
+            - listitem [ref=f7e945]:
+              - link "İletişim" [ref=f7e949] [cursor=pointer]:
+                - /url: /#iletisim
+            - listitem [ref=f7e950]:
+              - link "Demo" [ref=f7e954] [cursor=pointer]:
+                - /url: /demo
+        - generic [ref=f7e955]:
+          - generic [ref=f7e956]:
+            - term [ref=f7e957]: Konum
+            - definition [ref=f7e958]: Türkiye
+          - generic [ref=f7e959]:
+            - term [ref=f7e960]: E-posta
+            - definition [ref=f7e961]:
+              - link "iletisim@flexai.tr" [ref=f7e962] [cursor=pointer]:
+                - /url: mailto:iletisim@flexai.tr
+          - generic [ref=f7e963]:
+            - term [ref=f7e964]: Panel
+            - definition [ref=f7e965]:
+              - link "hotel.flexai.tr" [ref=f7e966] [cursor=pointer]:
+                - /url: https://hotel.flexai.tr
+      - paragraph [ref=f7e968]: © 2026 FlexAI. Tüm hakları saklıdır.

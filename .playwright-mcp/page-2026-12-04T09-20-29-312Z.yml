@@ -1,0 +1,428 @@
+- generic [ref=f105e2]:
+  - generic [ref=f105e60]:
+    - link "İçeriğe geç" [ref=f105e61] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f105e62]:
+      - generic [ref=f105e63]:
+        - link "FlexHotel — panel ana sayfası" [ref=f105e65] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f105e66]:
+            - generic [ref=f105e67]: Flex
+            - text: Hotel
+        - generic [ref=f105e73]:
+          - generic [ref=f105e74]: Demo Otel
+          - generic [ref=f105e75]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f105e76]:
+          - generic [ref=f105e77]:
+            - paragraph [ref=f105e78]: Genel
+            - list [ref=f105e79]:
+              - listitem [ref=f105e80]:
+                - link "Panel" [ref=f105e81] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f105e89]:
+                - link "Görevler 6 manuel görev açık, 6 tanesini kimse üstlenmedi" [ref=f105e90] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f105e94]: Görevler
+                  - generic [aria-hidden] [ref=f105e95]: "6"
+                  - generic [ref=f105e96]: 6 manuel görev açık, 6 tanesini kimse üstlenmedi
+              - listitem [ref=f105e97]:
+                - link "Kılavuz" [ref=f105e98] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f105e103]:
+            - paragraph [ref=f105e104]: Ön büro
+            - list [ref=f105e105]:
+              - listitem [ref=f105e106]:
+                - button "Giriş / çıkış" [ref=f105e107]
+              - listitem [ref=f105e114]:
+                - button "Rezervasyonlar" [ref=f105e115]
+              - listitem [ref=f105e121]:
+                - link "Oda planı" [ref=f105e122] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f105e128]:
+                - button "Odalar" [ref=f105e129]
+              - listitem [ref=f105e137]:
+                - link "Misafirler" [ref=f105e138] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f105e145]:
+                - link "Folyolar" [ref=f105e146] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f105e152]:
+                - button "Kasa" [ref=f105e153]
+              - listitem [ref=f105e160]:
+                - link "Sanal POS" [ref=f105e161] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f105e166]:
+                - link "KBS" [ref=f105e167] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f105e173]:
+                - link "Mesajlar" [ref=f105e174] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f105e179]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f105e180] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f105e186]: İstekler
+                  - generic [aria-hidden] [ref=f105e187]: "1"
+                  - generic [ref=f105e188]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f105e189]:
+                - button "Gün kapanış" [ref=f105e190]
+          - generic [ref=f105e197]:
+            - paragraph [ref=f105e198]: Kat ve teknik
+            - list [ref=f105e199]:
+              - listitem [ref=f105e200]:
+                - button "Kat hizmetleri" [ref=f105e201]
+              - listitem [ref=f105e208]:
+                - button "Minibar & çamaşır" [ref=f105e209]
+              - listitem [ref=f105e216]:
+                - link "Toplanacak tepsiler" [ref=f105e217] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f105e222]:
+                - link "Kayıp eşya" [ref=f105e223] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f105e230]:
+                - button "Teknik servis" [ref=f105e231]
+          - generic [ref=f105e237]:
+            - paragraph [ref=f105e238]: Satış ve pazarlama
+            - list [ref=f105e239]:
+              - listitem [ref=f105e240]:
+                - link "Satış CRM" [ref=f105e241] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f105e246]:
+                - link "Acenteler" [ref=f105e247] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f105e253]:
+                - link "Acente primleri" [ref=f105e254] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f105e260]:
+                - link "Kanallar" [ref=f105e261] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f105e267]:
+                - link "Promosyonlar" [ref=f105e268] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f105e275]:
+                - link "Sadakat" [ref=f105e276] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f105e281]:
+                - link "Anketler" [ref=f105e282] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f105e287]:
+                - link "Yorumlar" [ref=f105e288] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f105e293]:
+            - paragraph [ref=f105e294]: Yiyecek, içecek ve etkinlik
+            - list [ref=f105e295]:
+              - listitem [ref=f105e296]:
+                - button "Restoran" [ref=f105e297]
+              - listitem [ref=f105e304]:
+                - button "Mutfak" [ref=f105e305]
+              - listitem [ref=f105e311]:
+                - link "Etkinlikler" [ref=f105e312] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f105e318]:
+                - link "Spa" [ref=f105e319] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f105e325]:
+            - paragraph [ref=f105e326]: Finans ve raporlar
+            - list [ref=f105e327]:
+              - listitem [ref=f105e328]:
+                - button "Faturalar" [ref=f105e329]
+              - listitem [ref=f105e336]:
+                - button "Ön muhasebe" [ref=f105e337]
+              - listitem [ref=f105e344]:
+                - button "Genel muhasebe" [ref=f105e345]
+              - listitem [ref=f105e351]:
+                - link "Bütçe" [ref=f105e352] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f105e358]:
+                - button "Raporlar" [ref=f105e359]
+          - generic [ref=f105e366]:
+            - paragraph [ref=f105e367]: Satın alma ve stok
+            - list [ref=f105e368]:
+              - listitem [ref=f105e369]:
+                - button "Satın alma" [ref=f105e370]
+              - listitem [ref=f105e378]:
+                - button "Stok" [ref=f105e379]
+              - listitem [ref=f105e387]:
+                - button "Demirbaş" [ref=f105e388]
+          - generic [ref=f105e395]:
+            - paragraph [ref=f105e396]: Personel
+            - list [ref=f105e397]:
+              - listitem [ref=f105e398]:
+                - link "Personel" [ref=f105e399] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f105e406]:
+                - button "İK" [ref=f105e407]
+              - listitem [ref=f105e414]:
+                - link "İzinlerim" [ref=f105e415] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f105e421]:
+            - paragraph [ref=f105e422]: Yönetim
+            - list [ref=f105e423]:
+              - listitem [ref=f105e424]:
+                - button "Onaylar" [expanded] [ref=f105e425]
+                - list [ref=f105e431]:
+                  - listitem [ref=f105e432]:
+                    - link "Bekleyen" [ref=f105e433] [cursor=pointer]:
+                      - /url: /onaylar/bekleyen
+                  - listitem [ref=f105e434]:
+                    - link "Geçmiş" [ref=f105e435] [cursor=pointer]:
+                      - /url: /onaylar/gecmis
+              - listitem [ref=f105e436]:
+                - link "Fiyat önerileri" [ref=f105e437] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f105e443]:
+                - button "Bildirimler" [ref=f105e444]
+              - listitem [ref=f105e451]:
+                - button "Aktivite" [ref=f105e452]
+              - listitem [ref=f105e458]:
+                - link "Excel'den yükle" [ref=f105e459] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f105e464]:
+                - button "Zincir" [ref=f105e465]
+              - listitem [ref=f105e472]:
+                - button "Donanım" [ref=f105e473]
+              - listitem [ref=f105e480]:
+                - button "Entegrasyon" [ref=f105e481]
+              - listitem [ref=f105e488]:
+                - link "Aktörler" [ref=f105e489] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f105e496]:
+                - link "Paketim" [ref=f105e497] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f105e504]:
+      - banner [ref=f105e505]:
+        - generic [ref=f105e506]:
+          - button "Menüyü daralt" [expanded] [ref=f105e507]
+          - navigation "Konum" [ref=f105e511]:
+            - list [ref=f105e512]:
+              - listitem [ref=f105e513]:
+                - generic [ref=f105e514]: Yönetim
+              - listitem [ref=f105e517]:
+                - generic [ref=f105e518]: Onaylar
+              - listitem [ref=f105e521]:
+                - generic [ref=f105e522]: Bekleyen
+        - generic [ref=f105e523]:
+          - link "15 iş onay bekliyor" [ref=f105e524] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f105e527]: "15"
+            - generic [ref=f105e528]: onay
+          - generic [ref=f105e529]:
+            - button "Uyarılar, 89 yeni" [ref=f105e530]:
+              - generic [aria-hidden] [ref=f105e534]: "89"
+            - generic [ref=f105e535]: 89 yeni uyarı
+          - button "Tam ekran" [ref=f105e536]
+          - button "Selin Arslan Müdür" [ref=f105e540]:
+            - generic [aria-hidden] [ref=f105e541]: SA
+            - generic [ref=f105e542]:
+              - generic [ref=f105e543]: Selin Arslan
+              - generic [ref=f105e544]: Müdür
+      - main [ref=f105e547]:
+        - generic [ref=f105e549]:
+          - generic [ref=f105e551]:
+            - heading "Onaylar" [level=1] [ref=f105e552]
+            - paragraph [ref=f105e553]: "Personelin kararını bekleyen işler: para iadesi, büyük ödeme, toplu fiyat değişimi. Onaylanınca sistem kaldığı yerden devam eder; reddedilince ya da süresi dolunca iş yapılmaz."
+          - navigation "Onay sayfaları" [ref=f105e554]:
+            - list [ref=f105e555]:
+              - listitem [ref=f105e556]:
+                - link "Bekleyen" [ref=f105e557] [cursor=pointer]:
+                  - /url: /onaylar/bekleyen
+              - listitem [ref=f105e561]:
+                - link "Geçmiş" [ref=f105e562] [cursor=pointer]:
+                  - /url: /onaylar/gecmis
+          - generic [ref=f105e565]:
+            - generic [ref=f105e566]:
+              - generic [ref=f105e568]:
+                - generic [ref=f105e569]: Bekleyen
+                - generic [ref=f105e570]: "15"
+                - generic [ref=f105e571]: Karar bekleyen iş
+              - generic [ref=f105e576]:
+                - generic [ref=f105e577]: Süresi yaklaşan
+                - generic [ref=f105e578]: "0"
+                - generic [ref=f105e579]: Bir saat içinde düşecek
+              - generic [ref=f105e585]:
+                - generic [ref=f105e586]: En uzun bekleyen
+                - generic [ref=f105e587]: 2 sa 28 dk
+                - generic [ref=f105e588]: En eski isteğin bekleme süresi
+            - generic [ref=f105e593]:
+              - generic [ref=f105e594]:
+                - generic [ref=f105e595]: Ara
+                - searchbox "Ara" [ref=f105e596]
+              - generic [ref=f105e597]:
+                - generic [ref=f105e598]: Tür
+                - combobox "Tür" [ref=f105e600] [cursor=pointer]:
+                  - option "Tüm türler" [selected]
+                  - option "Para iadesi"
+                  - option "Büyük ödeme"
+                  - option "Toplu fiyat değişimi"
+                  - option "Kapasite aşımı (overbooking)"
+                  - option "Folyo kalemi iptali"
+                  - option "Ödeme iptali"
+                  - option "Acente prim hak edişi"
+                  - option "Etkinlik ödemesi (büyük ödeme, iade, iptal)"
+                  - option "Adisyon düzeltmesi (ikram, iptal, indirim)"
+                  - option "Restoran ödemesi (büyük ödeme, hatalı giriş iptali)"
+                  - option "Spa ödemesi (büyük ödeme, iade, hatalı giriş iptali)"
+                  - option "Satın alma siparişi (eşik üstü tutar)"
+                  - option "Ödeme fişi (eşik üstü tutar)"
+                  - option "Fatura iptali"
+                  - option "Bordro onayı"
+                  - option "İzin talebi"
+                  - option "Sanal POS iadesi (karta)"
+                  - option "Eski sistemden geçişi canlıya alma"
+                  - option "Diğer"
+              - generic [ref=f105e601]: Canlı
+            - region "Onay listesi" [ref=f105e604]:
+              - article [ref=f105e605]:
+                - 'button "Eski sistemden geçişi canlıya alma: Elektra geçişi (deneme) 337.512,50 TRY Eski sistemden geçişi canlıya alma · İsteyen: admin@hotel.local · 09:51" [ref=f105e606]':
+                  - generic [ref=f105e611]:
+                    - generic [ref=f105e612]:
+                      - generic [ref=f105e613]: "Eski sistemden geçişi canlıya alma: Elektra geçişi (deneme)"
+                      - generic [ref=f105e614]: 337.512,50 TRY
+                    - generic [ref=f105e615]: "Eski sistemden geçişi canlıya alma · İsteyen: admin@hotel.local · 09:51"
+                - generic [ref=f105e616]:
+                  - generic [ref=f105e617]: Kalan 6 gün 21 sa
+                  - generic "Bekleme süresi" [ref=f105e619]: 2 sa 28 dk
+                  - button "Reddet" [ref=f105e620]
+                  - button "Onayla" [ref=f105e623]
+              - article [ref=f105e626]:
+                - 'button "Deluxe Oda · 04.12.2026 – 11.12.2026 · −%15 Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23" [ref=f105e627]':
+                  - generic [ref=f105e631]:
+                    - generic [ref=f105e632]: Deluxe Oda · 04.12.2026 – 11.12.2026 · −%15
+                    - generic [ref=f105e634]: "Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23"
+                - generic [ref=f105e635]:
+                  - generic [ref=f105e636]: Kalan 7 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e638]: 56 dk
+                  - button "Reddet" [ref=f105e639]
+                  - button "Onayla" [ref=f105e642]
+              - article [ref=f105e645]:
+                - 'button "Suit · 04.12.2026 – 07.12.2026 · −%15 Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23" [ref=f105e646]':
+                  - generic [ref=f105e650]:
+                    - generic [ref=f105e651]: Suit · 04.12.2026 – 07.12.2026 · −%15
+                    - generic [ref=f105e653]: "Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23"
+                - generic [ref=f105e654]:
+                  - generic [ref=f105e655]: Kalan 3 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e657]: 56 dk
+                  - button "Reddet" [ref=f105e658]
+                  - button "Onayla" [ref=f105e661]
+              - article [ref=f105e664]:
+                - 'button "Suit · 09.12.2026 – 11.12.2026 · −%15 Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23" [ref=f105e665]':
+                  - generic [ref=f105e669]:
+                    - generic [ref=f105e670]: Suit · 09.12.2026 – 11.12.2026 · −%15
+                    - generic [ref=f105e672]: "Toplu fiyat değişimi · İsteyen: yield-kuralı · 11:23"
+                - generic [ref=f105e673]:
+                  - generic [ref=f105e674]: Kalan 7 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e676]: 56 dk
+                  - button "Reddet" [ref=f105e677]
+                  - button "Onayla" [ref=f105e680]
+              - article [ref=f105e683]:
+                - 'button "Standart Oda · 05.12.2026 – 12.12.2026 · −%15 Toplu fiyat değişimi · İsteyen: yield-kuralı · 12:04" [ref=f105e684]':
+                  - generic [ref=f105e688]:
+                    - generic [ref=f105e689]: Standart Oda · 05.12.2026 – 12.12.2026 · −%15
+                    - generic [ref=f105e691]: "Toplu fiyat değişimi · İsteyen: yield-kuralı · 12:04"
+                - generic [ref=f105e692]:
+                  - generic [ref=f105e693]: Kalan 8 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e695]: 16 dk
+                  - button "Reddet" [ref=f105e696]
+                  - button "Onayla" [ref=f105e699]
+              - article [ref=f105e702]:
+                - 'button "Deluxe Oda · 12.12.2026 – 16.12.2026 · −%25 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10" [ref=f105e703]':
+                  - generic [ref=f105e707]:
+                    - generic [ref=f105e708]: Deluxe Oda · 12.12.2026 – 16.12.2026 · −%25
+                    - generic [ref=f105e710]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10"
+                - generic [ref=f105e711]:
+                  - generic [ref=f105e712]: Kalan 12 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e714]: 10 dk
+                  - button "Reddet" [ref=f105e715]
+                  - button "Onayla" [ref=f105e718]
+              - article [ref=f105e721]:
+                - 'button "Deluxe Oda · 20.12.2026 – 22.12.2026 · −%25 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10" [ref=f105e722]':
+                  - generic [ref=f105e726]:
+                    - generic [ref=f105e727]: Deluxe Oda · 20.12.2026 – 22.12.2026 · −%25
+                    - generic [ref=f105e729]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10"
+                - generic [ref=f105e730]:
+                  - generic [ref=f105e731]: Kalan 18 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e733]: 10 dk
+                  - button "Reddet" [ref=f105e734]
+                  - button "Onayla" [ref=f105e737]
+              - article [ref=f105e740]:
+                - 'button "Suit · 13.12.2026 – 15.12.2026 · −%20 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10" [ref=f105e741]':
+                  - generic [ref=f105e745]:
+                    - generic [ref=f105e746]: Suit · 13.12.2026 – 15.12.2026 · −%20
+                    - generic [ref=f105e748]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10"
+                - generic [ref=f105e749]:
+                  - generic [ref=f105e750]: Kalan 11 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e752]: 10 dk
+                  - button "Reddet" [ref=f105e753]
+                  - button "Onayla" [ref=f105e756]
+              - article [ref=f105e759]:
+                - 'button "Suit · 24.12.2026 – 26.12.2026 · −%20 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10" [ref=f105e760]':
+                  - generic [ref=f105e764]:
+                    - generic [ref=f105e765]: Suit · 24.12.2026 – 26.12.2026 · −%20
+                    - generic [ref=f105e767]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10"
+                - generic [ref=f105e768]:
+                  - generic [ref=f105e769]: Kalan 22 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e771]: 10 dk
+                  - button "Reddet" [ref=f105e772]
+                  - button "Onayla" [ref=f105e775]
+              - article [ref=f105e778]:
+                - 'button "Suit · 30.12.2026 – 01.01.2027 · −%20 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10" [ref=f105e779]':
+                  - generic [ref=f105e783]:
+                    - generic [ref=f105e784]: Suit · 30.12.2026 – 01.01.2027 · −%20
+                    - generic [ref=f105e786]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:10"
+                - generic [ref=f105e787]:
+                  - generic [ref=f105e788]: Kalan 28 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e790]: 10 dk
+                  - button "Reddet" [ref=f105e791]
+                  - button "Onayla" [ref=f105e794]
+              - article [ref=f105e797]:
+                - 'button "Deluxe Oda · 17.12.2026 – 19.12.2026 · −%40 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16" [ref=f105e798]':
+                  - generic [ref=f105e802]:
+                    - generic [ref=f105e803]: Deluxe Oda · 17.12.2026 – 19.12.2026 · −%40
+                    - generic [ref=f105e805]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16"
+                - generic [ref=f105e806]:
+                  - generic [ref=f105e807]: Kalan 15 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e809]: 4 dk
+                  - button "Reddet" [ref=f105e810]
+                  - button "Onayla" [ref=f105e813]
+              - article [ref=f105e816]:
+                - 'button "Standart Oda · 13.12.2026 – 19.12.2026 · −%30 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16" [ref=f105e817]':
+                  - generic [ref=f105e821]:
+                    - generic [ref=f105e822]: Standart Oda · 13.12.2026 – 19.12.2026 · −%30
+                    - generic [ref=f105e824]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16"
+                - generic [ref=f105e825]:
+                  - generic [ref=f105e826]: Kalan 15 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e828]: 4 dk
+                  - button "Reddet" [ref=f105e829]
+                  - button "Onayla" [ref=f105e832]
+              - article [ref=f105e835]:
+                - 'button "Standart Oda · 21.12.2026 – 23.12.2026 · −%30 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16" [ref=f105e836]':
+                  - generic [ref=f105e840]:
+                    - generic [ref=f105e841]: Standart Oda · 21.12.2026 – 23.12.2026 · −%30
+                    - generic [ref=f105e843]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16"
+                - generic [ref=f105e844]:
+                  - generic [ref=f105e845]: Kalan 19 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e847]: 4 dk
+                  - button "Reddet" [ref=f105e848]
+                  - button "Onayla" [ref=f105e851]
+              - article [ref=f105e854]:
+                - 'button "Suit · 16.12.2026 – 16.12.2026 · −%30 Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16" [ref=f105e855]':
+                  - generic [ref=f105e859]:
+                    - generic [ref=f105e860]: Suit · 16.12.2026 – 16.12.2026 · −%30
+                    - generic [ref=f105e862]: "Toplu fiyat değişimi · İsteyen: pricing-agent · 12:16"
+                - generic [ref=f105e863]:
+                  - generic [ref=f105e864]: Kalan 12 gün 14 sa
+                  - generic "Bekleme süresi" [ref=f105e866]: 4 dk
+                  - button "Reddet" [ref=f105e867]
+                  - button "Onayla" [ref=f105e870]
+              - article [ref=f105e873]:
+                - 'button "İade: 112 · Test Misafir — 0,43 TRY Nakit 0,43 TRY Para iadesi · İsteyen: admin@hotel.local · 12:19" [ref=f105e874]':
+                  - generic [ref=f105e879]:
+                    - generic [ref=f105e880]:
+                      - generic [ref=f105e881]: "İade: 112 · Test Misafir — 0,43 TRY Nakit"
+                      - generic [ref=f105e882]: 0,43 TRY
+                    - generic [ref=f105e883]: "Para iadesi · İsteyen: admin@hotel.local · 12:19"
+                - generic [ref=f105e884]:
+                  - generic [ref=f105e885]: Kalan 23 sa 59 dk
+                  - generic "Bekleme süresi" [ref=f105e887]: 1 dk
+                  - button "Reddet" [ref=f105e888]
+                  - button "Onayla" [ref=f105e891]
+  - status

@@ -549,7 +549,8 @@ export async function getCheckInPreview(hotelId, reservationId, { now = new Date
       idRead: idReadOf(guest),
     })),
     room: roomState,
-    identityPolicy: hotel.checkInIdentityPolicy,
+    // Geçerli politika: KBS açıkken bütün yetişkinler (pencere "yalnız sahibi" yazıp girişte reddetmesin).
+    identityPolicy: kbs.isEnabled ? 'ALL_ADULTS' : hotel.checkInIdentityPolicy,
     /** KBS açıksa form ek alanları ister (modül 58). */
     kbs: { isEnabled: kbs.isEnabled, requireGender: kbs.requireGender, requireBirthDate: kbs.requireBirthDate, requireParentNames: kbs.requireParentNames, requireBirthPlace: kbs.requireBirthPlace, citizenIdOnly: kbs.citizenIdOnly },
     earlyCheckIn: { ...early, mode: hotel.earlyCheckInFeeMode, checkInTime: hotel.checkInTime },
@@ -576,7 +577,7 @@ export async function checkIn(hotelId, reservationId, input, { now = new Date() 
 
       const shortfall = identityShortfall({
         // KBS açıkken her yetişkin bildirilir (modül 58): otelin politikası "yalnız sahibi" olsa da refakatçi yetişkinler istenir.
-        policy: kbs.isEnabled ? 'ALL_ADULTS' : hotel.checkInIdentityPolicy,
+        policy: kbs.isEnabled ? 'KBS' : hotel.checkInIdentityPolicy,
         adults: stay.adults,
         children: stay.children,
         companions: input.companions,

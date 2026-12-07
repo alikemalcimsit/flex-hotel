@@ -1,0 +1,63 @@
+- generic [ref=f84e7]:
+  - banner [ref=f84e8]:
+    - generic [ref=f84e9]: Demo Otel
+    - generic [ref=f84e10]:
+      - generic [ref=f84e14]: Language
+      - combobox "Language" [ref=f84e15]:
+        - option "Türkçe"
+        - option "English" [selected]
+        - option "Deutsch"
+        - option "Русский"
+  - main [ref=f84e16]:
+    - generic [ref=f84e17]:
+      - generic [ref=f84e18]:
+        - heading "Hello Pierre" [level=1] [ref=f84e19]
+        - paragraph [ref=f84e20]: Enjoy your stay! We are here for anything you need.
+      - generic [ref=f84e21]:
+        - generic [ref=f84e22]:
+          - generic [ref=f84e23]:
+            - paragraph [ref=f84e24]: Reservation
+            - paragraph [ref=f84e25]: 4 December 2026 – 9 December 2026
+            - paragraph [ref=f84e26]: 5 night(s) · 3 adult(s)
+          - generic [ref=f84e27]: Room 211
+        - generic [ref=f84e29]:
+          - generic [ref=f84e30]:
+            - term [ref=f84e31]: Confirmation code
+            - definition [ref=f84e32]: DMO-003708
+          - generic [ref=f84e33]:
+            - term [ref=f84e34]: Room type
+            - definition [ref=f84e35]: Deluxe Oda
+        - paragraph [ref=f84e36]: Check-in from 14:00 · check-out until 12:00
+      - generic [ref=f84e37]:
+        - link "My bill Charges and payments" [ref=f84e38] [cursor=pointer]:
+          - /url: /misafir/p/8f70a6e9-a843-457e-84c2-36975a36c42c.DqQLd02QdTIFEJuLNS_SKBKTCf0wgVTwosZ7XDNyfIc/folyo
+          - generic [ref=f84e42]: My bill
+          - generic [ref=f84e43]: Charges and payments
+        - link "Send a request Towels, cleaning, wake-up call…" [ref=f84e44] [cursor=pointer]:
+          - /url: /misafir/p/8f70a6e9-a843-457e-84c2-36975a36c42c.DqQLd02QdTIFEJuLNS_SKBKTCf0wgVTwosZ7XDNyfIc/istek
+          - generic [ref=f84e48]: Send a request
+          - generic [ref=f84e49]: Towels, cleaning, wake-up call…
+        - button "Room service Order from the menu to your room" [ref=f84e50]:
+          - generic [ref=f84e54]: Room service
+          - generic [ref=f84e55]: Order from the menu to your room
+        - generic [ref=f84e56]:
+          - generic [ref=f84e60]: Digital key
+          - generic [ref=f84e61]: Coming soon
+      - generic [ref=f84e62]:
+        - generic [ref=f84e63]: Hotel
+        - generic [ref=f84e64]:
+          - link "Call" [ref=f84e65] [cursor=pointer]:
+            - /url: tel:+902420000000
+          - link "Email" [ref=f84e68] [cursor=pointer]:
+            - /url: mailto:info@demootel.local
+  - navigation "Guest portal" [ref=f84e72]:
+    - list [ref=f84e73]:
+      - listitem [ref=f84e74]:
+        - link "My stay" [ref=f84e75] [cursor=pointer]:
+          - /url: /misafir/p/8f70a6e9-a843-457e-84c2-36975a36c42c.DqQLd02QdTIFEJuLNS_SKBKTCf0wgVTwosZ7XDNyfIc
+      - listitem [ref=f84e81]:
+        - link "My bill" [ref=f84e82] [cursor=pointer]:
+          - /url: /misafir/p/8f70a6e9-a843-457e-84c2-36975a36c42c.DqQLd02QdTIFEJuLNS_SKBKTCf0wgVTwosZ7XDNyfIc/folyo
+      - listitem [ref=f84e87]:
+        - link "Requests" [ref=f84e88] [cursor=pointer]:
+          - /url: /misafir/p/8f70a6e9-a843-457e-84c2-36975a36c42c.DqQLd02QdTIFEJuLNS_SKBKTCf0wgVTwosZ7XDNyfIc/istek

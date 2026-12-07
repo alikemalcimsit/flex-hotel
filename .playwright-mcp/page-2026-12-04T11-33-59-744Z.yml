@@ -1,0 +1,375 @@
+- generic [ref=f51e2]:
+  - generic [ref=f51e6]:
+    - link "İçeriğe geç" [ref=f51e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f51e8]:
+      - generic [ref=f51e9]:
+        - generic [ref=f51e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f51e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f51e12]:
+              - generic [ref=f51e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f51e14]
+        - generic [ref=f51e22]:
+          - generic [ref=f51e23]: Demo Otel
+          - generic [ref=f51e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f51e25]:
+          - generic [ref=f51e26]:
+            - paragraph [ref=f51e27]: Genel
+            - list [ref=f51e28]:
+              - listitem [ref=f51e29]:
+                - link "Panel" [ref=f51e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f51e38]:
+                - link "Görevler 10 manuel görev açık, 10 tanesini kimse üstlenmedi" [ref=f51e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f51e43]: Görevler
+                  - generic [aria-hidden] [ref=f51e44]: "10"
+                  - generic [ref=f51e45]: 10 manuel görev açık, 10 tanesini kimse üstlenmedi
+              - listitem [ref=f51e46]:
+                - link "Kılavuz" [ref=f51e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f51e52]:
+            - paragraph [ref=f51e53]: Ön büro
+            - list [ref=f51e54]:
+              - listitem [ref=f51e55]:
+                - button "Giriş / çıkış" [ref=f51e56]
+              - listitem [ref=f51e63]:
+                - button "Rezervasyonlar" [ref=f51e64]
+              - listitem [ref=f51e70]:
+                - link "Oda planı" [ref=f51e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f51e77]:
+                - button "Odalar" [ref=f51e78]
+              - listitem [ref=f51e86]:
+                - link "Misafirler" [ref=f51e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f51e94]:
+                - link "Folyolar" [ref=f51e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f51e101]:
+                - button "Kasa" [ref=f51e102]
+              - listitem [ref=f51e109]:
+                - link "Sanal POS" [ref=f51e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f51e115]:
+                - link "KBS" [ref=f51e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f51e122]:
+                - link "Mesajlar" [ref=f51e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f51e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f51e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f51e135]: İstekler
+                  - generic [aria-hidden] [ref=f51e136]: "1"
+                  - generic [ref=f51e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f51e138]:
+                - button "Gün kapanış" [ref=f51e139]
+          - generic [ref=f51e146]:
+            - paragraph [ref=f51e147]: Kat ve teknik
+            - list [ref=f51e148]:
+              - listitem [ref=f51e149]:
+                - button "Kat hizmetleri" [ref=f51e150]
+              - listitem [ref=f51e157]:
+                - button "Minibar & çamaşır" [ref=f51e158]
+              - listitem [ref=f51e165]:
+                - link "Toplanacak tepsiler" [ref=f51e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f51e171]:
+                - link "Kayıp eşya" [ref=f51e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f51e179]:
+                - button "Teknik servis" [ref=f51e180]
+          - generic [ref=f51e186]:
+            - paragraph [ref=f51e187]: Satış ve pazarlama
+            - list [ref=f51e188]:
+              - listitem [ref=f51e189]:
+                - link "Satış CRM" [ref=f51e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f51e195]:
+                - link "Acenteler" [ref=f51e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f51e202]:
+                - link "Acente primleri" [ref=f51e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f51e209]:
+                - link "Kanallar" [ref=f51e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f51e216]:
+                - link "Promosyonlar" [ref=f51e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f51e224]:
+                - link "Sadakat" [ref=f51e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f51e230]:
+                - link "Anketler" [ref=f51e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f51e236]:
+                - link "Yorumlar" [ref=f51e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f51e242]:
+            - paragraph [ref=f51e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f51e244]:
+              - listitem [ref=f51e245]:
+                - button "Restoran" [ref=f51e246]
+              - listitem [ref=f51e253]:
+                - button "Mutfak" [ref=f51e254]
+              - listitem [ref=f51e260]:
+                - link "Etkinlikler" [ref=f51e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f51e267]:
+                - link "Spa" [ref=f51e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f51e274]:
+            - paragraph [ref=f51e275]: Finans ve raporlar
+            - list [ref=f51e276]:
+              - listitem [ref=f51e277]:
+                - button "Faturalar" [ref=f51e278]
+              - listitem [ref=f51e285]:
+                - button "Ön muhasebe" [ref=f51e286]
+              - listitem [ref=f51e293]:
+                - button "Genel muhasebe" [ref=f51e294]
+              - listitem [ref=f51e300]:
+                - link "Bütçe" [ref=f51e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f51e307]:
+                - button "Raporlar" [ref=f51e308]
+          - generic [ref=f51e315]:
+            - paragraph [ref=f51e316]: Satın alma ve stok
+            - list [ref=f51e317]:
+              - listitem [ref=f51e318]:
+                - button "Satın alma" [ref=f51e319]
+              - listitem [ref=f51e327]:
+                - button "Stok" [ref=f51e328]
+              - listitem [ref=f51e336]:
+                - button "Demirbaş" [ref=f51e337]
+          - generic [ref=f51e344]:
+            - paragraph [ref=f51e345]: Personel
+            - list [ref=f51e346]:
+              - listitem [ref=f51e347]:
+                - link "Personel" [ref=f51e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f51e355]:
+                - button "Bordro" [ref=f51e356]
+              - listitem [ref=f51e363]:
+                - button "İK" [ref=f51e364]
+              - listitem [ref=f51e371]:
+                - link "İzinlerim" [ref=f51e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f51e378]:
+            - paragraph [ref=f51e379]: Yönetim
+            - list [ref=f51e380]:
+              - listitem [ref=f51e381]:
+                - button "Onaylar" [ref=f51e382]
+              - listitem [ref=f51e388]:
+                - link "Fiyat önerileri" [ref=f51e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f51e395]:
+                - button "Bildirimler" [ref=f51e396]
+              - listitem [ref=f51e403]:
+                - button "Aktivite" [ref=f51e404]
+              - listitem [ref=f51e410]:
+                - link "Excel'den yükle" [ref=f51e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f51e416]:
+                - link "Eski sistemden geçiş" [ref=f51e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f51e423]:
+                - button "Zincir" [ref=f51e424]
+              - listitem [ref=f51e431]:
+                - button "Donanım" [ref=f51e432]
+              - listitem [ref=f51e439]:
+                - button "Entegrasyon" [ref=f51e440]
+              - listitem [ref=f51e447]:
+                - link "Aktörler" [ref=f51e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f51e455]:
+                - button "Ayarlar" [ref=f51e456]
+    - generic [ref=f51e463]:
+      - banner [ref=f51e464]:
+        - generic [ref=f51e465]:
+          - button "Menüyü aç" [ref=f51e466]
+          - navigation "Konum" [ref=f51e469]:
+            - list [ref=f51e470]:
+              - listitem [ref=f51e471]:
+                - generic [ref=f51e472]: Satış ve pazarlama
+              - listitem [ref=f51e475]:
+                - generic [ref=f51e476]: Promosyonlar
+        - generic [ref=f51e477]:
+          - link "24 iş onay bekliyor" [ref=f51e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f51e481]: "24"
+            - generic [ref=f51e482]: onay
+          - generic [ref=f51e483]:
+            - button "Uyarılar, 99’dan fazla yeni" [ref=f51e484]:
+              - generic [aria-hidden] [ref=f51e488]: 99+
+            - generic [ref=f51e489]: 99+ yeni uyarı
+          - button "Tam ekran" [ref=f51e490]
+          - button "Admin Yönetici" [ref=f51e494]:
+            - generic [aria-hidden] [ref=f51e495]: A
+            - generic [ref=f51e496]:
+              - generic [ref=f51e497]: Admin
+              - generic [ref=f51e498]: Yönetici
+      - main [ref=f51e501]:
+        - generic [ref=f51e503]:
+          - generic [ref=f51e504]:
+            - generic [ref=f51e505]:
+              - heading "Promosyonlar" [level=1] [ref=f51e506]
+              - paragraph [ref=f51e507]: Erken rezervasyon, uzun konaklama, kampanya ve kupon kodları. Uygun promosyon doğrudan satışta kendiliğinden düşer; bir rezervasyona tek indirim (en avantajlısı) uygulanır.
+            - button "Yeni promosyon" [ref=f51e509]
+          - navigation "Promosyon sayfaları" [ref=f51e512]:
+            - list [ref=f51e513]:
+              - listitem [ref=f51e514]:
+                - link "Promosyonlar" [ref=f51e515] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f51e520]:
+                - link "Kullanım raporu" [ref=f51e521] [cursor=pointer]:
+                  - /url: /promosyonlar/rapor
+          - generic [ref=f51e525]:
+            - generic [ref=f51e526]:
+              - generic [ref=f51e527]:
+                - group "Durum" [ref=f51e528]:
+                  - button "Tümü" [pressed] [ref=f51e529]
+                  - button "Taslak" [ref=f51e530]
+                  - button "Yayında" [ref=f51e531]
+                  - button "Durduruldu" [ref=f51e532]
+                - group "Uygulama" [ref=f51e533]:
+                  - button "Hepsi" [pressed] [ref=f51e534]
+                  - button "Kendiliğinden" [ref=f51e535]
+                  - button "Kuponla" [ref=f51e536]
+                - generic [ref=f51e537]: Canlı
+              - generic [ref=f51e539]:
+                - generic [ref=f51e540]: Ara
+                - textbox "Ara" [ref=f51e541]:
+                  - /placeholder: Promosyon adı
+            - generic [ref=f51e542]:
+              - table [ref=f51e544]:
+                - rowgroup [ref=f51e545]:
+                  - row [ref=f51e546]:
+                    - columnheader "Promosyon" [ref=f51e547]
+                    - columnheader "Koşullar" [ref=f51e548]
+                    - columnheader "Uygulama" [ref=f51e549]
+                    - columnheader "Kullanım" [ref=f51e550]
+                    - columnheader "Durum" [ref=f51e551]
+                - rowgroup [ref=f51e552]:
+                  - row [ref=f51e553]:
+                    - cell [ref=f51e554]:
+                      - link "Bahar Fırsatı %8 %8" [ref=f51e555] [cursor=pointer]:
+                        - /url: /promosyonlar/70ec87e3-516f-46f6-bf98-2eb480cbe4d7
+                        - generic [ref=f51e556]: Bahar Fırsatı %8
+                        - generic [ref=f51e557]: "%8"
+                    - cell [ref=f51e558]:
+                      - list [ref=f51e559]:
+                        - listitem [ref=f51e560]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e561]: Doğrudan satış kanalları (OTA ve acente hariç)
+                    - cell "Kendiliğinden" [ref=f51e562]
+                    - cell "Henüz kullanılmadı" [ref=f51e565]
+                    - cell "Durduruldu" [ref=f51e566]
+                  - row [ref=f51e570]:
+                    - cell [ref=f51e571]:
+                      - link "Erken Rezervasyon %15 %15" [ref=f51e572] [cursor=pointer]:
+                        - /url: /promosyonlar/e3152025-1804-481c-a5bb-c41f349b6a5e
+                        - generic [ref=f51e573]: Erken Rezervasyon %15
+                        - generic [ref=f51e574]: "%15"
+                    - cell [ref=f51e575]:
+                      - list [ref=f51e576]:
+                        - listitem [ref=f51e577]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e578]: En az 2 gece konaklamada
+                        - listitem [ref=f51e579]: Girişe en az 45 gün kala (erken rezervasyon)
+                        - listitem [ref=f51e580]: +1 koşul daha
+                    - cell "Kendiliğinden" [ref=f51e581]
+                    - cell "241 rezervasyon −558.959,40 TRY" [ref=f51e584]:
+                      - generic [ref=f51e585]:
+                        - generic [ref=f51e586]: 241 rezervasyon
+                        - generic [ref=f51e587]: −558.959,40 TRY
+                    - cell "Yayında" [ref=f51e588]
+                  - row [ref=f51e592]:
+                    - cell [ref=f51e593]:
+                      - link "Hoş Geldin Kuponu %20 %20" [ref=f51e594] [cursor=pointer]:
+                        - /url: /promosyonlar/70054d1e-afa4-4e39-8c16-1c427cb80436
+                        - generic [ref=f51e595]: Hoş Geldin Kuponu %20
+                        - generic [ref=f51e596]: "%20"
+                    - cell [ref=f51e597]:
+                      - list [ref=f51e598]:
+                        - listitem [ref=f51e599]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e600]: Doğrudan satış kanalları (OTA ve acente hariç)
+                    - cell "Kuponla 1 kupon" [ref=f51e601]:
+                      - generic [ref=f51e602]:
+                        - generic [ref=f51e603]: Kuponla
+                        - generic [ref=f51e604]: 1 kupon
+                    - cell "176 rezervasyon −499.229,80 TRY" [ref=f51e605]:
+                      - generic [ref=f51e606]:
+                        - generic [ref=f51e607]: 176 rezervasyon
+                        - generic [ref=f51e608]: −499.229,80 TRY
+                    - cell "Yayında" [ref=f51e609]
+                  - row [ref=f51e613]:
+                    - cell [ref=f51e614]:
+                      - link "Kış Hafta Sonu %12 %12" [ref=f51e615] [cursor=pointer]:
+                        - /url: /promosyonlar/8c807be3-1bc4-43e7-b9e2-d9ecf71ef3da
+                        - generic [ref=f51e616]: Kış Hafta Sonu %12
+                        - generic [ref=f51e617]: "%12"
+                    - cell [ref=f51e618]:
+                      - list [ref=f51e619]:
+                        - listitem [ref=f51e620]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e621]: İndirim 01.12.2026 – 28.02.2027 gecelerine
+                        - listitem [ref=f51e622]: Doğrudan satış kanalları (OTA ve acente hariç)
+                    - cell "Kendiliğinden" [ref=f51e623]
+                    - cell "Henüz kullanılmadı" [ref=f51e626]
+                    - cell "Taslak" [ref=f51e627]
+                  - row [ref=f51e631]:
+                    - cell [ref=f51e632]:
+                      - link "Sadık Misafir 750 TL 750 TRY indirim" [ref=f51e633] [cursor=pointer]:
+                        - /url: /promosyonlar/25381d8f-977d-4091-8aa7-d5abb85f7c71
+                        - generic [ref=f51e634]: Sadık Misafir 750 TL
+                        - generic [ref=f51e635]: 750 TRY indirim
+                    - cell [ref=f51e636]:
+                      - list [ref=f51e637]:
+                        - listitem [ref=f51e638]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e639]: En az 2 gece konaklamada
+                        - listitem [ref=f51e640]: Doğrudan satış kanalları (OTA ve acente hariç)
+                    - cell "Kuponla 150 kupon" [ref=f51e641]:
+                      - generic [ref=f51e642]:
+                        - generic [ref=f51e643]: Kuponla
+                        - generic [ref=f51e644]: 150 kupon
+                    - cell "76 rezervasyon −57.000,00 TRY" [ref=f51e645]:
+                      - generic [ref=f51e646]:
+                        - generic [ref=f51e647]: 76 rezervasyon
+                        - generic [ref=f51e648]: −57.000,00 TRY
+                    - cell "Yayında" [ref=f51e649]
+                  - row [ref=f51e653]:
+                    - cell [ref=f51e654]:
+                      - link "Son Dakika Online %10 %10" [ref=f51e655] [cursor=pointer]:
+                        - /url: /promosyonlar/0352a229-95d4-4134-ae48-a27dd56257a8
+                        - generic [ref=f51e656]: Son Dakika Online %10
+                        - generic [ref=f51e657]: "%10"
+                    - cell [ref=f51e658]:
+                      - list [ref=f51e659]:
+                        - listitem [ref=f51e660]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e661]: Girişe en fazla 3 gün kala (son dakika)
+                        - listitem [ref=f51e662]: "Kanal: Web chat, WhatsApp, Web sitesi"
+                    - cell "Kendiliğinden" [ref=f51e663]
+                    - cell "117 rezervasyon −174.264,00 TRY" [ref=f51e666]:
+                      - generic [ref=f51e667]:
+                        - generic [ref=f51e668]: 117 rezervasyon
+                        - generic [ref=f51e669]: −174.264,00 TRY
+                    - cell "Yayında" [ref=f51e670]
+                  - row [ref=f51e674]:
+                    - cell [ref=f51e675]:
+                      - 'link "Uzun Konaklama: 7 Kal 6 Öde 7 gece kal 6 gece öde" [ref=f51e676] [cursor=pointer]':
+                        - /url: /promosyonlar/afecda2f-b73d-409b-bcb8-40a9b59e7768
+                        - generic [ref=f51e677]: "Uzun Konaklama: 7 Kal 6 Öde"
+                        - generic [ref=f51e678]: 7 gece kal 6 gece öde
+                    - cell [ref=f51e679]:
+                      - list [ref=f51e680]:
+                        - listitem [ref=f51e681]: Rezervasyon 23.08.2025 ve sonrasında yapılırsa
+                        - listitem [ref=f51e682]: Doğrudan satış kanalları (OTA ve acente hariç)
+                    - cell "Kendiliğinden" [ref=f51e683]
+                    - cell "278 rezervasyon −1.035.071,00 TRY" [ref=f51e686]:
+                      - generic [ref=f51e687]:
+                        - generic [ref=f51e688]: 278 rezervasyon
+                        - generic [ref=f51e689]: −1.035.071,00 TRY
+                    - cell "Yayında" [ref=f51e690]
+              - paragraph [ref=f51e695]: Toplam 7 kayıt
+  - status

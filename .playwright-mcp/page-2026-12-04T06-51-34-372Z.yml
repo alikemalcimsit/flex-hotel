@@ -1,0 +1,320 @@
+- generic [ref=f28e2]:
+  - generic [ref=f28e6]:
+    - link "İçeriğe geç" [ref=f28e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f28e8]:
+      - generic [ref=f28e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f28e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f28e12]:
+            - generic [ref=f28e13]: Flex
+            - text: Hotel
+        - generic [ref=f28e19]:
+          - generic [ref=f28e20]: Demo Otel
+          - generic [ref=f28e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f28e22]:
+          - generic [ref=f28e23]:
+            - paragraph [ref=f28e24]: Genel
+            - list [ref=f28e25]:
+              - listitem [ref=f28e26]:
+                - link "Panel" [ref=f28e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f28e35]:
+                - link "Görevler 2 manuel görev açık, 2 tanesini kimse üstlenmedi" [ref=f28e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f28e40]: Görevler
+                  - generic [aria-hidden] [ref=f28e41]: "2"
+                  - generic [ref=f28e42]: 2 manuel görev açık, 2 tanesini kimse üstlenmedi
+              - listitem [ref=f28e43]:
+                - link "Kılavuz" [ref=f28e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f28e49]:
+            - paragraph [ref=f28e50]: Ön büro
+            - list [ref=f28e51]:
+              - listitem [ref=f28e52]:
+                - button "Giriş / çıkış" [ref=f28e53]
+              - listitem [ref=f28e60]:
+                - button "Rezervasyonlar" [ref=f28e61]
+              - listitem [ref=f28e67]:
+                - link "Oda planı" [ref=f28e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f28e74]:
+                - link "Misafirler" [ref=f28e75] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f28e82]:
+                - link "Sadakat" [ref=f28e83] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f28e88]:
+                - link "KBS" [ref=f28e89] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f28e95]:
+                - link "Satış CRM" [ref=f28e96] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f28e101]:
+                - link "Folyolar" [ref=f28e102] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f28e108]:
+                - button "Kasa" [ref=f28e109]
+              - listitem [ref=f28e116]:
+                - link "Sanal POS" [ref=f28e117] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f28e122]:
+                - button "Minibar & çamaşır" [ref=f28e123]
+              - listitem [ref=f28e130]:
+                - button "Kat hizmetleri" [ref=f28e131]
+              - listitem [ref=f28e138]:
+                - link "Kayıp eşya" [ref=f28e139] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f28e146]:
+                - button "Teknik servis" [ref=f28e147]
+              - listitem [ref=f28e153]:
+                - button "Raporlar" [ref=f28e154]
+              - listitem [ref=f28e161]:
+                - button "Gün kapanış" [ref=f28e162]
+              - listitem [ref=f28e169]:
+                - link "Bütçe" [ref=f28e170] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f28e176]:
+                - link "Acenteler" [ref=f28e177] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f28e183]:
+                - link "Acente primleri" [ref=f28e184] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f28e190]:
+                - link "Etkinlikler" [ref=f28e191] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f28e197]:
+                - button "Restoran" [ref=f28e198]
+              - listitem [ref=f28e205]:
+                - link "Promosyonlar" [ref=f28e206] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f28e213]:
+                - link "Kanallar" [ref=f28e214] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f28e220]:
+                - link "Mesajlar" [ref=f28e221] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f28e226]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f28e227] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f28e233]: İstekler
+                  - generic [aria-hidden] [ref=f28e234]: "1"
+                  - generic [ref=f28e235]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f28e236]:
+                - link "Anketler" [ref=f28e237] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f28e242]:
+                - link "Yorumlar" [ref=f28e243] [cursor=pointer]:
+                  - /url: /yorumlar
+              - listitem [ref=f28e248]:
+                - link "Spa" [ref=f28e249] [cursor=pointer]:
+                  - /url: /spa
+              - listitem [ref=f28e255]:
+                - button "Mutfak" [ref=f28e256]
+              - listitem [ref=f28e262]:
+                - button "Satın alma" [ref=f28e263]
+              - listitem [ref=f28e271]:
+                - button "Stok" [ref=f28e272]
+              - listitem [ref=f28e280]:
+                - button "Demirbaş" [ref=f28e281]
+              - listitem [ref=f28e288]:
+                - button "Faturalar" [ref=f28e289]
+              - listitem [ref=f28e296]:
+                - link "Personel" [ref=f28e297] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f28e304]:
+                - button "Bordro" [ref=f28e305]
+              - listitem [ref=f28e312]:
+                - button "İK" [ref=f28e313]
+              - listitem [ref=f28e320]:
+                - link "İzinlerim" [ref=f28e321] [cursor=pointer]:
+                  - /url: /ik/benim
+              - listitem [ref=f28e327]:
+                - button "Ön muhasebe" [ref=f28e328]
+              - listitem [ref=f28e335]:
+                - button "Genel muhasebe" [ref=f28e336]
+              - listitem [ref=f28e342]:
+                - link "Toplanacak tepsiler" [ref=f28e343] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f28e348]:
+                - button "Odalar" [ref=f28e349]
+          - generic [ref=f28e357]:
+            - paragraph [ref=f28e358]: Yönetim
+            - list [ref=f28e359]:
+              - listitem [ref=f28e360]:
+                - button "Onaylar" [expanded] [ref=f28e361]
+                - list [ref=f28e641]:
+                  - listitem [ref=f28e642]:
+                    - link "Bekleyen" [ref=f28e643] [cursor=pointer]:
+                      - /url: /onaylar/bekleyen
+                  - listitem [ref=f28e644]:
+                    - link "Geçmiş" [ref=f28e645] [cursor=pointer]:
+                      - /url: /onaylar/gecmis
+              - listitem [ref=f28e367]:
+                - link "Fiyat önerileri" [ref=f28e368] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f28e374]:
+                - button "Bildirimler" [ref=f28e375]
+              - listitem [ref=f28e382]:
+                - button "Aktivite" [ref=f28e383]
+              - listitem [ref=f28e389]:
+                - link "Excel'den yükle" [ref=f28e390] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f28e395]:
+                - link "Eski sistemden geçiş" [ref=f28e396] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f28e402]:
+                - button "Zincir" [ref=f28e403]
+              - listitem [ref=f28e410]:
+                - button "Donanım" [ref=f28e411]
+              - listitem [ref=f28e418]:
+                - button "Entegrasyon" [ref=f28e419]
+              - listitem [ref=f28e426]:
+                - link "Aktörler" [ref=f28e427] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f28e434]:
+                - button "Ayarlar" [ref=f28e435]
+    - generic [ref=f28e442]:
+      - banner [ref=f28e443]:
+        - generic [ref=f28e444]:
+          - button "Menüyü daralt" [expanded] [ref=f28e445]
+          - navigation "Konum" [ref=f28e449]:
+            - list [ref=f28e450]:
+              - listitem [ref=f28e451]:
+                - generic [ref=f28e452]: Yönetim
+              - listitem [ref=f28e646]:
+                - generic [ref=f28e647]: Onaylar
+              - listitem [ref=f28e650]:
+                - generic [ref=f28e651]: Bekleyen
+        - generic [ref=f28e457]:
+          - link "1 iş onay bekliyor" [ref=f28e652] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f28e655]: "1"
+            - generic [ref=f28e656]: onay
+          - generic [ref=f28e458]:
+            - button "Uyarılar, 41 yeni" [ref=f28e630]:
+              - generic [aria-hidden] [ref=f28e463]: "41"
+            - generic [ref=f28e464]: 41 yeni uyarı
+          - button "Tam ekran" [ref=f28e465]
+          - button "Admin Yönetici" [ref=f28e469]:
+            - generic [aria-hidden] [ref=f28e470]: A
+            - generic [ref=f28e471]:
+              - generic [ref=f28e472]: Admin
+              - generic [ref=f28e473]: Yönetici
+      - main [ref=f28e476]:
+        - generic [ref=f28e657]:
+          - generic [ref=f28e659]:
+            - heading "Onaylar" [level=1] [ref=f28e660]
+            - paragraph [ref=f28e661]: "Personelin kararını bekleyen işler: para iadesi, büyük ödeme, toplu fiyat değişimi. Onaylanınca sistem kaldığı yerden devam eder; reddedilince ya da süresi dolunca iş yapılmaz."
+          - navigation "Onay sayfaları" [ref=f28e662]:
+            - list [ref=f28e663]:
+              - listitem [ref=f28e664]:
+                - link "Bekleyen" [ref=f28e665] [cursor=pointer]:
+                  - /url: /onaylar/bekleyen
+              - listitem [ref=f28e669]:
+                - link "Geçmiş" [ref=f28e670] [cursor=pointer]:
+                  - /url: /onaylar/gecmis
+          - generic [ref=f28e673]:
+            - generic [ref=f28e674]:
+              - generic [ref=f28e676]:
+                - generic [ref=f28e677]: Bekleyen
+                - generic [ref=f28e678]: "1"
+                - generic [ref=f28e679]: Karar bekleyen iş
+              - generic [ref=f28e684]:
+                - generic [ref=f28e685]: Süresi yaklaşan
+                - generic [ref=f28e686]: "0"
+                - generic [ref=f28e687]: Bir saat içinde düşecek
+              - generic [ref=f28e693]:
+                - generic [ref=f28e694]: En uzun bekleyen
+                - generic [ref=f28e695]: şimdi
+                - generic [ref=f28e696]: En eski isteğin bekleme süresi
+            - generic [ref=f28e701]:
+              - generic [ref=f28e702]:
+                - generic [ref=f28e703]: Ara
+                - searchbox "Ara" [ref=f28e704]
+              - generic [ref=f28e705]:
+                - generic [ref=f28e706]: Tür
+                - combobox "Tür" [ref=f28e708] [cursor=pointer]:
+                  - option "Tüm türler" [selected]
+                  - option "Para iadesi"
+                  - option "Büyük ödeme"
+                  - option "Toplu fiyat değişimi"
+                  - option "Kapasite aşımı (overbooking)"
+                  - option "Folyo kalemi iptali"
+                  - option "Ödeme iptali"
+                  - option "Acente prim hak edişi"
+                  - option "Etkinlik ödemesi (büyük ödeme, iade, iptal)"
+                  - option "Adisyon düzeltmesi (ikram, iptal, indirim)"
+                  - option "Restoran ödemesi (büyük ödeme, hatalı giriş iptali)"
+                  - option "Spa ödemesi (büyük ödeme, iade, hatalı giriş iptali)"
+                  - option "Satın alma siparişi (eşik üstü tutar)"
+                  - option "Ödeme fişi (eşik üstü tutar)"
+                  - option "Fatura iptali"
+                  - option "Bordro onayı"
+                  - option "İzin talebi"
+                  - option "Sanal POS iadesi (karta)"
+                  - option "Eski sistemden geçişi canlıya alma"
+                  - option "Diğer"
+              - generic [ref=f28e709]: Canlı
+            - region "Onay listesi" [ref=f28e712]:
+              - article [ref=f28e713]:
+                - 'button "Eski sistemden geçişi canlıya alma: Elektra geçişi (deneme) 337.512,50 TRY Eski sistemden geçişi canlıya alma · İsteyen: admin@hotel.local · 09:51" [ref=f28e714]':
+                  - generic [ref=f28e719]:
+                    - generic [ref=f28e720]:
+                      - generic [ref=f28e721]: "Eski sistemden geçişi canlıya alma: Elektra geçişi (deneme)"
+                      - generic [ref=f28e722]: 337.512,50 TRY
+                    - generic [ref=f28e723]: "Eski sistemden geçişi canlıya alma · İsteyen: admin@hotel.local · 09:51"
+                - generic [ref=f28e724]:
+                  - generic [ref=f28e725]: Kalan 7 gün
+                  - generic "Bekleme süresi" [ref=f28e727]: şimdi
+                  - button "Reddet" [ref=f28e728]
+                  - button "Onayla" [disabled]
+            - dialog "Eski sistemden geçişi canlıya alma — onay" [ref=f28e731]:
+              - generic [ref=f28e732]:
+                - heading "Eski sistemden geçişi canlıya alma — onay" [level=2] [ref=f28e733]
+                - button "Kapat" [active] [ref=f28e734]
+              - generic [ref=f28e738]:
+                - generic [ref=f28e739]:
+                  - generic [ref=f28e740]: Bekliyor
+                  - generic [ref=f28e742]: Kalan 7 gün
+                - 'heading "Eski sistemden geçişi canlıya alma: Elektra geçişi (deneme)" [level=3] [ref=f28e744]'
+                - paragraph [ref=f28e745]: Aktarım tamamlandı, mutabakat tutuyor
+                - generic [ref=f28e746]:
+                  - generic [ref=f28e747]:
+                    - term [ref=f28e748]: Tutar
+                    - definition [ref=f28e749]: 337.512,50 TRY
+                  - generic [ref=f28e750]:
+                    - term [ref=f28e751]: İsteyen
+                    - definition [ref=f28e752]: admin@hotel.local
+                  - generic [ref=f28e753]:
+                    - term [ref=f28e754]: İstendi
+                    - definition [ref=f28e755]: 4 Ara 2026 09:51
+                  - generic [ref=f28e756]:
+                    - term [ref=f28e757]: Son karar anı
+                    - definition [ref=f28e758]: 11 Ara 2026 09:51
+                  - generic [ref=f28e759]:
+                    - term [ref=f28e760]: İlgili kayıt
+                    - definition [ref=f28e761]: MigrationProject · 02fe0226-eb7e-46f8-8f1c-f7aeb6e6cb84
+                - region "İsteğin verisi" [ref=f28e762]:
+                  - heading "İsteğin verisi" [level=4] [ref=f28e763]
+                  - generic [ref=f28e764]:
+                    - generic [ref=f28e765]:
+                      - term [ref=f28e766]: Proje
+                      - definition [ref=f28e767]: Elektra geçişi (deneme)
+                    - generic [ref=f28e768]:
+                      - term [ref=f28e769]: Oda-gece
+                      - definition [ref=f28e770]: "75"
+                    - generic [ref=f28e771]:
+                      - term [ref=f28e772]: İsteyen
+                      - definition [ref=f28e773]: admin@hotel.local
+                    - generic [ref=f28e774]:
+                      - term [ref=f28e775]: Rezervasyon
+                      - definition [ref=f28e776]: "25"
+                    - generic [ref=f28e777]:
+                      - term [ref=f28e778]: Misafir kartı
+                      - definition [ref=f28e779]: "40"
+              - generic [ref=f28e780]:
+                - button "Reddet" [ref=f28e781]
+                - button "Onayla" [disabled]
+                - button "Kapat" [ref=f28e784]
+  - status

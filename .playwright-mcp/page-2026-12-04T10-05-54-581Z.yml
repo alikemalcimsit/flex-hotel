@@ -1,0 +1,219 @@
+- generic [ref=f148e2]:
+  - generic [ref=f148e6]:
+    - link "İçeriğe geç" [ref=f148e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f148e8]:
+      - generic [ref=f148e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f148e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f148e12]:
+            - generic [ref=f148e13]: Flex
+            - text: Hotel
+        - generic [ref=f148e19]:
+          - generic [ref=f148e20]: Demo Otel
+          - generic [ref=f148e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f148e22]:
+          - generic [ref=f148e23]:
+            - paragraph [ref=f148e24]: Genel
+            - list [ref=f148e25]:
+              - listitem [ref=f148e26]:
+                - link "Panel" [ref=f148e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f148e35]:
+                - link "Görevler" [ref=f148e36] [cursor=pointer]:
+                  - /url: /gorevler
+              - listitem [ref=f148e41]:
+                - link "Kılavuz" [ref=f148e42] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f148e47]:
+            - paragraph [ref=f148e48]: Ön büro
+            - list [ref=f148e49]:
+              - listitem [ref=f148e50]:
+                - button "Giriş / çıkış" [ref=f148e51]
+              - listitem [ref=f148e58]:
+                - button "Rezervasyonlar" [ref=f148e59]
+              - listitem [ref=f148e65]:
+                - link "Oda planı" [ref=f148e66] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f148e72]:
+                - button "Odalar" [ref=f148e73]
+              - listitem [ref=f148e81]:
+                - link "Misafirler" [ref=f148e82] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f148e89]:
+                - link "Folyolar" [ref=f148e90] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f148e96]:
+                - button "Kasa" [ref=f148e97]
+              - listitem [ref=f148e104]:
+                - link "Sanal POS" [ref=f148e105] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f148e110]:
+                - link "KBS" [ref=f148e111] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f148e117]:
+                - link "Mesajlar" [ref=f148e118] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f148e123]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f148e124] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f148e130]: İstekler
+                  - generic [aria-hidden] [ref=f148e131]: "1"
+                  - generic [ref=f148e132]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f148e133]:
+                - button "Gün kapanış" [ref=f148e134]
+          - generic [ref=f148e141]:
+            - paragraph [ref=f148e142]: Kat ve teknik
+            - list [ref=f148e143]:
+              - listitem [ref=f148e144]:
+                - button "Kat hizmetleri" [ref=f148e145]
+              - listitem [ref=f148e152]:
+                - button "Minibar & çamaşır" [ref=f148e153]
+              - listitem [ref=f148e160]:
+                - link "Toplanacak tepsiler" [ref=f148e161] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f148e166]:
+                - link "Kayıp eşya" [ref=f148e167] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f148e174]:
+                - button "Teknik servis" [ref=f148e175]
+          - generic [ref=f148e181]:
+            - paragraph [ref=f148e182]: Satış ve pazarlama
+            - list [ref=f148e183]:
+              - listitem [ref=f148e184]:
+                - link "Satış CRM" [ref=f148e185] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f148e190]:
+                - link "Sadakat" [ref=f148e191] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f148e196]:
+                - link "Anketler" [ref=f148e197] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f148e202]:
+                - link "Yorumlar" [ref=f148e203] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f148e208]:
+            - paragraph [ref=f148e209]: Yiyecek, içecek ve etkinlik
+            - list [ref=f148e210]:
+              - listitem [ref=f148e211]:
+                - link "Etkinlikler" [ref=f148e212] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f148e218]:
+                - link "Spa" [ref=f148e219] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f148e225]:
+            - paragraph [ref=f148e226]: Finans ve raporlar
+            - list [ref=f148e227]:
+              - listitem [ref=f148e228]:
+                - button "Faturalar" [ref=f148e229]
+          - generic [ref=f148e236]:
+            - paragraph [ref=f148e237]: Personel
+            - list [ref=f148e238]:
+              - listitem [ref=f148e239]:
+                - link "İzinlerim" [ref=f148e240] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f148e246]:
+            - paragraph [ref=f148e247]: Yönetim
+            - list [ref=f148e248]:
+              - listitem [ref=f148e249]:
+                - button "Bildirimler" [ref=f148e250]
+              - listitem [ref=f148e257]:
+                - link "Excel'den yükle" [ref=f148e258] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f148e263]:
+                - button "Donanım" [ref=f148e264]
+    - generic [ref=f148e271]:
+      - banner [ref=f148e272]:
+        - generic [ref=f148e273]:
+          - button "Menüyü daralt" [expanded] [ref=f148e274]
+          - navigation "Konum" [ref=f148e278]:
+            - list [ref=f148e279]:
+              - listitem [ref=f148e280]:
+                - generic [ref=f148e281]: Personel
+              - listitem [ref=f148e284]:
+                - generic [ref=f148e285]: İK
+        - generic [ref=f148e286]:
+          - generic [ref=f148e287]:
+            - button "Uyarılar, 1 yeni" [ref=f148e288]:
+              - generic [aria-hidden] [ref=f148e292]: "1"
+            - generic [ref=f148e293]: 1 yeni uyarı
+          - button "Tam ekran" [ref=f148e294]
+          - button "Resepsiyon Ön büro" [ref=f148e298]:
+            - generic [aria-hidden] [ref=f148e299]: R
+            - generic [ref=f148e300]:
+              - generic [ref=f148e301]: Resepsiyon
+              - generic [ref=f148e302]: Ön büro
+      - main [ref=f148e305]:
+        - generic [ref=f148e307]:
+          - generic [ref=f148e308]:
+            - generic [ref=f148e309]:
+              - heading "İzinlerim" [level=1] [ref=f148e310]
+              - paragraph [ref=f148e311]: Ayşe Kaya · P-0001 · Ön büro · Resepsiyonist · işe giriş 01 Mar 2025
+            - button "İzin talebi" [active] [ref=f148e313]
+          - generic [ref=f148e316]:
+            - generic [ref=f148e318]:
+              - generic [ref=f148e319]: Yıllık izin hakkı
+              - generic [ref=f148e320]: "14"
+              - generic [ref=f148e321]: Yıl dönümlerinde doğan hak
+            - generic [ref=f148e327]:
+              - generic [ref=f148e328]: Kullanılan
+              - generic [ref=f148e329]: "0"
+              - generic [ref=f148e330]: Onaylı yıllık izin
+            - generic [ref=f148e335]:
+              - generic [ref=f148e336]: Kalan
+              - generic [ref=f148e337]: "9"
+              - generic [ref=f148e338]: Bekleyen talep düşülmüş (14 bakiye)
+            - generic [ref=f148e344]:
+              - generic [ref=f148e345]: Onay bekleyen
+              - generic [ref=f148e346]: "5"
+              - generic [ref=f148e347]: Yıllık izin talepleri
+          - generic [ref=f148e352]:
+            - region "İzinlerim" [ref=f148e353]:
+              - heading "İzinlerim" [level=2] [ref=f148e356]
+              - table [ref=f148e358]:
+                - rowgroup [ref=f148e359]:
+                  - row [ref=f148e360]:
+                    - columnheader "Tür" [ref=f148e361]
+                    - columnheader "Tarih" [ref=f148e362]
+                    - columnheader "Gün" [ref=f148e363]
+                    - columnheader "Durum" [ref=f148e364]
+                    - columnheader [ref=f148e365]
+                - rowgroup [ref=f148e366]:
+                  - row [ref=f148e367]:
+                    - cell "Yıllık ücretli izin Aile ziyareti" [ref=f148e368]:
+                      - generic [ref=f148e369]: Yıllık ücretli izin
+                      - generic [ref=f148e370]: Aile ziyareti
+                    - cell "21 Ara 2026 – 25 Ara 2026" [ref=f148e371]
+                    - cell "5" [ref=f148e372]
+                    - cell "Onay bekliyor" [ref=f148e373]
+                    - cell [ref=f148e376]:
+                      - button "İptal" [ref=f148e377]
+            - region "Bu ay" [ref=f148e380]:
+              - generic [ref=f148e382]:
+                - heading "Bu ay" [level=2] [ref=f148e383]
+                - paragraph [ref=f148e384]: 01 Ara 2026 – 05 Ara 2026
+              - generic [ref=f148e385]:
+                - generic [ref=f148e386]:
+                  - term [ref=f148e387]: Geldiğim gün
+                  - definition [ref=f148e388]: "0"
+                - generic [ref=f148e389]:
+                  - term [ref=f148e390]: Gelmediğim gün
+                  - definition [ref=f148e391]: "0"
+                - generic [ref=f148e392]:
+                  - term [ref=f148e393]: Çalışma
+                  - definition [ref=f148e394]: 0dk
+                - generic [ref=f148e395]:
+                  - term [ref=f148e396]: Mesai
+                  - definition [ref=f148e397]: 0dk
+          - generic [ref=f148e398]:
+            - region "Bu hafta" [ref=f148e399]:
+              - generic [ref=f148e401]:
+                - heading "Bu hafta" [level=2] [ref=f148e402]
+                - paragraph [ref=f148e403]: 30 Kas 2026 – 06 Ara 2026
+              - paragraph [ref=f148e404]: Bu haftaya vardiya yazılmamış.
+            - region "Gelecek hafta" [ref=f148e405]:
+              - generic [ref=f148e407]:
+                - heading "Gelecek hafta" [level=2] [ref=f148e408]
+                - paragraph [ref=f148e409]: 07 Ara 2026 – 13 Ara 2026
+              - paragraph [ref=f148e410]: Bu haftaya vardiya yazılmamış.
+  - status

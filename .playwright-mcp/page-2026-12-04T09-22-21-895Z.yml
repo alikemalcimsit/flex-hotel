@@ -1,0 +1,373 @@
+- generic [ref=f109e2]:
+  - generic [ref=f109e6]:
+    - link "İçeriğe geç" [ref=f109e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f109e8]:
+      - generic [ref=f109e9]:
+        - link "FlexHotel — panel ana sayfası" [ref=f109e11] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f109e12]:
+            - generic [ref=f109e13]: Flex
+            - text: Hotel
+        - generic [ref=f109e19]:
+          - generic [ref=f109e20]: Demo Otel
+          - generic [ref=f109e21]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f109e22]:
+          - generic [ref=f109e23]:
+            - paragraph [ref=f109e24]: Genel
+            - list [ref=f109e25]:
+              - listitem [ref=f109e26]:
+                - link "Panel" [ref=f109e27] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f109e35]:
+                - link "Görevler 7 manuel görev açık, 7 tanesini kimse üstlenmedi" [ref=f109e36] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f109e40]: Görevler
+                  - generic [aria-hidden] [ref=f109e41]: "7"
+                  - generic [ref=f109e42]: 7 manuel görev açık, 7 tanesini kimse üstlenmedi
+              - listitem [ref=f109e43]:
+                - link "Kılavuz" [ref=f109e44] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f109e49]:
+            - paragraph [ref=f109e50]: Ön büro
+            - list [ref=f109e51]:
+              - listitem [ref=f109e52]:
+                - button "Giriş / çıkış" [ref=f109e53]
+              - listitem [ref=f109e60]:
+                - button "Rezervasyonlar" [ref=f109e61]
+              - listitem [ref=f109e67]:
+                - link "Oda planı" [ref=f109e68] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f109e74]:
+                - button "Odalar" [ref=f109e75]
+              - listitem [ref=f109e83]:
+                - link "Misafirler" [ref=f109e84] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f109e91]:
+                - link "Folyolar" [ref=f109e92] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f109e98]:
+                - button "Kasa" [ref=f109e99]
+              - listitem [ref=f109e106]:
+                - link "Sanal POS" [ref=f109e107] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f109e112]:
+                - link "KBS" [ref=f109e113] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f109e119]:
+                - link "Mesajlar" [ref=f109e120] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f109e125]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f109e126] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f109e132]: İstekler
+                  - generic [aria-hidden] [ref=f109e133]: "1"
+                  - generic [ref=f109e134]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f109e135]:
+                - button "Gün kapanış" [ref=f109e136]
+          - generic [ref=f109e143]:
+            - paragraph [ref=f109e144]: Kat ve teknik
+            - list [ref=f109e145]:
+              - listitem [ref=f109e146]:
+                - button "Kat hizmetleri" [ref=f109e147]
+              - listitem [ref=f109e154]:
+                - button "Minibar & çamaşır" [ref=f109e155]
+              - listitem [ref=f109e162]:
+                - link "Toplanacak tepsiler" [ref=f109e163] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f109e168]:
+                - link "Kayıp eşya" [ref=f109e169] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f109e176]:
+                - button "Teknik servis" [ref=f109e177]
+          - generic [ref=f109e183]:
+            - paragraph [ref=f109e184]: Satış ve pazarlama
+            - list [ref=f109e185]:
+              - listitem [ref=f109e186]:
+                - link "Satış CRM" [ref=f109e187] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f109e192]:
+                - link "Acenteler" [ref=f109e193] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f109e199]:
+                - link "Acente primleri" [ref=f109e200] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f109e206]:
+                - link "Kanallar" [ref=f109e207] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f109e213]:
+                - link "Promosyonlar" [ref=f109e214] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f109e221]:
+                - link "Sadakat" [ref=f109e222] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f109e227]:
+                - link "Anketler" [ref=f109e228] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f109e233]:
+                - link "Yorumlar" [ref=f109e234] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f109e239]:
+            - paragraph [ref=f109e240]: Yiyecek, içecek ve etkinlik
+            - list [ref=f109e241]:
+              - listitem [ref=f109e242]:
+                - button "Restoran" [ref=f109e243]
+              - listitem [ref=f109e250]:
+                - button "Mutfak" [ref=f109e251]
+              - listitem [ref=f109e257]:
+                - link "Etkinlikler" [ref=f109e258] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f109e264]:
+                - link "Spa" [ref=f109e265] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f109e271]:
+            - paragraph [ref=f109e272]: Finans ve raporlar
+            - list [ref=f109e273]:
+              - listitem [ref=f109e274]:
+                - button "Faturalar" [expanded] [ref=f109e275]
+                - list [ref=f109e282]:
+                  - listitem [ref=f109e283]:
+                    - link "Faturalanacaklar" [ref=f109e284] [cursor=pointer]:
+                      - /url: /faturalar/faturalanacaklar
+                  - listitem [ref=f109e285]:
+                    - link "Taslaklar" [ref=f109e286] [cursor=pointer]:
+                      - /url: /faturalar/taslaklar
+                  - listitem [ref=f109e287]:
+                    - link "Kesilenler" [ref=f109e288] [cursor=pointer]:
+                      - /url: /faturalar/liste
+              - listitem [ref=f109e289]:
+                - button "Ön muhasebe" [ref=f109e290]
+              - listitem [ref=f109e297]:
+                - button "Genel muhasebe" [ref=f109e298]
+              - listitem [ref=f109e304]:
+                - link "Bütçe" [ref=f109e305] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f109e311]:
+                - button "Raporlar" [ref=f109e312]
+          - generic [ref=f109e319]:
+            - paragraph [ref=f109e320]: Satın alma ve stok
+            - list [ref=f109e321]:
+              - listitem [ref=f109e322]:
+                - button "Satın alma" [ref=f109e323]
+              - listitem [ref=f109e331]:
+                - button "Stok" [ref=f109e332]
+              - listitem [ref=f109e340]:
+                - button "Demirbaş" [ref=f109e341]
+          - generic [ref=f109e348]:
+            - paragraph [ref=f109e349]: Personel
+            - list [ref=f109e350]:
+              - listitem [ref=f109e351]:
+                - link "Personel" [ref=f109e352] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f109e359]:
+                - button "İK" [ref=f109e360]
+              - listitem [ref=f109e367]:
+                - link "İzinlerim" [ref=f109e368] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f109e374]:
+            - paragraph [ref=f109e375]: Yönetim
+            - list [ref=f109e376]:
+              - listitem [ref=f109e377]:
+                - button "Onaylar" [ref=f109e378]
+              - listitem [ref=f109e384]:
+                - link "Fiyat önerileri" [ref=f109e385] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f109e391]:
+                - button "Bildirimler" [ref=f109e392]
+              - listitem [ref=f109e399]:
+                - button "Aktivite" [ref=f109e400]
+              - listitem [ref=f109e406]:
+                - link "Excel'den yükle" [ref=f109e407] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f109e412]:
+                - button "Zincir" [ref=f109e413]
+              - listitem [ref=f109e420]:
+                - button "Donanım" [ref=f109e421]
+              - listitem [ref=f109e428]:
+                - button "Entegrasyon" [ref=f109e429]
+              - listitem [ref=f109e436]:
+                - link "Aktörler" [ref=f109e437] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f109e444]:
+                - link "Paketim" [ref=f109e445] [cursor=pointer]:
+                  - /url: /ayarlar/paketim
+    - generic [ref=f109e452]:
+      - banner [ref=f109e453]:
+        - generic [ref=f109e454]:
+          - button "Menüyü daralt" [expanded] [ref=f109e455]
+          - navigation "Konum" [ref=f109e459]:
+            - list [ref=f109e460]:
+              - listitem [ref=f109e461]:
+                - generic [ref=f109e462]: Finans ve raporlar
+              - listitem [ref=f109e465]:
+                - generic [ref=f109e466]: Faturalar
+        - generic [ref=f109e467]:
+          - link "14 iş onay bekliyor" [ref=f109e468] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f109e471]: "14"
+            - generic [ref=f109e472]: onay
+          - generic [ref=f109e473]:
+            - button "Uyarılar, 90 yeni" [ref=f109e474]:
+              - generic [aria-hidden] [ref=f109e478]: "90"
+            - generic [ref=f109e479]: 90 yeni uyarı
+          - button "Tam ekran" [ref=f109e480]
+          - button "Selin Arslan Müdür" [ref=f109e484]:
+            - generic [aria-hidden] [ref=f109e485]: SA
+            - generic [ref=f109e486]:
+              - generic [ref=f109e487]: Selin Arslan
+              - generic [ref=f109e488]: Müdür
+      - main [ref=f109e491]:
+        - generic [ref=f109e493]:
+          - generic [ref=f109e495]:
+            - heading "Faturalar" [level=1] [ref=f109e496]
+            - paragraph [ref=f109e497]: Kapanan folyonun ve gerçekleşen etkinliğin faturası, cariye serbest fatura; e-Fatura / e-Arşiv olarak GİB'e gider, durumu buradan izlenir.
+          - navigation "Fatura sayfaları" [ref=f109e498]:
+            - list [ref=f109e499]:
+              - listitem [ref=f109e500]:
+                - link "Faturalanacaklar" [ref=f109e501] [cursor=pointer]:
+                  - /url: /faturalar/faturalanacaklar
+              - listitem [ref=f109e505]:
+                - link "Taslaklar" [ref=f109e506] [cursor=pointer]:
+                  - /url: /faturalar/taslaklar
+              - listitem [ref=f109e509]:
+                - link "Kesilenler" [ref=f109e510] [cursor=pointer]:
+                  - /url: /faturalar/liste
+              - listitem [ref=f109e514]:
+                - link "Ayarlar" [ref=f109e515] [cursor=pointer]:
+                  - /url: /faturalar/ayarlar
+          - generic [ref=f109e519]:
+            - generic [ref=f109e642]:
+              - region "Satıcı" [ref=f109e643]:
+                - generic [ref=f109e645]:
+                  - heading "Satıcı" [level=2] [ref=f109e646]
+                  - paragraph [ref=f109e647]: "Faturada satıcı olarak görünen işletme: ünvan, vergi kimliği, adres. e-Fatura başvurusundaki bilgilerle aynı olmalı."
+                - generic [ref=f109e648]:
+                  - generic [ref=f109e649]:
+                    - generic [ref=f109e650]: Ünvan
+                    - textbox "Ünvan" [ref=f109e651]: Demo Turizm Otelcilik A.Ş.
+                  - generic [ref=f109e652]:
+                    - generic [ref=f109e653]: Vergi no (şahıs işletmesinde TC kimlik no)
+                    - textbox "Vergi no (şahıs işletmesinde TC kimlik no)" [ref=f109e654]: "1234567890"
+                  - generic [ref=f109e655]:
+                    - generic [ref=f109e656]: Vergi dairesi
+                    - textbox "Vergi dairesi" [ref=f109e657]: Muratpaşa
+                  - generic [ref=f109e658]:
+                    - generic [ref=f109e659]: MERSİS no
+                    - textbox "MERSİS no" [ref=f109e660]
+                  - generic [ref=f109e661]:
+                    - generic [ref=f109e662]: Ticaret sicil no
+                    - textbox "Ticaret sicil no" [ref=f109e663]
+                  - generic [ref=f109e664]:
+                    - generic [ref=f109e665]: Adres
+                    - textbox "Adres" [ref=f109e666]: "Lara Cad. No: 12"
+                  - generic [ref=f109e667]:
+                    - generic [ref=f109e668]: İlçe
+                    - textbox "İlçe" [ref=f109e669]: Muratpaşa
+                  - generic [ref=f109e670]:
+                    - generic [ref=f109e671]: İl
+                    - textbox "İl" [ref=f109e672]: Antalya
+                  - generic [ref=f109e673]:
+                    - generic [ref=f109e674]: Posta kodu
+                    - textbox "Posta kodu" [ref=f109e675]
+                  - generic [ref=f109e676]:
+                    - generic [ref=f109e677]: Ülke
+                    - textbox "Ülke" [ref=f109e678]: Türkiye
+                  - generic [ref=f109e679]:
+                    - generic [ref=f109e680]: Telefon
+                    - textbox "Telefon" [ref=f109e681]
+                  - generic [ref=f109e682]:
+                    - generic [ref=f109e683]: E-posta
+                    - textbox "E-posta" [ref=f109e684]
+                  - generic [ref=f109e685]:
+                    - generic [ref=f109e686]: Web sitesi
+                    - textbox "Web sitesi" [ref=f109e687]
+              - region "Seriler, başlangıç ve taslak" [ref=f109e688]:
+                - generic [ref=f109e690]:
+                  - heading "Seriler, başlangıç ve taslak" [level=2] [ref=f109e691]
+                  - paragraph [ref=f109e692]: "Numara: seri (3 karakter) + yıl + 9 haneli sıra; e-Fatura ve e-Arşiv ayrı seri. Sıra yıl başında 1'den başlar, kesimde boşluksuz ilerler."
+                - generic [ref=f109e693]:
+                  - generic [ref=f109e695]:
+                    - generic [ref=f109e696]: Faturalama başlangıcı (bu günden önce kapananlar önceki sistemde faturalanmış sayılır)
+                    - textbox "Faturalama başlangıcı (bu günden önce kapananlar önceki sistemde faturalanmış sayılır)" [ref=f109e697]: 2026-12-04
+                  - generic [ref=f109e698]:
+                    - generic [ref=f109e699]: e-Fatura serisi (ör. FTR → FTR2026000000001)
+                    - textbox "e-Fatura serisi (ör. FTR → FTR2026000000001)" [ref=f109e700]: DFT
+                  - generic [ref=f109e701]:
+                    - generic [ref=f109e702]: e-Arşiv serisi (ör. EAR → EAR2026000000001)
+                    - textbox "e-Arşiv serisi (ör. EAR → EAR2026000000001)" [ref=f109e703]: DEA
+                  - generic [ref=f109e704]:
+                    - generic [ref=f109e705]: Fatura notu (her faturada)
+                    - textbox "Fatura notu (her faturada)" [ref=f109e706]
+                  - generic [ref=f109e707]:
+                    - generic [ref=f109e708]: Banka bilgisi (faturada)
+                    - textbox "Banka bilgisi (faturada)" [ref=f109e709]
+                - generic [ref=f109e711]:
+                  - checkbox "Folyo kapanınca fatura taslağı kendiliğinden açılsın" [checked] [ref=f109e713] [cursor=pointer]
+                  - generic [ref=f109e714] [cursor=pointer]: Folyo kapanınca fatura taslağı kendiliğinden açılsın
+              - region "Entegratör" [ref=f109e715]:
+                - generic [ref=f109e717]:
+                  - heading "Entegratör" [level=2] [ref=f109e718]
+                  - paragraph [ref=f109e719]: Faturalar özel entegratör üzerinden GİB'e gider. Gerçek entegratör adaptörü eklenince canlı ortam açılır.
+                - generic [ref=f109e720]:
+                  - generic [ref=f109e721]:
+                    - generic [ref=f109e722]: Entegratör
+                    - combobox "Entegratör" [ref=f109e724] [cursor=pointer]:
+                      - option "Test ortamı (GİB benzetimi)" [selected]
+                  - generic [ref=f109e725]:
+                    - generic [ref=f109e726]: Ortam
+                    - combobox "Ortam" [ref=f109e728] [cursor=pointer]:
+                      - option "Test" [selected]
+                      - option "Canlı (gerçek entegratör gerekir)"
+                  - generic [ref=f109e729]:
+                    - generic [ref=f109e730]: Gönderici birim etiketi (entegratör verir)
+                    - textbox "Gönderici birim etiketi (entegratör verir)" [ref=f109e731]:
+                      - /placeholder: urn:mail:defaultgb@…
+              - region "Vergi kodları" [ref=f109e732]:
+                - generic [ref=f109e734]:
+                  - heading "Vergi kodları" [level=2] [ref=f109e735]
+                  - paragraph [ref=f109e736]: "Otelin vergi satırları GİB vergi koduna eşlenir: KDV 0015, konaklama vergisi 0059. Eşlenmemiş vergi taşıyan satır faturalanamaz."
+                - table [ref=f109e737]:
+                  - rowgroup [ref=f109e738]:
+                    - row [ref=f109e739]:
+                      - columnheader "Vergi" [ref=f109e740]
+                      - columnheader "Oran" [ref=f109e741]
+                      - columnheader "Fiyata" [ref=f109e742]
+                      - columnheader "GİB kodu" [ref=f109e743]
+                  - rowgroup [ref=f109e744]:
+                    - row [ref=f109e745]:
+                      - cell "KDV" [ref=f109e746]
+                      - cell "%10" [ref=f109e747]
+                      - cell "dahil" [ref=f109e748]
+                      - cell [ref=f109e749]:
+                        - combobox "KDV GİB kodu" [ref=f109e752] [cursor=pointer]:
+                          - option "Eşlenmedi"
+                          - option "0015 · KDV" [selected]
+                          - option "0059 · Konaklama vergisi"
+              - button "Kaydet" [ref=f109e754]
+            - region "Test ortamı mükellefleri" [ref=f109e757]:
+              - generic [ref=f109e759]:
+                - heading "Test ortamı mükellefleri" [level=2] [ref=f109e760]
+                - paragraph [ref=f109e761]: "Benzetimin GİB kayıtlı kullanıcı listesi: buradaki vergi no e-Fatura mükellefi sayılır (posta kutusu etiketiyle); listede olmayan herkes e-Arşiv alıcısıdır."
+              - generic [ref=f109e762]:
+                - generic [ref=f109e763]:
+                  - generic [ref=f109e764]: Vergi no
+                  - textbox "Vergi no" [ref=f109e765]
+                - generic [ref=f109e766]:
+                  - generic [ref=f109e767]: Ünvan
+                  - textbox "Ünvan" [ref=f109e768]
+                - generic [ref=f109e769]:
+                  - generic [ref=f109e770]: Posta kutusu etiketi
+                  - textbox "Posta kutusu etiketi" [ref=f109e771]:
+                    - /placeholder: urn:mail:defaultpk@…
+                - generic [ref=f109e772]:
+                  - generic [ref=f109e773]: Benzetimde GİB
+                  - combobox "Benzetimde GİB" [ref=f109e775] [cursor=pointer]:
+                    - option "Kabul eder" [selected]
+                    - option "GİB reddeder (şema hatası)"
+                    - option "Posta kutusu bulunamaz"
+                    - option "Entegratöre ulaşılamaz (geçici hata)"
+                - button "Ekle" [ref=f109e777]
+  - status:
+    - generic [ref=f109e780]:
+      - generic [ref=f109e785]: Fatura ayarları kaydedildi
+      - button "Bildirimi kapat" [ref=f109e786]

@@ -1,0 +1,43 @@
+- generic [ref=f155e2]:
+  - generic [ref=f155e654]:
+    - complementary [ref=f155e655]:
+      - generic [ref=f155e656]:
+        - generic [ref=f155e657]: Flex
+        - text: Hotel
+      - generic [ref=f155e658]:
+        - heading "Otel operasyonunuz tek panelde." [level=1] [ref=f155e659]
+        - list [ref=f155e660]:
+          - listitem [ref=f155e661]:
+            - generic [ref=f155e667]:
+              - generic [ref=f155e668]: Oda envanteri
+              - generic [ref=f155e669]: Doluluk, kat hizmeti ve arıza kayıtları tek listede.
+          - listitem [ref=f155e670]:
+            - generic [ref=f155e675]:
+              - generic [ref=f155e676]: Müsaitlik takvimi
+              - generic [ref=f155e677]: Oda tipi bazında gün gün boş oda görünümü.
+          - listitem [ref=f155e678]:
+            - generic [ref=f155e683]:
+              - generic [ref=f155e684]: Oda atama
+              - generic [ref=f155e685]: Bekleyen rezervasyonlara önerili veya otomatik atama.
+      - paragraph [ref=f155e686]: FlexAI · FlexHotel yönetim paneli
+    - main [ref=f155e687]:
+      - generic [ref=f155e688]:
+        - group "Arayüz dili" [ref=f155e689]:
+          - button "Türkçe" [pressed] [ref=f155e690]
+          - button "English" [ref=f155e691]
+        - generic [ref=f155e692]:
+          - heading "Giriş yap" [level=2] [ref=f155e693]
+          - paragraph [ref=f155e694]: Devam etmek için hesabınızla oturum açın.
+          - generic [ref=f155e695]:
+            - generic [ref=f155e696]:
+              - generic [ref=f155e697]: E-posta
+              - textbox "E-posta" [ref=f155e698]:
+                - /placeholder: ornek@otel.com
+                - text: admin@hotel.local
+            - generic [ref=f155e699]:
+              - generic [ref=f155e700]: Şifre
+              - generic [ref=f155e701]:
+                - textbox "Şifre" [active] [ref=f155e702]: admin123
+                - button "Şifreyi göster" [ref=f155e704]
+            - button "Giriş yap" [ref=f155e708]
+  - status

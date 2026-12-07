@@ -1,0 +1,687 @@
+- generic [ref=f9e2]:
+  - generic [ref=f9e6]:
+    - link "İçeriğe geç" [ref=f9e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f9e8]:
+      - generic [ref=f9e9]:
+        - generic [ref=f9e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f9e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f9e12]:
+              - generic [ref=f9e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f9e14]
+        - generic [ref=f9e22]:
+          - generic [ref=f9e23]: Demo Otel
+          - generic [ref=f9e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f9e25]:
+          - generic [ref=f9e26]:
+            - paragraph [ref=f9e27]: Genel
+            - list [ref=f9e28]:
+              - listitem [ref=f9e29]:
+                - link "Panel" [ref=f9e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f9e38]:
+                - link "Görevler 5 manuel görev açık, 5 tanesini kimse üstlenmedi" [ref=f9e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f9e43]: Görevler
+                  - generic [aria-hidden] [ref=f9e44]: "5"
+                  - generic [ref=f9e45]: 5 manuel görev açık, 5 tanesini kimse üstlenmedi
+              - listitem [ref=f9e46]:
+                - link "Kılavuz" [ref=f9e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f9e52]:
+            - paragraph [ref=f9e53]: Ön büro
+            - list [ref=f9e54]:
+              - listitem [ref=f9e55]:
+                - button "Giriş / çıkış" [ref=f9e56]
+              - listitem [ref=f9e63]:
+                - button "Rezervasyonlar" [expanded] [ref=f9e64]
+                - list [ref=f9e70]:
+                  - listitem [ref=f9e71]:
+                    - link "Liste" [ref=f9e72] [cursor=pointer]:
+                      - /url: /rezervasyonlar/liste
+                  - listitem [ref=f9e73]:
+                    - link "Yeni rezervasyon" [ref=f9e74] [cursor=pointer]:
+                      - /url: /rezervasyonlar/yeni
+                  - listitem [ref=f9e75]:
+                    - link "Bekleme listesi" [ref=f9e76] [cursor=pointer]:
+                      - /url: /rezervasyonlar/bekleme-listesi
+                  - listitem [ref=f9e77]:
+                    - link "Gruplar" [ref=f9e78] [cursor=pointer]:
+                      - /url: /gruplar
+              - listitem [ref=f9e79]:
+                - link "Oda planı" [ref=f9e80] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f9e86]:
+                - button "Odalar" [ref=f9e87]
+              - listitem [ref=f9e95]:
+                - link "Misafirler" [ref=f9e96] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f9e103]:
+                - link "Folyolar" [ref=f9e104] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f9e110]:
+                - button "Kasa" [ref=f9e111]
+              - listitem [ref=f9e118]:
+                - link "Sanal POS" [ref=f9e119] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f9e124]:
+                - link "KBS" [ref=f9e125] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f9e131]:
+                - link "Mesajlar" [ref=f9e132] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f9e137]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f9e138] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f9e144]: İstekler
+                  - generic [aria-hidden] [ref=f9e145]: "1"
+                  - generic [ref=f9e146]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f9e147]:
+                - button "Gün kapanış" [ref=f9e148]
+          - generic [ref=f9e155]:
+            - paragraph [ref=f9e156]: Kat ve teknik
+            - list [ref=f9e157]:
+              - listitem [ref=f9e158]:
+                - button "Kat hizmetleri" [ref=f9e159]
+              - listitem [ref=f9e166]:
+                - button "Minibar & çamaşır" [ref=f9e167]
+              - listitem [ref=f9e174]:
+                - link "Toplanacak tepsiler" [ref=f9e175] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f9e180]:
+                - link "Kayıp eşya" [ref=f9e181] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f9e188]:
+                - button "Teknik servis" [ref=f9e189]
+          - generic [ref=f9e195]:
+            - paragraph [ref=f9e196]: Satış ve pazarlama
+            - list [ref=f9e197]:
+              - listitem [ref=f9e198]:
+                - link "Satış CRM" [ref=f9e199] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f9e204]:
+                - link "Acenteler" [ref=f9e205] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f9e211]:
+                - link "Acente primleri" [ref=f9e212] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f9e218]:
+                - link "Kanallar" [ref=f9e219] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f9e225]:
+                - link "Promosyonlar" [ref=f9e226] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f9e233]:
+                - link "Sadakat" [ref=f9e234] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f9e239]:
+                - link "Anketler" [ref=f9e240] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f9e245]:
+                - link "Yorumlar" [ref=f9e246] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f9e251]:
+            - paragraph [ref=f9e252]: Yiyecek, içecek ve etkinlik
+            - list [ref=f9e253]:
+              - listitem [ref=f9e254]:
+                - button "Restoran" [ref=f9e255]
+              - listitem [ref=f9e262]:
+                - button "Mutfak" [ref=f9e263]
+              - listitem [ref=f9e269]:
+                - link "Etkinlikler" [ref=f9e270] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f9e276]:
+                - link "Spa" [ref=f9e277] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f9e283]:
+            - paragraph [ref=f9e284]: Finans ve raporlar
+            - list [ref=f9e285]:
+              - listitem [ref=f9e286]:
+                - button "Faturalar" [ref=f9e287]
+              - listitem [ref=f9e294]:
+                - button "Ön muhasebe" [ref=f9e295]
+              - listitem [ref=f9e302]:
+                - button "Genel muhasebe" [ref=f9e303]
+              - listitem [ref=f9e309]:
+                - link "Bütçe" [ref=f9e310] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f9e316]:
+                - button "Raporlar" [ref=f9e317]
+          - generic [ref=f9e324]:
+            - paragraph [ref=f9e325]: Satın alma ve stok
+            - list [ref=f9e326]:
+              - listitem [ref=f9e327]:
+                - button "Satın alma" [ref=f9e328]
+              - listitem [ref=f9e336]:
+                - button "Stok" [ref=f9e337]
+              - listitem [ref=f9e345]:
+                - button "Demirbaş" [ref=f9e346]
+          - generic [ref=f9e353]:
+            - paragraph [ref=f9e354]: Personel
+            - list [ref=f9e355]:
+              - listitem [ref=f9e356]:
+                - link "Personel" [ref=f9e357] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f9e364]:
+                - button "Bordro" [ref=f9e365]
+              - listitem [ref=f9e372]:
+                - button "İK" [ref=f9e373]
+              - listitem [ref=f9e380]:
+                - link "İzinlerim" [ref=f9e381] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f9e387]:
+            - paragraph [ref=f9e388]: Yönetim
+            - list [ref=f9e389]:
+              - listitem [ref=f9e390]:
+                - button "Onaylar" [ref=f9e391]
+              - listitem [ref=f9e397]:
+                - link "Fiyat önerileri" [ref=f9e398] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f9e404]:
+                - button "Bildirimler" [ref=f9e405]
+              - listitem [ref=f9e412]:
+                - button "Aktivite" [ref=f9e413]
+              - listitem [ref=f9e419]:
+                - link "Excel'den yükle" [ref=f9e420] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f9e425]:
+                - link "Eski sistemden geçiş" [ref=f9e426] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f9e432]:
+                - button "Zincir" [ref=f9e433]
+              - listitem [ref=f9e440]:
+                - button "Donanım" [ref=f9e441]
+              - listitem [ref=f9e448]:
+                - button "Entegrasyon" [ref=f9e449]
+              - listitem [ref=f9e456]:
+                - link "Aktörler" [ref=f9e457] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f9e464]:
+                - button "Ayarlar" [ref=f9e465]
+    - generic [ref=f9e472]:
+      - banner [ref=f9e473]:
+        - generic [ref=f9e474]:
+          - button "Menüyü aç" [ref=f9e475]
+          - navigation "Konum" [ref=f9e478]:
+            - list [ref=f9e479]:
+              - listitem [ref=f9e480]:
+                - generic [ref=f9e481]: Ön büro
+              - listitem [ref=f9e484]:
+                - generic [ref=f9e485]: Rezervasyonlar
+              - listitem [ref=f9e488]:
+                - generic [ref=f9e489]: Liste
+        - generic [ref=f9e490]:
+          - link "17 iş onay bekliyor" [ref=f9e491] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f9e494]: "17"
+            - generic [ref=f9e495]: onay
+          - generic [ref=f9e496]:
+            - button "Uyarılar, 87 yeni" [ref=f9e497]:
+              - generic [aria-hidden] [ref=f9e501]: "87"
+            - generic [ref=f9e502]: 87 yeni uyarı
+          - button "Tam ekran" [ref=f9e503]
+          - button "Admin Yönetici" [ref=f9e507]:
+            - generic [aria-hidden] [ref=f9e508]: A
+            - generic [ref=f9e509]:
+              - generic [ref=f9e510]: Admin
+              - generic [ref=f9e511]: Yönetici
+      - main [ref=f9e514]:
+        - generic [ref=f9e516]:
+          - generic [ref=f9e518]:
+            - heading "Rezervasyonlar" [level=1] [ref=f9e519]
+            - paragraph [ref=f9e520]: Rezervasyon açın, düzenleyin, iptal edin. Müsaitlik ve fiyat sistemce hesaplanır; yer yoksa misafiri bekleme listesine alın.
+          - navigation "Rezervasyon sayfaları" [ref=f9e521]:
+            - list [ref=f9e522]:
+              - listitem [ref=f9e523]:
+                - link "Liste" [ref=f9e524] [cursor=pointer]:
+                  - /url: /rezervasyonlar/liste
+              - listitem [ref=f9e527]:
+                - link "Yeni rezervasyon" [ref=f9e528] [cursor=pointer]:
+                  - /url: /rezervasyonlar/yeni
+              - listitem [ref=f9e531]:
+                - link "Bekleme listesi" [ref=f9e532] [cursor=pointer]:
+                  - /url: /rezervasyonlar/bekleme-listesi
+              - listitem [ref=f9e536]:
+                - link "Gruplar" [ref=f9e537] [cursor=pointer]:
+                  - /url: /gruplar
+          - generic [ref=f9e542]:
+            - group "Görünüm" [ref=f9e543]:
+              - button "Tümü" [pressed] [ref=f9e544]
+              - button "Bugün gelecek" [ref=f9e545]
+              - button "Bugün gidecek" [ref=f9e546]
+              - button "İçeride" [ref=f9e547]
+              - button "Gelecek" [ref=f9e548]
+              - button "Opsiyonlu" [ref=f9e549]
+              - link [ref=f9e550] [cursor=pointer]:
+                - /url: /rezervasyonlar/yeni
+                - button "Yeni rezervasyon" [ref=f9e551]
+            - generic [ref=f9e554]:
+              - generic [ref=f9e555]:
+                - generic [ref=f9e556]: Ara
+                - searchbox "Ara" [ref=f9e557]
+              - generic [ref=f9e558]:
+                - generic [ref=f9e559]: Durum
+                - combobox "Durum" [ref=f9e561] [cursor=pointer]:
+                  - option "Tüm durumlar" [selected]
+                  - option "Bekliyor"
+                  - option "Onaylı"
+                  - option "Giriş yaptı"
+                  - option "Çıkış yaptı"
+                  - option "İptal"
+                  - option "Gelmedi"
+              - generic [ref=f9e562]:
+                - generic [ref=f9e563]: Oda tipi
+                - combobox "Oda tipi" [ref=f9e565] [cursor=pointer]:
+                  - option "Tüm tipler" [selected]
+                  - option "DLX — Deluxe Oda"
+                  - option "STD — Standart Oda"
+                  - option "SUIT — Suit"
+              - generic [ref=f9e566]:
+                - generic [ref=f9e567]: Kaynak
+                - combobox "Kaynak" [ref=f9e569] [cursor=pointer]:
+                  - option "Tüm kaynaklar" [selected]
+                  - option "Resepsiyon (yüz yüze)"
+                  - option "Telefon"
+                  - option "E-posta"
+                  - option "Acente"
+                  - option "Web chat"
+                  - option "WhatsApp"
+                  - option "Web sitesi"
+                  - option "Online kanal (OTA)"
+                  - option "Dış sistem (API)"
+                  - option "Eski sistemden göç"
+              - generic [ref=f9e570]:
+                - generic [ref=f9e571]: Konaklama başlangıcı
+                - textbox "Konaklama başlangıcı" [ref=f9e572]
+              - generic [ref=f9e573]:
+                - generic [ref=f9e574]: Konaklama bitişi
+                - textbox "Konaklama bitişi" [ref=f9e575]
+              - generic [ref=f9e576]: Canlı
+            - paragraph [ref=f9e579]: 2000'den fazla kayıt var; yalnızca ilk 2000 sayıldı. Eski kayıtlar için arama ya da tarih aralığı kullanın.
+            - generic [ref=f9e580]:
+              - table [ref=f9e582]:
+                - rowgroup [ref=f9e583]:
+                  - row [ref=f9e584]:
+                    - columnheader "Onay kodu" [ref=f9e585]
+                    - columnheader "Misafir" [ref=f9e586]
+                    - columnheader "Konaklama" [ref=f9e587]
+                    - columnheader "Oda" [ref=f9e588]
+                    - columnheader "Kişi" [ref=f9e589]
+                    - columnheader "Tutar" [ref=f9e590]
+                    - columnheader "Durum" [ref=f9e591]
+                    - columnheader "Kaynak" [ref=f9e592]
+                - rowgroup [ref=f9e593]:
+                  - row [ref=f9e594]:
+                    - cell [ref=f9e595]:
+                      - link "DEMO-VJEYFX" [ref=f9e596] [cursor=pointer]:
+                        - /url: /rezervasyonlar/a44ea76d-0987-48cd-80cf-eb8e28d5aace
+                    - cell "Elif Yılmaz" [ref=f9e597]
+                    - cell "20 Ara 2026 – 23 Ara 2026(3 gece)" [ref=f9e600]
+                    - cell "DLX· 201" [ref=f9e602]:
+                      - generic [ref=f9e603]:
+                        - text: DLX
+                        - generic [ref=f9e604]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e605]
+                    - cell "10.500,00 TRY" [ref=f9e607]
+                    - cell "Onaylı" [ref=f9e608]
+                    - cell "Web chat" [ref=f9e611]
+                  - row [ref=f9e613]:
+                    - cell [ref=f9e614]:
+                      - link "DEMO-CQVDKU" [ref=f9e615] [cursor=pointer]:
+                        - /url: /rezervasyonlar/45afe863-05fc-42c1-8ec7-6452961e9c22
+                    - cell "Test Misafir" [ref=f9e616]
+                    - cell "04 Ara 2026 – 05 Ara 2026(1 gece)" [ref=f9e619]
+                    - cell "STD· 112" [ref=f9e621]:
+                      - generic [ref=f9e622]:
+                        - text: STD
+                        - generic [ref=f9e623]: · 112
+                    - cell "2 yetişkin · BB" [ref=f9e624]
+                    - cell "2.500,00 TRY" [ref=f9e626]
+                    - cell "Çıkış yaptı" [ref=f9e627]
+                    - cell "Resepsiyon (yüz yüze)" [ref=f9e630]
+                  - row [ref=f9e632]:
+                    - cell [ref=f9e633]:
+                      - link "DEMO-43AJ37" [ref=f9e634] [cursor=pointer]:
+                        - /url: /rezervasyonlar/5584f2ee-74c5-44be-85e8-731985e6f1f2
+                    - cell "Rez25 Gocrez" [ref=f9e635]
+                    - cell "27 Şub 2027 – 02 Mar 2027(3 gece)" [ref=f9e638]
+                    - cell "DLX· 201" [ref=f9e640]:
+                      - generic [ref=f9e641]:
+                        - text: DLX
+                        - generic [ref=f9e642]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e643]
+                    - cell "25.500,50 TRY" [ref=f9e645]
+                    - cell "Onaylı" [ref=f9e646]
+                    - cell "Acente Sunway Reisen (Almanya)" [ref=f9e649]:
+                      - generic [ref=f9e650]:
+                        - text: Acente
+                        - generic [ref=f9e651]: Sunway Reisen (Almanya)
+                  - row [ref=f9e652]:
+                    - cell [ref=f9e653]:
+                      - link "DEMO-YT4HDE" [ref=f9e654] [cursor=pointer]:
+                        - /url: /rezervasyonlar/070bbd26-7323-455a-88f1-41c12a600681
+                    - cell "Rez24 Gocrez" [ref=f9e655]
+                    - cell "26 Şub 2027 – 01 Mar 2027(3 gece)" [ref=f9e658]
+                    - cell "STD· 102" [ref=f9e660]:
+                      - generic [ref=f9e661]:
+                        - text: STD
+                        - generic [ref=f9e662]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e663]
+                    - cell "24.500,50 TRY" [ref=f9e665]
+                    - cell "Onaylı" [ref=f9e666]
+                    - cell "Eski sistemden göç" [ref=f9e669]
+                  - row [ref=f9e671]:
+                    - cell [ref=f9e672]:
+                      - link "DEMO-H3EDAU" [ref=f9e673] [cursor=pointer]:
+                        - /url: /rezervasyonlar/719887c7-06a3-48cc-bd5f-a1135c42abd8
+                    - cell "Rez23 Gocrez" [ref=f9e674]
+                    - cell "25 Şub 2027 – 28 Şub 2027(3 gece)" [ref=f9e677]
+                    - cell "SUIT· 301" [ref=f9e679]:
+                      - generic [ref=f9e680]:
+                        - text: SUIT
+                        - generic [ref=f9e681]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e682]
+                    - cell "23.500,50 TRY" [ref=f9e684]
+                    - cell "Onaylı" [ref=f9e685]
+                    - cell "Eski sistemden göç" [ref=f9e688]
+                  - row [ref=f9e690]:
+                    - cell [ref=f9e691]:
+                      - link "DEMO-CWMDFU" [ref=f9e692] [cursor=pointer]:
+                        - /url: /rezervasyonlar/16d75a1d-32b7-49f3-b049-c28ee1155af3
+                    - cell "Rez22 Gocrez" [ref=f9e693]
+                    - cell "24 Şub 2027 – 27 Şub 2027(3 gece)" [ref=f9e696]
+                    - cell "STD· 101" [ref=f9e698]:
+                      - generic [ref=f9e699]:
+                        - text: STD
+                        - generic [ref=f9e700]: · 101
+                    - cell "2 yetişkin · HB" [ref=f9e701]
+                    - cell "22.500,50 TRY" [ref=f9e703]
+                    - cell "Onaylı" [ref=f9e704]
+                    - cell "Eski sistemden göç" [ref=f9e707]
+                  - row [ref=f9e709]:
+                    - cell [ref=f9e710]:
+                      - link "DEMO-YMKEKN" [ref=f9e711] [cursor=pointer]:
+                        - /url: /rezervasyonlar/49ac7fb9-d92e-43e2-be84-118366edbddf
+                    - cell "Rez21 Gocrez" [ref=f9e712]
+                    - cell "23 Şub 2027 – 26 Şub 2027(3 gece)" [ref=f9e715]
+                    - cell "DLX· 201" [ref=f9e717]:
+                      - generic [ref=f9e718]:
+                        - text: DLX
+                        - generic [ref=f9e719]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e720]
+                    - cell "21.500,50 TRY" [ref=f9e722]
+                    - cell "Onaylı" [ref=f9e723]
+                    - cell "Eski sistemden göç" [ref=f9e726]
+                  - row [ref=f9e728]:
+                    - cell [ref=f9e729]:
+                      - link "DEMO-YRHVJC" [ref=f9e730] [cursor=pointer]:
+                        - /url: /rezervasyonlar/87c86f03-eba4-4919-a32e-f4e30bc1f711
+                    - cell "Rez20 Gocrez" [ref=f9e731]
+                    - cell "22 Şub 2027 – 25 Şub 2027(3 gece)" [ref=f9e734]
+                    - cell "STD· 102" [ref=f9e736]:
+                      - generic [ref=f9e737]:
+                        - text: STD
+                        - generic [ref=f9e738]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e739]
+                    - cell "20.500,50 TRY" [ref=f9e741]
+                    - cell "Onaylı" [ref=f9e742]
+                    - cell "Acente Sunway Reisen (Almanya)" [ref=f9e745]:
+                      - generic [ref=f9e746]:
+                        - text: Acente
+                        - generic [ref=f9e747]: Sunway Reisen (Almanya)
+                  - row [ref=f9e748]:
+                    - cell [ref=f9e749]:
+                      - link "DEMO-CXPVHW" [ref=f9e750] [cursor=pointer]:
+                        - /url: /rezervasyonlar/5251133e-9348-45fe-8dd6-8cf5c861f74d
+                    - cell "Rez19 Gocrez" [ref=f9e751]
+                    - cell "21 Şub 2027 – 24 Şub 2027(3 gece)" [ref=f9e754]
+                    - cell "SUIT· 301" [ref=f9e756]:
+                      - generic [ref=f9e757]:
+                        - text: SUIT
+                        - generic [ref=f9e758]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e759]
+                    - cell "19.500,50 TRY" [ref=f9e761]
+                    - cell "Onaylı" [ref=f9e762]
+                    - cell "Eski sistemden göç" [ref=f9e765]
+                  - row [ref=f9e767]:
+                    - cell [ref=f9e768]:
+                      - link "DEMO-W3RWMP" [ref=f9e769] [cursor=pointer]:
+                        - /url: /rezervasyonlar/3e7b5415-17d9-4a0b-82b0-917872617b8a
+                    - cell "Rez18 Gocrez" [ref=f9e770]
+                    - cell "20 Şub 2027 – 23 Şub 2027(3 gece)" [ref=f9e773]
+                    - cell "STD· 101" [ref=f9e775]:
+                      - generic [ref=f9e776]:
+                        - text: STD
+                        - generic [ref=f9e777]: · 101
+                    - cell "2 yetişkin · HB" [ref=f9e778]
+                    - cell "18.500,50 TRY" [ref=f9e780]
+                    - cell "Onaylı" [ref=f9e781]
+                    - cell "Eski sistemden göç" [ref=f9e784]
+                  - row [ref=f9e786]:
+                    - cell [ref=f9e787]:
+                      - link "DEMO-WCFYPU" [ref=f9e788] [cursor=pointer]:
+                        - /url: /rezervasyonlar/7553c702-77e4-44ff-8a20-8ff5da27451d
+                    - cell "Rez17 Gocrez" [ref=f9e789]
+                    - cell "19 Şub 2027 – 22 Şub 2027(3 gece)" [ref=f9e792]
+                    - cell "DLX· 201" [ref=f9e794]:
+                      - generic [ref=f9e795]:
+                        - text: DLX
+                        - generic [ref=f9e796]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e797]
+                    - cell "17.500,50 TRY" [ref=f9e799]
+                    - cell "Onaylı" [ref=f9e800]
+                    - cell "Eski sistemden göç" [ref=f9e803]
+                  - row [ref=f9e805]:
+                    - cell [ref=f9e806]:
+                      - link "DEMO-4XUK7X" [ref=f9e807] [cursor=pointer]:
+                        - /url: /rezervasyonlar/4ee4d5a7-4609-4890-8711-e9d360996849
+                    - cell "Rez16 Gocrez" [ref=f9e808]
+                    - cell "18 Şub 2027 – 21 Şub 2027(3 gece)" [ref=f9e811]
+                    - cell "STD· 102" [ref=f9e813]:
+                      - generic [ref=f9e814]:
+                        - text: STD
+                        - generic [ref=f9e815]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e816]
+                    - cell "16.500,50 TRY" [ref=f9e818]
+                    - cell "Onaylı" [ref=f9e819]
+                    - cell "Eski sistemden göç" [ref=f9e822]
+                  - row [ref=f9e824]:
+                    - cell [ref=f9e825]:
+                      - link "DEMO-KX3XUR" [ref=f9e826] [cursor=pointer]:
+                        - /url: /rezervasyonlar/bed691fb-d177-4f07-b0cc-b2d969b57f1c
+                    - cell "Rez15 Gocrez" [ref=f9e827]
+                    - cell "17 Şub 2027 – 20 Şub 2027(3 gece)" [ref=f9e830]
+                    - cell "SUIT· 301" [ref=f9e832]:
+                      - generic [ref=f9e833]:
+                        - text: SUIT
+                        - generic [ref=f9e834]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e835]
+                    - cell "15.500,50 TRY" [ref=f9e837]
+                    - cell "Onaylı" [ref=f9e838]
+                    - cell "Acente Sunway Reisen (Almanya)" [ref=f9e841]:
+                      - generic [ref=f9e842]:
+                        - text: Acente
+                        - generic [ref=f9e843]: Sunway Reisen (Almanya)
+                  - row [ref=f9e844]:
+                    - cell [ref=f9e845]:
+                      - link "DEMO-4E3PFC" [ref=f9e846] [cursor=pointer]:
+                        - /url: /rezervasyonlar/7682dd07-c030-462c-9d89-ec72c4b63a21
+                    - cell "Rez14 Gocrez" [ref=f9e847]
+                    - cell "16 Şub 2027 – 19 Şub 2027(3 gece)" [ref=f9e850]
+                    - cell "STD· 101" [ref=f9e852]:
+                      - generic [ref=f9e853]:
+                        - text: STD
+                        - generic [ref=f9e854]: · 101
+                    - cell "2 yetişkin · HB" [ref=f9e855]
+                    - cell "14.500,50 TRY" [ref=f9e857]
+                    - cell "Onaylı" [ref=f9e858]
+                    - cell "Eski sistemden göç" [ref=f9e861]
+                  - row [ref=f9e863]:
+                    - cell [ref=f9e864]:
+                      - link "DEMO-YTQRNK" [ref=f9e865] [cursor=pointer]:
+                        - /url: /rezervasyonlar/96d57b25-2c2e-4c5b-b49c-0b7bd60188d8
+                    - cell "Rez13 Gocrez" [ref=f9e866]
+                    - cell "15 Şub 2027 – 18 Şub 2027(3 gece)" [ref=f9e869]
+                    - cell "DLX· 201" [ref=f9e871]:
+                      - generic [ref=f9e872]:
+                        - text: DLX
+                        - generic [ref=f9e873]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e874]
+                    - cell "13.500,50 TRY" [ref=f9e876]
+                    - cell "Onaylı" [ref=f9e877]
+                    - cell "Eski sistemden göç" [ref=f9e880]
+                  - row [ref=f9e882]:
+                    - cell [ref=f9e883]:
+                      - link "DEMO-CDXFT3" [ref=f9e884] [cursor=pointer]:
+                        - /url: /rezervasyonlar/a77de146-9e87-4994-92f4-b06e8d492a4c
+                    - cell "Rez12 Gocrez" [ref=f9e885]
+                    - cell "14 Şub 2027 – 17 Şub 2027(3 gece)" [ref=f9e888]
+                    - cell "STD· 102" [ref=f9e890]:
+                      - generic [ref=f9e891]:
+                        - text: STD
+                        - generic [ref=f9e892]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e893]
+                    - cell "12.500,50 TRY" [ref=f9e895]
+                    - cell "Onaylı" [ref=f9e896]
+                    - cell "Eski sistemden göç" [ref=f9e899]
+                  - row [ref=f9e901]:
+                    - cell [ref=f9e902]:
+                      - link "DEMO-FVAN7P" [ref=f9e903] [cursor=pointer]:
+                        - /url: /rezervasyonlar/f686ff11-cd3c-4847-ae2b-e597451c5668
+                    - cell "Rez11 Gocrez" [ref=f9e904]
+                    - cell "13 Şub 2027 – 16 Şub 2027(3 gece)" [ref=f9e907]
+                    - cell "SUIT· 301" [ref=f9e909]:
+                      - generic [ref=f9e910]:
+                        - text: SUIT
+                        - generic [ref=f9e911]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e912]
+                    - cell "11.500,50 TRY" [ref=f9e914]
+                    - cell "Onaylı" [ref=f9e915]
+                    - cell "Eski sistemden göç" [ref=f9e918]
+                  - row [ref=f9e920]:
+                    - cell [ref=f9e921]:
+                      - link "DEMO-TUFAPQ" [ref=f9e922] [cursor=pointer]:
+                        - /url: /rezervasyonlar/ac5df4df-c465-4dc4-8e89-5f0b7fea7084
+                    - cell "Rez10 Gocrez" [ref=f9e923]
+                    - cell "12 Şub 2027 – 15 Şub 2027(3 gece)" [ref=f9e926]
+                    - cell "STD· 101" [ref=f9e928]:
+                      - generic [ref=f9e929]:
+                        - text: STD
+                        - generic [ref=f9e930]: · 101
+                    - cell "2 yetişkin · HB" [ref=f9e931]
+                    - cell "10.500,50 TRY" [ref=f9e933]
+                    - cell "Onaylı" [ref=f9e934]
+                    - cell "Acente Sunway Reisen (Almanya)" [ref=f9e937]:
+                      - generic [ref=f9e938]:
+                        - text: Acente
+                        - generic [ref=f9e939]: Sunway Reisen (Almanya)
+                  - row [ref=f9e940]:
+                    - cell [ref=f9e941]:
+                      - link "DEMO-UNXUDN" [ref=f9e942] [cursor=pointer]:
+                        - /url: /rezervasyonlar/9b82f8fb-e95c-48e3-a997-773b0a193f50
+                    - cell "Rez9 Gocrez" [ref=f9e943]
+                    - cell "11 Şub 2027 – 14 Şub 2027(3 gece)" [ref=f9e946]
+                    - cell "DLX· 201" [ref=f9e948]:
+                      - generic [ref=f9e949]:
+                        - text: DLX
+                        - generic [ref=f9e950]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e951]
+                    - cell "9.500,50 TRY" [ref=f9e953]
+                    - cell "Onaylı" [ref=f9e954]
+                    - cell "Eski sistemden göç" [ref=f9e957]
+                  - row [ref=f9e959]:
+                    - cell [ref=f9e960]:
+                      - link "DEMO-DMHV4T" [ref=f9e961] [cursor=pointer]:
+                        - /url: /rezervasyonlar/7f9239f7-f6c6-4e40-906e-7f0643c9c761
+                    - cell "Rez8 Gocrez" [ref=f9e962]
+                    - cell "10 Şub 2027 – 13 Şub 2027(3 gece)" [ref=f9e965]
+                    - cell "STD· 102" [ref=f9e967]:
+                      - generic [ref=f9e968]:
+                        - text: STD
+                        - generic [ref=f9e969]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e970]
+                    - cell "8.500,50 TRY" [ref=f9e972]
+                    - cell "Onaylı" [ref=f9e973]
+                    - cell "Eski sistemden göç" [ref=f9e976]
+                  - row [ref=f9e978]:
+                    - cell [ref=f9e979]:
+                      - link "DEMO-43EAYR" [ref=f9e980] [cursor=pointer]:
+                        - /url: /rezervasyonlar/667885b2-4ad6-490e-b489-a286119a74b4
+                    - cell "Rez7 Gocrez" [ref=f9e981]
+                    - cell "09 Şub 2027 – 12 Şub 2027(3 gece)" [ref=f9e984]
+                    - cell "SUIT· 301" [ref=f9e986]:
+                      - generic [ref=f9e987]:
+                        - text: SUIT
+                        - generic [ref=f9e988]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e989]
+                    - cell "7.500,50 TRY" [ref=f9e991]
+                    - cell "Onaylı" [ref=f9e992]
+                    - cell "Eski sistemden göç" [ref=f9e995]
+                  - row [ref=f9e997]:
+                    - cell [ref=f9e998]:
+                      - link "DEMO-UUPHHT" [ref=f9e999] [cursor=pointer]:
+                        - /url: /rezervasyonlar/300650bf-eef5-4e4d-b0ec-a71abe0bd373
+                    - cell "Rez6 Gocrez" [ref=f9e1000]
+                    - cell "08 Şub 2027 – 11 Şub 2027(3 gece)" [ref=f9e1003]
+                    - cell "STD· 101" [ref=f9e1005]:
+                      - generic [ref=f9e1006]:
+                        - text: STD
+                        - generic [ref=f9e1007]: · 101
+                    - cell "2 yetişkin · HB" [ref=f9e1008]
+                    - cell "6.500,50 TRY" [ref=f9e1010]
+                    - cell "Onaylı" [ref=f9e1011]
+                    - cell "Eski sistemden göç" [ref=f9e1014]
+                  - row [ref=f9e1016]:
+                    - cell [ref=f9e1017]:
+                      - link "DEMO-KPVCCQ" [ref=f9e1018] [cursor=pointer]:
+                        - /url: /rezervasyonlar/7aa2693b-faa5-47c1-a79e-fc8751ed8c5e
+                    - cell "Rez5 Gocrez" [ref=f9e1019]
+                    - cell "07 Şub 2027 – 10 Şub 2027(3 gece)" [ref=f9e1022]
+                    - cell "DLX· 201" [ref=f9e1024]:
+                      - generic [ref=f9e1025]:
+                        - text: DLX
+                        - generic [ref=f9e1026]: · 201
+                    - cell "2 yetişkin · BB" [ref=f9e1027]
+                    - cell "5.500,50 TRY" [ref=f9e1029]
+                    - cell "Onaylı" [ref=f9e1030]
+                    - cell "Acente Sunway Reisen (Almanya)" [ref=f9e1033]:
+                      - generic [ref=f9e1034]:
+                        - text: Acente
+                        - generic [ref=f9e1035]: Sunway Reisen (Almanya)
+                  - row [ref=f9e1036]:
+                    - cell [ref=f9e1037]:
+                      - link "DEMO-MAMQKU" [ref=f9e1038] [cursor=pointer]:
+                        - /url: /rezervasyonlar/197a06c1-9c56-49c2-a905-3ccd61d861a4
+                    - cell "Rez4 Gocrez" [ref=f9e1039]
+                    - cell "06 Şub 2027 – 09 Şub 2027(3 gece)" [ref=f9e1042]
+                    - cell "STD· 102" [ref=f9e1044]:
+                      - generic [ref=f9e1045]:
+                        - text: STD
+                        - generic [ref=f9e1046]: · 102
+                    - cell "2 yetişkin · HB" [ref=f9e1047]
+                    - cell "4.500,50 TRY" [ref=f9e1049]
+                    - cell "Onaylı" [ref=f9e1050]
+                    - cell "Eski sistemden göç" [ref=f9e1053]
+                  - row [ref=f9e1055]:
+                    - cell [ref=f9e1056]:
+                      - link "DEMO-YVPH4C" [ref=f9e1057] [cursor=pointer]:
+                        - /url: /rezervasyonlar/8b152690-1085-46b5-bc06-b4fc5fa337b5
+                    - cell "Rez3 Gocrez" [ref=f9e1058]
+                    - cell "05 Şub 2027 – 08 Şub 2027(3 gece)" [ref=f9e1061]
+                    - cell "SUIT· 301" [ref=f9e1063]:
+                      - generic [ref=f9e1064]:
+                        - text: SUIT
+                        - generic [ref=f9e1065]: · 301
+                    - cell "2 yetişkin · BB" [ref=f9e1066]
+                    - cell "3.500,50 TRY" [ref=f9e1068]
+                    - cell "Onaylı" [ref=f9e1069]
+                    - cell "Eski sistemden göç" [ref=f9e1072]
+              - generic [ref=f9e1074]:
+                - paragraph [ref=f9e1075]: Toplam 2000 kayıt
+                - navigation "Sayfalama" [ref=f9e1076]:
+                  - button "Önceki sayfa" [disabled]
+                  - generic [ref=f9e1077]: 1 / 80
+                  - button "Sonraki sayfa" [ref=f9e1078]
+  - status

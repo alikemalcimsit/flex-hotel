@@ -1,0 +1,581 @@
+- generic [ref=f26e2]:
+  - generic [ref=f26e6]:
+    - link "İçeriğe geç" [ref=f26e7] [cursor=pointer]:
+      - /url: "#main-content"
+    - complementary "Yan menü" [ref=f26e8]:
+      - generic [ref=f26e9]:
+        - generic [ref=f26e10]:
+          - link "FlexHotel — panel ana sayfası" [ref=f26e11] [cursor=pointer]:
+            - /url: /
+            - generic [ref=f26e12]:
+              - generic [ref=f26e13]: Flex
+              - text: Hotel
+          - button "Menüyü kapat" [ref=f26e14]
+        - generic [ref=f26e22]:
+          - generic [ref=f26e23]: Demo Otel
+          - generic [ref=f26e24]: "Kod: DEMO"
+        - navigation "Ana menü" [ref=f26e25]:
+          - generic [ref=f26e26]:
+            - paragraph [ref=f26e27]: Genel
+            - list [ref=f26e28]:
+              - listitem [ref=f26e29]:
+                - link "Panel" [ref=f26e30] [cursor=pointer]:
+                  - /url: /
+              - listitem [ref=f26e38]:
+                - link "Görevler 6 manuel görev açık, 6 tanesini kimse üstlenmedi" [ref=f26e39] [cursor=pointer]:
+                  - /url: /gorevler
+                  - generic [ref=f26e43]: Görevler
+                  - generic [aria-hidden] [ref=f26e44]: "6"
+                  - generic [ref=f26e45]: 6 manuel görev açık, 6 tanesini kimse üstlenmedi
+              - listitem [ref=f26e46]:
+                - link "Kılavuz" [ref=f26e47] [cursor=pointer]:
+                  - /url: /kilavuz
+          - generic [ref=f26e52]:
+            - paragraph [ref=f26e53]: Ön büro
+            - list [ref=f26e54]:
+              - listitem [ref=f26e55]:
+                - button "Giriş / çıkış" [ref=f26e56]
+              - listitem [ref=f26e63]:
+                - button "Rezervasyonlar" [ref=f26e64]
+              - listitem [ref=f26e70]:
+                - link "Oda planı" [ref=f26e71] [cursor=pointer]:
+                  - /url: /oda-plani
+              - listitem [ref=f26e77]:
+                - button "Odalar" [ref=f26e78]
+              - listitem [ref=f26e86]:
+                - link "Misafirler" [ref=f26e87] [cursor=pointer]:
+                  - /url: /misafirler
+              - listitem [ref=f26e94]:
+                - link "Folyolar" [ref=f26e95] [cursor=pointer]:
+                  - /url: /folyolar
+              - listitem [ref=f26e101]:
+                - button "Kasa" [ref=f26e102]
+              - listitem [ref=f26e109]:
+                - link "Sanal POS" [ref=f26e110] [cursor=pointer]:
+                  - /url: /sanal-pos
+              - listitem [ref=f26e115]:
+                - link "KBS" [ref=f26e116] [cursor=pointer]:
+                  - /url: /kbs
+              - listitem [ref=f26e122]:
+                - link "Mesajlar" [ref=f26e123] [cursor=pointer]:
+                  - /url: /mesajlar
+              - listitem [ref=f26e128]:
+                - link "İstekler 1 açık istek, 1 tanesi gecikmiş" [ref=f26e129] [cursor=pointer]:
+                  - /url: /istekler
+                  - generic [ref=f26e135]: İstekler
+                  - generic [aria-hidden] [ref=f26e136]: "1"
+                  - generic [ref=f26e137]: 1 açık istek, 1 tanesi gecikmiş
+              - listitem [ref=f26e138]:
+                - button "Gün kapanış" [ref=f26e139]
+          - generic [ref=f26e146]:
+            - paragraph [ref=f26e147]: Kat ve teknik
+            - list [ref=f26e148]:
+              - listitem [ref=f26e149]:
+                - button "Kat hizmetleri" [ref=f26e150]
+              - listitem [ref=f26e157]:
+                - button "Minibar & çamaşır" [ref=f26e158]
+              - listitem [ref=f26e165]:
+                - link "Toplanacak tepsiler" [ref=f26e166] [cursor=pointer]:
+                  - /url: /oda-servisi/tepsiler
+              - listitem [ref=f26e171]:
+                - link "Kayıp eşya" [ref=f26e172] [cursor=pointer]:
+                  - /url: /kayip-esya
+              - listitem [ref=f26e179]:
+                - button "Teknik servis" [ref=f26e180]
+          - generic [ref=f26e186]:
+            - paragraph [ref=f26e187]: Satış ve pazarlama
+            - list [ref=f26e188]:
+              - listitem [ref=f26e189]:
+                - link "Satış CRM" [ref=f26e190] [cursor=pointer]:
+                  - /url: /satis
+              - listitem [ref=f26e195]:
+                - link "Acenteler" [ref=f26e196] [cursor=pointer]:
+                  - /url: /acenteler
+              - listitem [ref=f26e202]:
+                - link "Acente primleri" [ref=f26e203] [cursor=pointer]:
+                  - /url: /acente-primleri
+              - listitem [ref=f26e209]:
+                - link "Kanallar" [ref=f26e210] [cursor=pointer]:
+                  - /url: /kanallar
+              - listitem [ref=f26e216]:
+                - link "Promosyonlar" [ref=f26e217] [cursor=pointer]:
+                  - /url: /promosyonlar
+              - listitem [ref=f26e224]:
+                - link "Sadakat" [ref=f26e225] [cursor=pointer]:
+                  - /url: /sadakat
+              - listitem [ref=f26e230]:
+                - link "Anketler" [ref=f26e231] [cursor=pointer]:
+                  - /url: /anketler
+              - listitem [ref=f26e236]:
+                - link "Yorumlar" [ref=f26e237] [cursor=pointer]:
+                  - /url: /yorumlar
+          - generic [ref=f26e242]:
+            - paragraph [ref=f26e243]: Yiyecek, içecek ve etkinlik
+            - list [ref=f26e244]:
+              - listitem [ref=f26e245]:
+                - button "Restoran" [ref=f26e246]
+              - listitem [ref=f26e253]:
+                - button "Mutfak" [ref=f26e254]
+              - listitem [ref=f26e260]:
+                - link "Etkinlikler" [ref=f26e261] [cursor=pointer]:
+                  - /url: /etkinlikler
+              - listitem [ref=f26e267]:
+                - link "Spa" [ref=f26e268] [cursor=pointer]:
+                  - /url: /spa
+          - generic [ref=f26e274]:
+            - paragraph [ref=f26e275]: Finans ve raporlar
+            - list [ref=f26e276]:
+              - listitem [ref=f26e277]:
+                - button "Faturalar" [ref=f26e278]
+              - listitem [ref=f26e285]:
+                - button "Ön muhasebe" [ref=f26e286]
+              - listitem [ref=f26e293]:
+                - button "Genel muhasebe" [ref=f26e294]
+              - listitem [ref=f26e300]:
+                - link "Bütçe" [ref=f26e301] [cursor=pointer]:
+                  - /url: /butce/plan
+              - listitem [ref=f26e307]:
+                - button "Raporlar" [ref=f26e308]
+          - generic [ref=f26e315]:
+            - paragraph [ref=f26e316]: Satın alma ve stok
+            - list [ref=f26e317]:
+              - listitem [ref=f26e318]:
+                - button "Satın alma" [ref=f26e319]
+              - listitem [ref=f26e327]:
+                - button "Stok" [ref=f26e328]
+              - listitem [ref=f26e336]:
+                - button "Demirbaş" [ref=f26e337]
+          - generic [ref=f26e344]:
+            - paragraph [ref=f26e345]: Personel
+            - list [ref=f26e346]:
+              - listitem [ref=f26e347]:
+                - link "Personel" [ref=f26e348] [cursor=pointer]:
+                  - /url: /personel
+              - listitem [ref=f26e355]:
+                - button "Bordro" [ref=f26e356]
+              - listitem [ref=f26e363]:
+                - button "İK" [ref=f26e364]
+              - listitem [ref=f26e371]:
+                - link "İzinlerim" [ref=f26e372] [cursor=pointer]:
+                  - /url: /ik/benim
+          - generic [ref=f26e378]:
+            - paragraph [ref=f26e379]: Yönetim
+            - list [ref=f26e380]:
+              - listitem [ref=f26e381]:
+                - button "Onaylar" [ref=f26e382]
+              - listitem [ref=f26e388]:
+                - link "Fiyat önerileri" [ref=f26e389] [cursor=pointer]:
+                  - /url: /fiyat-onerileri
+              - listitem [ref=f26e395]:
+                - button "Bildirimler" [ref=f26e396]
+              - listitem [ref=f26e403]:
+                - button "Aktivite" [ref=f26e404]
+              - listitem [ref=f26e410]:
+                - link "Excel'den yükle" [ref=f26e411] [cursor=pointer]:
+                  - /url: /ice-aktar
+              - listitem [ref=f26e416]:
+                - link "Eski sistemden geçiş" [ref=f26e417] [cursor=pointer]:
+                  - /url: /goc
+              - listitem [ref=f26e423]:
+                - button "Zincir" [ref=f26e424]
+              - listitem [ref=f26e431]:
+                - button "Donanım" [ref=f26e432]
+              - listitem [ref=f26e439]:
+                - button "Entegrasyon" [ref=f26e440]
+              - listitem [ref=f26e447]:
+                - link "Aktörler" [ref=f26e448] [cursor=pointer]:
+                  - /url: /aktorler
+              - listitem [ref=f26e455]:
+                - button "Ayarlar" [ref=f26e456]
+    - generic [ref=f26e463]:
+      - banner [ref=f26e464]:
+        - generic [ref=f26e465]:
+          - button "Menüyü aç" [ref=f26e466]
+          - navigation "Konum" [ref=f26e469]:
+            - list [ref=f26e470]:
+              - listitem [ref=f26e471]:
+                - generic [ref=f26e472]: Finans ve raporlar
+              - listitem [ref=f26e475]:
+                - generic [ref=f26e476]: Bütçe
+        - generic [ref=f26e477]:
+          - link "20 iş onay bekliyor" [ref=f26e478] [cursor=pointer]:
+            - /url: /onaylar/bekleyen
+            - generic [ref=f26e481]: "20"
+            - generic [ref=f26e482]: onay
+          - generic [ref=f26e483]:
+            - button "Uyarılar, 93 yeni" [ref=f26e484]:
+              - generic [aria-hidden] [ref=f26e488]: "93"
+            - generic [ref=f26e489]: 93 yeni uyarı
+          - button "Tam ekran" [ref=f26e490]
+          - button "Admin Yönetici" [ref=f26e494]:
+            - generic [aria-hidden] [ref=f26e495]: A
+            - generic [ref=f26e496]:
+              - generic [ref=f26e497]: Admin
+              - generic [ref=f26e498]: Yönetici
+      - main [ref=f26e501]:
+        - generic [ref=f26e503]:
+          - generic [ref=f26e505]:
+            - heading "Bütçe" [level=1] [ref=f26e506]
+            - paragraph [ref=f26e507]: "Yılın bütçesi ay ay: gelirler, doluluk ve ADR hedefleri, giderler. Tutarlar vergiler hariç, otelin para biriminde. Onaylanan bütçe kilitlenir; değişiklik revizeyle."
+          - navigation "Bütçe sayfaları" [ref=f26e508]:
+            - list [ref=f26e509]:
+              - listitem [ref=f26e510]:
+                - link "Bütçe" [ref=f26e511] [cursor=pointer]:
+                  - /url: /butce/plan?yil=2026
+              - listitem [ref=f26e515]:
+                - link "Gerçekleşen giderler" [ref=f26e516] [cursor=pointer]:
+                  - /url: /butce/gerceklesen?yil=2026
+              - listitem [ref=f26e520]:
+                - link "Sapma raporu" [ref=f26e521] [cursor=pointer]:
+                  - /url: /butce/sapma?yil=2026
+          - generic [ref=f26e526]:
+            - button "Önceki yıl" [ref=f26e527]
+            - generic [ref=f26e530]:
+              - generic [ref=f26e531]: Yıl
+              - combobox "Yıl" [ref=f26e533] [cursor=pointer]:
+                - option "2023"
+                - option "2024"
+                - option "2025"
+                - option "2026" [selected]
+                - option "2027"
+                - option "2028"
+                - option "2029"
+                - option "2030"
+                - option "2031"
+            - button "Sonraki yıl" [ref=f26e534]
+          - region "2026 · Onaylı (sürüm 1)" [ref=f26e537]:
+            - generic [ref=f26e538]:
+              - generic [ref=f26e539]:
+                - heading "2026 · Onaylı (sürüm 1)" [level=2] [ref=f26e540]
+                - paragraph [ref=f26e541]: 05 Eki 2026 tarihinde demo@hotel.local onayladı. Kilitli.
+              - generic [ref=f26e543]:
+                - button "Excel olarak indir" [ref=f26e544]
+                - button "Revize aç" [ref=f26e547]
+            - table "Bütçe planı, kalem × ay (TRY, vergiler hariç; doluluk yüzde)" [ref=f26e552]:
+              - caption [ref=f26e553]: Bütçe planı, kalem × ay (TRY, vergiler hariç; doluluk yüzde)
+              - rowgroup [ref=f26e554]:
+                - row [ref=f26e555]:
+                  - columnheader "Kalem" [ref=f26e556]
+                  - columnheader "Oca" [ref=f26e557]
+                  - columnheader "Şub" [ref=f26e558]
+                  - columnheader "Mar" [ref=f26e559]
+                  - columnheader "Nis" [ref=f26e560]
+                  - columnheader "May" [ref=f26e561]
+                  - columnheader "Haz" [ref=f26e562]
+                  - columnheader "Tem" [ref=f26e563]
+                  - columnheader "Ağu" [ref=f26e564]
+                  - columnheader "Eyl" [ref=f26e565]
+                  - columnheader "Eki" [ref=f26e566]
+                  - columnheader "Kas" [ref=f26e567]
+                  - columnheader "Ara" [ref=f26e568]
+                  - columnheader "Yıl" [ref=f26e569]
+              - rowgroup [ref=f26e570]:
+                - row [ref=f26e571]:
+                  - columnheader "Gelirler" [ref=f26e572]
+                - row [ref=f26e573]:
+                  - rowheader "Oda geliri" [ref=f26e574]
+                  - cell "1.859.881" [ref=f26e575]
+                  - cell "1.759.887" [ref=f26e576]
+                  - cell "2.446.629" [ref=f26e577]
+                  - cell "3.256.934" [ref=f26e578]
+                  - cell "4.096.166" [ref=f26e579]
+                  - cell "5.528.218" [ref=f26e580]
+                  - cell "7.362.029" [ref=f26e581]
+                  - cell "7.439.524" [ref=f26e582]
+                  - cell "5.656.781" [ref=f26e583]
+                  - cell "4.151.520" [ref=f26e584]
+                  - cell "2.458.771" [ref=f26e585]
+                  - cell "2.629.296" [ref=f26e586]
+                  - cell "48.645.636" [ref=f26e587]
+                - row [ref=f26e588]:
+                  - rowheader "Yiyecek & içecek geliri" [ref=f26e589]
+                  - cell "176.689" [ref=f26e590]
+                  - cell "167.189" [ref=f26e591]
+                  - cell "232.430" [ref=f26e592]
+                  - cell "309.409" [ref=f26e593]
+                  - cell "389.136" [ref=f26e594]
+                  - cell "525.181" [ref=f26e595]
+                  - cell "699.393" [ref=f26e596]
+                  - cell "706.755" [ref=f26e597]
+                  - cell "537.394" [ref=f26e598]
+                  - cell "394.394" [ref=f26e599]
+                  - cell "233.583" [ref=f26e600]
+                  - cell "249.783" [ref=f26e601]
+                  - cell "4.621.336" [ref=f26e602]
+                - row [ref=f26e603]:
+                  - rowheader "Minibar geliri" [ref=f26e604]
+                  - cell "12.089" [ref=f26e605]
+                  - cell "11.439" [ref=f26e606]
+                  - cell "15.903" [ref=f26e607]
+                  - cell "21.170" [ref=f26e608]
+                  - cell "26.625" [ref=f26e609]
+                  - cell "35.933" [ref=f26e610]
+                  - cell "47.853" [ref=f26e611]
+                  - cell "48.357" [ref=f26e612]
+                  - cell "36.769" [ref=f26e613]
+                  - cell "26.985" [ref=f26e614]
+                  - cell "15.982" [ref=f26e615]
+                  - cell "17.090" [ref=f26e616]
+                  - cell "316.195" [ref=f26e617]
+                - row [ref=f26e618]:
+                  - rowheader "Çamaşırhane geliri" [ref=f26e619]
+                  - cell "7.440" [ref=f26e620]
+                  - cell "7.040" [ref=f26e621]
+                  - cell "9.787" [ref=f26e622]
+                  - cell "13.028" [ref=f26e623]
+                  - cell "16.385" [ref=f26e624]
+                  - cell "22.113" [ref=f26e625]
+                  - cell "29.448" [ref=f26e626]
+                  - cell "29.758" [ref=f26e627]
+                  - cell "22.627" [ref=f26e628]
+                  - cell "16.606" [ref=f26e629]
+                  - cell "9.835" [ref=f26e630]
+                  - cell "10.517" [ref=f26e631]
+                  - cell "194.584" [ref=f26e632]
+                - row [ref=f26e633]:
+                  - rowheader "Erken giriş / geç çıkış ücreti" [ref=f26e634]
+                  - cell [ref=f26e635]
+                  - cell [ref=f26e636]
+                  - cell [ref=f26e637]
+                  - cell [ref=f26e638]
+                  - cell [ref=f26e639]
+                  - cell [ref=f26e640]
+                  - cell [ref=f26e641]
+                  - cell [ref=f26e642]
+                  - cell [ref=f26e643]
+                  - cell [ref=f26e644]
+                  - cell [ref=f26e645]
+                  - cell [ref=f26e646]
+                  - cell "0" [ref=f26e647]
+                - row [ref=f26e648]:
+                  - rowheader "İptal / gelmeme geliri" [ref=f26e649]
+                  - cell [ref=f26e650]
+                  - cell [ref=f26e651]
+                  - cell [ref=f26e652]
+                  - cell [ref=f26e653]
+                  - cell [ref=f26e654]
+                  - cell [ref=f26e655]
+                  - cell [ref=f26e656]
+                  - cell [ref=f26e657]
+                  - cell [ref=f26e658]
+                  - cell [ref=f26e659]
+                  - cell [ref=f26e660]
+                  - cell [ref=f26e661]
+                  - cell "0" [ref=f26e662]
+                - row [ref=f26e663]:
+                  - rowheader "Diğer gelir" [ref=f26e664]
+                  - cell "39.058" [ref=f26e665]
+                  - cell "36.958" [ref=f26e666]
+                  - cell "51.379" [ref=f26e667]
+                  - cell "68.396" [ref=f26e668]
+                  - cell "86.019" [ref=f26e669]
+                  - cell "116.093" [ref=f26e670]
+                  - cell "154.603" [ref=f26e671]
+                  - cell "156.230" [ref=f26e672]
+                  - cell "118.792" [ref=f26e673]
+                  - cell "87.182" [ref=f26e674]
+                  - cell "51.634" [ref=f26e675]
+                  - cell "55.215" [ref=f26e676]
+                  - cell "1.021.559" [ref=f26e677]
+                - row [ref=f26e678]:
+                  - columnheader "Hedefler" [ref=f26e679]
+                - row [ref=f26e680]:
+                  - rowheader "Doluluk(%)" [ref=f26e681]
+                  - cell "42" [ref=f26e682]
+                  - cell "44" [ref=f26e683]
+                  - cell "52" [ref=f26e684]
+                  - cell "64" [ref=f26e685]
+                  - cell "74" [ref=f26e686]
+                  - cell "86" [ref=f26e687]
+                  - cell "95" [ref=f26e688]
+                  - cell "96" [ref=f26e689]
+                  - cell "88" [ref=f26e690]
+                  - cell "75" [ref=f26e691]
+                  - cell "54" [ref=f26e692]
+                  - cell "50" [ref=f26e693]
+                  - cell [ref=f26e694]
+                - row [ref=f26e695]:
+                  - rowheader "ADR (ortalama oda fiyatı)" [ref=f26e696]
+                  - cell "2.806" [ref=f26e697]
+                  - cell "2.806" [ref=f26e698]
+                  - cell "2.982" [ref=f26e699]
+                  - cell "3.332" [ref=f26e700]
+                  - cell "3.508" [ref=f26e701]
+                  - cell "4.209" [ref=f26e702]
+                  - cell "4.911" [ref=f26e703]
+                  - cell "4.911" [ref=f26e704]
+                  - cell "4.209" [ref=f26e705]
+                  - cell "3.508" [ref=f26e706]
+                  - cell "2.982" [ref=f26e707]
+                  - cell "3.332" [ref=f26e708]
+                  - cell "43.496" [ref=f26e709]
+                - row [ref=f26e710]:
+                  - columnheader "Nakit" [ref=f26e711]
+                - row [ref=f26e712]:
+                  - rowheader "Tahsilat" [ref=f26e713]
+                  - cell [ref=f26e714]
+                  - cell [ref=f26e715]
+                  - cell [ref=f26e716]
+                  - cell [ref=f26e717]
+                  - cell [ref=f26e718]
+                  - cell [ref=f26e719]
+                  - cell [ref=f26e720]
+                  - cell [ref=f26e721]
+                  - cell [ref=f26e722]
+                  - cell [ref=f26e723]
+                  - cell [ref=f26e724]
+                  - cell [ref=f26e725]
+                  - cell "0" [ref=f26e726]
+                - row [ref=f26e727]:
+                  - columnheader "Giderler" [ref=f26e728]
+                - row [ref=f26e729]:
+                  - rowheader "Personel" [ref=f26e730]
+                  - cell "652.818" [ref=f26e731]
+                  - cell "617.720" [ref=f26e732]
+                  - cell "858.767" [ref=f26e733]
+                  - cell "1.143.184" [ref=f26e734]
+                  - cell "1.437.754" [ref=f26e735]
+                  - cell "1.940.404" [ref=f26e736]
+                  - cell "2.584.072" [ref=f26e737]
+                  - cell "2.611.273" [ref=f26e738]
+                  - cell "1.985.530" [ref=f26e739]
+                  - cell "1.457.184" [ref=f26e740]
+                  - cell "863.029" [ref=f26e741]
+                  - cell "922.883" [ref=f26e742]
+                  - cell "17.074.618" [ref=f26e743]
+                - row [ref=f26e744]:
+                  - rowheader "Yiyecek & içecek maliyeti" [ref=f26e745]
+                  - cell "261.127" [ref=f26e746]
+                  - cell "247.088" [ref=f26e747]
+                  - cell "343.507" [ref=f26e748]
+                  - cell "457.274" [ref=f26e749]
+                  - cell "575.102" [ref=f26e750]
+                  - cell "776.162" [ref=f26e751]
+                  - cell "1.033.629" [ref=f26e752]
+                  - cell "1.044.509" [ref=f26e753]
+                  - cell "794.212" [ref=f26e754]
+                  - cell "582.873" [ref=f26e755]
+                  - cell "345.211" [ref=f26e756]
+                  - cell "369.153" [ref=f26e757]
+                  - cell "6.829.847" [ref=f26e758]
+                - row [ref=f26e759]:
+                  - rowheader "Oda giderleri (sarf, çamaşır, temizlik)" [ref=f26e760]
+                  - cell "217.606" [ref=f26e761]
+                  - cell "205.907" [ref=f26e762]
+                  - cell "286.256" [ref=f26e763]
+                  - cell "381.061" [ref=f26e764]
+                  - cell "479.251" [ref=f26e765]
+                  - cell "646.801" [ref=f26e766]
+                  - cell "861.357" [ref=f26e767]
+                  - cell "870.424" [ref=f26e768]
+                  - cell "661.843" [ref=f26e769]
+                  - cell "485.728" [ref=f26e770]
+                  - cell "287.676" [ref=f26e771]
+                  - cell "307.628" [ref=f26e772]
+                  - cell "5.691.538" [ref=f26e773]
+                - row [ref=f26e774]:
+                  - rowheader "Enerji (elektrik, su, gaz)" [ref=f26e775]
+                  - cell "174.085" [ref=f26e776]
+                  - cell "164.725" [ref=f26e777]
+                  - cell "229.004" [ref=f26e778]
+                  - cell "304.849" [ref=f26e779]
+                  - cell "383.401" [ref=f26e780]
+                  - cell "517.441" [ref=f26e781]
+                  - cell "689.086" [ref=f26e782]
+                  - cell "696.339" [ref=f26e783]
+                  - cell "529.475" [ref=f26e784]
+                  - cell "388.582" [ref=f26e785]
+                  - cell "230.141" [ref=f26e786]
+                  - cell "246.102" [ref=f26e787]
+                  - cell "4.553.230" [ref=f26e788]
+                - row [ref=f26e789]:
+                  - rowheader "Bakım & onarım" [ref=f26e790]
+                  - cell "152.324" [ref=f26e791]
+                  - cell "144.135" [ref=f26e792]
+                  - cell "200.379" [ref=f26e793]
+                  - cell "266.743" [ref=f26e794]
+                  - cell "335.476" [ref=f26e795]
+                  - cell "452.761" [ref=f26e796]
+                  - cell "602.950" [ref=f26e797]
+                  - cell "609.297" [ref=f26e798]
+                  - cell "463.290" [ref=f26e799]
+                  - cell "340.009" [ref=f26e800]
+                  - cell "201.373" [ref=f26e801]
+                  - cell "215.339" [ref=f26e802]
+                  - cell "3.984.076" [ref=f26e803]
+                - row [ref=f26e804]:
+                  - rowheader "Satış & pazarlama (komisyonlar dahil)" [ref=f26e805]
+                  - cell "130.564" [ref=f26e806]
+                  - cell "123.544" [ref=f26e807]
+                  - cell "171.753" [ref=f26e808]
+                  - cell "228.637" [ref=f26e809]
+                  - cell "287.551" [ref=f26e810]
+                  - cell "388.081" [ref=f26e811]
+                  - cell "516.814" [ref=f26e812]
+                  - cell "522.255" [ref=f26e813]
+                  - cell "397.106" [ref=f26e814]
+                  - cell "291.437" [ref=f26e815]
+                  - cell "172.606" [ref=f26e816]
+                  - cell "184.577" [ref=f26e817]
+                  - cell "3.414.925" [ref=f26e818]
+                - row [ref=f26e819]:
+                  - rowheader "Genel yönetim" [ref=f26e820]
+                  - cell "108.803" [ref=f26e821]
+                  - cell "102.953" [ref=f26e822]
+                  - cell "143.128" [ref=f26e823]
+                  - cell "190.531" [ref=f26e824]
+                  - cell "239.626" [ref=f26e825]
+                  - cell "323.401" [ref=f26e826]
+                  - cell "430.679" [ref=f26e827]
+                  - cell "435.212" [ref=f26e828]
+                  - cell "330.922" [ref=f26e829]
+                  - cell "242.864" [ref=f26e830]
+                  - cell "143.838" [ref=f26e831]
+                  - cell "153.814" [ref=f26e832]
+                  - cell "2.845.771" [ref=f26e833]
+                - row [ref=f26e834]:
+                  - rowheader "Gelir toplamı" [ref=f26e835]
+                  - cell "2.095.157" [ref=f26e836]
+                  - cell "1.982.513" [ref=f26e837]
+                  - cell "2.756.128" [ref=f26e838]
+                  - cell "3.668.937" [ref=f26e839]
+                  - cell "4.614.331" [ref=f26e840]
+                  - cell "6.227.538" [ref=f26e841]
+                  - cell "8.293.326" [ref=f26e842]
+                  - cell "8.380.624" [ref=f26e843]
+                  - cell "6.372.363" [ref=f26e844]
+                  - cell "4.676.687" [ref=f26e845]
+                  - cell "2.769.805" [ref=f26e846]
+                  - cell "2.961.901" [ref=f26e847]
+                  - cell "54.799.310" [ref=f26e848]
+                - row [ref=f26e849]:
+                  - rowheader "Gider toplamı" [ref=f26e850]
+                  - cell "1.697.327" [ref=f26e851]
+                  - cell "1.606.072" [ref=f26e852]
+                  - cell "2.232.794" [ref=f26e853]
+                  - cell "2.972.279" [ref=f26e854]
+                  - cell "3.738.161" [ref=f26e855]
+                  - cell "5.045.051" [ref=f26e856]
+                  - cell "6.718.587" [ref=f26e857]
+                  - cell "6.789.309" [ref=f26e858]
+                  - cell "5.162.378" [ref=f26e859]
+                  - cell "3.788.677" [ref=f26e860]
+                  - cell "2.243.874" [ref=f26e861]
+                  - cell "2.399.496" [ref=f26e862]
+                  - cell "44.394.005" [ref=f26e863]
+                - row [ref=f26e864]:
+                  - rowheader "Brüt faaliyet kârı (gelir − gider)" [ref=f26e865]
+                  - cell "397.830" [ref=f26e866]
+                  - cell "376.441" [ref=f26e867]
+                  - cell "523.334" [ref=f26e868]
+                  - cell "696.658" [ref=f26e869]
+                  - cell "876.170" [ref=f26e870]
+                  - cell "1.182.487" [ref=f26e871]
+                  - cell "1.574.739" [ref=f26e872]
+                  - cell "1.591.315" [ref=f26e873]
+                  - cell "1.209.985" [ref=f26e874]
+                  - cell "888.010" [ref=f26e875]
+                  - cell "525.931" [ref=f26e876]
+                  - cell "562.405" [ref=f26e877]
+                  - cell "10.405.305" [ref=f26e878]
+  - status
