@@ -304,7 +304,23 @@ Durum: ✅ sorunsuz · ⚠️ çalışıyor, not / küçük sorun · ❌ hata (d
 
 - ✅ Çıkış (kart ödemesi slip numarası zorunlu) → folyo kapandı → otomatik üyelik SDK-000001 (Klasik).
 - ❌→✅ **Puan vergiler dahil hesaplanıyordu**: kural "vergiler hariç harcama ÷ 10" ama fiyata dahil KDV düşülmüyordu (3.934 TL folyo → 393 puan; doğrusu 3.576,36 → 357). Puan kalemlerin vergi hariç tutarından; spa kasası ödemesi de vergi hariç (test eklendi). Yerel kayıt eşitlemeyle 357'ye düzeldi (−36 düzeltme kaydıyla iz kaldı). **Canlıda program açık otelde daha önce yazılmış puanlar fazla olabilir** — gerekirse aynı eşitleme çalıştırılır.
-- ℹ️ Ödeme penceresinde tutar "3934.00" (makine biçimi) dolu geliyor; Türkçe ekranda "3.934,00" beklenir (okuma iki yazımı da doğru anlar).
+- ❌→✅ Ödeme penceresinde tutar "3934.00" (makine biçimi) dolu geliyordu; Türkçe ekranda artık "3.934,00" (test eklendi).
+
+### 4. KBS kimlik bildirimi (test sağlayıcısıyla — dışarı bir şey gitmez)
+
+- ✅ Bağlantı testi başarılı (test ortamı). KBS açıkken girişte cinsiyet ve doğum tarihi zorunlu: eksikse pencere "KBS bildirimi için eksik bilgi — Mert Yılmaz: Cinsiyet, Doğum tarihi" diyor, alanlar "KBS bildirimi için zorunlu" işaretli.
+- ❌→✅ **Kimlik politikası çelişkisi**: otelin politikası "yalnız rezervasyon sahibi" iken giriş penceresi bunu yazıyor, sunucu ise KBS yüzünden bütün yetişkinlerin kimliğini isteyip girişi reddediyordu. Pencere artık KBS açıkken "bütün yetişkinler" diyor; ret mesajı sebebi söylüyor: "KBS açık: her yetişkin Emniyete bildirilir: 1 yetişkinin kimliği eksik." (test eklendi).
+- ✅ Giriş → kişi başına bildirim kuyruğa düştü ve gönderildi. Sağlayıcı reddedince (REJECT) satır hatalı kaldı, "Yeniden dene" ile gitti (ref TKBS-B2202A4D).
+- ✅ Elle bildirildi işaretleme: not yazılmadan reddediliyor; notla "Elle bildirildi" oluyor ve iz kaydına düşüyor.
+
+### 5. Misafir yorumları
+
+- ✅ Elle ekleme (Booking, Almanca, 5,8/10): AI etiketi (karışık, konular / departmanlar) doğru, Almanca cevap önerisi uygun; "Cevaplandı" işaretlendi.
+- ✅ Google CSV (3 satır) içe aktarıldı; trend: haftalık sayı / ortalama puan doğru (2/5 ve 4/5 → %60), konu ve departman dağılımı tutarlı.
+- ❌→✅ **Dosya sütunlarında büyük "I"**: başlıklar Türkçe küçültüldüğü için "Review ID" → "review ıd" oluyor, "Yorum no" eşleşmiyordu. Kullanıcı elle eşlemeyi unutursa aynı dosyanın ikinci yüklemesi yorumları **mükerrer** yazacaktı (kimliksiz satırın anahtarı içerikten çıkar, kimlikli kayıtla tutmaz). Başlık karşılaştırması "ı/i" farkını yok sayıyor; aynı dosya artık "3 zaten var" diyor. Demirbaş Excel'i de aynı ortak karşılaştırmayı kullanıyor ("KATEGORI" eşleşir). Testler eklendi.
+- ❌→✅ **Trend ve artış zili iş gününe bakıyordu**: gün kapanışı gecikince (yerelde 05.12'de kalmış) bu haftanın yorumları trendde ve olumsuz konu artışı hesabında yoktu — bugün girilen yorum görünmüyordu. Yorum girişi zaten takvim gününe göreydi; trend ve zil de artık takvim günü (test eklendi).
+- ❌→✅ **Testler gerçek OpenAI'ye gidiyordu**: `.env`'de anahtar varsa uygulama ajanları gerçek sağlayıcıyla kuruyor, testin sahte modeli devreye girmiyordu — yorum / konsiyerj / bütçe / rapor sohbeti testleri yerelde kırmızı ve test verisi dışarı gidiyordu. Bu testler başlarken anahtarı düşürüyor (CI'da anahtar olmadığından orada görünmüyordu).
+- ℹ️ Aynı platformun yorumu bir kez kimlikli, bir kez kimliksiz yüklenirse ikisi ayrı sayılır (anahtarlar farklı). Kimlik sütunu artık otomatik eşleştiği için pratikte nadir.
 
 ### 2. Misafir tarafı (telefon boyutu, 390 px)
 
