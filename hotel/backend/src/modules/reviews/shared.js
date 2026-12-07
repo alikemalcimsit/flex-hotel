@@ -18,6 +18,15 @@ export async function reviewDayLimit(hotelId) {
   return { latest: toIsoDay(addDays(calendarDateInTimeZone(timezone), 1)), timezone };
 }
 
+/**
+ * Trend ve artış zilinin "bugün"ü: otelin takvim günü. İş günü değil — kapanış gecikirse bu haftanın yorumları dışarıda kalırdı.
+ * @param {string} hotelId
+ */
+export async function reviewToday(hotelId) {
+  const { timezone } = await hotelContext(hotelId);
+  return toIsoDay(calendarDateInTimeZone(timezone));
+}
+
 /** @param {Date | null | undefined} value */
 export const iso = (value) => (value ? value.toISOString() : null);
 /** @param {Date | null | undefined} value */

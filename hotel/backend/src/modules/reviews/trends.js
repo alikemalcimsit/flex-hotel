@@ -1,5 +1,5 @@
 import { REVIEW_TOPIC_LABELS_FALLBACK } from './labels.js';
-import { day, hotelContext, prisma } from './shared.js';
+import { day, prisma, reviewToday } from './shared.js';
 
 /**
  * Trend (modül 54): haftalık yorum sayısı, ortalama puan (%), duygu dağılımı; dönemin konu × duygu dağılımı ve departman dağılımı;
@@ -8,7 +8,7 @@ import { day, hotelContext, prisma } from './shared.js';
 
 /** @param {string} hotelId @param {{ weeks: number, source?: string }} query */
 export async function reviewTrends(hotelId, query) {
-  const { today } = await hotelContext(hotelId);
+  const today = await reviewToday(hotelId);
   const end = new Date(`${today}T00:00:00.000Z`);
   // Tam haftalar: bu haftanın pazartesisinden geriye `weeks − 1` hafta (ilk kova yarım kalmasın).
   const thisMonday = new Date(end.getTime() - ((end.getUTCDay() + 6) % 7) * 86_400_000);

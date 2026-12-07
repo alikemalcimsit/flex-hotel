@@ -60,6 +60,8 @@ describe('misafir yorumları (entegrasyon)', { skip }, () => {
 
   before(async () => {
     process.env.DATABASE_URL = TEST_DB;
+    // Sahte model kullanılsın: .env'de gerçek anahtar varsa uygulama ajanları gerçek sağlayıcıyla kurar (test verisi dışarı gider).
+    delete process.env.OPENAI_API_KEY;
     process.env.AUTH_RATE_LIMIT_MAX = '10000';
     ({ resetDatabase } = await import('../../test-support/reset-database.js'));
     db = (await import('../../db.js')).prismaUnfiltered;
@@ -151,6 +153,14 @@ describe('misafir yorumları (entegrasyon)', { skip }, () => {
     const list = (await call('GET', '/reviews?sentiment=NEGATIVE&sort=lowest', DESK)).json().data;
     assert.equal(list.items.length, 2);
     assert.deepEqual([list.summary.unansweredNegative, list.summary.pendingAnalysis], [2, 0]);
+  });
+
+  it('gün kapanışı gecikse de trend ve artış zili takvim gününe göre: bugünün yorumu görünür', async () => {
+    await db.nightAudit.create({ data: { hotelId, date: new Date(`${day(-4)}T00:00:00.000Z`), status: 'CLOSED', startedBy: MANAGER, closedAt: new Date(), closedBy: MANAGER } });
+    assert.equal((await call('POST', '/reviews', MANAGER, { source: 'GOOGLE', reviewedAt: day(0), rating: 4, text: 'Güzel' })).statusCode, 201);
+    const trends = (await call('GET', '/reviews/trends?weeks=8', MANAGER)).json().data;
+    assert.equal(trends.to, day(0));
+    assert.equal(trends.weeks.reduce((sum, week) => sum + week.count, 0), 1);
   });
 
   it('elle ekleme ve mükerrer; personel etiketi; cevap; trend; olumsuz konu artışı zili bir kez; silme; izinler', async () => {

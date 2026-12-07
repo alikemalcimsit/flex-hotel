@@ -3,7 +3,7 @@ import { PERMISSIONS } from '../../lib/permissions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { REVIEW_TOPIC_LABELS_FALLBACK } from './labels.js';
-import { hotelContext, prisma } from './shared.js';
+import { prisma, reviewToday } from './shared.js';
 import { licensedHotels } from '../licensing/service.js';
 
 /**
@@ -16,7 +16,7 @@ const DAY_MS = 86_400_000;
 
 /** @param {string} hotelId @returns {Promise<number>} yeni anomali */
 export async function detectHotelAnomalies(hotelId) {
-  const { today } = await hotelContext(hotelId);
+  const today = await reviewToday(hotelId);
   const end = new Date(`${today}T00:00:00.000Z`);
   const windowStart = new Date(end.getTime() - 6 * DAY_MS);
   const baselineStart = new Date(windowStart.getTime() - REVIEW_ANOMALY_BASELINE_WEEKS * 7 * DAY_MS);

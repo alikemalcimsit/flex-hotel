@@ -56,6 +56,8 @@ describe('bütçe (modül 27, entegrasyon)', { skip }, () => {
 
   before(async () => {
     process.env.DATABASE_URL = TEST_DB;
+    // Sahte model kullanılsın: .env'de gerçek anahtar varsa uygulama ajanları gerçek sağlayıcıyla kurar (test verisi dışarı gider).
+    delete process.env.OPENAI_API_KEY;
     process.env.AUTH_RATE_LIMIT_MAX = '10000';
     delete process.env.OPENAI_API_KEY;
     ({ resetDatabase } = await import('../../test-support/reset-database.js'));

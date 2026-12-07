@@ -87,6 +87,8 @@ describe('konuşarak rezervasyon (modül 8, entegrasyon)', { skip }, () => {
 
   before(async () => {
     process.env.DATABASE_URL = TEST_DB;
+    // Sahte model kullanılsın: .env'de gerçek anahtar varsa uygulama ajanları gerçek sağlayıcıyla kurar (test verisi dışarı gider).
+    delete process.env.OPENAI_API_KEY;
     process.env.SETTINGS_SECRET_KEY = randomBytes(32).toString('base64');
     delete process.env.OPENAI_API_KEY;
     ({ resetDatabase } = await import('../../test-support/reset-database.js'));

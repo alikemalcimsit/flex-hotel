@@ -48,6 +48,8 @@ describe('Rapor asistanı (modül 24)', { skip }, () => {
 
   before(async () => {
     process.env.DATABASE_URL = TEST_DB;
+    // Sahte model kullanılsın: .env'de gerçek anahtar varsa uygulama ajanları gerçek sağlayıcıyla kurar (test verisi dışarı gider).
+    delete process.env.OPENAI_API_KEY;
     delete process.env.OPENAI_API_KEY;
     ({ resetDatabase } = await import('../../test-support/reset-database.js'));
     db = (await import('../../db.js')).prismaUnfiltered;
