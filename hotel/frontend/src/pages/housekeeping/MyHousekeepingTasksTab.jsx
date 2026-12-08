@@ -20,7 +20,8 @@ import { ReportIssueDialog } from './TaskDialogs.jsx';
 
 const OFFLINE_REFRESH_MS = 30_000;
 /** Telefonda eldivenli elle basılacak düğmeler: en az bu yükseklikte. */
-const BIG_BUTTON_CLASS = 'min-h-14 flex-1 text-base';
+// Dar telefonda üçüncü düğme alt satıra iner (yatay kaydırma olmasın); genişte tek satır.
+const BIG_BUTTON_CLASS = 'min-h-14 grow basis-32 text-base';
 /** Görevlinin açık işleri (bir günde bunu aşmaz) ve havuzun gösterilen en acil kısmı. */
 const MY_TASKS_PAGE_SIZE = 100;
 const POOL_PAGE_SIZE = 50;
@@ -159,12 +160,14 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
         )}
         {task.carriedOver && <Badge tone="warning">{t('housekeeping.my.carriedOver')}</Badge>}
         {task.issue && <Badge tone="danger">{t('housekeeping.my.issueReported')}</Badge>}
-        {task.guestRequest && <Badge tone="violet">{t('housekeeping.my.guestRequest', { title: task.guestRequest.title })}</Badge>}
       </div>
+
+      {/* Misafir isteği serbest metin: rozet tek satırdır, uzun istek dar telefonda ekranı taşırırdı. */}
+      {task.guestRequest && <p className="rounded-item bg-violet-50 p-2 text-sm font-semibold text-violet-800">{t('housekeeping.my.guestRequest', { title: task.guestRequest.title })}</p>}
 
       {task.notes && <p className="rounded-item bg-surface-muted p-2 text-sm">{task.notes}</p>}
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {task.status === 'PENDING' && (
           <Button
             className={BIG_BUTTON_CLASS}
