@@ -204,6 +204,9 @@ export const guestImportRowSchema = z
     ),
     notes: optionalText(MAX_IMPORT_CELL, 'Not'),
   })
+  // Belge türü sütunu yoksa TR uyruklu 11 haneli numara TC kimliktir ("TC Kimlik No" sütunu): sağlaması denetlensin,
+  // tür KBS'ye doğru gitsin.
+  .transform((row) => (!row.idType && row.nationality === 'TR' && /^\d{11}$/.test(row.idNumber ?? '') ? { ...row, idType: 'NATIONAL_ID' } : row))
   .superRefine((row, ctx) => {
     if (row.idNumber) {
       const idType = row.idType ?? 'OTHER';

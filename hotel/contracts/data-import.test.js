@@ -33,6 +33,12 @@ describe('Excel içe aktarma', () => {
     assert.equal(guestImportRowSchema.parse({ firstName: 'A', lastName: 'B', idType: 'national_id', idNumber: 'U1234567' }).idType, 'NATIONAL_ID', 'kodda "I" Türkçe küçük harfe takılmaz');
   });
 
+  test('belge türü sütunu yoksa TR uyruklu 11 haneli numara TC kimliktir: sağlaması denetlenir, tür yazılır', () => {
+    assert.deepEqual(fields(guestImportRowSchema.safeParse({ firstName: 'A', lastName: 'B', nationality: 'TR', idNumber: '12345678901' })), ['idNumber']);
+    assert.equal(guestImportRowSchema.parse({ firstName: 'A', lastName: 'B', nationality: 'TR', idNumber: '10000000146' }).idType, 'NATIONAL_ID');
+    assert.equal(guestImportRowSchema.parse({ firstName: 'A', lastName: 'B', nationality: 'DE', idNumber: '12345678901' }).idType, null, 'yabancıda tahmin yok');
+  });
+
   test('fiyat satırı: pansiyon adla, tarih sırası, fiyat zorunlu', () => {
     const row = ratePlanImportRowSchema.parse({ roomType: 'STD', name: 'Yaz', boardType: 'bb', startDate: '01.06.2026', endDate: '31.08.2026', price: '3.250,00', baseOccupancy: '' });
     assert.deepEqual([row.boardType, row.startDate, row.price, row.baseOccupancy, row.minStay], ['BB', '2026-06-01', '3250.00', null, null]);
