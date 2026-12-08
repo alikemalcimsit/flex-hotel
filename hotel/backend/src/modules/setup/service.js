@@ -1,4 +1,4 @@
-import { SETUP_STEPS, SETUP_STEP_SCHEMAS, setupModuleProblems, setupTemplate } from '@hotelos/hotel-contracts';
+import { SETUP_STEPS, SETUP_STEP_SCHEMAS, setupModuleProblems, setupRoomsProblem, setupTemplate } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError, StaleWriteError, ValidationError } from '../../lib/errors.js';
@@ -40,12 +40,14 @@ function validationFrom(step, issues) {
  * @param {string} hotelId
  */
 export async function getSetupState(hotelId) {
-  const [session, isEmpty, completed] = await Promise.all([
+  const [session, isEmpty, completed, hotel] = await Promise.all([
     prisma.setupSession.findFirst({ where: { hotelId, status: ACTIVE }, select: PUBLIC_FIELDS }),
     isHotelEmpty(prisma, hotelId),
     prisma.setupSession.count({ where: { hotelId, status: 'COMPLETED' } }),
+    // Bilgiler adımı bunlarla başlar: zincirden açılan otelin adı ve para birimi sihirbazda sıfırlanmasın.
+    prisma.hotel.findFirst({ where: { id: hotelId }, select: { name: true, address: true, phone: true, email: true, timezone: true, currency: true } }),
   ]);
-  return { session: session ? toDto(session) : null, isEmpty, needsSetup: isEmpty && completed === 0 };
+  return { session: session ? toDto(session) : null, isEmpty, needsSetup: isEmpty && completed === 0, hotel };
 }
 
 /**
@@ -97,6 +99,13 @@ export async function saveStep(hotelId, sessionId, step, data, expectedUpdatedAt
   const { rooms, rows, ...stored } = /** @type {Record<string, unknown>} */ (result.data);
   const draft = { ...(/** @type {Record<string, unknown>} */ (session.draft)), [step]: stored };
   if (step === 'TYPE') delete draft.MODULES;
+
+  if (step === 'ROOMS') {
+    const type = draft.TYPE ? setupTemplate(draft.TYPE.templateKey) : null;
+    if (!type) throw new ValidationError('Önce tesis türünü seçin', { step });
+    const problem = setupRoomsProblem(type.vertical, rooms);
+    if (problem) throw new ValidationError(problem, { step, field: 'groups' });
+  }
 
   if (step === 'MODULES') {
     const type = draft.TYPE ? setupTemplate(draft.TYPE.templateKey) : null;

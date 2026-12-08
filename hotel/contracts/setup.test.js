@@ -10,6 +10,8 @@ import {
   setupModuleProblems,
   setupTemplate,
   setupRoomsStepSchema,
+  setupRoomsProblem,
+  setupOpensRooms,
   expandSeasons,
   SETUP_INPUT_STEPS,
   SETUP_STEP_SCHEMAS,
@@ -266,5 +268,21 @@ describe('adım girdi şemaları', () => {
     const dup = setupUsersStepSchema.safeParse({ users: [{ name: 'Ayşe Yılmaz', email: 'a@b.test', role: 'ADMIN' }, { name: 'Ali Veli', email: 'A@B.test', role: 'MANAGER' }] });
     assert.equal(dup.success, false);
     assert.match(dup.error.issues[0].message, /tekrar/i);
+  });
+});
+
+describe('yurt ve marinada oda numarası sihirbazda açılmaz', () => {
+  const type = { code: 'B10', name: 'Bağlama 10 m', capacityAdults: 4, capacityChildren: 0, basePrice: 1800 };
+
+  it('yatak / bağlama yerleri kendi ekranında açılır; diğer türler oda ister', () => {
+    assert.deepEqual(HOTEL_VERTICALS.filter((vertical) => !setupOpensRooms(vertical)), ['DORMITORY', 'MARINA']);
+    const empty = setupRoomsStepSchema.parse({ roomTypes: [type], groups: [] });
+    assert.deepEqual(empty.rooms, []);
+    assert.equal(setupRoomsProblem('MARINA', empty.rooms), null);
+    assert.match(setupRoomsProblem('HOTEL', empty.rooms), /En az bir oda/);
+    const some = setupRoomsStepSchema.parse({ roomTypes: [type], groups: [{ roomTypeCode: 'B10', range: '101-102' }] });
+    assert.equal(setupRoomsProblem('HOTEL', some.rooms), null);
+    assert.match(setupRoomsProblem('DORMITORY', some.rooms), /Yurt › Odalar ve yataklar/);
+    assert.match(setupRoomsProblem('MARINA', some.rooms), /Marina › İskeleler/);
   });
 });

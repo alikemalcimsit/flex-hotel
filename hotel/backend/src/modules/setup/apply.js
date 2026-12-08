@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { SETUP_STEP_SCHEMAS, setupModuleProblems, setupTemplate } from '@hotelos/hotel-contracts';
+import { SETUP_STEP_SCHEMAS, setupModuleProblems, setupRoomsProblem, setupTemplate } from '@hotelos/hotel-contracts';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, ForbiddenError, ValidationError } from '../../lib/errors.js';
 import { getEffectiveModules } from '../licensing/service.js';
@@ -78,6 +78,9 @@ export async function applySetupDraft(tx, stage, { hotel, session, actorEmail, g
 
   const parsed = parseDraft(/** @type {Record<string, unknown>} */ (session.draft ?? {}));
   const template = setupTemplate(parsed.TYPE.templateKey);
+  // Tür sonradan değiştiyse taslaktaki odalar yeni türe uymayabilir.
+  const roomsProblem = setupRoomsProblem(template.vertical, parsed.ROOMS.rooms);
+  if (roomsProblem) throw new ValidationError(roomsProblem, { step: 'ROOMS' });
   const identity = parsed.HOTEL;
   if (!isValidTimeZone(identity.timezone)) throw new ValidationError('Geçersiz saat dilimi', { field: 'timezone' });
   const modules = await resolveModules({ hotelId, vertical: template.vertical, template, parsed, grantModules });

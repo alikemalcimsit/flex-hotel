@@ -107,6 +107,7 @@ describe('kurulum sihirbazı (modül 105, entegrasyon)', { skip }, () => {
     it('boş otel kuruluma ihtiyaç duyar; başlatma idempotent ve tek açık oturum olur', async () => {
       const before = body(await call('GET', '/setup'));
       assert.deepEqual({ isEmpty: before.isEmpty, needsSetup: before.needsSetup, session: before.session }, { isEmpty: true, needsSetup: true, session: null });
+      assert.deepEqual(before.hotel, { name: 'Boş Otel', address: null, phone: null, email: null, timezone: 'Europe/Istanbul', currency: 'TRY' }, 'sihirbaz mevcut bilgilerle başlar');
 
       const first = await start();
       assert.equal(first.status, 'IN_PROGRESS');
@@ -194,6 +195,28 @@ describe('kurulum sihirbazı (modül 105, entegrasyon)', { skip }, () => {
   });
 
   describe('kurulumu uygulama', () => {
+    it('marinada oda numarası istenmez: yalnız bağlama sınıfları kurulur; numara girilirse reddedilir', async () => {
+      const session = await start();
+      body(await save(session.id, 'TYPE', { templateKey: 'MARINA' }));
+      body(await save(session.id, 'HOTEL', HOTEL_STEP));
+      const withRooms = await save(session.id, 'ROOMS', { roomTypes: [{ code: 'B10', name: 'Bağlama 10 m', capacityAdults: 4, capacityChildren: 0, basePrice: 1800 }], groups: [{ roomTypeCode: 'B10', range: '101-102' }] });
+      assert.equal(withRooms.statusCode, 422);
+      assert.match(withRooms.json().error, /Marina › İskeleler/);
+      body(await save(session.id, 'ROOMS', { roomTypes: [{ code: 'B10', name: 'Bağlama 10 m', capacityAdults: 4, capacityChildren: 0, basePrice: 1800 }], groups: [] }));
+      body(await save(session.id, 'MODULES', { modules: ['marina'] }));
+      const done = body(await call('POST', `/setup/sessions/${session.id}/complete`));
+      assert.deepEqual([done.roomTypes, done.rooms], [1, 0]);
+      assert.equal(await db.room.count({ where: { hotelId } }), 0);
+    });
+
+    it('otelde oda grubu zorunlu', async () => {
+      const session = await start();
+      body(await save(session.id, 'TYPE', { templateKey: 'BOUTIQUE' }));
+      const empty = await save(session.id, 'ROOMS', { roomTypes: ROOMS_STEP.roomTypes, groups: [] });
+      assert.equal(empty.statusCode, 422);
+      assert.match(empty.json().error, /En az bir oda grubu/);
+    });
+
     it('otel, oda tipi, oda, sezon ve vergi tek seferde kurulur; olay yayınlanır', async () => {
       const session = await start();
       await saveAll(session.id);

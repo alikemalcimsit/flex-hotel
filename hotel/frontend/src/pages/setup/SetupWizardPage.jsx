@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { SETUP_STEPS, SETUP_STEP_SCHEMAS, setupTemplate } from '@hotelos/hotel-contracts';
+import { SETUP_STEPS, SETUP_STEP_SCHEMAS, setupOpensRooms, setupTemplate } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -48,7 +48,7 @@ export function SetupWizardPage() {
         {state.error.message}
       </Alert>
     );
-  } else if (state.data.session) body = <Wizard session={state.data.session} onDone={setDone} />;
+  } else if (state.data.session) body = <Wizard session={state.data.session} existing={state.data.hotel} onDone={setDone} />;
   else if (!state.data.isEmpty) body = <NotEmpty />;
   else body = <Start />;
 
@@ -86,8 +86,8 @@ function Start() {
   );
 }
 
-/** @param {{ session: { id: string, step: string, draft: Record<string, any>, updatedAt: string }, onDone: (result: any) => void }} props */
-function Wizard({ session, onDone }) {
+/** @param {{ session: { id: string, step: string, draft: Record<string, any>, updatedAt: string }, existing: Record<string, any> | null, onDone: (result: any) => void }} props */
+function Wizard({ session, existing, onDone }) {
   const t = useT();
   const queryClient = useQueryClient();
   const canManageUsers = useCan()(PERMISSIONS.USERS_MANAGE);
@@ -97,7 +97,7 @@ function Wizard({ session, onDone }) {
 
   const [templateKey, setTemplateKey] = useState(session.draft.TYPE?.templateKey ?? null);
   const savedKey = session.draft.TYPE?.templateKey ?? null;
-  const [form, setForm] = useState(() => hydrateForm(setupTemplate(savedKey) ?? setupTemplate('BOUTIQUE'), session.draft, year));
+  const [form, setForm] = useState(() => hydrateForm(setupTemplate(savedKey) ?? setupTemplate('BOUTIQUE'), session.draft, year, existing));
   const [stepIndex, setStepIndex] = useState(() => resumeStep(session));
   const [errors, setErrors] = useState({});
 
@@ -122,7 +122,7 @@ function Wizard({ session, onDone }) {
       queryClient.setQueryData(setupKeys.state, (current) => ({ ...current, session: saved }));
       if (name === 'TYPE') {
         const picked = setupTemplate(templateKey);
-        if (picked && picked.key !== savedKey) setForm((current) => ({ ...defaultsFor(picked, year), HOTEL: { ...defaultsFor(picked, year).HOTEL, ...current.HOTEL, checkInTime: picked.checkInTime, checkOutTime: picked.checkOutTime } }));
+        if (picked && picked.key !== savedKey) setForm((current) => ({ ...defaultsFor(picked, year, existing), HOTEL: { ...defaultsFor(picked, year, existing).HOTEL, ...current.HOTEL, checkInTime: picked.checkInTime, checkOutTime: picked.checkOutTime } }));
       }
       setStepIndex((index) => Math.min(index + 1, SETUP_STEPS.length - 1));
     },
@@ -180,7 +180,7 @@ function Wizard({ session, onDone }) {
 
       {step === 'TYPE' && <SetupTypeStep value={templateKey} savedKey={savedKey} error={errors.templateKey} disabled={busy} onChange={setTemplateKey} />}
       {step === 'HOTEL' && <SetupHotelStep values={form.HOTEL} errors={errors} disabled={busy} onChange={patchHotel} />}
-      {step === 'ROOMS' && <SetupRoomsStep value={form.ROOMS} errors={errors} disabled={busy} onChange={(value) => patchForm('ROOMS', value)} />}
+      {step === 'ROOMS' && <SetupRoomsStep value={form.ROOMS} ownRooms={template && !setupOpensRooms(template.vertical) ? template.vertical : null} errors={errors} disabled={busy} onChange={(value) => patchForm('ROOMS', value)} />}
       {step === 'SEASONS' && <SetupSeasonsStep value={form.SEASONS} errors={errors} disabled={busy} onChange={(value) => patchForm('SEASONS', value)} />}
       {step === 'USERS' && <SetupUsersStep value={form.USERS} errors={errors} canManage={canManageUsers} disabled={busy} onChange={(value) => patchForm('USERS', value)} />}
       {step === 'MODULES' && template && (

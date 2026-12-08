@@ -41,7 +41,7 @@ export function SetupDone({ result, onNavigate }) {
   return (
     <div className="flex flex-col gap-6">
       <Card title={t('setup.done.title')}>
-        <p className="mb-4 text-sm text-ink-soft">{t('setup.done.body', { rooms: result.rooms, roomTypes: result.roomTypes, seasons: result.seasons })}</p>
+        <p className="mb-4 text-sm text-ink-soft">{t(result.rooms === 0 ? 'setup.done.bodyNoRooms' : 'setup.done.body', { rooms: result.rooms, roomTypes: result.roomTypes, seasons: result.seasons })}</p>
         <div className="flex gap-3">
           <Button onClick={() => onNavigate('/')}>{t('setup.done.goHome')}</Button>
           <Button variant="outline" onClick={() => onNavigate('/odalar')}>{t('setup.done.goRooms')}</Button>

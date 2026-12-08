@@ -22,6 +22,14 @@ describe('kurulum formu', () => {
     assert.deepEqual(form.MODULES.modules, [...boutique.suggestedModules]);
   });
 
+  it('tesisin mevcut bilgileri (zincirden açılan otel) form başında gelir; saatler şablondan', () => {
+    const current = { name: 'Göcek Marina', address: 'Göcek', phone: null, email: 'info@marina.test', timezone: 'Europe/Berlin', currency: 'EUR' };
+    const form = defaultsFor(boutique, 2027, current);
+    assert.deepEqual(form.HOTEL, { name: 'Göcek Marina', address: 'Göcek', phone: '', email: 'info@marina.test', timezone: 'Europe/Berlin', currency: 'EUR', checkInTime: '14:00', checkOutTime: boutique.checkOutTime });
+    assert.equal(hydrateForm(boutique, {}, 2027, current).HOTEL.currency, 'EUR', 'taslak yoksa da mevcut bilgi');
+    assert.equal(hydrateForm(boutique, { HOTEL: { ...form.HOTEL, currency: 'USD' } }, 2027, current).HOTEL.currency, 'USD', 'kayıtlı taslak önce gelir');
+  });
+
   it('kayıtlı taslak varsayılanın üstüne biner; olmayan adım varsayılanda kalır', () => {
     const draft = { HOTEL: { name: 'Deniz Otel', timezone: 'Europe/Istanbul', currency: 'EUR', checkInTime: '15:00', checkOutTime: '11:00', address: null, phone: null, email: null } };
     const form = hydrateForm(boutique, draft, 2027);
@@ -101,5 +109,13 @@ describe('Excel yapıştırma', () => {
   it('en çok 500 oda', () => {
     const lines = Array.from({ length: 501 }, (_, index) => `${1000 + index}\tSTD`).join('\n');
     assert.match(groupsFromPaste(lines, codes).error, /En fazla 500/);
+  });
+});
+
+describe('yurt ve marina', () => {
+  it('oda adımı oda numarası göndermez (yataklar / bağlama yerleri kendi ekranında açılır)', () => {
+    const form = { ...defaultsFor(setupTemplate('MARINA'), 2027), ROOMS: { roomTypes: [{ code: 'B10', name: 'Bağlama 10 m', capacityAdults: 4, capacityChildren: 0, basePrice: '1800' }], groups: [{ roomTypeCode: 'B10', range: 'A01-A05', floor: '' }] } };
+    assert.deepEqual(stepPayload('ROOMS', form, 'MARINA').groups, []);
+    assert.equal(stepPayload('ROOMS', form, 'BOUTIQUE').groups.length, 1);
   });
 });

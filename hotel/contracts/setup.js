@@ -263,7 +263,8 @@ const roomGroupSchema = z.object({
 export const setupRoomsStepSchema = z
   .object({
     roomTypes: z.array(roomTypeInputSchema).min(1, 'En az bir oda tipi gerekli').max(50, 'En fazla 50 oda tipi'),
-    groups: z.array(roomGroupSchema).min(1, 'En az bir oda grubu gerekli').max(100, 'En fazla 100 oda grubu'),
+    // Boş olabilir: yurt ve marinada odalar kendi ekranında açılır (`setupRoomsProblem` türe göre denetler).
+    groups: z.array(roomGroupSchema).max(100, 'En fazla 100 oda grubu'),
   })
   .transform((value, ctx) => {
     const codes = new Set();
@@ -301,6 +302,24 @@ export const setupRoomsStepSchema = z
     }
     return { ...value, rooms };
   });
+
+/**
+ * Yurt yatakları (oda + harf, cinsiyet) ve marina bağlama yerleri (iskele, boy / en) kendi ekranlarında açılır; sihirbazın
+ * açacağı düz odalar o planlarda görünmez ama ön büroda satılabilir sayılırdı. Bu türlerde sihirbaz yalnız tipleri kurar.
+ */
+const VERTICALS_WITH_OWN_ROOMS = Object.freeze({ DORMITORY: 'Yurt › Odalar ve yataklar', MARINA: 'Marina › İskeleler ve yerler' });
+
+/** Sihirbaz bu türde oda numarası açar mı? @param {string} vertical */
+export const setupOpensRooms = (vertical) => !Object.hasOwn(VERTICALS_WITH_OWN_ROOMS, vertical);
+
+/**
+ * Oda adımının türe göre sorunu (yoksa `null`).
+ * @param {string} vertical @param {readonly unknown[]} rooms `setupRoomsStepSchema` çıktısının odaları
+ */
+export function setupRoomsProblem(vertical, rooms) {
+  if (setupOpensRooms(vertical)) return rooms.length === 0 ? 'En az bir oda grubu gerekli' : null;
+  return rooms.length > 0 ? `Bu türde odalar sihirbazda açılmaz; kurulumdan sonra ${VERTICALS_WITH_OWN_ROOMS[vertical]} ekranından açın` : null;
+}
 
 /* ─────────────── Sezon ─────────────── */
 

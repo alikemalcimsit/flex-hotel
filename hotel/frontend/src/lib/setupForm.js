@@ -1,4 +1,4 @@
-import { normalizeDecimalInput, parseRoomRanges, SETUP_MAX_ROOMS, setupTemplate } from '@hotelos/hotel-contracts';
+import { normalizeDecimalInput, parseRoomRanges, SETUP_MAX_ROOMS, setupOpensRooms, setupTemplate } from '@hotelos/hotel-contracts';
 
 /**
  * Kurulum sihirbazının form mantığı (modül 105): şablondan varsayılan değerler, kayıtlı taslağın üstüne bindirme, adım
@@ -16,10 +16,21 @@ export function defaultSetupYear(now = new Date()) {
 /**
  * @param {Record<string, any>} template şablon (`setupTemplate`)
  * @param {number} year
+ * @param {{ name?: string, address?: string | null, phone?: string | null, email?: string | null, timezone?: string, currency?: string } | null} [current]
+ *   tesisin mevcut bilgileri (zincirden açılan otel adıyla, para birimiyle gelir; sihirbaz bunları sıfırlamasın)
  */
-export function defaultsFor(template, year) {
+export function defaultsFor(template, year, current = null) {
   return {
-    HOTEL: { name: '', address: '', phone: '', email: '', timezone: 'Europe/Istanbul', currency: 'TRY', checkInTime: template.checkInTime, checkOutTime: template.checkOutTime },
+    HOTEL: {
+      name: text(current?.name),
+      address: text(current?.address),
+      phone: text(current?.phone),
+      email: text(current?.email),
+      timezone: current?.timezone ?? 'Europe/Istanbul',
+      currency: current?.currency ?? 'TRY',
+      checkInTime: template.checkInTime,
+      checkOutTime: template.checkOutTime,
+    },
     ROOMS: {
       roomTypes: template.roomTypes.map((type) => ({ code: type.code, name: type.name, capacityAdults: type.capacityAdults, capacityChildren: type.capacityChildren, basePrice: String(type.basePrice) })),
       groups: [],
@@ -37,9 +48,10 @@ const text = (value) => (value === null || value === undefined ? '' : String(val
  * @param {Record<string, any>} template
  * @param {Record<string, any>} draft oturumun taslağı
  * @param {number} year
+ * @param {Parameters<typeof defaultsFor>[2]} [current] tesisin mevcut bilgileri
  */
-export function hydrateForm(template, draft, year) {
-  const form = defaultsFor(template, year);
+export function hydrateForm(template, draft, year, current = null) {
+  const form = defaultsFor(template, year, current);
   if (draft.HOTEL) {
     const saved = draft.HOTEL;
     form.HOTEL = { ...form.HOTEL, ...saved, address: text(saved.address), phone: text(saved.phone), email: text(saved.email) };
@@ -77,9 +89,12 @@ export function stepPayload(step, form, templateKey) {
           capacityChildren: Number(type.capacityChildren),
           basePrice: normalizeDecimalInput(type.basePrice),
         })),
-        groups: form.ROOMS.groups
-          .filter((group) => group.range.trim() !== '')
-          .map((group) => ({ roomTypeCode: group.roomTypeCode, range: group.range, ...(String(group.floor).trim() !== '' ? { floor: Number(group.floor) } : {}) })),
+        // Yurt / marinada numara gitmez: yataklar ve bağlama yerleri kendi ekranında açılır.
+        groups: setupOpensRooms(setupTemplate(templateKey)?.vertical ?? 'HOTEL')
+          ? form.ROOMS.groups
+              .filter((group) => group.range.trim() !== '')
+              .map((group) => ({ roomTypeCode: group.roomTypeCode, range: group.range, ...(String(group.floor).trim() !== '' ? { floor: Number(group.floor) } : {}) }))
+          : [],
       };
     case 'SEASONS':
       return { year: Number(form.SEASONS.year), seasons: form.SEASONS.seasons.map((season) => ({ ...season, multiplier: String(season.multiplier).replace(',', '.') })) };
