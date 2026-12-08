@@ -1,5 +1,6 @@
 import { addDaysIso, shiftMinutes, timesheetMinutes, weekdayOf } from '@hotelos/hotel-contracts';
 import { tNow } from '../i18n/translate.js';
+import { weekdayShort } from './weekday.js';
 
 /**
  * Hafta ızgarasının saf yardımcıları (modül 52; api bilmez, Node testinde koşar): vardiya ve puantaj ekranlarının
@@ -29,7 +30,7 @@ export const cellKey = (employeeId, date) => `${employeeId}|${date}`;
 
 /** Sütun başlığı: kısa gün adı ve "25.11". @param {string} date */
 export function dayHeader(date) {
-  return { weekday: tNow(`hr.weekday.${weekdayOf(date)}`).slice(0, 3), dayText: `${date.slice(8, 10)}.${date.slice(5, 7)}` };
+  return { weekday: weekdayShort(weekdayOf(date) || 7), dayText: `${date.slice(8, 10)}.${date.slice(5, 7)}` };
 }
 
 /** "08:00–16:00". @param {{ startTime: string, endTime: string }} shift */

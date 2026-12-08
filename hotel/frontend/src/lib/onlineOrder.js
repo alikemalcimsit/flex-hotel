@@ -1,5 +1,6 @@
 import { ONLINE_ORDER_SLOT_MINUTES } from '@hotelos/hotel-contracts';
 import { tNow } from '../i18n/translate.js';
+import { weekdayShort } from './weekday.js';
 
 /**
  * Online paket sipariş sayfasının (modül 42'nin public sayfası) personel ekranları: sorgu anahtarları, yollar ve saf
@@ -28,8 +29,8 @@ export const ONLINE_ORDER_STATUS_TONES = Object.freeze({
   CANCELLED: 'neutral',
 });
 
-/** Gün adları sözlükte: `pos.weekday.<1-7>`, kısası `pos.weekdayShort.<1-7>`. @param {number} day */
-export const weekdayShort = (day) => tNow(`pos.weekdayShort.${day}`);
+/** Gün adları sözlükte: `pos.weekday.<1-7>`; kısası ortak yardımcıda. */
+export { weekdayShort };
 /** Zaman dilimi seçenekleri (etkin dilde). */
 export const slotOptions = () => ONLINE_ORDER_SLOT_MINUTES.map((value) => ({ value: String(value), label: tNow('pos.slotMinutes', { minutes: value }) }));
 

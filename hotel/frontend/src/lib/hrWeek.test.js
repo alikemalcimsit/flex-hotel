@@ -14,7 +14,8 @@ describe('İK hafta ızgarası', () => {
   });
 
   it('sütun başlığı kısa gün adı ve gün.ay verir', () => {
-    assert.deepEqual(dayHeader('2026-11-23'), { weekday: 'Paz', dayText: '23.11' });
+    // Pazartesi "Pzt", pazar "Paz" (adın ilk üç harfi ikisinde de "Paz" olurdu).
+    assert.deepEqual(dayHeader('2026-11-23'), { weekday: 'Pzt', dayText: '23.11' });
     assert.deepEqual(dayHeader('2026-11-29'), { weekday: 'Paz', dayText: '29.11' });
     assert.equal(dayHeader('2026-11-25').weekday, 'Çar');
   });

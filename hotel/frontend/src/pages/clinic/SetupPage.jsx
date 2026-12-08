@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost, apiPut } from '../../lib/api.js';
 import { clinicKeys, exceptionKindLabel, formatDay, formatMoney, toAmount, weekdayLabel } from '../../lib/clinic.js';
+import { weekdayShort } from '../../lib/weekday.js';
 import { TAX_APPLIES_TO_LABELS } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -83,11 +84,11 @@ export function SetupPage() {
   );
 }
 
-/** "Pzt–Cum 09:00–12:30, 13:30–18:00" gibi kısa özet. @param {Array<{ weekday: number, start: string, end: string }>} hours */
+/** "Pzt 09:00–12:30, 13:30–18:00 · Sal …" gibi kısa özet. @param {Array<{ weekday: number, start: string, end: string }>} hours */
 function summarizeHours(hours) {
   const byDay = new Map();
   for (const hour of hours) byDay.set(hour.weekday, [...(byDay.get(hour.weekday) ?? []), `${hour.start}–${hour.end}`]);
-  return [...byDay.entries()].map(([weekday, ranges]) => `${weekdayLabel(weekday).slice(0, 3)} ${ranges.join(', ')}`).join(' · ');
+  return [...byDay.entries()].map(([weekday, ranges]) => `${weekdayShort(weekday)} ${ranges.join(', ')}`).join(' · ');
 }
 
 /** Kaydet / güncelle ortak mutasyonu. */
