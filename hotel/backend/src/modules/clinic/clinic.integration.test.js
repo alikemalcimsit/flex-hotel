@@ -268,6 +268,16 @@ describe('klinik (modül 68, entegrasyon)', { skip }, () => {
     assert.ok(!arrivals.items.some((row) => row.id === account.reservationId));
   });
 
+  it('geçmiş güne randevu açılmaz ve taşınmaz (gelmedi işi hemen bedel yazardı); bugünün geçmiş saatine açılır (gelen hasta sonradan)', async () => {
+    const patient = await newPatient('Dünkü');
+    const past = await book(patient.id, setup.mert.id, `${D(-1)}T15:00`, { durationMinutes: 30, allowOutsideHours: true });
+    assert.equal(past.statusCode, 422, past.body);
+    assert.match(past.json().error, /Geçmiş güne randevu açılmaz/);
+    const walkIn = json(await book(patient.id, setup.mert.id, `${D(0)}T00:05`, { durationMinutes: 30, allowOutsideHours: true }), 201);
+    const moved = await call('PUT', `/clinic/appointments/${walkIn.id}`, DESK, { expectedUpdatedAt: walkIn.updatedAt, doctorId: setup.mert.id, start: `${D(-1)}T15:00`, durationMinutes: 30, allowOutsideHours: true });
+    assert.equal(moved.statusCode, 422, moved.body);
+  });
+
   it('gelmedi: bekleme süresi dolunca kendiliğinden, ayardaki bedelle; zil düşer', async () => {
     const settings = json(await call('GET', '/clinic/settings', MANAGER));
     json(await call('PUT', '/clinic/settings', MANAGER, { ...settings, expectedUpdatedAt: settings.updatedAt, noShowFee: '500', noShowGraceMinutes: 30 }));

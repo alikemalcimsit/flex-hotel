@@ -246,6 +246,15 @@ async function resolveBooking(tx, hotelId, input) {
 const RESOURCE_TEXT = Object.freeze({ DOCTOR: 'Hekim bu saatte başka bir randevuda', ROOM: 'Muayene odası bu saatte dolu', DEVICE: 'Cihaz bu saatte başka randevuda' });
 
 /**
+ * Bugünün geçmiş saatine randevu yazılır (gelen hasta sonradan girilir); önceki güne yazılmaz — gelmedi işi onu hemen
+ * "gelmedi" yapıp bedel yazardı (spa ile aynı kural).
+ * @param {string} start duvar saati "YYYY-AA-GGTSS:DD" @param {string} today otelin bugünü
+ */
+function assertNotPastDay(start, today) {
+  if (start.slice(0, 10) < today) throw new ValidationError('Geçmiş güne randevu açılmaz.', { field: 'start' });
+}
+
+/**
  * Çalışma saati ve çakışma denetimi (anlaşılır mesajla; son savunma EXCLUDE).
  * @param {any} tx @param {string} hotelId @param {{ doctorId: string, roomId: string | null, deviceId: string | null, startsAt: Date, endsAt: Date, allowOutsideHours: boolean, ignoreId?: string | null, timezone: string }} slot
  */
@@ -282,9 +291,10 @@ async function assertSlot(tx, hotelId, { doctorId, roomId, deviceId, startsAt, e
  */
 export async function createAppointment(hotelId, input, { logger } = {}) {
   await assertClinic(hotelId);
-  const { timezone } = await clinicContext(hotelId);
+  const { timezone, today } = await clinicContext(hotelId);
   const prior = await prisma.clinicAppointment.findFirst({ where: { hotelId, requestId: input.requestId }, select: { id: true } });
   if (prior) return { ...(await getAppointment(hotelId, prior.id)), created: false };
+  assertNotPastDay(input.start, today);
   const startsAt = wallToUtc(input.start, timezone, 'start');
   const actor = currentActor();
   let id;
@@ -346,7 +356,7 @@ export async function listAppointments(hotelId, query) {
  */
 export async function updateAppointment(hotelId, id, input, { logger } = {}) {
   await assertClinic(hotelId);
-  const { timezone } = await clinicContext(hotelId);
+  const { timezone, today } = await clinicContext(hotelId);
   const startsAt = wallToUtc(input.start, timezone, 'start');
   const endsAt = new Date(startsAt.getTime() + input.durationMinutes * 60_000);
   let moved = false;
@@ -365,6 +375,7 @@ export async function updateAppointment(hotelId, id, input, { logger } = {}) {
       if (deviceId && !(await tx.clinicDevice.findFirst({ where: { id: deviceId, hotelId, active: true }, select: { id: true } }))) throw new ValidationError('Cihaz bulunamadı ya da pasif', { field: 'deviceId' });
       await assertSlot(tx, hotelId, { doctorId: input.doctorId, roomId, deviceId, startsAt, endsAt, allowOutsideHours: input.allowOutsideHours, ignoreId: id, timezone });
       moved = before.startsAt.getTime() !== startsAt.getTime();
+      if (moved) assertNotPastDay(input.start, today);
       await tx.clinicAppointment.update({ where: { id }, data: { doctorId: input.doctorId, roomId, deviceId, startsAt, endsAt, note: input.note ?? null, ...(moved ? { reminderSentAt: null } : {}) } });
       await recordAudit(tx, {
         hotelId,
