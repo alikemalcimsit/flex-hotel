@@ -2,6 +2,7 @@
 
 Tarih: 5 Eylül 2026
 Paylaşım: **Tek numaralar = arkadaşın, çift numaralar = Ali Kemal.**
+**2.0 güncel dağılım, sıra ve çakışma kuralları:** [GOREV-DAGILIMI-2.0.md](GOREV-DAGILIMI-2.0.md) — bir modüle başlamadan önce oku.
 Her modülde: **Gün sonu** = modül bitince elinde ne olacak. Altındaki maddeler = yapılacak işler, sırayla.
 "Backend" = API + servis + tablo. "Ekran" = React sayfası. "Aktör" = worker/agent kodu.
 
