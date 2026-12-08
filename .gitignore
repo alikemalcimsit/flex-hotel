@@ -7,3 +7,6 @@ dist-ssr/
 
 # Sunucu diskindeki dosyalar (kayıp eşya fotoğrafları; üretimde FILE_STORAGE_DIR)
 hotel/backend/storage/
+
+# Playwright MCP test çıktıları (ekran görüntüsü, sayfa / konsol kayıtları)
+.playwright-mcp/

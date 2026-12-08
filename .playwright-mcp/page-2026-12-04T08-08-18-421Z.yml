@@ -1,5 +1,0 @@
-- generic [active] [ref=e1]:
-  - heading "Demo Otel" [level=1] [ref=e2]
-  - paragraph [ref=e3]: Pilot otel test sitesi.
-  - button "Rezervasyon yap" [ref=e5] [cursor=pointer]
-  - button "Sohbeti aç" [ref=e7] [cursor=pointer]
