@@ -9,7 +9,7 @@ import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { jobKeys } from '../../lib/jobs.js';
-import { downloadProblemRows, migrationErrorText, migrationKeys } from '../../lib/migration.js';
+import { downloadProblemRows, migrationErrorText, migrationKeys, reportCounts } from '../../lib/migration.js';
 import { Link } from 'react-router-dom';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -177,9 +177,9 @@ export function MigrationRunCard({ project, currency }) {
 
       {report && (
         <div className="flex flex-col gap-2">
-          {MIGRATION_ENTITIES.map((entity) => (
-            <p key={entity} className="text-sm text-ink-soft">
-              {t('migration.run.counts', { entity: t(`migration.entity.${entity}`), ok: report.counts[entity].OK, skip: report.counts[entity].SKIP, error: report.counts[entity].ERROR })}
+          {reportCounts(report, MIGRATION_ENTITIES).map((row) => (
+            <p key={row.entity} className="text-sm text-ink-soft">
+              {t('migration.run.counts', { entity: t(`migration.entity.${row.entity}`), ok: row.ok, skip: row.skip, error: row.error })}
             </p>
           ))}
           {report.warnings?.map((warning) => <Alert key={warning} tone="warning">{warning}</Alert>)}

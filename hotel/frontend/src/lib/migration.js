@@ -129,3 +129,11 @@ export function migrationErrorText(entity, row) {
   const labels = new Map(MIGRATION_FIELDS[entity].map((field) => [field.key, field.label]));
   return (row.errors ?? []).map((error) => (labels.has(error.field) ? `${labels.get(error.field)}: ${error.message}` : error.message)).join(' · ');
 }
+
+/**
+ * Prova / aktarım raporunun varlık sayıları. Sonradan eklenen bir tür (ör. içerideki konaklamalar) eski projenin raporunda
+ * yoktur; o tür atlanır.
+ * @param {{ counts?: Record<string, { OK: number, SKIP: number, ERROR: number }> }} report @param {readonly string[]} entities
+ */
+export const reportCounts = (report, entities) =>
+  entities.filter((entity) => report.counts?.[entity]).map((entity) => ({ entity, ok: report.counts[entity].OK, skip: report.counts[entity].SKIP, error: report.counts[entity].ERROR }));

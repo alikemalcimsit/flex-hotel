@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { detectDelimiter, migrationErrorText, missingMigrationFields, parseCsv, splitMigrationSheet, uploadBatches } from './migration.js';
+import { detectDelimiter, migrationErrorText, missingMigrationFields, parseCsv, reportCounts, splitMigrationSheet, uploadBatches } from './migration.js';
 
 describe('göç sihirbazı ekranı (modül 69)', () => {
   it('CSV: ayırıcı tespiti, tırnaklı hücre, hücre içi satır sonu, "" kaçışı, BOM', () => {
@@ -35,5 +35,16 @@ describe('sorunlu satır çıktısı', () => {
     const [header, row] = problemSheet('GUESTS', [{ rowIndex: 4, sourceRef: 'G5', data: { sourceRef: 'G5', firstName: 'Ali', email: 'bozuk' }, errors: [{ field: 'email', message: 'E-posta geçersiz' }] }]);
     assert.deepEqual(header.slice(0, 5), ['Satır', 'Sorun', 'Kaynak misafir no', 'Ad', 'Soyad']);
     assert.deepEqual(row.slice(0, 5), ['6', 'E-posta: E-posta geçersiz', 'G5', 'Ali', '']);
+  });
+});
+
+describe('rapor sayıları', () => {
+  it('raporda olmayan varlık (sonradan eklenen tür) atlanır; ekran çökmez', () => {
+    const report = { counts: { GUESTS: { OK: 3, SKIP: 1, ERROR: 0 }, RESERVATIONS: { OK: 2, SKIP: 0, ERROR: 1 } } };
+    assert.deepEqual(reportCounts(report, ['GUESTS', 'RESERVATIONS', 'IN_HOUSE']), [
+      { entity: 'GUESTS', ok: 3, skip: 1, error: 0 },
+      { entity: 'RESERVATIONS', ok: 2, skip: 0, error: 1 },
+    ]);
+    assert.deepEqual(reportCounts({}, ['GUESTS']), []);
   });
 });
