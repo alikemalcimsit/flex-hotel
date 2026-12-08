@@ -4,6 +4,8 @@ import { MAX_SYNC_DAYS, TREASURY_METHOD_KIND, accountingSettingsSchema, accounti
 import { Alert, Button, Card, Input, Select } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { useT } from '../../i18n/index.jsx';
+import { getCurrentLocale } from '../../i18n/current.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
 import { accountingKeys, monthStart } from '../../lib/accounting.js';
 import { api, apiPost, apiPut } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
@@ -38,7 +40,7 @@ function SettingsCard({ data, canSetup }) {
   const t = useT();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [values, setValues] = useState({ startDate: data.settings.startDate, paymentApprovalAmount: data.settings.paymentApprovalAmount });
+  const [values, setValues] = useState({ startDate: data.settings.startDate, paymentApprovalAmount: formatAmountInput(data.settings.paymentApprovalAmount, getCurrentLocale()) });
   const [errors, setErrors] = useState({});
   const save = useMutation({
     mutationFn: (body) => apiPut('/accounting/settings', body),

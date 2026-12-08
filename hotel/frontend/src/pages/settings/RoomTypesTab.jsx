@@ -9,6 +9,8 @@ import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useSettingsResource } from './useSettingsResource.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 
 const EMPTY = { code: '', name: '', capacityAdults: '2', capacityChildren: '0', basePrice: '', description: '' };
 
@@ -132,7 +134,7 @@ function RoomTypeFormModal({ initial, onSubmit, onClose, isPending }) {
     name: initial.name ?? '',
     capacityAdults: String(initial.capacityAdults ?? '2'),
     capacityChildren: String(initial.capacityChildren ?? '0'),
-    basePrice: initial.basePrice ?? '',
+    basePrice: formatAmountInput(initial.basePrice, getCurrentLocale()),
     description: initial.description ?? '',
   });
   const [errors, setErrors] = useState({});

@@ -22,6 +22,8 @@ import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
 import { Switch } from '../../components/Switch.jsx';
 import { useT } from '../../i18n/index.jsx';
+import { getCurrentLocale } from '../../i18n/current.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
 import { api, apiDelete, apiPatch, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { contractKindLabel, formatDay, formatMeters, marinaKeys, serviceUnitLabel } from '../../lib/marina.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
@@ -552,7 +554,7 @@ function ServiceDialog({ service, onClose }) {
   const t = useT();
   const unitOptions = MARINA_SERVICE_UNITS.map((value) => ({ value, label: serviceUnitLabel(value) }));
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: service?.name ?? '', unit: service?.unit ?? 'FIXED', price: service?.price ?? '', active: service?.active ?? true });
+  const [form, setForm] = useState({ name: service?.name ?? '', unit: service?.unit ?? 'FIXED', price: formatAmountInput(service?.price, getCurrentLocale()), active: service?.active ?? true });
   const [errors, setErrors] = useState({});
   const set = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));

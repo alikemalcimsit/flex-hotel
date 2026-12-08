@@ -16,6 +16,8 @@ import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
+import { formatAmountInput, parseAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 import { methodLabel } from '../../lib/payments.js';
 import { posKeys, useDebounced } from '../../lib/pos.js';
 import { cashSuggestions, changeDue } from '../../lib/posCart.js';
@@ -79,13 +81,14 @@ export function PaymentDialog({ check, onClose, onDone }) {
   const t = useT();
   const methodOptions = POS_PAYMENT_METHODS.map((value) => ({ value, label: methodLabel(value) }));
   const [requestId] = useState(() => crypto.randomUUID());
-  const [values, setValues] = useState({ method: 'CASH', amount: check.balance, reference: '', tendered: '' });
+  const [values, setValues] = useState({ method: 'CASH', amount: formatAmountInput(check.balance, getCurrentLocale()), reference: '', tendered: '' });
   const [errors, setErrors] = useState({});
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
   const pay = useMutation({ mutationFn: (body) => apiPost(`/pos/checks/${check.id}/payments`, body), onError: onFailure(setErrors) });
   const shares = check.covers > 1 ? equalShares(check.balance, check.covers) : [];
   const cash = values.method === 'CASH';
-  const amountText = values.amount.replace(',', '.');
+  // Kanonik tutar ("1250.50"): Türkçe yazım ("1.250,50") da okunur; para üstü ve kişi başı payı bununla karşılaştırılır.
+  const amountText = parseAmountInput(values.amount) ?? '';
   const change = cash && values.tendered ? changeDue(values.tendered, amountText) : null;
 
   function submit(event) {
@@ -109,7 +112,7 @@ export function PaymentDialog({ check, onClose, onDone }) {
           label={t('banquet.items.perPerson')}
           options={[...new Set(shares)].map((share) => ({ value: share, label: t('pos.checkDialogs.perPerson', { amount: formatMoney(share) }) }))}
           value={shares.includes(amountText) ? amountText : ''}
-          onChange={(share) => setValues((current) => ({ ...current, amount: share || check.balance }))}
+          onChange={(share) => setValues((current) => ({ ...current, amount: formatAmountInput(share || check.balance, getCurrentLocale()) }))}
           disabled={busy}
         />
       )}

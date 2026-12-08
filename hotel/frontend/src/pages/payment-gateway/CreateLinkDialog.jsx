@@ -4,6 +4,8 @@ import { Alert, Button, Input, Select } from '@hotelos/ui';
 import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { formatDateTime, formatMoney } from '../../lib/format.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 import { newRequestId } from '../../lib/reservations.js';
 import { toastSuccess } from '../../store/toast.js';
 import { GatewayFormDialog, useGatewaySubmit } from './GatewayFormDialog.jsx';
@@ -26,7 +28,7 @@ export function CreateLinkDialog({ reservationId, currency, suggested, program, 
   const t = useT();
   const [requestId] = useState(newRequestId);
   const [created, setCreated] = useState(null);
-  const [values, setValues] = useState({ amount: suggested.amount ?? '', purpose: suggested.purpose, description: '', ttlHours: String(program.linkTtlHours) });
+  const [values, setValues] = useState({ amount: formatAmountInput(suggested.amount, getCurrentLocale()), purpose: suggested.purpose, description: '', ttlHours: String(program.linkTtlHours) });
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
   const { submit, errors, serverError, busy } = useGatewaySubmit({
     schema: paymentLinkCreateSchema,

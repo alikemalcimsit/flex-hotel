@@ -11,6 +11,8 @@ import { api } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useCrudResource } from '../../lib/useCrudResource.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 
 
 const EMPTY = {
@@ -146,10 +148,10 @@ function RatePlanFormModal({ initial, roomTypes, onSubmit, onClose, isPending })
     boardType: initial.boardType ?? 'BB',
     startDate: initial.startDate ?? '',
     endDate: initial.endDate ?? '',
-    price: initial.price ?? '',
+    price: formatAmountInput(initial.price, getCurrentLocale()),
     baseOccupancy: String(initial.baseOccupancy ?? '2'),
-    extraAdultRate: initial.extraAdultRate ?? '0',
-    childRate: initial.childRate ?? '0',
+    extraAdultRate: formatAmountInput(initial.extraAdultRate ?? '0', getCurrentLocale()),
+    childRate: formatAmountInput(initial.childRate ?? '0', getCurrentLocale()),
     minStay: initial.minStay == null ? '' : String(initial.minStay),
     isActive: initial.isActive ?? true,
   });

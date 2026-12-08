@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 import {
   DELIVERY_POLICY_LIMITS,
   POS_OUTLET_KINDS,
@@ -226,7 +228,7 @@ function ItemDialog({ item: initial, categories, onClose }) {
     code: item.code ?? '',
     name: item.name ?? '',
     description: item.description ?? '',
-    price: item.price ?? '',
+    price: formatAmountInput(item.price, getCurrentLocale()),
     taxCategory: item.taxCategory ?? 'FNB',
     station: item.station ?? 'HOT',
     isActive: item.isActive ?? true,

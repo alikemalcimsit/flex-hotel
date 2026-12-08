@@ -9,6 +9,8 @@ import { useT } from '../../i18n/index.jsx';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { useCrudResource } from '../../lib/useCrudResource.js';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 
 
 const EMPTY = { code: '', name: '', description: '', boardType: 'HB', nightlyPrice: '', components: [], isActive: true };
@@ -114,7 +116,7 @@ function PackageFormModal({ initial, onSubmit, onClose, isPending }) {
     name: initial.name ?? '',
     description: initial.description ?? '',
     boardType: initial.boardType ?? 'HB',
-    nightlyPrice: initial.nightlyPrice ?? '',
+    nightlyPrice: formatAmountInput(initial.nightlyPrice, getCurrentLocale()),
     components: (initial.components ?? []).map((component) => ({ label: component.label ?? '', note: component.note ?? '' })),
     isActive: initial.isActive ?? true,
   });

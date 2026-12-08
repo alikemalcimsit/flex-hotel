@@ -4,6 +4,8 @@ import { Alert, Input, Textarea } from '@hotelos/ui';
 import { useT } from '../../i18n/index.jsx';
 import { apiPost } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
+import { formatAmountInput, parseAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 import { newRequestId } from '../../lib/reservations.js';
 import { toastSuccess } from '../../store/toast.js';
 import { GatewayFormDialog, useGatewaySubmit } from './GatewayFormDialog.jsx';
@@ -16,9 +18,9 @@ import { GatewayFormDialog, useGatewaySubmit } from './GatewayFormDialog.jsx';
 export function RefundDialog({ link, refundable, onClose }) {
   const t = useT();
   const [requestId] = useState(newRequestId);
-  const [values, setValues] = useState({ amount: refundable, reason: '' });
+  const [values, setValues] = useState({ amount: formatAmountInput(refundable, getCurrentLocale()), reason: '' });
   const set = (key) => (event) => setValues((current) => ({ ...current, [key]: event.target.value }));
-  const tooMuch = Number(String(values.amount).replace(',', '.')) > Number(refundable);
+  const tooMuch = Number(parseAmountInput(values.amount)) > Number(refundable);
   const { submit, errors, serverError, busy } = useGatewaySubmit({
     schema: gatewayRefundSchema,
     request: (body) => apiPost(`/payment-gateway/links/${link.id}/refund`, body),

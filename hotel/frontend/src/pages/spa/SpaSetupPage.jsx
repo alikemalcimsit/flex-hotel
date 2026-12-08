@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { formatAmountInput } from '../../lib/amountInput.js';
+import { getCurrentLocale } from '../../i18n/current.js';
 import {
   SPA_CATEGORIES,
   SPA_GENDERS,
@@ -215,7 +217,7 @@ function ServiceDialog({ target, setup, onClose }) {
     kind: row.kind ?? 'PRIVATE',
     durationMinutes: String(row.durationMinutes ?? 60),
     bufferMinutes: String(row.bufferMinutes ?? 15),
-    price: row.price ?? '',
+    price: formatAmountInput(row.price, getCurrentLocale()),
     therapistCount: String(row.therapistCount ?? 1),
     guestCount: String(row.guestCount ?? 1),
     capacity: row.capacity ? String(row.capacity) : '',
