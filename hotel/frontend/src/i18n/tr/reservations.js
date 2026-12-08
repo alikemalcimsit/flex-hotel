@@ -431,6 +431,9 @@ export default Object.freeze({
   'reservations.new.systemPrice': 'Sistem fiyatı: {amount}',
   'reservations.new.shortageTitle': 'Bu tarihlerde yer yetmiyor',
   'reservations.new.shortageLine': '{type}: {requested} istendi, {available} boş',
+  'reservations.new.minStayTitle': 'En az konaklama',
+  'reservations.new.minStayLine': '{type}: bu tarihlerde en az {minStay} gece ({plan}); seçilen {nights} gece.',
+  'reservations.new.minStayHint': 'Kısa konaklama satılmaz. İstisna için "Fiyatı elle gir" ile gerekçe yazın.',
   'reservations.new.policyPenalty': 'İptal politikası: şu an iptal edilirse {fee} ceza uygulanır.',
   'reservations.new.noPolicy': 'İptal cezası yok (otel politikası tanımlı değil).',
 

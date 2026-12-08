@@ -78,6 +78,7 @@ function toRatePlanRate(row) {
     extraAdultRate: money(row.extraAdultRate),
     childRate: money(row.childRate),
     isActive: row.isActive,
+    minStay: row.minStay ?? null,
     deletedAt: row.deletedAt ?? null,
   };
 }

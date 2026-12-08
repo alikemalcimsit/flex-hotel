@@ -30,7 +30,7 @@
         checkIn: 'Giriş', checkOut: 'Çıkış', adults: 'Yetişkin', children: 'Çocuk',
         board: 'Pansiyon', coupon: 'Kupon kodu (varsa)', seePrices: 'Fiyatları gör',
         loading: 'Yükleniyor…', night: 'gece', from: 'itibaren', full: 'Bu tarihlerde yer yok',
-        notFits: 'Kişi sayısına uygun değil', lastRooms: 'Son', select: 'Seç',
+        notFits: 'Kişi sayısına uygun değil', minStay: 'Bu tarihlerde en az {n} gece', lastRooms: 'Son', select: 'Seç',
         back: 'Geri', guestTitle: 'Misafir bilgileri', firstName: 'Ad', lastName: 'Soyad',
         email: 'E-posta', phone: 'Telefon (isteğe bağlı)', notes: 'Not (isteğe bağlı)',
         summary: 'Özet', total: 'Toplam', discount: 'İndirim', book: 'Rezervasyonu tamamla',
@@ -44,7 +44,7 @@
         checkIn: 'Check-in', checkOut: 'Check-out', adults: 'Adults', children: 'Children',
         board: 'Board', coupon: 'Coupon code (optional)', seePrices: 'See prices',
         loading: 'Loading…', night: 'night(s)', from: 'from', full: 'No availability for these dates',
-        notFits: 'Does not fit your party', lastRooms: 'Only', select: 'Select',
+        notFits: 'Does not fit your party', minStay: 'Minimum {n} nights for these dates', lastRooms: 'Only', select: 'Select',
         back: 'Back', guestTitle: 'Guest details', firstName: 'First name', lastName: 'Last name',
         email: 'E-mail', phone: 'Phone (optional)', notes: 'Notes (optional)',
         summary: 'Summary', total: 'Total', discount: 'Discount', book: 'Complete booking',
@@ -342,7 +342,7 @@
     var sellable = 0;
     var error = el('div', 'err');
     quote.roomTypes.forEach(function (type) {
-      var usable = type.fits && type.available > 0;
+      var usable = type.fits && type.available > 0 && !type.minStay;
       var card = el('div', usable ? 'card' : 'card dim');
       card.appendChild(el('div', 'name', type.name));
       card.appendChild(el('div', 'cap', type.capacityAdults + '+' + type.capacityChildren));
@@ -355,6 +355,9 @@
       if (type.discount && type.discount.label) card.appendChild(el('span', 'tag ok', type.discount.label));
       if (!type.fits) {
         card.appendChild(el('span', 'tag', TEXT.notFits));
+      } else if (type.minStay) {
+        // Fiyat planının en az gecesi: kısa konaklama satılmaz (sunucu da reddeder).
+        card.appendChild(el('span', 'tag', TEXT.minStay.replace('{n}', String(type.minStay))));
       } else if (type.available === 0) {
         card.appendChild(el('span', 'tag', TEXT.full));
       } else {

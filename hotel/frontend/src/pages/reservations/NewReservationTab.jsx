@@ -867,6 +867,15 @@ function PriceSummary({ quote, selectedQuote, manual, typeName }) {
       {quote.taxes.added.map((tax) => (
         <p key={tax.name} className="text-xs text-ink-muted">{t('reservations.detail.taxAdded', { rate: tax.rate, name: tax.name, amount: formatMoney(tax.amount, currency) })}</p>
       ))}
+      {!manual.enabled && quote.lines.some((line) => line.minStay) && (
+        <Alert tone="warning" title={t('reservations.new.minStayTitle')}>
+          {quote.lines
+            .filter((line) => line.minStay)
+            .map((line) => t('reservations.new.minStayLine', { type: typeName(line.roomTypeId), minStay: line.minStay.minStay, plan: line.minStay.planName ?? '—', nights: line.minStay.nights }))
+            .join(' ')}{' '}
+          {t('reservations.new.minStayHint')}
+        </Alert>
+      )}
       {quote.shortages.length > 0 && (
         <Alert tone="warning" title={t('reservations.new.shortageTitle')}>
           {quote.shortages.map((row) => t('reservations.new.shortageLine', { type: typeName(row.roomTypeId), requested: row.requested, available: row.available })).join('; ')}

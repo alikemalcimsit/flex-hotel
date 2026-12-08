@@ -86,6 +86,26 @@ export function findRatePlanForNight(ratePlans, { roomTypeId, boardType, date })
 }
 
 /**
+ * Fiyat planının "en az konaklama"sı (modül 28): konaklamanın plana düşen gecelerinden biri, toplam geceden büyük en az
+ * gece istiyorsa en büyüğü (birden çok plana yayılan konaklamada) döner; yoksa `null`.
+ *
+ * @param {Array<Parameters<typeof findRatePlanForNight>[0][number] & { minStay?: number | null }>} ratePlans
+ * @param {{ roomTypeId: string, boardType: string, checkIn: Date | string, checkOut: Date | string }} stay
+ * @returns {{ minStay: number, planName: string | null, nights: number } | null}
+ */
+export function minStayShortfall(ratePlans, { roomTypeId, boardType, checkIn, checkOut }) {
+  const dates = eachNight(checkIn, checkOut);
+  let worst = null;
+  for (const date of dates) {
+    const plan = /** @type {any} */ (findRatePlanForNight(ratePlans, { roomTypeId, boardType, date }));
+    if (plan?.minStay && plan.minStay > dates.length && (!worst || plan.minStay > worst.minStay)) {
+      worst = { minStay: plan.minStay, planName: plan.name ?? null, nights: dates.length };
+    }
+  }
+  return worst;
+}
+
+/**
  * Fiyat planının bir geceye düşen tutarı: plan fiyatı (`baseOccupancy` kişi için)
  * + fazla yetişkin × `extraAdultRate` + çocuk × `childRate`.
  *

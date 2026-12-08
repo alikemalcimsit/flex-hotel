@@ -20,7 +20,8 @@ const capAvailability = (value) => Math.max(0, Math.min(value, PUBLIC_BOOKING_AV
  * - İndirim yalnızca tutar + etiket olarak döner (promosyon/kupon kimliği yok).
  * - Acente alanları hiç dönmez (public satışta acente yoktur).
  * - Kapasitesi aileye yetmeyen tip `fits: false` ile işaretlenir (ekran soluk
- *   gösterir) — misafir "neden seçemiyorum" diye düşünmesin.
+ *   gösterir) — misafir "neden seçemiyorum" diye düşünmesin. Fiyat planının en az
+ *   gecesine yetmeyen konaklamada `minStay` dolu gelir.
  *
  * @param {object} quote `quoteReservation` yanıtı
  * @param {{ adults: number, children: number }} party
@@ -36,6 +37,8 @@ export function trimQuoteForPublic(quote, party) {
     fits: party.adults <= type.capacityAdults && party.children <= type.capacityChildren,
     available: capAvailability(type.available),
     total: type.total,
+    // Fiyat planının en az gecesinden kısa konaklama satılmaz; ekran "en az N gece" yazar.
+    minStay: type.minStay?.minStay ?? null,
     ...(type.discount ? { listTotal: type.listTotal, discount: { amount: type.discount.amount, label: type.discount.promotion?.label ?? null } } : {}),
   }));
 
@@ -53,6 +56,7 @@ export function trimQuoteForPublic(quote, party) {
           fits: line.fitsCapacity,
           total: line.total,
           discount: line.discount ? { amount: line.discount.amount, label: line.discount.promotion?.label ?? null } : null,
+          minStay: line.minStay?.minStay ?? null,
         }
       : null,
     // Kupon geri bildirimi: yalnız durum + misafire gösterilecek mesaj (iç kimlik yok).

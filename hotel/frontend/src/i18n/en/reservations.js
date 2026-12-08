@@ -450,6 +450,9 @@ export default Object.freeze({
   'reservations.new.systemPrice': 'System rate: {amount}',
   'reservations.new.shortageTitle': 'Not enough availability on these dates',
   'reservations.new.shortageLine': '{type}: {requested} requested, {available} available',
+  'reservations.new.minStayTitle': 'Minimum stay',
+  'reservations.new.minStayLine': '{type}: minimum {minStay} nights on these dates ({plan}); {nights} selected.',
+  'reservations.new.minStayHint': 'Shorter stays are not sold. For an exception, use "Enter rate manually" with a reason.',
   'reservations.new.policyPenalty': 'Cancellation policy: if cancelled now, a {fee} penalty applies.',
   'reservations.new.noPolicy': 'No cancellation penalty (no hotel policy defined).',
 

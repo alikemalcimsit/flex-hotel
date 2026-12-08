@@ -40,6 +40,7 @@ import {
   distributeTotal,
   expandGroupLines,
   generateConfirmationCode,
+  minStayShortfall,
   noShowFee,
   priceStay,
   pricePackageStay,
@@ -376,6 +377,23 @@ async function promotionSaleFor(tx, hotelId, { businessDate, couponCode, agencyS
   return sale;
 }
 
+/** Kanaldan gelen (satılmış) ve eski sistemden aktarılan rezervasyon en az geceye takılmaz. */
+const MIN_STAY_EXEMPT_SOURCES = new Set(['OTA', 'MIGRATION']);
+
+/**
+ * Fiyat planının en az gecesinden kısa konaklama reddedilir (web sitesi, API, resepsiyon); resepsiyon fiyatı elle
+ * belirleyerek (yetki + gerekçe) geçer.
+ * @param {Parameters<typeof minStayShortfall>[0]} ratePlans @param {{ roomTypeId: string, boardType: string }} room
+ * @param {{ checkIn: Date | string, checkOut: Date | string }} stay @param {string | undefined} source
+ */
+function assertMinStay(ratePlans, room, stay, source) {
+  if (source && MIN_STAY_EXEMPT_SOURCES.has(source)) return;
+  const shortfall = minStayShortfall(ratePlans, { roomTypeId: room.roomTypeId, boardType: room.boardType, checkIn: stay.checkIn, checkOut: stay.checkOut });
+  if (!shortfall) return;
+  const plan = shortfall.planName ? ` ("${shortfall.planName}" fiyat planı)` : '';
+  throw new ValidationError(`Bu tarihlerde en az ${shortfall.minStay} gece konaklama gerekir${plan}; seçilen ${shortfall.nights} gece.`, { field: 'checkOut', minStay: shortfall.minStay });
+}
+
 /**
  * Oda satırlarının fiyatı ve indirimi (satırlarla aynı sırada). Kupon girildiyse
  * en az bir odaya uymalı (uymuyorsa sebebiyle reddedilir; daha avantajlı bir
@@ -387,6 +405,8 @@ async function promotionSaleFor(tx, hotelId, { businessDate, couponCode, agencyS
  */
 function priceRooms({ rooms, typeById, stay, seasons, ratePlans, adjustments, manual, agencySale, promo, source }) {
   const priced = rooms.map((room) => {
+    // Standart satışta fiyat planının en az gecesi (modül 28); elle fiyat (yetki + gerekçe) bunu aşar.
+    if (!manual && !agencySale && !room.pkg) assertMinStay(ratePlans, room, stay, source);
     const listed = priceRoomLine({ type: typeById.get(room.roomTypeId), room, stay, seasons, ratePlans, adjustments, manual, agencySale, pkg: room.pkg ?? null });
     // Paketli oda net demet fiyatıdır: promosyon / kupon uygulanmaz (acente ve elle fiyat gibi).
     if (!promo || room.pkg) return { nights: applyOffer(listed.nights, null), total: listed.total, offer: null, coupon: null };
@@ -2303,7 +2323,7 @@ export async function quoteReservation(hotelId, input) {
       const plan = offerOn(type.id, quoteBoard);
       typePlans.push(plan);
       const nights = applyOffer(listed.nights, plan.offer);
-      priced = { nights, total: totalOf(nights), listTotal: listed.total, discount: discountOf(plan.offer) };
+      priced = { nights, total: totalOf(nights), listTotal: listed.total, discount: discountOf(plan.offer), minStay: minStayShortfall(ratePlans, { roomTypeId: type.id, boardType: quoteBoard, checkIn: input.checkIn, checkOut: input.checkOut }) };
     }
     return {
       id: type.id,
@@ -2314,7 +2334,7 @@ export async function quoteReservation(hotelId, input) {
       available: availability(type.id),
       total: priced.total,
       nights: priced.nights,
-      ...(preview ? { agency: { sellable: preview.sellable, issue: preview.issue } } : { listTotal: priced.listTotal, discount: priced.discount }),
+      ...(preview ? { agency: { sellable: preview.sellable, issue: preview.issue } } : { listTotal: priced.listTotal, discount: priced.discount, minStay: priced.minStay }),
     };
   });
   const typeQuote = new Map(types.map((type) => [type.id, type]));
@@ -2330,6 +2350,7 @@ export async function quoteReservation(hotelId, input) {
     const own = sale ? agencyPreview(typeById.get(line.roomTypeId), line.boardType ?? quoteBoard) : null;
     let unitTotal = type.total;
     let discount = null;
+    let minStay = null;
     if (own) {
       unitTotal = own.sellable ? totalOf(own.nights) : null;
     } else {
@@ -2359,6 +2380,7 @@ export async function quoteReservation(hotelId, input) {
       if (plan.offer?.couponId) couponRooms += line.quantity;
       unitTotal = totalOf(applyOffer(listedLine.nights, plan.offer));
       discount = discountOf(plan.offer);
+      minStay = minStayShortfall(ratePlans, { roomTypeId: line.roomTypeId, boardType: line.boardType ?? quoteBoard, checkIn: input.checkIn, checkOut: input.checkOut });
     }
     return {
       roomTypeId: line.roomTypeId,
@@ -2366,7 +2388,7 @@ export async function quoteReservation(hotelId, input) {
       fitsCapacity: fitsCapacity(line, typeById.get(line.roomTypeId)),
       unitTotal,
       total: unitTotal === null ? '0.00' : totalOf(Array.from({ length: line.quantity }, () => ({ amount: unitTotal }))),
-      ...(own ? { agency: { sellable: own.sellable, issue: own.issue } } : { discount }),
+      ...(own ? { agency: { sellable: own.sellable, issue: own.issue } } : { discount, minStay }),
     };
   });
   const total = totalOf(lines.map((line) => ({ amount: line.total })));

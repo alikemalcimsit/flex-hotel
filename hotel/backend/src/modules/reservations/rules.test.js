@@ -12,6 +12,7 @@ import {
   expandGroupLines,
   generateConfirmationCode,
   findRatePlanForNight,
+  minStayShortfall,
   mergeNights,
   noShowFee,
   priceStay,
@@ -395,5 +396,25 @@ describe('değişiklik tespiti', () => {
     assert.equal(stayChanged(before, { ...before, roomTypeId: 'B' }), true);
     assert.equal(stayChanged(before, { ...before, checkIn: '2026-10-01T00:00:00.000Z' }), false);
     assert.equal(stayChanged(before, { ...before, checkIn: '2026-10-02' }), true);
+  });
+});
+
+describe('minStayShortfall — fiyat planının en az gecesi', () => {
+  const plans = [
+    { ...PLANS[0], name: 'Temmuz', startDate: '2026-07-01', endDate: '2026-07-31', minStay: 3 },
+    { ...PLANS[0], name: 'Ağustos', startDate: '2026-08-01', endDate: '2026-08-31', minStay: 5 },
+  ];
+  const stay = (checkIn, checkOut, boardType = 'BB') => minStayShortfall(plans, { roomTypeId: 'STD', boardType, checkIn, checkOut });
+
+  it('planın gecesine düşen kısa konaklama: en büyük en az gece ve plan adı', () => {
+    assert.deepEqual(stay('2026-07-10', '2026-07-11'), { minStay: 3, planName: 'Temmuz', nights: 1 });
+    assert.deepEqual(stay('2026-07-30', '2026-08-02'), { minStay: 5, planName: 'Ağustos', nights: 3 }, 'iki plana yayılan konaklamada büyüğü');
+  });
+
+  it('en az geceyi dolduran, plansız gece ya da başka pansiyon: yok', () => {
+    assert.equal(stay('2026-07-10', '2026-07-13'), null);
+    assert.equal(stay('2026-09-01', '2026-09-02'), null);
+    assert.equal(stay('2026-07-10', '2026-07-11', 'HB'), null);
+    assert.equal(minStayShortfall([{ ...plans[0], minStay: null }], { roomTypeId: 'STD', boardType: 'BB', checkIn: '2026-07-10', checkOut: '2026-07-11' }), null);
   });
 });

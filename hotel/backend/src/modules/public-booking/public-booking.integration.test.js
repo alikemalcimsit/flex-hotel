@@ -180,6 +180,26 @@ describe('Online rezervasyon motoru (modül 32)', { skip }, () => {
       assert.equal(await db.reservation.count({ where: { hotelId } }), 1);
     });
 
+    it('fiyat planının en az gecesi: teklif işaretler, kısa konaklama reddedilir; resepsiyon elle fiyatla geçer', async () => {
+      await db.ratePlan.create({
+        data: { hotelId, roomTypeId: types.std.id, name: 'Bayram', boardType: 'BB', startDate: new Date(day(0)), endDate: new Date(day(60)), price: '2000', minStay: 3 },
+      });
+      cache.cache.clear();
+      const quote = (await call('POST', '/quote', quoteBody({ roomTypeId: types.std.id }))).json().data;
+      assert.equal(quote.roomTypes.find((type) => type.id === types.std.id).minStay, 3);
+      assert.equal(quote.selection.minStay, 3);
+      const response = await call('POST', '/reserve', reserveBody());
+      assert.equal(response.statusCode, 422, response.body);
+      assert.match(response.json().error, /en az 3 gece konaklama gerekir \("Bayram" fiyat planı\); seçilen 2 gece/);
+      assert.equal(await db.reservation.count({ where: { hotelId } }), 0);
+      // Kanaldan gelen (satılmış) rezervasyon ve elle fiyat takılmaz.
+      const { createReservation } = await import('../reservations/service.js');
+      const base = { guestId: null, guest: { firstName: 'Kanal', lastName: 'Misafir', phone: '+905321112233' }, roomTypeId: types.std.id, adults: 2, children: 0, boardType: 'BB', checkIn: new Date(day(10)), checkOut: new Date(day(12)), status: 'CONFIRMED', roomId: null, waitlistId: null, couponCode: null };
+      await core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, () => createReservation(hotelId, { ...base, source: 'OTA', requestId: randomUUID() }, { canOverridePrice: true, approvalAllowed: false }));
+      await core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, () => createReservation(hotelId, { ...base, source: 'PHONE', manualTotal: '3800', priceNote: 'Kısa konaklama istisnası', requestId: randomUUID() }, { canOverridePrice: true, approvalAllowed: false }));
+      assert.equal(await db.reservation.count({ where: { hotelId } }), 2);
+    });
+
     it('yer yokken sebepli 422 döner (onaya gitmez)', async () => {
       // Tek kişilik tipte 0 oda var (hiç oda açılmadı) → yer yok.
       const response = await call('POST', '/reserve', reserveBody({ roomTypeId: types.sgl.id, adults: 1 }));
