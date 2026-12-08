@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { currentActor } from '@hotelos/core';
+import { calendarDateInTimeZone, currentActor, toIsoDay } from '@hotelos/core';
 import {
   EDEFTER_REGENERATABLE,
   edefterFileName,
@@ -194,10 +194,12 @@ export async function generatePeriod(hotelId, period, input) {
   const current = prepared.current;
   if (current && input.expectedUpdatedAt && current.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) throw new StaleWriteError('Bu ayın defteri bu arada değişti; yenileyip tekrar deneyin');
   const counters = startingCounters(period, prepared.settings, prepared.previous);
+  // Belgenin oluşturma günü gerçek gündür (iş günü gün kapanışı gecikince geride kalır); ayın bitip bitmediği iş gününe bakar.
+  const creationDate = toIsoDay(calendarDateInTimeZone(prepared.context.timezone));
   const book = buildMonthlyBook({
     entity: prepared.entity,
     period,
-    creationDate: prepared.context.today,
+    creationDate,
     entries: prepared.entries,
     counters,
     uuid: randomUUID,
@@ -243,7 +245,7 @@ export async function generatePeriod(hotelId, period, input) {
       parts,
       files: { generation, entity: prepared.entity, DR: report, reportMeta: { uniqueId: book.report.uniqueId, uuid: book.report.uuid } },
       checks: { warnings: prepared.report.warnings, checkedAt: new Date().toISOString() },
-      creationDate: new Date(`${prepared.context.today}T00:00:00.000Z`),
+      creationDate: new Date(`${creationDate}T00:00:00.000Z`),
       providerRef: null,
       lastError: null,
       sentAt: null,

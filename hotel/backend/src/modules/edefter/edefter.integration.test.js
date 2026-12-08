@@ -237,6 +237,21 @@ describe('e-Defter (entegrasyon)', { skip }, () => {
     assert.equal(nextRecord.documentSequenceFrom, newYear ? 1 : done.documentSequenceTo + 1);
   });
 
+  it('oluşturma günü gerçek gün: gün kapanışı gecikse de belgeye bugünün tarihi yazılır', async () => {
+    const period = monthAgo(2);
+    await seedMonth(period);
+    await saveSettings({ startPeriod: period });
+    await lockThrough(bounds(period).last);
+    // Gün kapanışı üç gün geride: iş günü bugünden önce.
+    const behind = core.toIsoDay(core.addDays(core.calendarDateInTimeZone(ZONE), -3));
+    await db.nightAudit.create({ data: { hotelId, date: new Date(`${behind}T00:00:00.000Z`), status: 'CLOSED', startedBy: MANAGER, closedAt: new Date(), closedBy: MANAGER } });
+    // Gün kapanışının yaptığı gibi iş günü önbelleği tazelenir.
+    (await import('../../lib/business-date.js')).invalidateBusinessDate(hotelId);
+    const generated = await call('POST', `/edefter/periods/${period}/generate`, ACCOUNTING, {});
+    assert.equal(generated.statusCode, 200, generated.body);
+    assert.equal(generated.json().data.record.creationDate, today());
+  });
+
   it('Elle yükleme: gönderim yok; fiş değişirse uyarı; GİB onaylı YB ve KB yüklenince ay kapanır', async () => {
     const period = monthAgo(1);
     await seedMonth(period);
