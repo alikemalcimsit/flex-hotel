@@ -35,7 +35,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 
 | Sıra | Modül | Ne | Üstlenen / başlangıç |
 |---|---|---|---|
-| 1 | **69 kalanları** | Aşağıdaki liste | |
+| 1 | **69 kalanları** | Aşağıdaki liste | Ahmet · 11 Ara 2026 |
 | 2 | **71 Güvenlik ve kimlik** | 2FA, SSO, oturumlar, socket kimliği, destek erişimi, KVKK altyapısı. 72, 77–79, 94 ve 100 buna bağlı | |
 | 3 | **73 Mobil temel** | PWA kabuk, anlık bildirim, çevrimdışı kuyruk. 75 ve Ali'nin 76'sı buna bağlı | |
 
