@@ -28,7 +28,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 72 Gözlem, yayın, paketleme | Yarısı bitti: katalog, paket, lisans, kullanım |
 | 105 Kurulum sihirbazı + demo | Bitti (Ali; ilk 2.0 planında yoktu) |
 | 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
-| 70 Kesintisiz çalışma | Sürüyor (Ali): sürekli yedek (aynı sunucu), aylık tatbikat, kurtarma kitabı, platformda Sistem sağlığı + alarm canlıda. Kalan: tahliye listesi, çevrimdışı ön büro, iki süreç |
+| 70 Kesintisiz çalışma | Sürüyor (Ali): sürekli yedek (aynı sunucu), aylık tatbikat, kurtarma kitabı, platformda Sistem sağlığı + alarm, tahliye listesi, çevrimdışı ön büro canlıda. Kalan: iki süreç (+ yedek sunucu) |
 | 71, 73, 74–95, 97–104 | Başlanmadı |
 
 ## Sıradaki işler
