@@ -11,6 +11,7 @@ import {
 import { authenticatePlatformUser, registerPlatformJwt, requirePlatformUser } from './platform-auth.js';
 import { registerPlatformDemoRoutes } from '../demo/routes.js';
 import * as platform from './platform-service.js';
+import { getSystemHealth } from '../system-health/service.js';
 
 /**
  * Platform alanı (modül 72) — FlexAI ekibi: paket tasarımı, otel abonelikleri, kullanım. Ayrı kimlik (bkz. `platform-auth.js`);
@@ -23,6 +24,7 @@ import * as platform from './platform-service.js';
  * - `GET /packages`, `POST /packages`, `GET /packages/:packageId`, `PUT /packages/:packageId`
  * - `GET /hotels`, `GET|PUT /hotels/:hotelId/subscription`
  * - `GET /hotels/:hotelId/usage`, `POST /hotels/:hotelId/usage/recompute`
+ * - `GET /system-health` — yedek / WAL arşivi / tatbikat / disk (modül 70)
  *
  * @param {import('fastify').FastifyInstance} app
  */
@@ -45,6 +47,8 @@ export async function platformRoutes(app) {
   app.get('/me', guarded, async (request) => ok({ user: request.platformUser }));
 
   app.get('/catalog', guarded, async () => ok(platform.platformCatalog()));
+
+  app.get('/system-health', guarded, async () => ok(await getSystemHealth()));
 
   app.get('/packages', guarded, async () => ok(await platform.listPackages()));
   app.get('/packages/:packageId', { ...guarded, schema: { params: licensePackageParamSchema } }, async (request) =>

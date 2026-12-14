@@ -645,7 +645,7 @@ Kendi kendine kayıt yoktur. Kullanıcı yalnız sunucuda betikle açılır:
 ### Giriş ve oturum
 - Adres: `/platform/giris`. E-posta ve şifre girilir.
 - Oturum **4 saat** sürer ve yenilenmez; token yalnız o sekmede tutulur (sekme kapanınca biter). Süre dolunca ya da bir istek 401 dönerse sayfa giriş ekranına döner ve "oturumunuz sona erdi" notu çıkar; giriş yapınca kaldığınız sayfaya dönersiniz.
-- Üst çubukta Oteller, Paketler, Katalog bağlantıları, dil seçici (TR / EN) ve Çıkış vardır.
+- Üst çubukta Oteller, Paketler, Demo talepleri, Katalog, Sistem sağlığı bağlantıları, dil seçici (TR / EN) ve Çıkış vardır.
 
 ### Oteller (`/platform/oteller`)
 Tüm otellerin listesi. Üstte **arama** (otel adı ya da kodu) ve **durum süzgeci** (Hepsi, Deneme, Aktif, Askıda, İptal, Sınırsız eski kayıt) bulunur. Sütunlar: Otel (ad + kod), Paket, Durum rozeti, Bitiş (tarih + kalan gün), Açık modül sayısı (çekirdek dahil) ve Son kullanım (oda, etkin kullanıcı, AI harcaması, SMS, WhatsApp; düz rakamlar). Liste 30'ar kayıt gelir; altındaki "Daha fazla göster" sonrakini yükler. Otelin adına tıklayınca ayrıntı açılır.
@@ -673,6 +673,21 @@ Paket listesi: ad, anahtar, modül sayısı, kaç otelin kullandığı, rozetler
 
 ### Katalog (`/platform/katalog`)
 Salt okunur modül tablosu: numara, ad ve anahtar, açıklama, kategori, tür (Çekirdek / Seçmeli, tesis türüne özel ise türü), bağımlılıklar, kapsam özeti (menü, aktör, uç öneki, izin grubu sayıları). Üstteki kutu ad, anahtar ya da numaraya göre süzer. Katalog kodda tutulur ve sürümlüdür; yeni modül eklemek yazılım değişikliğidir, bu ekrandan yapılmaz.
+
+### Sistem sağlığı (`/platform/sistem`)
+Sunucudaki yedeklerin durumu (modül 70). Dört kart, her birinde seviye rozeti (**Sağlıklı** / **Uyarı** / **Kritik**), kısa açıklama ve ayrıntılar; sayfa dakikada bir kendini yeniler, üstteki rozet en kötü kartın seviyesidir.
+
+| Kart | Ne gösterir | Uyarı / kritik ne zaman |
+|---|---|---|
+| **Gecelik tam yedek** | Son yedeğin zamanı (her gece 03:15, İstanbul saati), toplam boyut, saklanan tam yedek sayısı, saklama (35 gün) | Son yedek başarısızsa (sebep kırmızı kutuda), hiç alınmadıysa ya da 26 saatten eskiyse **Kritik** |
+| **WAL arşivi** | Arşiv açık mı, son arşivlenen parçanın zamanı, bekleyen parça, başarısız deneme sayısı ve zamanı. Değişiklikler en geç 15 dakikada bir arşivlenir: veri kaybı en fazla 15 dakika | Arşiv kapalıysa ya da son deneme başarısızsa **Kritik**; bekleyen parça varken 20 dakikadır arşivlenmediyse **Uyarı**. Yazma yoksa (gece) arşivlenecek parça da yoktur, uyarı çıkmaz |
+| **Geri yükleme tatbikatı** | Her ayın 1'inde 04:30 en yeni yedek geçici bir veritabanında açılır, tablolar canlıyla karşılaştırılır: son tatbikat zamanı, açılan yedek, kurtarma süresi, canlıdan ne kadar geride | Hiç yapılmadıysa ya da 35 günden eskiyse **Uyarı**; açılamadıysa ya da tutarsızsa **Kritik** |
+| **Yedek diski** | Boş alan (yüzde ve boyut) | %15'in altında **Uyarı**, %5'in altında **Kritik** |
+
+- Bir kart Uyarı ya da Kritik'e geçince **aktif platform kullanıcılarına e-posta** gider (platform e-posta ayarı gerekir: `PLATFORM_SMTP_URL`, `PLATFORM_MAIL_FROM`). Aynı sorun sürerse günde bir hatırlatılır; düzelince "yeniden sağlıklı" postası gelir. Kontrol 15 dakikada birdir.
+- Sarı "Yedekler aynı sunucuda" kutusu kalıcıdır: yedekler yanlış silme, bozulma ve hatalı yayına karşı korur, sunucunun tamamen kaybına karşı korumaz. Yedek klasörünün ve şifre anahtarının sunucu dışında bir kopyası tutulmalıdır.
+- Geliştirme ortamında yedek düzeni kurulu olmadığından ekran "Kurulu değil" der; alarm gitmez.
+- Geri yükleme adımları (tek kayıt, belirli bir ana dönüş, sunucu kaybı): depoda `docs/FELAKET-KURTARMA.md`.
 
 ### Bir otele paket ya da deneme vermek — adım adım
 **Örnek: yeni otele 14 günlük deneme.**

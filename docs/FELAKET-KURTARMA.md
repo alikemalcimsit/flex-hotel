@@ -8,15 +8,16 @@ geri getirileceğini adım adım anlatır. Betikler depoda `scripts/backup/`, su
 | Parça | Ne zaman | Nerede | Ne sağlar |
 |---|---|---|---|
 | WAL arşivi | sürekli; en geç **15 dakikada** bir parça | `/var/backups/hotelos/wal/` | Tam yedekten sonraki her değişiklik; en fazla 15 dakikalık veri kaybı (RPO) |
-| Tam yedek (küme) | her gece 03:15 | `/var/backups/hotelos/base/<ZAMAN>/base.tar.gz.enc` | WAL ile birlikte herhangi bir ana geri dönüş |
+| Tam yedek (küme) | her gece 03:15 (İstanbul) | `/var/backups/hotelos/base/<ZAMAN>/base.tar.gz.enc` | WAL ile birlikte herhangi bir ana geri dönüş |
 | Veritabanı dökümü | her gece | `…/hotelos.dump.enc` | Tek veritabanı / tek tablo geri yükleme (`pg_restore`) |
 | Yüklenen dosyalar | her gece | `…/dosyalar.tar.gz.enc` | PDF, fotoğraf, belge (`FILE_STORAGE_DIR`) |
-| Tatbikat | her ayın 1'i 04:30 | `status/drill.json` | Yedeğin gerçekten açıldığının kanıtı, ölçülen süre ve veri yaşı |
+| Tatbikat | her ayın 1'i 04:30 (İstanbul) | `status/drill.json` | Yedeğin gerçekten açıldığının kanıtı, ölçülen süre ve veri yaşı |
 
 - Hepsi **şifreli** (AES-256, anahtar `/etc/hotelos-backup/backup.key`). **Anahtar olmadan yedek açılmaz.** Kurulumda
   anahtarın bir kopyası sunucu dışında (parola yöneticisi / kasada) saklanmalı.
 - Saklama **35 gün**. Daha eski tam yedekler ve onlardan önceki WAL parçaları gece silinir.
-- Durum: Ayarlar → Sistem sağlığı (yalnız yönetici) son yedeği, WAL arşivini ve son tatbikatı gösterir; gecikirse alarm.
+- Durum: platform paneli → **Sistem sağlığı** (`/platform/sistem`) son yedeği, WAL arşivini, son tatbikatı ve diski
+  gösterir; kötüleşince aktif platform kullanıcılarına e-posta gider (15 dakikada bir kontrol, günde bir hatırlatma).
 - **Kullanıcı kararı (14 Aralık 2026):** yedek hedefi aynı sunucu. Bu, yanlış silme / veritabanı bozulması / hatalı
   yayın gibi durumlara karşı korur; **diskin ya da sunucunun tamamen kaybına karşı korumaz.** Sunucu dışı kopya için
   aşağıdaki "Sunucu dışına kopya" bölümü.

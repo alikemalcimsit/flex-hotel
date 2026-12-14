@@ -34,6 +34,7 @@ const PlatformHotelDetailPage = lazy(() => import('./pages/platform/HotelDetailP
 const PlatformPackagesPage = lazy(() => import('./pages/platform/PackagesPage.jsx').then((m) => ({ default: m.PackagesPage })));
 const PlatformDemoPage = lazy(() => import('./pages/platform/DemoRequestsPage.jsx').then((m) => ({ default: m.DemoRequestsPage })));
 const PlatformCatalogPage = lazy(() => import('./pages/platform/CatalogPage.jsx').then((m) => ({ default: m.CatalogPage })));
+const PlatformSystemHealthPage = lazy(() => import('./pages/platform/SystemHealthPage.jsx').then((m) => ({ default: m.SystemHealthPage })));
 const MyPackagePage = lazy(() => import('./pages/settings/MyPackagePage.jsx').then((m) => ({ default: m.MyPackagePage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx').then((m) => ({ default: m.SettingsPage })));
 const HotelInfoTab = lazy(() => import('./pages/settings/HotelInfoTab.jsx').then((m) => ({ default: m.HotelInfoTab })));
@@ -480,6 +481,7 @@ export default function App() {
             <Route path="paketler" element={<PlatformPackagesPage />} />
             <Route path="demo" element={<PlatformDemoPage />} />
             <Route path="katalog" element={<PlatformCatalogPage />} />
+            <Route path="sistem" element={<PlatformSystemHealthPage />} />
           </Route>
           <Route
             path="/"

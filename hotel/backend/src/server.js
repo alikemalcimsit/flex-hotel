@@ -47,6 +47,7 @@ import { startDemoJobs } from './modules/demo/lifecycle.js';
 import { startJobRunner } from './modules/jobs/runner.js';
 import { purgeExpiredRows } from './modules/migration/commit.js';
 import { startRecurringJobs } from './lib/recurring.js';
+import { runHealthAlarm } from './modules/system-health/service.js';
 import { demoStateOf } from './modules/demo/guard.js';
 import { disconnectReporting } from './modules/reports/queries.js';
 import { closeProviders } from './modules/notifications/providers/index.js';
@@ -166,6 +167,8 @@ const stopIntegrationJobs = startIntegrationJobs(app.log);
 // Lisans bitiş zili ve aylık kullanım ölçümü (modül 72).
 const stopLicenseJobs = startLicenseJobs(app.log);
 const stopDemoJobs = startDemoJobs(app.log);
+// Modül 70: yedek / WAL arşivi / tatbikat kötüleşince platform ekibine e-posta.
+const stopHealthAlarm = startRecurringJobs(app.log, [{ name: 'system-health-alarm', intervalMs: 15 * 60 * 1000, run: () => runHealthAlarm(app.log) }]);
 // Uzun iş çalıştırıcısı (modül 69): göç aktarımı ve diğer uzun işler arka planda, turlar hâlinde.
 const stopJobRunner = startJobRunner(app.log);
 // Göç projelerinin yüklenen satırları (kişisel veri) kapanıştan 30 gün sonra silinir.
@@ -213,6 +216,7 @@ app.addHook('onClose', async () => {
   stopDemoJobs();
   stopJobRunner();
   stopMigrationJobs();
+  stopHealthAlarm();
   if (!(await actorRegistry.idle(SHUTDOWN_DRAIN_MS))) {
     app.log.warn('Arka plan aktörleri kapanış süresinde bitmedi; kalan işler açılışta toplanacak');
   }

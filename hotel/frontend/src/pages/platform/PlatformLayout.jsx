@@ -10,6 +10,7 @@ const NAV = [
   { to: '/platform/paketler', key: 'platform.nav.packages' },
   { to: '/platform/demo', key: 'platform.nav.demo' },
   { to: '/platform/katalog', key: 'platform.nav.catalog' },
+  { to: '/platform/sistem', key: 'platform.nav.health' },
 ];
 
 /** Dil seçici (platform girişi ve kabuk); tercih yalnız bu cihazda. */
