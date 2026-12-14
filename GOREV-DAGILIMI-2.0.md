@@ -56,7 +56,7 @@ kurulmaz; 71 yalnız **süreli destek erişimini** ve platform hesabına 2FA'yı
 
 | Sıra | Modül | Ne | Üstlenen / başlangıç |
 |---|---|---|---|
-| 1 | **70 Kesintisiz çalışma** | Sürekli yedek, geri yükleme tatbikatı, iki süreç, çevrimdışı ön büro. Bağımlılığı yok, ilk gerçek otelden önce şart | |
+| 1 | **70 Kesintisiz çalışma** | Sürekli yedek, geri yükleme tatbikatı, iki süreç, çevrimdışı ön büro. Bağımlılığı yok, ilk gerçek otelden önce şart | Ali · 14 Ara 2026 (yedek hedefi: aynı sunucu — kullanıcı kararı) |
 | 2 | **72 kalanları** | Metrikler, ön yüz hata yakalama, durum sayfası, özellik bayrakları, yayın kapısı, sürüm notları, platform ekranı | |
 | 3 | **74 ÖKC + e-Adisyon** | GMP3 adaptörü (TEST + 1 marka). Marka kararı ve cihaz gerekiyor; TEST adaptörüyle başlanabilir | |
 | 4 | **76 Personel mobil** | **73 bitmeden başlamaz** | |
