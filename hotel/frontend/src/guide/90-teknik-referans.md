@@ -829,7 +829,7 @@ Misafirle konuşur: müsaitlik ve fiyat bakar, teklif hazırlar, misafir açık�
 | --- | --- | --- |
 | `guest.intent.detected`, `reservation.created`, `reservation.rejected` | `reservation.requested` | — |
 
-### pricing-agent (`pricing-agent`)
+### Dinamik fiyat ajanı (`pricing-agent`)
 
 **Tür:** agent · **Paket:** `—` · **Kapalıyken iş düşer:** Fiyatlandırma · **Tekrar deneme:** 2 kez (2000 ms artan bekleme)
 
