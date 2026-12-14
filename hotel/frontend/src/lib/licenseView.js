@@ -14,7 +14,7 @@ const CATEGORY_OF = Object.freeze({
   reports: 'sales', budget: 'sales', agencies: 'sales', promotions: 'sales', 'booking-engine': 'sales', 'channel-manager': 'sales',
   'dynamic-pricing': 'sales', 'agency-bonus': 'sales', 'sales-crm': 'sales', banquet: 'sales',
   recipes: 'fnb', pos: 'fnb', stock: 'fnb', purchasing: 'fnb',
-  invoicing: 'finance', accounting: 'finance', ledger: 'finance', 'payment-gateway': 'finance', assets: 'finance',
+  invoicing: 'finance', accounting: 'finance', ledger: 'finance', 'accounting-export': 'finance', 'payment-gateway': 'finance', assets: 'finance',
   personnel: 'people', hr: 'people',
   integrations: 'platform', chain: 'platform',
   apartment: 'vertical', dormitory: 'vertical', timeshare: 'vertical', marina: 'vertical', clinic: 'vertical',

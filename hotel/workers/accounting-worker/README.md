@@ -10,3 +10,7 @@ Kurallar ve tutarlar serviste (`hotel/backend/src/modules/accounting/postings.js
 Servis kaynak belgeden okur ve idempotenttir (kaynak anahtarı tekil): aynı olay iki kez gelse de kayıt bir kez
 yazılır. Kapalıyken ya da işleyemediğinde (eşleme yok, cari seçilmemiş) iş "Ön muhasebe" manuel görevine düşer;
 muhasebeci sorunu düzeltip Muhasebe → Eşitle ile dönemi tamamlar.
+
+Gün kapanışında (`night.audit.closed`) önce günün gelir fişini yazar; otel "gün kapanışından sonra otomatik parti"yi
+açtıysa ardından o güne kadarki fişlerle dış muhasebe aktarım partisi açar (modül 96, `exportAfterDay`). Sıra
+önemlidir: parti gelir fişini de almalı.

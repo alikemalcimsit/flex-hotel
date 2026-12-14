@@ -3,10 +3,12 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { useLedgerLive } from '../../lib/ledger.js';
+import { isPathLicensed } from '../../layout/navigation.js';
+import { getLicensedModules } from '../../lib/licensedModules.js';
 
 /**
- * Genel muhasebe sayfalarının kabuğu (modül 48): mizan, yevmiye, hesap planı, kurallar, e-Defter (49), ayarlar.
- * Hepsi `ledger.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
+ * Genel muhasebe sayfalarının kabuğu (modül 48): mizan, yevmiye, hesap planı, kurallar, e-Defter (49), muhasebe aktarımı
+ * (96, otelin lisansında varsa), ayarlar. Hepsi `ledger.view` ile görünür; yazma düğmeleri izne göre sayfalarda gizlenir.
  */
 export function LedgerLayout() {
   const t = useT();
@@ -25,8 +27,9 @@ export function LedgerLayout() {
           { to: '/genel-muhasebe/hesap-plani', label: t('ledger.tabs.chart'), icon: 'list' },
           { to: '/genel-muhasebe/kurallar', label: t('ledger.tabs.rules'), icon: 'sliders' },
           { to: '/genel-muhasebe/e-defter', label: t('ledger.tabs.edefter'), icon: 'fileText' },
+          { to: '/genel-muhasebe/dis-aktarim', label: t('ledger.tabs.export'), icon: 'download' },
           { to: '/genel-muhasebe/ayarlar', label: t('ledger.tabs.settings'), icon: 'settings' },
-        ]}
+        ].filter((tab) => isPathLicensed(tab.to, getLicensedModules()))}
       />
       <Outlet />
     </div>

@@ -198,6 +198,8 @@ export const EVENT_LABELS = Object.freeze({
   'accounting.settings.changed': 'Muhasebe ayarı / yöntem eşlemesi değişti',
   'ledger.changed': 'Genel muhasebe değişti (yevmiye fişi, hesap planı, kural, dönem kilidi)',
   'edefter.changed': 'e-Defter değişti (ay defteri oluşturuldu / gönderildi / berat alındı, ayar)',
+  'accounting.export.changed': 'Muhasebe aktarımı değişti (parti hazır / başarısız / geri alındı, ayar, eşleme)',
+  'accounting.export.completed': 'Muhasebe aktarım partisi hazır (Logo / Mikro / Netsis / Luca dosyası)',
   'invoice.issued': 'Fatura kesildi (iş olayı)',
   'invoice.cancelled': 'Fatura iptal edildi (iş olayı)',
   'invoice.changed': 'Fatura taslağı / kesimi / iptal isteği / e-belge durumu değişti',

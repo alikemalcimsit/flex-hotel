@@ -68,7 +68,7 @@ describe('manifest', () => {
       'spa.payment.changed',
     ]);
     assert.equal(accountingWorkerManifest.fallbackModule, 'Ön muhasebe');
-    assert.deepEqual(accountingWorkerManifest.publishes, ['accounting.posted', 'ledger.changed']);
+    assert.deepEqual(accountingWorkerManifest.publishes, ['accounting.posted', 'ledger.changed', 'accounting.export.changed']);
   });
 });
 
@@ -161,6 +161,13 @@ describe('genel muhasebe (modül 48)', () => {
     assert.match(calls.activity[0].message, /YEV-2026-00001/);
     assert.match(calls.activity[1].message, /kaynak belge yok/);
     assert.equal(calls.manualTasks.length, 0);
+  });
+
+  it('dış muhasebe aktarımı (modül 96): gün kapanışında önce gelir fişi, sonra o güne kadarki fişlerle parti', async () => {
+    const { worker, calls } = makeHarness({ service: { exportAfterDay: async (...args) => { calls.service.push({ name: 'exportAfterDay', args }); return { posted: true, message: 'AKT-2026-00001 sıraya alındı' }; } } });
+    await worker.handle({ hotelId: HOTEL, businessDay: '2026-11-24', noShows: 0, roomChargeStays: 10, roomChargeTotal: '12000.00' }, envelope('night.audit.closed', 'na2'));
+    assert.deepEqual(calls.service.map((call) => [call.name, call.args[1]]), [['journalizeDay', '2026-11-24'], ['exportAfterDay', '2026-11-24']]);
+    assert.match(calls.activity[0].message, /YEV-2026-00002.*AKT-2026-00001/);
   });
 
   it('kural eksikse iş "Ön muhasebe" görevine düşer, başlık eşitlemeyi söyler', async () => {

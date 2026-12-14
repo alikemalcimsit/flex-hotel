@@ -1014,6 +1014,9 @@ model Hotel {
   paymentGatewaySettings PaymentGatewaySettings?
   edefterSettings        EDefterSettings?
   edefterPeriods         EDefterPeriod[]
+  accountingExportSettings AccountingExportSettings?
+  accountingExportMappings AccountingExportMapping[]
+  accountingExportBatches  AccountingExportBatch[]
   paymentLinks           PaymentLink[]
   paymentLinkEvents      PaymentLinkEvent[]
   gatewayRefunds         GatewayRefund[]
@@ -6701,6 +6704,7 @@ model JournalEntry {
   lines             JournalLine[]
   ledgerEntries     LedgerEntry[]
   treasuryMovements TreasuryMovement[]
+  exportItems       AccountingExportItem[]
 
   @@unique([hotelId, number])
   @@unique([hotelId, sourceKey])
@@ -11994,4 +11998,120 @@ model MigrationRecord {
   project MigrationProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, entity, sourceRef])
+}
+
+/// Dış muhasebe aktarımı (modül 96): hedef program ve otomatik parti.
+model AccountingExportSettings {
+  hotelId             String                 @id
+  target              AccountingExportTarget @default(GENERIC_CSV)
+  /// Gün kapanışından sonra o güne kadarki fişlerle kendiliğinden parti.
+  autoAfterNightAudit Boolean                @default(false)
+  updatedBy           String
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+}
+
+/// Hesap / cari → hedef programdaki kod. Eşlemesi olmayan hesap kendi koduyla gider (Tek Düzen ortak).
+model AccountingExportMapping {
+  id         String                      @id @default(uuid())
+  hotelId    String
+  kind       AccountingExportMappingKind
+  /// ACCOUNT → `GlAccount.id`; LEDGER → `LedgerAccount.id` (cari alt hesabı).
+  sourceId   String
+  targetCode String
+  updatedBy  String
+  createdAt  DateTime                    @default(now())
+  updatedAt  DateTime                    @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+
+  @@unique([hotelId, kind, sourceId])
+}
+
+/// Aktarım partisi: kesim gününe kadar aktarılmamış fişler, hedef programın dosyası, mutabakat toplamları.
+model AccountingExportBatch {
+  id           String                  @id @default(uuid())
+  hotelId      String
+  /// "AKT-2026-0001"
+  number       String
+  target       AccountingExportTarget
+  status       AccountingExportStatus  @default(QUEUED)
+  trigger      AccountingExportTrigger @default(MANUAL)
+  cutoff       DateTime                @db.Date
+  /// Partideki ilk / son fiş günü (geriye tarihli fiş kesimden eski olabilir).
+  firstDate    DateTime?               @db.Date
+  lastDate     DateTime?               @db.Date
+  entryCount   Int                     @default(0)
+  lineCount    Int                     @default(0)
+  /// Dosyanın borç / alacak toplamı ve kaynak fişlerin toplamı — üçü eşit değilse parti başarısız.
+  debitTotal   Decimal                 @default(0) @db.Decimal(16, 2)
+  creditTotal  Decimal                 @default(0) @db.Decimal(16, 2)
+  sourceTotal  Decimal                 @default(0) @db.Decimal(16, 2)
+  fileKey      String?
+  fileName     String?
+  contentType  String?
+  jobId        String?
+  requestId    String?
+  error        String?
+  /// Kesim gününden sonraya kalan / parti sınırını aşan fiş sayısı (bilgi).
+  leftOver     Int                     @default(0)
+  /// Birbirini götüren iptal / ters fiş sayısı (dosyaya girmedi).
+  skippedCount Int                     @default(0)
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  cancelReason String?
+  createdBy    String
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  hotel Hotel                  @relation(fields: [hotelId], references: [id])
+  items AccountingExportItem[]
+
+  @@unique([hotelId, number])
+  @@unique([hotelId, requestId])
+  @@index([hotelId, createdAt])
+}
+
+/// Partideki fiş. (otel, fiş) tekil: bir fiş bir kez aktarılır; parti geri alınınca satırlar silinir.
+model AccountingExportItem {
+  id             String  @id @default(uuid())
+  hotelId        String
+  batchId        String
+  journalEntryId String
+  /// Dosyaya girmedi: iptal edilen fiş ve ters fişi aynı partide birbirini götürdü (yine de "işlendi" — bir daha bakılmaz).
+  skipped        Boolean @default(false)
+
+  batch        AccountingExportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  journalEntry JournalEntry          @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([hotelId, journalEntryId])
+  @@index([batchId])
+}
+
+enum AccountingExportTarget {
+  LOGO
+  MIKRO
+  NETSIS
+  LUCA
+  GENERIC_CSV
+}
+
+enum AccountingExportMappingKind {
+  ACCOUNT
+  LEDGER
+}
+
+enum AccountingExportStatus {
+  QUEUED
+  RUNNING
+  READY
+  FAILED
+  CANCELLED
+}
+
+enum AccountingExportTrigger {
+  MANUAL
+  AUTO
 }

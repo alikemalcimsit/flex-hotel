@@ -1012,6 +1012,22 @@ export const EVENT_CATALOG = Object.freeze({
     change: z.enum(['SETTINGS', 'GENERATED', 'SENT', 'BERAT', 'UPLOADED', 'FAILED']),
   }),
   /**
+   * Durum olayı (modül 96, dış muhasebe aktarımı): parti sıraya girdi / hazır / başarısız / geri alındı / yeniden
+   * üretildi, ayar ya da eşleme değişti. Genel muhasebe ekranları bununla tazelenir.
+   */
+  'accounting.export.changed': hotelScoped.extend({
+    batchId: z.string().uuid().nullable(),
+    change: z.enum(['SETTINGS', 'MAPPING', 'QUEUED', 'READY', 'FAILED', 'CANCELLED', 'REGENERATED']),
+  }),
+  /** İş olayı (modül 96): aktarım partisinin dosyası hazır (mutabakat tuttu). */
+  'accounting.export.completed': hotelScoped.extend({
+    batchId: z.string().uuid(),
+    number: z.string().min(1).max(40),
+    target: z.enum(['LOGO', 'MIKRO', 'NETSIS', 'LUCA', 'GENERIC_CSV']),
+    entryCount: z.number().int().min(0),
+    total: moneyText,
+  }),
+  /**
    * İş olayı (modül 16 / 49): fatura kesildi. Ön muhasebe folyo ve etkinlik faturasını **ikinci alacak
    * olarak yazmaz** — alacak operasyondan doğmuştur (folyo cariye aktarıldığında, etkinlik gerçekleştiğinde);
    * fatura numarası o cari harekete bağlanır. Serbest fatura (kaynağı yok) cariye alacak yazar.
@@ -1789,7 +1805,7 @@ export const ASSET_EVENTS = Object.freeze(['asset.changed', 'asset.count.changed
 export const ACCOUNTING_EVENTS = Object.freeze(['accounting.account.changed', 'accounting.treasury.changed', 'accounting.posted', 'accounting.voucher.changed', 'accounting.instrument.changed', 'accounting.settings.changed']);
 
 /** Genel muhasebe (modül 48) ve e-Defter (49): hesap planı, yevmiye, mizan, e-Defter ekranları (`ledger.changed` kanalı). */
-export const LEDGER_EVENTS = Object.freeze(['ledger.changed', 'edefter.changed']);
+export const LEDGER_EVENTS = Object.freeze(['ledger.changed', 'edefter.changed', 'accounting.export.changed']);
 
 /** Fatura ve e-belge (modül 16 / 49): ekranlar bunlarla tazelenir (`invoices.changed` kanalı). */
 export const INVOICE_EVENTS = Object.freeze(['invoice.changed', 'invoice.settings.changed']);

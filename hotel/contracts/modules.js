@@ -278,6 +278,11 @@ const OPTIONAL = [
     routePrefixes: ['/ledger', '/edefter'], navPaths: ['/genel-muhasebe'], subscribers: ['ledger:'], eventPrefixes: ['ledger', 'edefter'],
   }),
   defineModule({
+    key: 'accounting-export', number: 96, name: 'Dış muhasebe aktarımı', nameEn: 'Accounting software export',
+    description: 'Yevmiye fişlerini Logo / Mikro / Netsis / Luca içe aktarma dosyası olarak verir.', dependsOn: ['ledger'],
+    routePrefixes: ['/accounting-export'], navPaths: ['/genel-muhasebe/dis-aktarim'], eventPrefixes: ['accounting.export'],
+  }),
+  defineModule({
     key: 'payment-gateway', number: 50, name: 'Sanal POS', nameEn: 'Online payments (virtual POS)',
     description: 'Ödeme bağlantısı, online tahsilat, iade.', permissionGroups: ['payment_gateway'],
     routePrefixes: ['/payment-gateway'], publicPrefixes: ['/public/pay'], navPaths: ['/sanal-pos'],

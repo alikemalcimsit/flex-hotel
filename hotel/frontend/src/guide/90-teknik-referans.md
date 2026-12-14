@@ -182,6 +182,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Yevmiye | `/genel-muhasebe/yevmiye` | üst menüyle aynı |
 | ↳ Hesap planı | `/genel-muhasebe/hesap-plani` | üst menüyle aynı |
 | ↳ e-Defter | `/genel-muhasebe/e-defter` | üst menüyle aynı |
+| ↳ Muhasebe aktarımı | `/genel-muhasebe/dis-aktarim` | üst menüyle aynı |
 | **Bütçe** | `/butce/plan` | Bütçeyi ve sapma raporunu görüntüle |
 | **Raporlar** | `/raporlar` | şunlardan biri: Gelir raporlarını görüntüle (doluluk, ADR, RevPAR); Rapor asistanına soru sor (AI), raporu kaydet ve paylaş |
 | ↳ Gelir raporları | `/raporlar/gelir` | Gelir raporlarını görüntüle (doluluk, ADR, RevPAR) |
@@ -713,11 +714,11 @@ Her aktör bir bildirgeyle tanımlıdır: hangi olayları dinler, hangilerini ya
 
 **Tür:** worker · **Paket:** `@hotelos/accounting-worker` · **Kapalıyken iş düşer:** Ön muhasebe · **Tekrar deneme:** 3 kez (400 ms artan bekleme)
 
-Ön büro, etkinlik, restoran ve spa tahsilatlarını yöntem eşlemesine göre kasaya / bankaya işler; "Acente / cari" ve voucher'la kapatılan folyoyu seçilen cariye borç yazar. Etkinlik tahsilatını müşteri carisinden düşer, gerçekleşen etkinliğin bedelini (iptalde iptal bedelini) müşteri carisine borç yazar. Mal kabulü tedarikçi carisine vadeli borcumuz olarak, onaylanan acente primini acente carisine alacak olarak işler. Ödeme iptalini ters kayıtla düşer. Kesilen faturanın numarasını alacağı doğuran cari harekete bağlar; serbest faturayı cariye borç yazar, iptalinde bağı çözer ve serbest faturanın borcunu ters kayıtla düşer. Onaylanan bordroyu personel (net ücret), SGK, vergi dairesi, BES ve icra / nafaka carilerine tahakkuk ettirir; maaş ödemesini kasadan / bankadan çıkış ve personel carisine borç olarak işler. Genel muhasebe (48): yazdığı her cari / kasa-banka hareketini belgenin yevmiye fişine çevirir (kasa hesabı, cari kontrol hesabı, gelir / KDV / stok / gider karşı hesapları kurallardan); gün kapanışında günün gelir fişini yazar (folyo kalemleri, adisyonlar, spa). Kapalıyken ya da işleyemediğinde iş manuel görev olarak düşer.
+Ön büro, etkinlik, restoran ve spa tahsilatlarını yöntem eşlemesine göre kasaya / bankaya işler; "Acente / cari" ve voucher'la kapatılan folyoyu seçilen cariye borç yazar. Etkinlik tahsilatını müşteri carisinden düşer, gerçekleşen etkinliğin bedelini (iptalde iptal bedelini) müşteri carisine borç yazar. Mal kabulü tedarikçi carisine vadeli borcumuz olarak, onaylanan acente primini acente carisine alacak olarak işler. Ödeme iptalini ters kayıtla düşer. Kesilen faturanın numarasını alacağı doğuran cari harekete bağlar; serbest faturayı cariye borç yazar, iptalinde bağı çözer ve serbest faturanın borcunu ters kayıtla düşer. Onaylanan bordroyu personel (net ücret), SGK, vergi dairesi, BES ve icra / nafaka carilerine tahakkuk ettirir; maaş ödemesini kasadan / bankadan çıkış ve personel carisine borç olarak işler. Genel muhasebe (48): yazdığı her cari / kasa-banka hareketini belgenin yevmiye fişine çevirir (kasa hesabı, cari kontrol hesabı, gelir / KDV / stok / gider karşı hesapları kurallardan); gün kapanışında günün gelir fişini yazar (folyo kalemleri, adisyonlar, spa). Dış muhasebe aktarımı (96): otel açtıysa gün kapanışından sonra o güne kadarki fişlerle Logo / Luca / Netsis … partisi açar. Kapalıyken ya da işleyemediğinde iş manuel görev olarak düşer.
 
 | Dinlediği olaylar | Yayınladığı olaylar | Onaya götürdüğü işler |
 | --- | --- | --- |
-| `payment.received`, `payment.refunded`, `payment.voided`, `banquet.payment.changed`, `pos.payment.changed`, `spa.payment.changed`, `purchase.goods.received`, `agency.bonus.changed`, `banquet.event.changed`, `invoice.issued`, `invoice.cancelled`, `payroll.run.approved`, `payroll.run.changed`, `accounting.posted`, `night.audit.closed` | `accounting.posted`, `ledger.changed` | — |
+| `payment.received`, `payment.refunded`, `payment.voided`, `banquet.payment.changed`, `pos.payment.changed`, `spa.payment.changed`, `purchase.goods.received`, `agency.bonus.changed`, `banquet.event.changed`, `invoice.issued`, `invoice.cancelled`, `payroll.run.approved`, `payroll.run.changed`, `accounting.posted`, `night.audit.closed` | `accounting.posted`, `ledger.changed`, `accounting.export.changed` | — |
 
 ### Folyo aktörü (`billing-worker`)
 
@@ -901,7 +902,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 233 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 235 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -913,6 +914,8 @@ Sistem 233 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `accounting.voucher.changed` |  |
 | `accounting.instrument.changed` |  |
 | `accounting.settings.changed` |  |
+| `accounting.export.changed` | Durum olayı (modül 96, dış muhasebe aktarımı): parti sıraya girdi / hazır / başarısız / geri alındı / yeniden üretildi, ayar ya da eşleme değişti. Genel muhasebe ekranları bununla tazelenir. |
+| `accounting.export.completed` | İş olayı (modül 96): aktarım partisinin dosyası hazır (mutabakat tuttu). |
 
 ### actor.*
 
@@ -1475,6 +1478,10 @@ Sistem 233 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 
 Olay beklemeden belirli aralıklarla kendiliğinden koşan işler (sunucu açıkken). Aralıklar koddaki sabitlerden okunur (ms: milisaniye; 60_000 = 1 dakika). Açıklamalar iş dosyalarının başındaki yorumlardır.
 
+### accounting-export
+
+Dış muhasebe aktarımının uzun işi (modül 96): partinin fişleri, dosya, mutabakat.
+
 ### agency-bonus
 
 Aralık sabitleri: `PROGRESS_INTERVAL_MS` = 30 * 60_000
@@ -1883,7 +1890,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 330 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 334 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2217,6 +2224,10 @@ Veritabanında 330 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `MigrationRow` | 13 | Yüklenen kaynak satırı (sütunlar tarayıcıda alanlara eşlenmiş ham hücreler). `status` provanın / aktarımın sonucu: null (denetlenmedi), OK, SKIP (zaten var), ERROR, IMPORTED. `sourceRef` dosyadaki tekrarı bulmak için ayrı tutulur. |
 | `MigrationMapping` | 5 | Kaynak kodu → bizdeki kayıt (oda tipi / acente kimliği, pansiyon kodu; acentede null = doğrudan satış). |
 | `MigrationRecord` | 6 | Aktarılan kaynak kaydı → bizdeki kayıt. Satırlar yeniden yüklense de kalır: aynı kaynak no ikinci kez açılmaz. |
+| `AccountingExportSettings` | 6 | Dış muhasebe aktarımı (modül 96): hedef program ve otomatik parti. |
+| `AccountingExportMapping` | 8 | Hesap / cari → hedef programdaki kod. Eşlemesi olmayan hesap kendi koduyla gider (Tek Düzen ortak). |
+| `AccountingExportBatch` | 28 | Aktarım partisi: kesim gününe kadar aktarılmamış fişler, hedef programın dosyası, mutabakat toplamları. |
+| `AccountingExportItem` | 5 | Partideki fiş. (otel, fiş) tekil: bir fiş bir kez aktarılır; parti geri alınınca satırlar silinir. |
 
 ## Modül durumu
 
@@ -2319,7 +2330,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 93 | USALI kâr-zarar ve sahip raporu | arkadaşın | planlı |
 | 94 | Uyum merkezi | Ali Kemal | planlı |
 | 95 | Gelen e-belge ve üçlü eşleştirme | arkadaşın | planlı |
-| 96 | Dış muhasebe aktarımı | Ali Kemal | planlı |
+| 96 | Dış muhasebe aktarımı | Ali Kemal | kısmi (7/8) |
 | 97 | Banka mutabakatı | arkadaşın | planlı |
 | 98 | Tur operatörü bağlantısı | Ali Kemal | planlı |
 | 99 | Tesis ve aktivite rezervasyonu | arkadaşın | planlı |

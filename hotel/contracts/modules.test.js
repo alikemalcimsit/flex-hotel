@@ -139,7 +139,7 @@ describe('modül kümesi yardımcıları', () => {
   });
 
   it('dependentsOf dolaylı bağlıları verir', () => {
-    assert.deepEqual(dependentsOf('accounting'), ['ledger']);
+    assert.deepEqual(dependentsOf('accounting'), ['ledger', 'accounting-export']);
     assert.deepEqual(dependentsOf('messaging'), ['conversational-booking', 'booking-engine']);
     assert.deepEqual(dependentsOf('messaging', ['booking-engine']), ['booking-engine']);
     assert.deepEqual(dependentsOf('pos'), []);

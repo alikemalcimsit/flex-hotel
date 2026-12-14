@@ -1,3 +1,4 @@
+import { exportAfterDay } from '../accounting-export/batches.js';
 import { journalizeDay, journalizeSource } from '../ledger/journalize.js';
 import { syncPayrollRun } from '../payroll/postings.js';
 import * as postings from './postings.js';
@@ -18,4 +19,5 @@ export const accountingWorkerService = Object.freeze({
   syncPayrollRun,
   journalizeSource,
   journalizeDay,
+  exportAfterDay,
 });

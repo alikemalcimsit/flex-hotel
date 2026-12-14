@@ -1060,6 +1060,65 @@ Gönderimde görülebilecekler: "Elle yükleme seçili: dosyaları indirip … y
 - Olay `edefter.changed` (oluşturuldu / gönderildi / berat / yüklendi / gönderilemedi / ayar) genel muhasebe kanalında yayınlanır; açık ekranlar tazelenir.
 - Denetim kaydı: ayar değişikliği (kimlik bilgisinin kendisi değil, "değişti" bilgisi), oluşturma, gönderim, berat yükleme.
 
+## Muhasebe aktarımı (Logo, Mikro, Netsis, Luca)
+
+### Ne işe yarar
+
+Birçok otel resmî muhasebesini mali müşavirinin kullandığı programda (Logo, Mikro, Netsis, Luca) tutmaya devam eder. Bu ekran HotelOS'un **yevmiye fişlerini** o programın içe aktarabileceği dosya olarak verir: muhasebeci fişleri elle yeniden girmez. Satış, tahsilat, fatura, cari ve kasa hareketleri genel muhasebede zaten fiş olduğu için (önceki bölümler) hepsi aynı dosyada gider.
+
+Menü: **Genel muhasebe → Muhasebe aktarımı** (`/genel-muhasebe/dis-aktarim`). Görmek ve indirmek `ledger.view`; parti hazırlamak, geri almak, yeniden üretmek `ledger.manage`; program seçimi ve eşleme `ledger.setup` (varsayılanda muhasebe ve yönetici).
+
+> **Kısa özet:** Ayarlardan programı seçin → eşlemeyi kontrol edin → "Parti hazırla" → dosyayı indirip programa yükleyin. İsterseniz gün kapanışından sonra parti kendiliğinden hazırlanır.
+
+### Kurallar: bir fiş bir kez gider
+
+- **Parti = kesim gününe kadar henüz aktarılmamış bütün fişler.** Örnek: 30 Kasım kesimli parti hazırlandı; 3 Aralık'ta 28 Kasım tarihli bir gider faturası girildi. Bu fiş Kasım partisinde yoktur ama kaybolmaz — bir sonraki partide gider (partinin "fiş günleri" sütunu bunu gösterir).
+- **Bir fiş iki kez gitmez.** Partiye giren fiş işaretlenir; sonraki partiler onu almaz.
+- **Düzeltme ters kayıtla gider.** Aktarılmış bir fiş iptal edilirse karşı programa ters fişi gider (o da bir kez). İptal edilen fiş ile ters fişi **ikisi de** henüz aktarılmadıysa dosyaya hiçbiri girmez — birbirini götürür; parti satırında "2 iptal / ters fiş birbirini götürdü" yazar.
+- **Mutabakat:** dosyadaki borç = alacak = fişlerin kayıtlı toplamı. Tutmazsa parti "Başarısız" olur, dosya verilmez (bu, fiş satırlarında bir bozukluk olduğunu gösterir; destekle iletişime geçin).
+- Aynı anda tek parti hazırlanır. Bir partide en çok 5.000 fiş gider; fazlası "sonraki partide" diye yazılır.
+
+### Ayar: program ve hazırlık durumu
+
+**Ayar ve eşleme** düğmesi (`/genel-muhasebe/dis-aktarim/ayarlar`). Her programın yanında hazırlık durumu yazar:
+
+| Program | Durum | Dosya ve nasıl yüklenir |
+|---|---|---|
+| Genel tablo (CSV) | Hazır | Her yevmiye satırı bir satır: fiş no, tarih, açıklama, belge no, hesap kodu, hesap adı, borç, alacak, cari kodu / adı, VKN. Excel'de açılır; programın "Excel'den fiş aktarımı" ekranında sütunlar bir kez eşlenir. |
+| Luca | İlk aktarımda doğrulanacak | Excel. Luca'da Excel Veri Aktarımı → fiş türü **mahsup** seçilir. Fiş no ve tarihi aynı satırlar bir fiştir. Luca bir yüklemede en çok **50 fiş** aldığı için fazlası ayrı dosyalara bölünür ve zip olarak iner (`AKT-2026-00004-1.xlsx`, `-2.xlsx` …). Hesap kodları Luca'da açılmış olmalı. |
+| Netsis | İlk aktarımda doğrulanacak | Netsis Transfer için düz tablo: her satırda B / A işareti ve tutar (ayrıca borç ve alacak sütunları). Yardımcı Programlar → Kayıt → Netsis Transfer → Şablon Hazırlama'da sütunlar muhasebe fişi alanlarına **bir kez** bağlanır; sonraki partiler aynı şablonla yüklenir. |
+| Logo (Tiger / Go) | Doküman bekliyor | Seçilemez. Logo'nun fiş XML dosyasının kök elemanı ve fiş türü / borç-alacak kodları açık kaynaktan doğrulanamadı. Logo'dan dışa aktarılmış bir örnek muhasebe fişi XML'i gelince eklenecek. O zamana kadar Genel tablo Logo'nun Excel aktarımıyla yüklenebilir. |
+| Mikro | Doküman bekliyor | Seçilemez. Mikro'nun Excel aktarım şablonu yayınlanmamış; kullandığınız aktarım ekranının şablonu gelince eklenecek. O zamana kadar Genel tablo kullanılır. |
+
+"İlk aktarımda doğrulanacak": dosya üreticinin belgelediği kurallarla yazıldı ama üreticiler şablonu açıkça yayınlamadığı için ilk partide muhasebeci sütunları kendi programının şablonuyla bir kez karşılaştırmalı. Fark varsa bize örnek dosyayı iletin; biçim düzeltilir, "Yeniden üret" ile aynı partinin dosyası yenilenir.
+
+**Gün kapanışından sonra otomatik parti:** işaretlenirse muhasebe aktörü gün kapanışında önce günün gelir fişini yazar, sonra o güne kadarki fişlerle parti hazırlar (sıra önemlidir — parti gelir fişini de alır). Bir parti hâlâ hazırlanıyorsa o gün atlanır, fişler sonraki partide gider.
+
+### Eşleme: hesap ve cari kodları
+
+Muhasebe programındaki hesap planı HotelOS'unkiyle aynı kodları kullanıyorsa (Tek Düzen: 100, 120, 600, 391 …) eşleme gerekmez — eşlemesi olmayan hesap **kendi koduyla** gider.
+
+Programda alt hesaplar farklıysa yazın. Örnekler:
+
+- Hesap: HotelOS'ta **600.01 Oda gelirleri**, programda **600.01.001** → hesap satırına `600.01.001`.
+- Cari: programda her acente kendi alt hesabıyla izleniyor (Atlas Tur = **120.01.005**). Cariler tablosunda Atlas Tur'un satırına `120.01.005` yazılır; o carinin bütün satırları bu kodla gider. Cari kodu yazılmazsa satır hesabın koduyla gider; cari adı ve VKN dosyada ayrıca bulunur.
+
+"Yalnız fişlerde kullanılan hesaplar" işaretliyken tablo kısa kalır. Yalnız değiştirdiğiniz satırlar kaydedilir; kutuyu boşaltıp kaydetmek eşlemeyi siler. Eşlemeyi değiştirdikten sonra hazır bir partiyi **Yeniden üret** ile yeni kodlarla alabilirsiniz (fişler aynı kalır).
+
+### Parti hazırlama, indirme, geri alma
+
+1. **Kesim günü** seçin (varsayılan bugün) → **Parti hazırla**. Parti "Sırada", sonra "Hazırlanıyor" olur; birkaç saniye içinde **Hazır**.
+2. **İndir** ile dosyayı alın ve muhasebe programına yükleyin.
+3. Satırda partinin numarası (`AKT-2026-00004`), programı, kim / otomatik, fiş günleri, fiş sayısı ve toplamı görünür.
+
+**Geri al:** dosyayı programa **yüklemediyseniz** (yanlış program seçilmişti, eşleme eksikti …) gerekçeyle geri alın — partinin fişleri serbest kalır ve sonraki partide gider. Dosyayı yüklediyseniz geri almayın: fişler ikinci kez gider. Başarısız parti de geri alınarak kapatılır.
+
+### Sık sorulanlar
+
+- **Muhasebeci Logo kullanıyor, ne yapalım?** Şimdilik "Genel tablo" seçin; Logo'nun Excel'den muhasebe fişi aktarımında sütunlar bir kez eşlenir. Logo'dan dışa aktarılmış bir fiş XML'i bize iletilirse doğrudan Logo biçimi eklenir.
+- **Luca "hesap kodu bulunamadı" diyor.** O kod Luca'nın hesap planında açılmamış. Ya Luca'da hesabı açın ya da eşlemede Luca'daki karşılığını yazıp "Yeniden üret" deyin.
+- **Aynı dosyayı iki kez yükledim.** HotelOS fişi bir kez verir ama programın kendisi ikinci yüklemeyi engellemeyebilir; programda o fişleri silin. Partiyi geri almayın.
+
 ## Personel ve bordro
 
 ### Ne işe yarar

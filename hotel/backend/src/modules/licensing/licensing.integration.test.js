@@ -525,9 +525,11 @@ describe('paket ve lisans (modül 72, entegrasyon)', { skip }, () => {
       // göçten sonra hiçbir otel modül kaybetmez
       service.clearLicenseCache();
       assert.deepEqual(await service.getEffectiveModules(hotelId), contracts.MODULE_KEYS);
-      // göçteki modül listesi bugünkü kataloğun çekirdek olmayan tamamıdır (yeni modül eklenince bu test hatırlatır)
+      // göçteki modül listesi bugünkü kataloğun çekirdek olmayan tamamıdır (yeni modül eklenince bu test hatırlatır):
+      // sonradan eklenen modül kendi göçünde TAM PAKET'e eklenir ve buraya yazılır.
+      const ADDED_LATER = ['accounting-export']; // 20261214090000_accounting_export
       const stored = subscriptions[0].package.modules.slice().sort();
-      assert.deepEqual(stored, contracts.MODULE_KEYS.filter((key) => !contracts.CORE_MODULE_KEYS.includes(key)).sort());
+      assert.deepEqual(stored, contracts.MODULE_KEYS.filter((key) => !contracts.CORE_MODULE_KEYS.includes(key) && !ADDED_LATER.includes(key)).sort());
     });
 
     it('zincir sihirbazı yeni otele kaynak otelin paketini verir (deneme / dönem kopyalanmaz)', async () => {

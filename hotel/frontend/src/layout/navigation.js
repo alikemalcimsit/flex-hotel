@@ -437,6 +437,7 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Yevmiye', to: '/genel-muhasebe/yevmiye', icon: 'clipboard' },
           { label: 'Hesap planı', to: '/genel-muhasebe/hesap-plani', icon: 'list' },
           { label: 'e-Defter', to: '/genel-muhasebe/e-defter', icon: 'fileText' },
+          { label: 'Muhasebe aktarımı', to: '/genel-muhasebe/dis-aktarim', icon: 'download' },
         ],
       },
       // Bütçe ve sapma (modül 27): müdür ve muhasebe.

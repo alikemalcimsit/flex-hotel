@@ -87,8 +87,17 @@ export function accountingHandlers(service) {
       if (!payload.sourceId) return { message: 'Yevmiye fişi için kaynak belge yok (eski yayın)' };
       return said(await run(() => service.journalizeSource(payload.hotelId, payload.sourceId)), 'Yevmiye fişi yazıldı');
     },
-    /** Gün kapandı: günün gelir fişi (folyo kalemleri, kapanan adisyonlar, spa). */
-    'night.audit.closed': async (payload) => said(await run(() => service.journalizeDay(payload.hotelId, payload.businessDay)), 'Günlük gelir fişi yazıldı'),
+    /**
+     * Gün kapandı: günün gelir fişi (folyo kalemleri, kapanan adisyonlar, spa); ardından — otel açtıysa — o güne kadarki
+     * fişlerle dış muhasebe aktarım partisi (modül 96). Sıra önemli: parti gelir fişini de almalı.
+     */
+    'night.audit.closed': async (payload) => {
+      const revenue = await run(() => service.journalizeDay(payload.hotelId, payload.businessDay));
+      if (!service.exportAfterDay) return said(revenue, 'Günlük gelir fişi yazıldı');
+      const exported = await run(() => service.exportAfterDay(payload.hotelId, payload.businessDay));
+      const message = [revenue.message ?? revenue.skipped ?? 'Günlük gelir fişi yazıldı', exported.message ?? exported.skipped].filter(Boolean).join(' · ');
+      return { message, meta: { posted: Boolean(revenue.posted), exported: Boolean(exported.posted) } };
+    },
   };
 }
 
@@ -113,6 +122,7 @@ class AccountingWorker extends BaseWorker {
    *   syncPayrollRun: (hotelId: string, runId: string) => Promise<{ posted?: boolean, skipped?: string, message?: string | null }>,
    *   journalizeSource: (hotelId: string, sourceId: string) => Promise<{ posted?: boolean, skipped?: string, message?: string | null }>,
    *   journalizeDay: (hotelId: string, day: string) => Promise<{ posted?: boolean, skipped?: string, message?: string | null }>,
+   *   exportAfterDay?: (hotelId: string, day: string) => Promise<{ posted?: boolean, skipped?: string, message?: string | null }>,
    * }} service
    * @param {object} deps BaseWorker bağımlılıkları
    */

@@ -5295,14 +5295,14 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 ### 96. Dış muhasebe aktarımı — Ali Kemal
 **Gün sonu:** Muhasebesini Logo, Mikro, Netsis veya Luca'da tutmaya devam eden otel; satış, tahsilat, fatura, cari ve kasa hareketlerini hesap eşlemesiyle o programın içe aktarma biçiminde alıyor; aynı kayıt iki kez aktarılmıyor; parti toplamları bizim toplamlarla mutabık.
 **Önkoşul:** 47, 48, 49 · **Aktör:** accounting-worker + sistem (uzun iş)
-- [ ] Adaptörler: Logo, Mikro, Netsis, Luca (dosya biçimi ya da API) + TEST
-- [ ] Eşleme: bizim hesap / kanal / vergi / departman → hedef hesap kodu; cari eşleme (VKN)
-- [ ] Aktarım partisi: `ExportBatch` (dönem, kapsam, kayıt listesi, durum, dosya); aktarılan kayıt işaretlenir, bir daha gitmez; düzeltme ters kayıtla
-- [ ] Mutabakat: parti toplamı = kaynak toplamı (para birimi bazında); fark varsa parti kapalı
-- [ ] Zamanlama: gün kapanışından sonra otomatik parti ya da elle
-- [ ] Ekran: Eşleme, partiler (indir / yeniden üret), hata raporu
-- [ ] Olaylar: `accounting.export.completed`
-- [ ] Test: bir kaydın bir kez aktarılması, parti mutabakatı
+- [ ] Adaptörler: Logo, Mikro, Netsis, Luca (dosya biçimi ya da API) + TEST — **kısmen (14 Ara 2026):** hiçbir üretici fiş aktarım şablonunu açıkça yayınlamıyor (araştırma). Yazıldı: **Genel tablo (CSV)** (hazır; her programın Excel aktarımında sütun eşlenerek yüklenir), **Luca** (Excel; zorunlu sütunlar, fiş no + tarih gruplama, 50 fiş / dosya → zip) ve **Netsis** (Netsis Transfer şablonu için B/A + tutar tablosu) — ikisi "ilk aktarımda doğrulanacak". **Logo** (XML kök elemanı, TYPE / SIGN kodları) ve **Mikro** (Excel şablonu) "doküman bekliyor": müşteriden örnek dosya gelince `accounting-export/providers/` altına yazılır. Ortak arayüz + hazırlık listesi `ACCOUNTING_EXPORT_READINESS`.
+- [x] Eşleme: bizim hesap / kanal / vergi / departman → hedef hesap kodu; cari eşleme (VKN) — hesap → hedef kod (yoksa kendi kodu, Tek Düzen ortak) ve cari → hedef alt hesap; cari adı + VKN dosyada. Kanal / vergi / departman zaten fişte hesap olarak ayrık (48'in kuralları) — ayrı eşleme gerekmedi
+- [x] Aktarım partisi: `ExportBatch` (dönem, kapsam, kayıt listesi, durum, dosya); aktarılan kayıt işaretlenir, bir daha gitmez; düzeltme ters kayıtla — `AccountingExportBatch` + `AccountingExportItem` ((otel, fiş) tekil). Parti = kesim gününe kadar aktarılmamış **bütün** fişler (geriye tarihli fiş kaçmaz); birbirini götüren iptal + ters fiş dosyaya girmez, "atlandı" işlenir; geri alma (dosya yüklenmediyse) fişleri serbest bırakır; yeniden üretme
+- [x] Mutabakat: parti toplamı = kaynak toplamı (para birimi bazında); fark varsa parti kapalı — borç = alacak = fiş toplamı (kuruşla), tutmazsa parti başarısız ve dosya yok (genel muhasebe tek para birimi: otelinki)
+- [x] Zamanlama: gün kapanışından sonra otomatik parti ya da elle — muhasebe aktörü günün gelir fişinden **sonra** açar (sıra: parti gelir fişini de alır); açık parti varken atlar
+- [x] Ekran: Eşleme, partiler (indir / yeniden üret), hata raporu — Genel muhasebe → Muhasebe aktarımı (`/genel-muhasebe/dis-aktarim`, ayar ve eşleme `/ayarlar`); başarısız partinin sebebi satırda; kılavuz bölümü
+- [x] Olaylar: `accounting.export.completed` (+ durum olayı `accounting.export.changed`, genel muhasebe canlı kanalında)
+- [x] Test: bir kaydın bir kez aktarılması, parti mutabakatı — kurallar, adaptörler, aktör ve entegrasyon (4 senaryo)
 
 ### 97. Banka mutabakatı — arkadaşın
 **Gün sonu:** Bütün banka hesaplarının hareketleri (ekstre dosyası ya da banka toplayıcısı) içeri geliyor; vergi no, IBAN, açıklama ve tutar kurallarıyla carilere ve hesaplara otomatik eşleşiyor; eşleşmeyenler kuyruğa düşüyor; POS yatışlarında komisyon ve bloke ayrışıyor; banka bakiyesi ile defter bakiyesi her gün mutabık.

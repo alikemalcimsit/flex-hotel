@@ -179,6 +179,7 @@ export default Object.freeze({
   'nav./genel-muhasebe/yevmiye': 'Journal',
   'nav./genel-muhasebe/hesap-plani': 'Chart of accounts',
   'nav./genel-muhasebe/e-defter': 'e-Ledger (e-Defter)',
+  'nav./genel-muhasebe/dis-aktarim': 'Accounting export',
   'nav./oda-servisi/tepsiler': 'Trays to collect',
   'nav./odalar': 'Rooms',
   'nav./odalar/liste': 'Room list',

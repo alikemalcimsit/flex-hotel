@@ -226,6 +226,8 @@ const RulesPage = lazy(() => import('./pages/ledger/RulesPage.jsx').then((m) => 
 const LedgerSettingsPage = lazy(() => import('./pages/ledger/LedgerSettingsPage.jsx').then((m) => ({ default: m.LedgerSettingsPage })));
 const EDefterPage = lazy(() => import('./pages/ledger/EDefterPage.jsx').then((m) => ({ default: m.EDefterPage })));
 const EDefterSettingsPage = lazy(() => import('./pages/ledger/EDefterSettingsPage.jsx').then((m) => ({ default: m.EDefterSettingsPage })));
+const AccountingExportPage = lazy(() => import('./pages/ledger/AccountingExportPage.jsx').then((m) => ({ default: m.AccountingExportPage })));
+const AccountingExportSettingsPage = lazy(() => import('./pages/ledger/AccountingExportSettingsPage.jsx').then((m) => ({ default: m.AccountingExportSettingsPage })));
 const InvoicingLayout = lazy(() => import('./pages/invoicing/InvoicingLayout.jsx').then((m) => ({ default: m.InvoicingLayout })));
 const InvoiceablesPage = lazy(() => import('./pages/invoicing/InvoiceablesPage.jsx').then((m) => ({ default: m.InvoiceablesPage })));
 const InvoicesPage = lazy(() => import('./pages/invoicing/InvoicesPage.jsx').then((m) => ({ default: m.InvoicesPage })));
@@ -1440,6 +1442,8 @@ export default function App() {
               <Route path="ayarlar" element={<LedgerSettingsPage />} />
               <Route path="e-defter" element={<EDefterPage />} />
               <Route path="e-defter/ayarlar" element={<EDefterSettingsPage />} />
+              <Route path="dis-aktarim" element={<AccountingExportPage />} />
+              <Route path="dis-aktarim/ayarlar" element={<AccountingExportSettingsPage />} />
             </Route>
             <Route
               path="genel-muhasebe/yevmiye/:journalId"

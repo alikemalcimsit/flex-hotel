@@ -24,6 +24,7 @@ export const accountingWorkerManifest = defineActor({
     'bankadan çıkış ve personel carisine borç olarak işler. ' +
     'Genel muhasebe (48): yazdığı her cari / kasa-banka hareketini belgenin yevmiye fişine çevirir (kasa hesabı, cari kontrol hesabı, ' +
     'gelir / KDV / stok / gider karşı hesapları kurallardan); gün kapanışında günün gelir fişini yazar (folyo kalemleri, adisyonlar, spa). ' +
+    'Dış muhasebe aktarımı (96): otel açtıysa gün kapanışından sonra o güne kadarki fişlerle Logo / Luca / Netsis … partisi açar. ' +
     'Kapalıyken ya da işleyemediğinde iş manuel görev olarak düşer.',
   subscribes: [
     'payment.received',
@@ -42,7 +43,7 @@ export const accountingWorkerManifest = defineActor({
     'accounting.posted',
     'night.audit.closed',
   ],
-  publishes: ['accounting.posted', 'ledger.changed'],
+  publishes: ['accounting.posted', 'ledger.changed', 'accounting.export.changed'],
   retry: { attempts: 3, backoffMs: 400 },
   fallbackModule: 'Ön muhasebe',
 });
