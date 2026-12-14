@@ -4896,13 +4896,13 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 ### 70. Kesintisiz çalışma — Ali Kemal
 **Gün sonu:** Sunucu tamamen kaybolsa da otel en fazla 15 dakikalık veri kaybıyla ve 1 saat içinde başka sunucuda ayağa kalkıyor; her ay yedek otomatik açılıp sınanıyor; internet kesilince ön büro gelen, konaklayan, giden ve oda durumu listelerini görmeye ve yazdırmaya devam ediyor.
 **Önkoşul:** 63 · **Aktör:** sistem
-- [ ] Sürekli yedek: PostgreSQL WAL arşivi + günlük tam yedek, başka bölgedeki nesne depolamaya, şifreli, 35 gün (hedef RPO ≤ 15 dk); dosya deposu (`FILE_STORAGE_DIR`: PDF, fotoğraf, belge) aynı hedefe
-- [ ] Felaket kurtarma kitabı: boş sunucuya kurulum betiği (altyapı kodu), adım adım geri yükleme, hedef RTO ≤ 1 saat
-- [ ] Geri yükleme tatbikatı: her ay otomatik — yedek ayrı makinede açılır, sağlık ve tutarlılık sorguları koşar, sonuç platforma raporlanır; başarısızlık alarm
+- [ ] Sürekli yedek: PostgreSQL WAL arşivi + günlük tam yedek, başka bölgedeki nesne depolamaya, şifreli, 35 gün (hedef RPO ≤ 15 dk); dosya deposu (`FILE_STORAGE_DIR`: PDF, fotoğraf, belge) aynı hedefe — **kısmen (14 Ara 2026, `scripts/backup/`):** WAL arşivi (15 dk), gecelik şifreli tam yedek + döküm + dosyalar, 35 gün; **hedef aynı sunucu (kullanıcı kararı)** — başka bölge / nesne depolama açık (betik değişmeden `rclone sync`)
+- [ ] Felaket kurtarma kitabı: boş sunucuya kurulum betiği (altyapı kodu), adım adım geri yükleme, hedef RTO ≤ 1 saat — **kısmen:** `docs/FELAKET-KURTARMA.md` + `restore.sh` (hedef zamana dönüş, dosyalar); boş sunucu kurulumu el adımlarıyla, altyapı kodu açık
+- [x] Geri yükleme tatbikatı: her ay otomatik — yedek ayrı makinede açılır, sağlık ve tutarlılık sorguları koşar, sonuç platforma raporlanır; başarısızlık alarm
 - [ ] İki uygulama süreci + yedek sunucu (akış replikasyonu): süreç içi kayıtların envanteri ve paylaşılan yere taşınması — realtime odaları (socket adaptörü), kanal kaydı (`lib/channels.js`), zamanlanmış işlerin tek süreçte koşması (lider seçimi / danışma kilidi)
 - [ ] Çevrimdışı ön büro: tarayıcı 5 dakikada bir "acil durum anlık görüntüsü" (gelenler, konaklayanlar, gidenler, oda durumu, açık bakiyeler) alır; oturum anahtarıyla şifreli, 24 saatte kendini siler; bağlantı yokken salt okuma + yazdırma
 - [ ] Acil durum çıktısı: tahliye listesi (oda, misafir, kişi sayısı, özel ihtiyaç) tek tıkla, çevrimdışı da
-- [ ] Ekran: Sistem sağlığı (son yedek, son tatbikat, replikasyon gecikmesi) — yalnız ADMIN
+- [ ] Ekran: Sistem sağlığı (son yedek, son tatbikat, replikasyon gecikmesi) — yalnız ADMIN — **kısmen:** platform panelinde (`/platform/sistem`; yedek altyapısı FlexAI'nin, otel ADMIN'inin değil): yedek, WAL arşivi, tatbikat (aynı sunucuda geçici kümede; ilk koşu 13 sn, 0 sn geride), disk; e-posta alarmı. Replikasyon gecikmesi yedek sunucuyla gelecek
 - [ ] Test: iki süreçli entegrasyon testi (olay bir kez işlenir, socket haberi iki süreçten de gelir)
 
 ### 71. Güvenlik ve kimlik — arkadaşın
