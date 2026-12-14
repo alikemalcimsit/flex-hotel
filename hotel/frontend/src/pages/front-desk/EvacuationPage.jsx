@@ -5,6 +5,7 @@ import { useT } from '../../i18n/index.jsx';
 import { allergenLabel } from '../../lib/crm.js';
 import { api } from '../../lib/api.js';
 import { formatDate, formatDateTime } from '../../lib/format.js';
+import { useStoredSnapshot } from '../../lib/offlineDesk.js';
 
 /** Acil durumda liste her açılışta tazelenir; ekranda dururken de dakikada bir. */
 const REFRESH_MS = 60_000;
@@ -30,34 +31,54 @@ function groupByFloor(rows) {
 /**
  * Acil durum tahliye listesi (`/on-buro/tahliye`, modül 70): içerideki herkes kat kat — oda, misafirler, kişi sayısı,
  * özel ihtiyaç; toplanma alanında işaretlemek için boş kontrol sütunu. Tek tıkla yazdırılır (A4, menü ve düğmeler çıkmaz).
+ * Sunucuya ulaşılamazsa bu tarayıcıdaki son şifreli kopya (en çok 24 saat, 5 dakikada bir tazelenir) gösterilir.
  */
 export function EvacuationPage() {
   const t = useT();
-  const query = useQuery({ queryKey: ['front-desk', 'evacuation'], queryFn: () => api('/front-desk/evacuation'), refetchInterval: REFRESH_MS });
-  const data = query.data;
+  // Çevrimdışıyken de denensin ve hata versin (varsayılan "çevrimiçi olunca dene" sorguyu bekletir).
+  const query = useQuery({ queryKey: ['front-desk', 'evacuation'], queryFn: () => api('/front-desk/evacuation'), refetchInterval: REFRESH_MS, networkMode: 'always', retry: 1 });
+  const { snapshot } = useStoredSnapshot();
 
   if (query.isPending) return <Spinner className="py-10" />;
   if (query.isError) {
+    if (snapshot) return <EvacuationView data={snapshot.data.evacuation} offlineSince={snapshot.savedAt} />;
     return (
       <Alert tone="danger" title={t('frontDesk.evacuation.loadFailed')} action={<Button variant="outline" size="sm" icon="refresh" onClick={() => query.refetch()}>{t('common.retry')}</Button>}>
         {query.error.message}
       </Alert>
     );
   }
+  return <EvacuationView data={query.data} />;
+}
 
+/**
+ * @param {{ data: any, offlineSince?: string | null, embedded?: boolean }} props `embedded`: çevrimdışı ekranın sekmesi
+ *   (başlık ve geri bağlantısı yok).
+ */
+export function EvacuationView({ data, offlineSince = null, embedded = false }) {
+  const t = useT();
+  const Heading = embedded ? 'h2' : 'h1';
+  const FloorHeading = embedded ? 'h3' : 'h2';
   return (
     <div className="flex flex-col gap-5 print:gap-3">
+      {offlineSince && (
+        <Alert tone="warning" title={t('frontDesk.evacuation.offlineTitle')}>
+          {t('frontDesk.evacuation.offlineCopy', { time: formatDateTime(offlineSince) })}
+        </Alert>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[1.75rem] font-bold leading-tight text-ink print:text-xl">{t('frontDesk.evacuation.title', { hotel: data.hotelName })}</h1>
+          <Heading className={`${embedded ? 'text-xl' : 'text-[1.75rem]'} font-bold leading-tight text-ink print:text-xl`}>{t('frontDesk.evacuation.title', { hotel: data.hotelName })}</Heading>
           <p className="mt-1 text-sm text-ink-muted">
-            {t('frontDesk.evacuation.generated', { time: formatDateTime(data.generatedAt), day: formatDate(data.businessDate) })}
+            {t(offlineSince || embedded ? 'frontDesk.evacuation.generatedCopy' : 'frontDesk.evacuation.generated', { time: formatDateTime(data.generatedAt), day: formatDate(data.businessDate) })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <Link to="/on-buro/konaklayanlar" className="inline-flex items-center rounded-control px-3.5 py-2 text-sm font-semibold text-ink-muted hover:text-ink">
-            {t('frontDesk.evacuation.back')}
-          </Link>
+          {!embedded && (
+            <Link to="/on-buro/konaklayanlar" className="inline-flex items-center rounded-control px-3.5 py-2 text-sm font-semibold text-ink-muted hover:text-ink">
+              {t('frontDesk.evacuation.back')}
+            </Link>
+          )}
           <Button icon="fileText" onClick={() => window.print()}>
             {t('frontDesk.evacuation.print')}
           </Button>
@@ -84,12 +105,12 @@ export function EvacuationPage() {
       ) : (
         groupByFloor(data.rows).map((group) => (
           <section key={group.floor ?? 'none'} className="break-inside-avoid-page" aria-labelledby={`floor-${group.floor ?? 'none'}`}>
-            <h2 id={`floor-${group.floor ?? 'none'}`} className="mb-2 text-base font-bold text-ink">
+            <FloorHeading id={`floor-${group.floor ?? 'none'}`} className="mb-2 text-base font-bold text-ink">
               {group.floor == null ? t('frontDesk.evacuation.noRoom') : t('frontDesk.evacuation.floor', { floor: group.floor })}
               <span className="ml-2 text-sm font-medium text-ink-muted">
                 {t('frontDesk.evacuation.floorSummary', { rooms: group.rows.length, people: group.rows.reduce((sum, row) => sum + row.people, 0) })}
               </span>
-            </h2>
+            </FloorHeading>
             <div className="overflow-x-auto rounded-card bg-surface shadow-card print:overflow-visible print:rounded-none print:shadow-none">
               <table className="w-full text-left text-sm print:text-xs">
                 <thead className="text-xs font-bold uppercase tracking-[0.06em] text-ink-muted print:text-black">

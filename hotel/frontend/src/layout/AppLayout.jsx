@@ -5,11 +5,13 @@ import { useManualTaskBadge } from '../lib/actors.js';
 import { useApprovalBadge } from '../lib/approvals.js';
 import { consumeSwitchFlag } from '../lib/chain.js';
 import { useFrontOfficeBadges } from '../lib/frontOffice.js';
+import { useOfflineSnapshotSync } from '../lib/offlineDesk.js';
 import { useHotelContext } from '../lib/useHotel.js';
 import { useAuthStore } from '../store/auth.js';
 import { toastError } from '../store/toast.js';
 import { useUiStore } from '../store/ui.js';
 import { ROLE_LABELS } from './navigation.js';
+import { OfflineBanner } from './OfflineBanner.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
 import { useMediaQuery } from './useMediaQuery.js';
@@ -44,6 +46,8 @@ export function AppLayout() {
   const drawerFirstLinkRef = useRef(null);
 
   const hotelQuery = useHotelContext();
+  // Modül 70: ön büronun çevrimdışı kopyası (5 dakikada bir, şifreli).
+  useOfflineSnapshotSync();
   const frontOfficeBadges = useFrontOfficeBadges();
   const approvals = useApprovalBadge();
   const tasks = useManualTaskBadge();
@@ -156,6 +160,7 @@ export function AppLayout() {
           onOpenMobileNav={openMobileNav}
           onLogout={handleLogout}
         />
+        <OfflineBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-7 outline-none sm:px-8 sm:py-8 xl:px-10 print:!p-0">
           <div className="mx-auto w-full max-w-[100rem]">
             <Outlet />

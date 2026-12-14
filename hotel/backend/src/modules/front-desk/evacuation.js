@@ -2,6 +2,7 @@ import { toIsoDay } from '@hotelos/core';
 import { prisma } from '../../db.js';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { guestFullName } from '../reservations/guests.js';
+import { GUEST_DETAIL_PERMISSIONS } from './rules.js';
 
 /**
  * Acil durum tahliye listesi (modül 70): içerideki her konaklama — oda, kat, odadaki herkes, yetişkin / çocuk, özel
@@ -103,4 +104,14 @@ export async function getEvacuationList(hotelId, { now = new Date() } = {}) {
     }),
   ]);
   return { hotelName: hotel?.name ?? '', businessDate: toIsoDay(businessDate), generatedAt: now.toISOString(), ...buildEvacuationList(stays) };
+}
+
+/**
+ * Telefon, misafir ayrıntısı izni olmayana gizli (diğer listelerle aynı kural).
+ * @param {Awaited<ReturnType<typeof getEvacuationList>>} list
+ * @param {readonly string[]} permissions
+ */
+export function redactEvacuation(list, permissions) {
+  if (GUEST_DETAIL_PERMISSIONS.some((permission) => permissions.includes(permission))) return list;
+  return { ...list, rows: list.rows.map((row) => ({ ...row, phone: null })) };
 }

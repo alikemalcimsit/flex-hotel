@@ -103,4 +103,6 @@ export default Object.freeze({
   'layout.alertKind.TIMESHARE': 'Timeshare (overdue dues, swap awaiting management approval)',
   'layout.alertKind.CLINIC': 'Clinic (appointments automatically marked no-show)',
   'layout.alertKind.LICENSE': 'Plan and license (trial / subscription ending, suspended)',
+  "layout.offline.message": "No internet connection — changes cannot be saved.",
+  "layout.offline.openDesk": "Open the offline front desk (latest copy)",
 });

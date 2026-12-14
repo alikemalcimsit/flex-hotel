@@ -730,5 +730,23 @@ describe('check-in / check-out (entegrasyon)', { skip }, () => {
       assert.deepEqual(row.guests.map((guest) => guest.name), ['Ayşe Yılmaz', 'Can Yılmaz']);
       assert.deepEqual(row.specialNeeds.map((need) => [need.kind, need.value]), [['ACCESSIBILITY', 'Tekerlekli sandalye'], ['TAG', 'Engelli erişimi']]);
     });
+
+    it('çevrimdışı anlık görüntü: gelen, giden, içerideki, odalar, tahliye; izinsiz kullanıcıda telefon ve bakiye gizli', async () => {
+      const inside = await book({ nights: 1 });
+      await doCheckIn(inside.id);
+      // Çıkışı bugün olan konaklama: gidenler listesine de girsin.
+      await db.reservation.update({ where: { id: inside.id }, data: { checkIn: new Date(day(-1)), checkOut: new Date(day(0)) } });
+      await book({ roomId: room[102].id });
+      const { getOfflineSnapshot } = await import('./offline-snapshot.js');
+      const full = await getOfflineSnapshot(hotelId, [contracts.PERMISSIONS.STAYS_MANAGE, contracts.PERMISSIONS.FOLIO_VIEW]);
+      assert.deepEqual([full.arrivals.length, full.inHouse.length, full.departures.length], [1, 1, 1]);
+      assert.equal(full.inHouse[0].roomNumber, '101');
+      assert.ok(full.inHouse[0].phone);
+      assert.deepEqual(full.rooms.map((row) => [row.number, row.occupied]), [['101', true], ['102', false]]);
+      assert.equal(full.evacuation.totals.rooms, 1);
+
+      const limited = await getOfflineSnapshot(hotelId, []);
+      assert.deepEqual([limited.inHouse[0].phone, limited.inHouse[0].balance, limited.evacuation.rows[0].phone], [null, null, null]);
+    });
   });
 });

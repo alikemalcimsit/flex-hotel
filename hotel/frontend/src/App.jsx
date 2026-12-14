@@ -372,6 +372,7 @@ const ReservationDetailPage = lazy(() =>
 );
 const FrontDeskPage = lazy(() => import('./pages/front-desk/FrontDeskPage.jsx').then((m) => ({ default: m.FrontDeskPage })));
 const EvacuationPage = lazy(() => import('./pages/front-desk/EvacuationPage.jsx').then((m) => ({ default: m.EvacuationPage })));
+const OfflineDeskPage = lazy(() => import('./pages/front-desk/OfflineDeskPage.jsx').then((m) => ({ default: m.OfflineDeskPage })));
 const ArrivalsTab = lazy(() => import('./pages/front-desk/ArrivalsTab.jsx').then((m) => ({ default: m.ArrivalsTab })));
 const DeparturesTab = lazy(() => import('./pages/front-desk/DeparturesTab.jsx').then((m) => ({ default: m.DeparturesTab })));
 const OnlineCheckinTab = lazy(() => import('./pages/guest-portal/OnlineCheckinTab.jsx').then((m) => ({ default: m.OnlineCheckinTab })));
@@ -689,12 +690,20 @@ export default function App() {
                 </RequirePermission>
               }
             />
-            {/* Modül 70: tahliye listesi ön büro kabuğunun dışında (özet kutuları yazdırılmasın). */}
+            {/* Modül 70: tahliye listesi ve çevrimdışı ön büro, ön büro kabuğunun dışında (özet kutuları canlı veri ister, yazdırılmasın). */}
             <Route
               path="on-buro/tahliye"
               element={
                 <RequirePermission permission={PERMISSIONS.STAYS_VIEW}>
                   <EvacuationPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="on-buro/cevrimdisi"
+              element={
+                <RequirePermission permission={PERMISSIONS.STAYS_VIEW}>
+                  <OfflineDeskPage />
                 </RequirePermission>
               }
             />

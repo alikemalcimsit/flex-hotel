@@ -556,6 +556,17 @@ Giriş / çıkış ekranının sağ üstündeki kırmızı **Tahliye listesi** d
 
 **Özel ihtiyacı önceden girin.** Girişte ya da rezervasyonda misafir tekerlekli sandalye kullanıyorsa, görme / işitme engeli varsa: Misafir kartı → Tercihler → Kategori **Erişilebilirlik / özel ihtiyaç**, değer kısa ve açık ("Tekerlekli sandalye — asansörsüz tahliyede taşıma gerekir"). Liste bunu kendiliğinden gösterir.
 
+### Çevrimdışı ön büro (internet ya da sunucu kesilince)
+Giriş / çıkış ekranındaki **Çevrimdışı görünüm** düğmesi (`/on-buro/cevrimdisi`) bağlantı yokken de çalışan, **salt okunur** bir ekrandır.
+
+- **Nasıl dolar:** Ön büro iznine sahip kullanıcının paneli açık durdukça (sekme arka planda olsa da) tarayıcı **5 dakikada bir** sunucudan bir kopya alır: konaklayanlar, bugünün gelecekleri ve gidecekleri, oda durumu (dolu / boş, temizlik), tahliye listesi. Telefon ve bakiye, diğer listelerdeki gibi izne göre görünür ya da boş kalır.
+- **Güvenlik:** Kopya bu tarayıcıda **şifreli** durur (anahtar tarayıcıda üretilir ve dışarı alınamaz). **24 saatten eski** kopya açılmaz ve silinir; **Çıkış** yapınca anahtar ve kopyalar hemen silinir. Başka kullanıcı aynı tarayıcıda giriş yaparsa öncekinin kopyasını göremez.
+- **Bağlantı kesilince:** her ekranın üstünde kırmızı **"İnternet bağlantısı yok — kayıtlar kaydedilemez"** şeridi çıkar; ön büro yetkilisi şeritteki **Çevrimdışı ön büroyu aç** bağlantısıyla bu ekrana geçer.
+- **Ekranda:** bağlantı rozeti (Bağlantı var / yok), kopyanın zamanı ve kaç dakika önce alındığı, sekmeler: **Konaklayanlar**, **Gelecekler**, **Gidecekler**, **Oda durumu**, **Tahliye listesi**. **Bu sekmeyi yazdır** açık sekmeyi kâğıda döker.
+- **Tahliye listesi** sayfası da sunucuya ulaşamazsa sarı "çevrimdışı kopya" uyarısıyla bu kopyayı gösterir.
+- **Yapılamayanlar:** giriş, çıkış, ödeme, oda değişikliği. Bunları kâğıda not edip bağlantı gelince sisteme girin. Kopya alındıktan sonraki hareketler listede yoktur; ekrandaki "kopya zamanı"na bakın.
+- **Bilinmesi gerekenler:** Kopya yalnız panelin **açık olduğu** cihazdadır; kesintiden önce resepsiyon bilgisayarında panel açık kalmalıdır. Bağlantı yokken sayfa yenilenirse (F5) panel yüklenemez: kesintide sekmeyi yenilemeyin. Özel / gizli pencerede kopya tutulmaz.
+
 ### Girişi / çıkışı geri alma
 
 **Nerede:** Gelecekler → "Bugün girenler" ve Gidecekler → "Bugün çıkanlar" görünümleri.

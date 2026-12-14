@@ -30,9 +30,14 @@ export function FrontDeskPage() {
         title={t('frontDesk.page.title')}
         description={data ? t('frontDesk.page.descriptionWithDay', { date: formatDate(data.businessDate) }) : t('frontDesk.page.description')}
         actions={
-          <Button variant="dangerSoft" icon="alertTriangle" onClick={() => navigate('/on-buro/tahliye')}>
-            {t('frontDesk.page.evacuation')}
-          </Button>
+          <>
+            <Button variant="outline" icon="download" onClick={() => navigate('/on-buro/cevrimdisi')}>
+              {t('frontDesk.page.offline')}
+            </Button>
+            <Button variant="dangerSoft" icon="alertTriangle" onClick={() => navigate('/on-buro/tahliye')}>
+              {t('frontDesk.page.evacuation')}
+            </Button>
+          </>
         }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

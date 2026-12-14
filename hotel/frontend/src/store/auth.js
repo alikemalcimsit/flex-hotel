@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { apiPost } from '../lib/api.js';
 import { setLicensedModules } from '../lib/licensedModules.js';
+import { offlineSnapshots } from '../lib/offlineSnapshot.js';
 
 const STORAGE_KEY = 'hotelos.auth';
 
@@ -96,6 +97,8 @@ export const useAuthStore = create((set, get) => ({
     // Sunucuda refresh token'ı iptal et (best-effort — ağ hatası oturumu yine kapatır).
     if (refreshToken) apiPost('/auth/logout', { refreshToken }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
+    // Çevrimdışı ön büro (modül 70): şifre anahtarı ve misafir listeleri bu tarayıcıda kalmasın.
+    offlineSnapshots?.clear().catch(() => {});
     setLicensedModules(null);
     set({ ...EMPTY, signedOutByUser: !expired });
   },
