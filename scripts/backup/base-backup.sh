@@ -22,8 +22,7 @@ fail() {
 trap 'fail "beklenmeyen hata (satır $LINENO)"' ERR
 
 mkdir -p "$TARGET"
-set -a; . "$APP_ENV"; set +a
-DB_URL=$(printf '%s' "$DATABASE_URL" | cut -d'?' -f1)
+DB_URL=$(app_database_url)
 
 log "küme yedeği başlıyor"
 # -X none: WAL arşivden gelir (archive_mode açık olmalı); -c fast: yedek hemen başlar.

@@ -32,5 +32,9 @@ write_status() {
   mv "$tmp" "$STATUS_DIR/$1.json"
 }
 
+# Uygulamanın veritabanı adresi (sorgu parametresiz). .env alt kabukta okunur: içindeki PORT vb. betiğin değişkenlerini
+# ezmesin (tatbikat kümesinin portu uygulamanınkiyle karışmıştı).
+app_database_url() { (set -a; . "$APP_ENV"; printf '%s' "${DATABASE_URL%%\?*}"); }
+
 # JSON metni (tırnak ve ters bölü kaçırılır; satır sonu boşluğa).
 json_str() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr '\n\r' '  ')"; }

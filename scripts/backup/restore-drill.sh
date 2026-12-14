@@ -8,7 +8,7 @@ umask 077
 . "$(dirname "$0")/common.sh"
 . "$(dirname "$0")/restore-lib.sh"
 
-PORT="${DRILL_PORT:-5499}"
+DRILL_PG_PORT="${DRILL_PORT:-5499}"
 WORK=$(mktemp -d /var/tmp/hotelos-drill.XXXXXX)
 chown postgres:postgres "$WORK"
 DATADIR="$WORK/data"
@@ -32,11 +32,11 @@ log "tatbikat: $(basename "$BACKUP")"
 prepare_datadir "$BACKUP" "$DATADIR"
 # max_connections vb. kurtarmada kaynak kümedekinden düşük olamaz: yalnız bellek küçültülür.
 sudo -u postgres "$PG_BIN/pg_ctl" -D "$DATADIR" -l "$WORK/postgres.log" -w -t 1800 \
-  -o "-p $PORT -c listen_addresses='' -c unix_socket_directories='$WORK' -c archive_mode=off -c shared_buffers=128MB" start > /dev/null \
+  -o "-p $DRILL_PG_PORT -c listen_addresses='' -c unix_socket_directories='$WORK' -c archive_mode=off -c shared_buffers=128MB" start > /dev/null \
   || fail "geçici küme açılamadı: $(tail -5 "$WORK/postgres.log")"
 
 # Sorgu hataları dosyaya: beklenmeyen hata durum dosyasına sebebiyle yazılır (parola içermez).
-q() { sudo -u postgres psql -h "$WORK" -p "$PORT" -d "${2:-hotelos}" -Atc "$1" 2>> "$WORK/query.err"; }
+q() { sudo -u postgres psql -h "$WORK" -p "$DRILL_PG_PORT" -d "${2:-hotelos}" -Atc "$1" 2>> "$WORK/query.err"; }
 live() { psql "$LIVE_URL" -Atc "$1" 2>> "$WORK/query.err"; }
 for _ in $(seq 1 600); do
   [ "$(q 'select pg_is_in_recovery()' postgres)" = "f" ] && break
@@ -46,8 +46,7 @@ done
 RTO=$(( $(date +%s) - START_S ))
 
 # Tutarlılık: ana tablolar okunur ve sayılar canlıyla karşılaştırılır (geri gelen ≤ canlı); veri yaşı son olay kaydından.
-set -a; . "$APP_ENV"; set +a
-LIVE_URL=$(printf '%s' "$DATABASE_URL" | cut -d'?' -f1)
+LIVE_URL=$(app_database_url)
 CHECKS=""
 for table in Hotel Reservation Folio JournalEntry Guest EventLog; do
   restored=$(q "select count(*) from \"$table\"")
