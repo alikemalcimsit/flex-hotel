@@ -4,7 +4,7 @@
 #
 # - Betikler /usr/local/lib/hotelos-backup/ altına kopyalanır (PostgreSQL'in arşiv komutu depo klasörüne bağlı kalmasın).
 # - Şifre anahtarı yoksa üretilir (/etc/hotelos-backup/backup.key). KOPYASINI SUNUCU DIŞINDA SAKLAYIN.
-# - systemd zamanlayıcıları: gecelik tam yedek 03:15, ayın 1'inde 04:30 geri yükleme tatbikatı.
+# - systemd zamanlayıcıları (İstanbul saati): gecelik tam yedek 03:15, ayın 1'inde 04:30 geri yükleme tatbikatı.
 # - Eski cron yedeği (/root/hotelos-yedek.sh) kapatılır; eski yedek dosyaları yerinde kalır.
 # - PostgreSQL: archive_mode = on, archive_command, archive_timeout = 15 dk (en fazla 15 dakikalık veri kaybı).
 #   archive_mode yeniden başlatma ister: --restart-postgres verilirse PostgreSQL yeniden başlatılır (birkaç saniye kesinti).
@@ -45,7 +45,7 @@ cat > /etc/systemd/system/hotelos-backup.timer <<UNIT
 Description=HotelOS gecelik tam yedek
 
 [Timer]
-OnCalendar=*-*-* 03:15:00
+OnCalendar=*-*-* 03:15:00 Europe/Istanbul
 Persistent=true
 RandomizedDelaySec=300
 
@@ -67,7 +67,7 @@ cat > /etc/systemd/system/hotelos-restore-drill.timer <<UNIT
 Description=HotelOS aylık geri yükleme tatbikatı
 
 [Timer]
-OnCalendar=*-*-01 04:30:00
+OnCalendar=*-*-01 04:30:00 Europe/Istanbul
 Persistent=true
 
 [Install]
