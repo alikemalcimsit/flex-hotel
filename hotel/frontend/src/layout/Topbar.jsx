@@ -81,7 +81,7 @@ export const Topbar = forwardRef(function Topbar(
     : [];
 
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-black/5 bg-canvas/85 px-5 py-4 backdrop-blur-md sm:px-8 xl:px-10 xl:py-5">
+    <header className="sticky top-0 z-20 print:hidden flex items-center justify-between gap-4 border-b border-black/5 bg-canvas/85 px-5 py-4 backdrop-blur-md sm:px-8 xl:px-10 xl:py-5">
       <div className="flex min-w-0 items-center gap-3">
         <button
           ref={menuButtonRef}

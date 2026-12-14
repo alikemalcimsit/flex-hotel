@@ -14,7 +14,8 @@ import { PERMISSIONS, assertRequestPermission, requirePermission } from '../../l
 import { withHotelContext } from '../../lib/tenant.js';
 import { findIdentityMatches } from '../guests/service.js';
 import * as service from './service.js';
-import { redactStayRow } from './rules.js';
+import { GUEST_DETAIL_PERMISSIONS, redactStayRow } from './rules.js';
+import { getEvacuationList } from './evacuation.js';
 
 /**
  * Ön büro route'ları (modül 6).
@@ -44,6 +45,14 @@ export async function frontDeskRoutes(app) {
     success: true,
     data: await service.getFrontDeskSummary(request.hotelId),
   }));
+
+  // Modül 70: acil durum tahliye listesi (tek sayfa). Telefon, misafir ayrıntısı izni olmayana gizli.
+  app.get('/evacuation', view, async (request) => {
+    const list = await getEvacuationList(request.hotelId);
+    const permissions = request.auth?.permissions ?? [];
+    const showPhone = GUEST_DETAIL_PERMISSIONS.some((permission) => permissions.includes(permission));
+    return { success: true, data: showPhone ? list : { ...list, rows: list.rows.map((row) => ({ ...row, phone: null })) } };
+  });
 
   app.get('/arrivals', { ...view, schema: { querystring: arrivalsQuerySchema } }, async (request) => ({
     success: true,

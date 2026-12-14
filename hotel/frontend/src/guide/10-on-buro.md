@@ -543,6 +543,19 @@ Satırda folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
 
 **Örnek — gece vardiyası kullanımı:** 23:30'da gece görevlisi "Çıkışı yakın olan önce" ile bakar: sabah 8 çıkış var; 3'ünün bakiyesi açık (toplam 14.200 TL) — sabah yoğunluğu öngörülür; biri VIP etiketli → geç çıkış sorulacak notu alınır. Tarih aralığı 10–12 Kasım seçilince "o günlerde kim içerideydi" listesi gelir — kayıp eşya ya da güvenlik sorusu için.
 
+### Tahliye listesi (acil durum)
+Giriş / çıkış ekranının sağ üstündeki kırmızı **Tahliye listesi** düğmesi (`/on-buro/tahliye`) içerideki herkesi tek sayfada verir; sayfalama yoktur. Yangın, deprem ya da tatbikatta ilk iş bu listeyi yazdırmaktır.
+
+- **Üstte toplamlar:** dolu oda, kişi, yetişkin, çocuk, özel ihtiyaçlı oda (sıfırdan büyükse kırmızı).
+- **Kat kat tablo** (kat ve oda numarası sırasıyla; odası verilmemiş içerideki konaklama en sonda "Oda verilmemiş" grubunda). Her katın başlığında oda ve kişi sayısı.
+- Sütunlar: **Oda** (oda tipiyle), **Misafirler** (ana misafir kalın, eşlik edenler altında), **Kişi** (yetişkin / çocuk), **Özel ihtiyaç**, **Telefon**, **Çıktı ✓** (toplanma alanında işaretlemek için boş kutu).
+- **Özel ihtiyaç** sütunu: çocuk varsa sarı rozet; misafir kartındaki **Erişilebilirlik / özel ihtiyaç** ve **Alerji** tercihleri; **Engelli erişimi** etiketi. Odada birden çok kişi varsa ihtiyacın kime ait olduğu yanında yazar. Özel ihtiyaçlı satır hafif kırmızı zeminlidir.
+- Telefon, misafir ayrıntısını görme izni olmayan kullanıcıda (yalnız "konaklamaları görme" izni) boş çıkar — diğer listelerdeki kuralın aynısı.
+- **Yazdır** düğmesi tarayıcının yazdırma penceresini açar; kâğıda yan menü, üst çubuk ve düğmeler çıkmaz, tablo siyah-beyaz okunur. Liste ekranda açık durdukça dakikada bir kendini yeniler; hazırlanma saati başlıkta yazar.
+- Toplanma alanında çıkan odayı işaretleyin; listede olup çıkmayanı itfaiyeye bildirin.
+
+**Özel ihtiyacı önceden girin.** Girişte ya da rezervasyonda misafir tekerlekli sandalye kullanıyorsa, görme / işitme engeli varsa: Misafir kartı → Tercihler → Kategori **Erişilebilirlik / özel ihtiyaç**, değer kısa ve açık ("Tekerlekli sandalye — asansörsüz tahliyede taşıma gerekir"). Liste bunu kendiliğinden gösterir.
+
 ### Girişi / çıkışı geri alma
 
 **Nerede:** Gelecekler → "Bugün girenler" ve Gidecekler → "Bugün çıkanlar" görünümleri.
@@ -725,7 +738,7 @@ Ad, telefon ya da e-posta ile arama; her kartta konaklama sayısı, toplam harca
 
 **Sekmeler:**
 
-- **Tercihler:** kategori (Kat / konum, Yatak, Yastık, Beslenme, **Alerji**, Oda özelliği, Ulaşım, Özel gün, Diğer) + değer + kaynak (Personel / Misafir / Yapay zekâ) + güven (Düşük / Orta / Yüksek) + son teyit tarihi. Alerji değerleri mutfağın alerjen kodlarından seçilir — reçete ve menüyle aynı dil.
+- **Tercihler:** kategori (Kat / konum, Yatak, Yastık, Beslenme, **Alerji**, Oda özelliği, Ulaşım, Özel gün, **Erişilebilirlik / özel ihtiyaç** (tekerlekli sandalye, görme / işitme, yardımla yürüme — tahliye listesinde çıkar), Diğer) + değer + kaynak (Personel / Misafir / Yapay zekâ) + güven (Düşük / Orta / Yüksek) + son teyit tarihi. Alerji değerleri mutfağın alerjen kodlarından seçilir — reçete ve menüyle aynı dil.
 - **Konaklama geçmişi:** bütün rezervasyonlar durumlarıyla.
 - **Harcama:** misafirin folyoları (borç / ödeme / bakiye).
 - **Notlar:** tarihli, yazarlı; sabitlenen üstte durur.

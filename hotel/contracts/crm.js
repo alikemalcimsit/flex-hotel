@@ -12,7 +12,7 @@ import { z } from './locale.js';
 
 /* ─────────────── Tercih (Prisma enum'larıyla birebir) ─────────────── */
 
-export const PREFERENCE_CATEGORIES = Object.freeze(['FLOOR', 'BED', 'PILLOW', 'DIET', 'ALLERGY', 'ROOM_FEATURE', 'TRANSPORT', 'OCCASION', 'OTHER']);
+export const PREFERENCE_CATEGORIES = Object.freeze(['FLOOR', 'BED', 'PILLOW', 'DIET', 'ALLERGY', 'ROOM_FEATURE', 'TRANSPORT', 'OCCASION', 'ACCESSIBILITY', 'OTHER']);
 export const PREFERENCE_CATEGORY_LABELS = Object.freeze({
   FLOOR: 'Kat / konum',
   BED: 'Yatak',
@@ -22,6 +22,7 @@ export const PREFERENCE_CATEGORY_LABELS = Object.freeze({
   ROOM_FEATURE: 'Oda özelliği',
   TRANSPORT: 'Ulaşım',
   OCCASION: 'Özel gün',
+  ACCESSIBILITY: 'Erişilebilirlik / özel ihtiyaç',
   OTHER: 'Diğer',
 });
 

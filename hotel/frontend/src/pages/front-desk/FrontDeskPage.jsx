@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate } from 'react-router-dom';
+import { Button } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { TabNav } from '../../components/TabNav.jsx';
@@ -20,6 +21,7 @@ export function FrontDeskPage() {
   const t = useT();
   const tabs = nav.tabs('/on-buro', childrenOf('/on-buro', role, permissions));
   const summary = useFrontDeskSummary();
+  const navigate = useNavigate();
   const data = summary.data;
 
   return (
@@ -27,6 +29,11 @@ export function FrontDeskPage() {
       <PageHeader
         title={t('frontDesk.page.title')}
         description={data ? t('frontDesk.page.descriptionWithDay', { date: formatDate(data.businessDate) }) : t('frontDesk.page.description')}
+        actions={
+          <Button variant="dangerSoft" icon="alertTriangle" onClick={() => navigate('/on-buro/tahliye')}>
+            {t('frontDesk.page.evacuation')}
+          </Button>
+        }
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryTile

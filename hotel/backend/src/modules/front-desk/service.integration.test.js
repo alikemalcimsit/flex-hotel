@@ -705,4 +705,30 @@ describe('check-in / check-out (entegrasyon)', { skip }, () => {
       assert.equal(result.succeeded, 1, JSON.stringify(result.results));
     });
   });
+
+  describe('tahliye listesi (modül 70)', () => {
+    it('yalnız içeridekiler; eşlik eden, erişilebilirlik / alerji tercihi ve etiket; silinmiş tercih yok', async () => {
+      const inside = await book({ adults: 2, children: 1 });
+      const { guestId } = await db.reservation.findUnique({ where: { id: inside.id }, select: { guestId: true } });
+      const companion = await db.guest.create({ data: { hotelId, firstName: 'Can', lastName: 'Yılmaz', tags: ['Engelli erişimi'] } });
+      await db.guestPreference.createMany({
+        data: [
+          { hotelId, guestId, category: 'ACCESSIBILITY', value: 'Tekerlekli sandalye', createdBy: DESK },
+          { hotelId, guestId, category: 'BED', value: 'Çift', createdBy: DESK },
+          { hotelId, guestId: companion.id, category: 'ALLERGY', value: 'PEANUTS', createdBy: DESK, deletedAt: new Date() },
+        ],
+      });
+      await doCheckIn(inside.id);
+      await db.reservationGuest.create({ data: { hotelId, reservationId: inside.id, guestId: companion.id } });
+      await book({ roomId: room[102].id });
+
+      const list = await (await import('./evacuation.js')).getEvacuationList(hotelId);
+      assert.equal(list.hotelName, 'Deniz Otel');
+      assert.deepEqual(list.totals, { rooms: 1, people: 3, adults: 2, children: 1, withSpecialNeeds: 1 });
+      const [row] = list.rows;
+      assert.equal(row.roomNumber, '101');
+      assert.deepEqual(row.guests.map((guest) => guest.name), ['Ayşe Yılmaz', 'Can Yılmaz']);
+      assert.deepEqual(row.specialNeeds.map((need) => [need.kind, need.value]), [['ACCESSIBILITY', 'Tekerlekli sandalye'], ['TAG', 'Engelli erişimi']]);
+    });
+  });
 });

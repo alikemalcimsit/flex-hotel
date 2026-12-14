@@ -222,7 +222,7 @@ export function roomReadiness(room, { occupied, blocked }) {
 }
 
 /** Telefon, kimlik özeti ve plaka: konaklamayı yöneten (ön büro) ya da misafir kartlarını gören. */
-const GUEST_DETAIL_PERMISSIONS = Object.freeze([PERMISSIONS.STAYS_MANAGE, PERMISSIONS.GUESTS_VIEW]);
+export const GUEST_DETAIL_PERMISSIONS = Object.freeze([PERMISSIONS.STAYS_MANAGE, PERMISSIONS.GUESTS_VIEW]);
 /** Fiyat, bakiye, teminat ve ek ücretler: folyo, ödeme ya da kasa yetkisi olan. */
 const MONEY_PERMISSIONS = Object.freeze([PERMISSIONS.FOLIO_VIEW, PERMISSIONS.PAYMENT_RECEIVE, PERMISSIONS.CASH_VIEW]);
 const MONEY_FIELDS = Object.freeze(['totalPrice', 'balance', 'checkoutOpenBalance', 'depositAmount', 'depositMethod', 'earlyCheckInFee', 'lateCheckOutFee']);

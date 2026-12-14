@@ -104,7 +104,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas print:bg-white">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-control focus:bg-ink focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white"
@@ -120,7 +120,7 @@ export function AppLayout() {
         id="app-sidebar"
         aria-label={t('layout.sidebar.label')}
         inert={!isDesktop && !isMobileNavOpen}
-        className={`fixed inset-y-0 left-0 z-50 w-[17.5rem] transition-[transform,width] duration-300 ease-out xl:z-30 xl:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-[17.5rem] print:hidden transition-[transform,width] duration-300 ease-out xl:z-30 xl:translate-x-0 ${
           isCollapsed ? 'xl:w-[5.5rem]' : 'xl:w-[17.5rem]'
         } ${isDrawerOpen ? 'translate-x-0 shadow-float' : '-translate-x-full'}`}
       >
@@ -141,7 +141,7 @@ export function AppLayout() {
 
       <div
         inert={isDrawerOpen}
-        className={`flex min-h-screen flex-col transition-[padding] duration-300 ease-out ${
+        className={`flex min-h-screen flex-col transition-[padding] duration-300 ease-out print:!pl-0 ${
           isCollapsed ? 'xl:pl-[5.5rem]' : 'xl:pl-[17.5rem]'
         }`}
       >
@@ -156,7 +156,7 @@ export function AppLayout() {
           onOpenMobileNav={openMobileNav}
           onLogout={handleLogout}
         />
-        <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-7 outline-none sm:px-8 sm:py-8 xl:px-10">
+        <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-7 outline-none sm:px-8 sm:py-8 xl:px-10 print:!p-0">
           <div className="mx-auto w-full max-w-[100rem]">
             <Outlet />
           </div>

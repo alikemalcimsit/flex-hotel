@@ -1737,6 +1737,8 @@ enum GuestPreferenceCategory {
   ROOM_FEATURE
   TRANSPORT
   OCCASION
+  /// Erişilebilirlik / özel ihtiyaç (modül 70): acil durum tahliye listesinde gösterilir.
+  ACCESSIBILITY
   OTHER
 }
 
