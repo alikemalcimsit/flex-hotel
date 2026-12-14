@@ -27,7 +27,8 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 69 Göç sihirbazı | Kısmen bitti (Ali yazdı), kalanlar aşağıda |
 | 72 Gözlem, yayın, paketleme | Yarısı bitti: katalog, paket, lisans, kullanım |
 | 105 Kurulum sihirbazı + demo | Bitti (Ali; ilk 2.0 planında yoktu) |
-| 70, 71, 73, 74–104 | Başlanmadı |
+| 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
+| 70, 71, 73, 74–95, 97–104 | Başlanmadı |
 
 ## Sıradaki işler
 
@@ -59,6 +60,7 @@ kurulmaz; 71 yalnız **süreli destek erişimini** ve platform hesabına 2FA'yı
 | 2 | **72 kalanları** | Metrikler, ön yüz hata yakalama, durum sayfası, özellik bayrakları, yayın kapısı, sürüm notları, platform ekranı | |
 | 3 | **74 ÖKC + e-Adisyon** | GMP3 adaptörü (TEST + 1 marka). Marka kararı ve cihaz gerekiyor; TEST adaptörüyle başlanabilir | |
 | 4 | **76 Personel mobil** | **73 bitmeden başlamaz** | |
+| — | **96 Dış muhasebe aktarımı** | Kullanıcı kararıyla öne alındı (14 Ara 2026). Bitti; kalan: Logo / Mikro adaptörü örnek dosya gelince | Ali · 14 Ara 2026 |
 
 ## Aşama aşama tam liste
 
@@ -83,4 +85,5 @@ Bunlar gelmeden ilgili modül TEST adaptörüyle yazılır, canlıya bağlanamaz
 - 70: yedek hedefi (bölge, nesne depolama) ve bütçesi.
 - 71: sızma testi firması.
 - 74: ÖKC markası ve cihaz; e-Adisyon kapsamı (mali müşavir).
+- 96: Logo'dan dışa aktarılmış muhasebe fişi XML'i; Mikro'nun Excel aktarım şablonu.
 - Sahaya çıkış: e-Fatura entegratörü, KBS tesis yetkisi, iyzico anahtarı.
