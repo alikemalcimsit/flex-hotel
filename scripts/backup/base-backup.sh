@@ -5,7 +5,8 @@
 #   dosyalar.tar.gz.enc yüklenen dosyalar (FILE_STORAGE_DIR: PDF, fotoğraf, belge)
 # Sonra RETENTION_DAYS'ten eski tam yedekler ve en eski tam yedekten öncesine ait WAL parçaları silinir.
 # Sonuç status/backup.json'a yazılır; başarısızlıkta da (uygulama alarm verir).
-set -euo pipefail
+# -E: ERR tuzağı fonksiyonların içinde de çalışsın (hata durum dosyasına düşsün).
+set -Eeuo pipefail
 umask 077
 . "$(dirname "$0")/common.sh"
 

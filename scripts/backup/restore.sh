@@ -7,7 +7,8 @@
 #   --backup        hangi tam yedek (varsayılan: en yeni). Hedef zaman verilirse ondan ÖNCEKİ bir yedek seçilmeli.
 #   --target-time   bu ana kadar (yanlış silme / bozulma öncesi). Verilmezse arşivin sonuna kadar (en son veri).
 #   --files         yüklenen dosyaları da (FILE_STORAGE_DIR) aynı yedekten geri yükler.
-set -euo pipefail
+# -E: ERR tuzağı fonksiyonların içinde de çalışsın (hata durum dosyasına düşsün).
+set -Eeuo pipefail
 . "$(dirname "$0")/common.sh"
 . "$(dirname "$0")/restore-lib.sh"
 

@@ -2,7 +2,8 @@
 # Aylık geri yükleme tatbikatı (root, hotelos-restore-drill.timer): en yeni tam yedek geçici bir PostgreSQL'de (ayrı
 # port, yalnız yerel soket) WAL arşivinin sonuna kadar açılır; tutarlılık sorguları koşar; geçen süre (RTO) ve geri
 # gelen verinin canlıdan ne kadar geride olduğu (RPO) ölçülür; geçici küme silinir. Sonuç status/drill.json.
-set -euo pipefail
+# -E: ERR tuzağı fonksiyonların içinde de çalışsın (hata durum dosyasına düşsün).
+set -Eeuo pipefail
 umask 077
 . "$(dirname "$0")/common.sh"
 . "$(dirname "$0")/restore-lib.sh"

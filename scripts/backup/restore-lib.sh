@@ -21,7 +21,7 @@ prepare_datadir() {
   {
     echo "restore_command = '$(dirname "$0")/wal-restore.sh %f %p'"
     echo "recovery_target_action = 'promote'"
-    [ -n "$target" ] && echo "recovery_target_time = '$target'"
+    if [ -n "$target" ]; then echo "recovery_target_time = '$target'"; fi
   } | sudo -u postgres tee -a "$datadir/postgresql.auto.conf" > /dev/null
   sudo -u postgres touch "$datadir/recovery.signal"
 }
