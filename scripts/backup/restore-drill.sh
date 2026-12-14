@@ -30,8 +30,9 @@ BACKUP=$(latest_backup)
 [ -n "$BACKUP" ] || fail "tam yedek yok"
 log "tatbikat: $(basename "$BACKUP")"
 prepare_datadir "$BACKUP" "$DATADIR"
+# max_connections vb. kurtarmada kaynak kümedekinden düşük olamaz: yalnız bellek küçültülür.
 sudo -u postgres "$PG_BIN/pg_ctl" -D "$DATADIR" -l "$WORK/postgres.log" -w -t 1800 \
-  -o "-p $PORT -c listen_addresses='' -c unix_socket_directories='$WORK' -c archive_mode=off -c shared_buffers=128MB -c max_connections=20" start > /dev/null \
+  -o "-p $PORT -c listen_addresses='' -c unix_socket_directories='$WORK' -c archive_mode=off -c shared_buffers=128MB" start > /dev/null \
   || fail "geçici küme açılamadı: $(tail -5 "$WORK/postgres.log")"
 
 q() { sudo -u postgres psql -h "$WORK" -p "$PORT" -d "${2:-hotelos}" -Atc "$1"; }
