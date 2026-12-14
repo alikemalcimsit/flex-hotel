@@ -24,7 +24,7 @@ fail() {
   rm -rf "$WORK"
   exit 1
 }
-trap 'fail "beklenmeyen hata (satır $LINENO)"' ERR
+trap 'fail "beklenmeyen hata (satır $LINENO) $(tail -2 "$WORK/query.err" 2>/dev/null)"' ERR
 
 BACKUP=$(latest_backup)
 [ -n "$BACKUP" ] || fail "tam yedek yok"
@@ -35,7 +35,9 @@ sudo -u postgres "$PG_BIN/pg_ctl" -D "$DATADIR" -l "$WORK/postgres.log" -w -t 18
   -o "-p $PORT -c listen_addresses='' -c unix_socket_directories='$WORK' -c archive_mode=off -c shared_buffers=128MB" start > /dev/null \
   || fail "geçici küme açılamadı: $(tail -5 "$WORK/postgres.log")"
 
-q() { sudo -u postgres psql -h "$WORK" -p "$PORT" -d "${2:-hotelos}" -Atc "$1"; }
+# Sorgu hataları dosyaya: beklenmeyen hata durum dosyasına sebebiyle yazılır (parola içermez).
+q() { sudo -u postgres psql -h "$WORK" -p "$PORT" -d "${2:-hotelos}" -Atc "$1" 2>> "$WORK/query.err"; }
+live() { psql "$LIVE_URL" -Atc "$1" 2>> "$WORK/query.err"; }
 for _ in $(seq 1 600); do
   [ "$(q 'select pg_is_in_recovery()' postgres)" = "f" ] && break
   sleep 1
@@ -49,13 +51,13 @@ LIVE_URL=$(printf '%s' "$DATABASE_URL" | cut -d'?' -f1)
 CHECKS=""
 for table in Hotel Reservation Folio JournalEntry Guest EventLog; do
   restored=$(q "select count(*) from \"$table\"")
-  live=$(psql "$LIVE_URL" -Atc "select count(*) from \"$table\"")
+  live=$(live "select count(*) from \"$table\"")
   [ "$restored" -le "$live" ] || fail "$table: geri gelen ($restored) canlıdan ($live) fazla"
   CHECKS="$CHECKS{\"table\":\"$table\",\"restored\":$restored,\"live\":$live},"
 done
 q "select count(*) from information_schema.tables where table_schema = 'public'" > /dev/null
 RESTORED_UNTIL=$(q "select coalesce(to_char(max(\"createdAt\") at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '') from \"EventLog\"")
-LIVE_UNTIL=$(psql "$LIVE_URL" -Atc "select coalesce(to_char(max(\"createdAt\") at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '') from \"EventLog\"")
+LIVE_UNTIL=$(live "select coalesce(to_char(max(\"createdAt\") at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), '') from \"EventLog\"")
 LAG=0
 if [ -n "$RESTORED_UNTIL" ] && [ -n "$LIVE_UNTIL" ]; then
   LAG=$(( $(date -d "$LIVE_UNTIL" +%s) - $(date -d "$RESTORED_UNTIL" +%s) ))
