@@ -2304,7 +2304,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 67 | Marina | arkadaşın | tamamlandı |
 | 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | kısmi (6/10) |
-| 70 | Kesintisiz çalışma | Ali Kemal | kısmi (1/8) |
+| 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
