@@ -2220,7 +2220,7 @@ Veritabanında 334 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `SetupSession` | 9 |  |
 | `DemoRequest` | 25 |  |
 | `BackgroundJob` | 21 | Uzun iş (modül 69): arka planda turlar hâlinde yürür. `cursor` işin kaldığı yer (türün kendi biçimi), her partiden sonra kaydedilir; süreç çökerse kira (`leaseUntil`) dolunca başka süreç kaldığı yerden devralır. `dedupeKey` otel başına aynı işin iki kez açık olmasını engeller (kısmi tekil indeks). Otelsiz iş (platform) `hotelId` null taşır. |
-| `MigrationProject` | 14 | Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun iş (prova / aktarım). Yüklenen satırlar proje kapanınca `MIGRATION_ROW_RETENTION_DAYS` gün sonra silinir. |
+| `MigrationProject` | 17 | Göç projesi (modül 69): başka bir PMS'ten aktarım. `report` provanın, `reconciliation` aktarımın özeti; `jobId` son uzun iş (prova / aktarım). Yüklenen satırlar proje kapanınca `MIGRATION_ROW_RETENTION_DAYS` gün sonra silinir. |
 | `MigrationRow` | 13 | Yüklenen kaynak satırı (sütunlar tarayıcıda alanlara eşlenmiş ham hücreler). `status` provanın / aktarımın sonucu: null (denetlenmedi), OK, SKIP (zaten var), ERROR, IMPORTED. `sourceRef` dosyadaki tekrarı bulmak için ayrı tutulur. |
 | `MigrationMapping` | 5 | Kaynak kodu → bizdeki kayıt (oda tipi / acente kimliği, pansiyon kodu; acentede null = doğrudan satış). |
 | `MigrationRecord` | 6 | Aktarılan kaynak kaydı → bizdeki kayıt. Satırlar yeniden yüklense de kalır: aynı kaynak no ikinci kez açılmaz. |
@@ -2303,7 +2303,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 66 | Devremülk | Ali Kemal | tamamlandı |
 | 67 | Marina | arkadaşın | tamamlandı |
 | 68 | Klinik | Ali Kemal | tamamlandı |
-| 69 | Göç sihirbazı | arkadaşın | kısmi (6/10) |
+| 69 | Göç sihirbazı | arkadaşın | kısmi (9/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
 | 71 | Güvenlik ve kimlik | arkadaşın | planlı |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |

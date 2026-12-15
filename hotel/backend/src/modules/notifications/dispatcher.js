@@ -319,7 +319,7 @@ export function recoverStaleNotifications(now = new Date()) {
 const reportCursors = new Map();
 
 /**
- * Sağlayıcıdan teslim raporu alır (bugün yalnızca Netgsm).
+ * Sağlayıcıdan teslim raporu alır (Netgsm, Pratik SMS).
  *
  * Gönderilmiş ama sonucu bilinmeyen SMS'ler otel başına paketlenir; rapor
  * "iletildi" derse bildirim `DELIVERED`, "iletilemedi" derse `FAILED` olur
@@ -363,7 +363,8 @@ async function pollHotelReports(hotelId, since) {
   if (!provider?.report) return 0;
   const secret = openSecret(config.secret);
 
-  const limit = NETGSM_REPORT_BATCH * REPORT_CALLS_PER_HOTEL;
+  const batchSize = provider.reportBatch ?? NETGSM_REPORT_BATCH;
+  const limit = batchSize * REPORT_CALLS_PER_HOTEL;
   const saved = reportCursors.get(hotelId);
   const after = saved && saved.at >= since ? saved : { at: new Date(since.getTime() - 1), id: '' };
   const rows = await prismaUnfiltered.$queryRaw`
@@ -379,8 +380,8 @@ async function pollHotelReports(hotelId, since) {
   else reportCursors.set(hotelId, { at: last.sentAt, id: last.id });
 
   let updated = 0;
-  for (let offset = 0; offset < rows.length; offset += NETGSM_REPORT_BATCH) {
-    const batch = rows.slice(offset, offset + NETGSM_REPORT_BATCH);
+  for (let offset = 0; offset < rows.length; offset += batchSize) {
+    const batch = rows.slice(offset, offset + batchSize);
     const report = await provider.report({ settings: config.settings, secret, jobIds: batch.map((row) => row.providerMessageId) });
     for (const row of batch) {
       const result = report.get(row.providerMessageId);

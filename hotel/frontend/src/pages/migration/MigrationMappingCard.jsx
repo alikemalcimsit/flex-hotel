@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, Select, Spinner } from '@hotelos/ui';
+import { MIGRATION_NEW_AGENCY, newAgencyCard } from '@hotelos/hotel-contracts';
+import { Alert, Badge, Button, Select, Spinner } from '@hotelos/ui';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPut } from '../../lib/api.js';
 import { migrationKeys } from '../../lib/migration.js';
@@ -11,7 +12,8 @@ const targetLabel = (target) => (target.code && target.code !== target.name ? `$
 
 /**
  * Kod eşleştirme (modül 69): dosyadaki oda tipi / pansiyon / acente kodları → bizdeki kayıt. Kayıtlı olmayan satır
- * öneriyle gelir ("öneri" rozeti); kaydedince prova yeniden gerekir.
+ * öneriyle gelir ("öneri" rozeti); kaydedince prova yeniden gerekir. Bizde olmayan acente için "yeni acente aç": aktarım
+ * kartı açar (kod kaynaktan türetilir, seçenekte görünür).
  * @param {{ projectId: string, editable: boolean }} props
  */
 export function MigrationMappingCard({ projectId, editable }) {
@@ -37,6 +39,7 @@ export function MigrationMappingCard({ projectId, editable }) {
   });
 
   if (mappings.isPending) return <Spinner />;
+  if (mappings.isError) return <Alert tone="danger">{mappings.error.message}</Alert>;
   const domains = mappings.data?.domains.filter((domain) => domain.rows.length > 0) ?? [];
   if (domains.length === 0) return <p className="text-sm text-ink-muted">{t('migration.mapping.empty')}</p>;
   const entries = domains.flatMap((domain) => domain.rows.map((row) => ({ domain: domain.domain, sourceCode: row.sourceCode })));
@@ -70,6 +73,7 @@ export function MigrationMappingCard({ projectId, editable }) {
               <tbody>
                 {domain.rows.map((row) => {
                   const key = `${domain.domain}:${row.sourceCode}`;
+                  const rowOptions = domain.domain === 'AGENCY' ? [...options, { value: MIGRATION_NEW_AGENCY, label: t('migration.mapping.newAgency', { code: newAgencyCard(row.sourceCode).code }) }] : options;
                   return (
                     <tr key={key} className="border-t border-line">
                       <th scope="row" className="px-3 py-2 text-left font-mono font-semibold">
@@ -82,7 +86,7 @@ export function MigrationMappingCard({ projectId, editable }) {
                           name={`migration-map-${key}`}
                           aria-label={`${t(`migration.domain.${domain.domain}`)}: ${row.sourceCode}`}
                           value={draft[key] ?? ''}
-                          options={options}
+                          options={rowOptions}
                           onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
                           disabled={!editable || save.isPending}
                           className="min-w-56"
@@ -93,6 +97,7 @@ export function MigrationMappingCard({ projectId, editable }) {
                 })}
               </tbody>
             </table>
+            {domain.domain === 'AGENCY' && <p className="px-3 pb-2 text-xs text-ink-muted">{t('migration.mapping.newAgencyHint')}</p>}
           </div>
         );
       })}

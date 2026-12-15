@@ -1,11 +1,12 @@
 import { createNetgsmProvider } from './netgsm.js';
+import { createPratikSmsProvider } from './pratiksms.js';
 import { createSmtpProvider } from './smtp.js';
 
 /**
  * Bildirim sağlayıcılarının kayıt defteri.
  *
  * - **E-posta:** SMTP (nodemailer) — yerleşik.
- * - **SMS:** Netgsm — yerleşik. Yeni sağlayıcı eklemek için bu klasöre
+ * - **SMS:** Netgsm, Pratik SMS — yerleşik. Yeni sağlayıcı eklemek için bu klasöre
  *   `send`/`report` sunan bir adaptör yazılır, contracts `SMS_PROVIDERS`
  *   listesine eklenir ve aşağıda kaydedilir.
  * - **WhatsApp:** kasıtlı olarak boş. Meta'nın onaylı şablon mesajlarını
@@ -25,6 +26,7 @@ const smtp = createSmtpProvider();
 const netgsm = createNetgsmProvider();
 providers.set('EMAIL:smtp', smtp);
 providers.set('SMS:netgsm', netgsm);
+providers.set('SMS:pratiksms', createPratikSmsProvider());
 
 /**
  * Harici sağlayıcı kaydı (modül 8'in WhatsApp geçidi).

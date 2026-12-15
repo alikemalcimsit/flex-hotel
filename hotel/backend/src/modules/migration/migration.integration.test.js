@@ -133,8 +133,8 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     await runner.drainJobs({ budgetMs: 60_000 });
     let current = data(await call('GET', base));
     assert.equal(current.status, 'VALIDATED');
-    assert.deepEqual(current.report.counts.GUESTS, { OK: 1, SKIP: 1, ERROR: 2 }, 'G1 iki kez (ikisi de hata), G2 zaten kayıtlı');
-    assert.deepEqual(current.report.counts.RESERVATIONS, { OK: 1, SKIP: 0, ERROR: 3 });
+    assert.deepEqual(current.report.counts.GUESTS, { OK: 1, SKIP: 1, ERROR: 2, IMPORTED: 0 }, 'G1 iki kez (ikisi de hata), G2 zaten kayıtlı');
+    assert.deepEqual(current.report.counts.RESERVATIONS, { OK: 1, SKIP: 0, ERROR: 3, IMPORTED: 0 });
     const errors = data(await call('GET', `${base}/rows?entity=RESERVATIONS&status=ERROR`)).items;
     assert.deepEqual(errors.map((row) => [row.sourceRef, row.errors[0].field]), [['R2', 'roomType'], ['R3', 'checkIn'], ['R4', 'total']]);
     assert.equal(data(await call('GET', `/jobs/${started.jobId}`)).status, 'SUCCEEDED');
@@ -160,7 +160,7 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     data(await call('POST', `${base}/validate`));
     await runner.drainJobs({ budgetMs: 60_000 });
     current = data(await call('GET', base));
-    assert.deepEqual(current.report.counts.RESERVATIONS, { OK: 5, SKIP: 0, ERROR: 0 });
+    assert.deepEqual(current.report.counts.RESERVATIONS, { OK: 5, SKIP: 0, ERROR: 0, IMPORTED: 0 });
     assert.ok(current.report.capacity.some((warning) => warning.roomType === 'DLX' && warning.demand === 3 && warning.rooms === 1), 'kapasite uyarısı');
 
     data(await call('POST', `${base}/import`));
@@ -301,7 +301,7 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     data(await call('POST', `${base}/validate`));
     await runner.drainJobs({ budgetMs: 60_000 });
     let current = data(await call('GET', base));
-    assert.deepEqual(current.report.counts.AGENCY_BALANCES, { OK: 2, SKIP: 1, ERROR: 1 });
+    assert.deepEqual(current.report.counts.AGENCY_BALANCES, { OK: 2, SKIP: 1, ERROR: 1, IMPORTED: 0 });
 
     data(await call('POST', `${base}/rows/AGENCY_BALANCES`, { fileName: 'cari2.csv', replace: true, offset: 0, rows: [{ sourceRef: 'TUI', balance: '12.500,00', dueDate: dotted(30) }, { sourceRef: 'Atlas Tur', balance: '-2.000' }] }));
     data(await call('POST', `${base}/validate`));
@@ -396,5 +396,201 @@ describe('göç sihirbazı (modül 69, entegrasyon)', { skip }, () => {
     await runner.drainJobs({ budgetMs: 60_000 });
     const again = data(await call('GET', `/migration/projects/${second.id}/rows?entity=INSTRUMENTS&status=ERROR`)).items;
     assert.match(again[0].errors[0].message, /zaten kayıtlı/);
+  });
+
+  const runJob = async (base, what) => {
+    data(await call('POST', `${base}/${what}`));
+    await runner.drainJobs({ budgetMs: 120_000 });
+    return data(await call('GET', base));
+  };
+  const rowsOf = async (base, entity, status) => data(await call('GET', `${base}/rows?entity=${entity}${status ? `&status=${status}` : ''}&pageSize=200`)).items;
+
+  it('acente kontratları: kontrat no ile gruplanır, hatalar kontrat bütününde; aktarılan kontrat satışta, mutabakat ve tekrar çalıştırma', async () => {
+    const jet = await db.agency.create({ data: { hotelId, code: 'JET', name: 'Jet Tur', createdBy: 'test' } });
+    await db.contract.create({ data: { hotelId, agencyId: jet.id, name: 'Jet mevcut', startDate: new Date(`${day(60)}T00:00:00Z`), endDate: new Date(`${day(70)}T00:00:00Z`), status: 'ACTIVE', activatedAt: new Date(), activatedBy: 'test', currency: 'TRY', createdBy: 'test' } });
+    const project = data(await call('POST', '/migration/projects', { name: 'Kontratlar' }));
+    const base = `/migration/projects/${project.id}`;
+    const line = (patch) => ({ sourceRef: 'K1', agency: 'TUI', name: 'TUI Yaz', startDate: dotted(30), endDate: dotted(200), roomType: 'STD', board: 'HB', rateStart: dotted(30), rateEnd: dotted(100), price: '2.450,00', ...patch });
+    const k1 = [line({}), line({ roomType: 'DLX', rateEnd: dotted(200), price: '3100' })];
+    data(await call('POST', `${base}/rows/CONTRACTS`, {
+      fileName: 'kontrat.xlsx',
+      replace: true,
+      offset: 0,
+      rows: [
+        ...k1,
+        line({ sourceRef: 'K2', agency: 'Jet Tur', startDate: dotted(30), endDate: dotted(90), rateEnd: dotted(90) }),
+        line({ sourceRef: 'K3', startDate: dotted(-400), endDate: dotted(-30), rateStart: dotted(-400), rateEnd: dotted(-30) }),
+        line({ sourceRef: 'K4', startDate: dotted(300), endDate: dotted(330), rateStart: dotted(300), rateEnd: dotted(330), currency: 'Euro' }),
+        line({ sourceRef: 'K5', startDate: dotted(400), endDate: dotted(450), rateStart: dotted(400), rateEnd: dotted(450) }),
+        line({ sourceRef: 'K5', startDate: dotted(400), endDate: dotted(460), rateStart: dotted(400), rateEnd: dotted(450), roomType: 'DLX' }),
+        line({ sourceRef: '' }),
+      ],
+    }));
+    const agencyCodes = data(await call('GET', `${base}/mappings`)).domains.find((domain) => domain.domain === 'AGENCY').rows;
+    assert.deepEqual(agencyCodes.map((row) => [row.sourceCode, row.target]), [['Jet Tur', jet.id], ['TUI', agency.id]], 'kontrat dosyasının acenteleri eşlemede, adla / kodla önerili');
+    data(await call('PUT', `${base}/mappings`, {
+      mappings: [
+        { domain: 'AGENCY', sourceCode: 'TUI', target: agency.id },
+        { domain: 'AGENCY', sourceCode: 'Jet Tur', target: jet.id },
+        { domain: 'ROOM_TYPE', sourceCode: 'STD', target: types.std.id },
+        { domain: 'ROOM_TYPE', sourceCode: 'DLX', target: types.dlx.id },
+        { domain: 'BOARD', sourceCode: 'HB', target: 'HB' },
+      ],
+    }));
+    let current = await runJob(base, 'validate');
+    assert.equal(current.status, 'VALIDATED');
+    assert.deepEqual(current.report.counts.CONTRACTS, { OK: 2, SKIP: 1, ERROR: 5, IMPORTED: 0 });
+    const errors = await rowsOf(base, 'CONTRACTS', 'ERROR');
+    const reason = (ref, index = 0) => errors.filter((row) => row.sourceRef === ref)[index]?.errors[0].message ?? '';
+    assert.match(reason('K2'), /bizdeki "Jet mevcut" kontratıyla/);
+    assert.match(reason('K4'), /EUR cinsinden; otelin parası TRY/);
+    assert.match(reason('K5', 0), /başka satırında hata var/);
+    assert.match(reason('K5', 1), /farklı kontrat bitişi/);
+    assert.equal(errors.find((row) => row.sourceRef === null).errors[0].message, 'Kontrat no boş');
+    assert.match((await rowsOf(base, 'CONTRACTS', 'SKIP'))[0].note, /bitmiş: aktarılmaz/);
+
+    // Düzeltilmiş dosya: K1 (+ süresi bitmiş K3 atlanır) ve bizde kartı olmayan iki acentenin kontratı (aynı dönem: farklı
+    // yeni acenteler birbiriyle çakışmaz). Eşlemede "yeni acente": aktarım kartı açar.
+    const fresh = (ref, name) => line({ sourceRef: ref, agency: name, name: `${name} Yaz`, rateEnd: dotted(200), price: '1000' });
+    data(await call('POST', `${base}/rows/CONTRACTS`, {
+      fileName: 'kontrat2.xlsx',
+      replace: true,
+      offset: 0,
+      rows: [...k1, line({ sourceRef: 'K3', startDate: dotted(-400), endDate: dotted(-30), rateStart: dotted(-400), rateEnd: dotted(-30) }), fresh('K6', 'Yeni Tur A.Ş.'), fresh('K7', 'Mavi Yol')],
+    }));
+    assert.equal((await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'AGENCY', sourceCode: 'Mavi Yol', target: 'BASKA' }] })).statusCode, 422, 'geçersiz hedef');
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'AGENCY', sourceCode: 'Yeni Tur A.Ş.', target: 'NEW' }, { domain: 'AGENCY', sourceCode: 'Mavi Yol', target: 'NEW' }] }));
+    current = await runJob(base, 'validate');
+    assert.deepEqual(current.report.counts.CONTRACTS, { OK: 4, SKIP: 1, ERROR: 0, IMPORTED: 0 });
+    current = await runJob(base, 'import');
+    assert.equal(current.status, 'IMPORTED');
+    const opened = await db.agency.findMany({ where: { hotelId, name: { in: ['Yeni Tur A.Ş.', 'Mavi Yol'] } }, orderBy: { name: 'asc' }, include: { contracts: { select: { status: true, name: true } } } });
+    assert.deepEqual(opened.map((row) => [row.code, row.name, row.status, row.contracts.map((contract) => [contract.status, contract.name])]), [
+      ['MAVI-YOL', 'Mavi Yol', 'ACTIVE', [['ACTIVE', 'Mavi Yol Yaz']]],
+      ['YENI-TUR-A-S', 'Yeni Tur A.Ş.', 'ACTIVE', [['ACTIVE', 'Yeni Tur A.Ş. Yaz']]],
+    ]);
+    const relinked = data(await call('GET', `${base}/mappings`)).domains.find((domain) => domain.domain === 'AGENCY').rows.find((row) => row.sourceCode === 'Mavi Yol');
+    assert.equal(relinked.target, opened[0].id, 'eşleme açılan karta bağlandı (yeniden çalıştırmada ikinci kart açılmaz)');
+    const contracts = await db.contract.findMany({ where: { hotelId, agencyId: agency.id }, include: { rates: { orderBy: { price: 'asc' } } } });
+    assert.equal(contracts.length, 1);
+    assert.deepEqual([contracts[0].status, contracts[0].name, contracts[0].rates.map((rate) => [rate.roomTypeId, rate.boardType, Number(rate.price)])], ['ACTIVE', 'TUI Yaz', [[types.std.id, 'HB', 2450], [types.dlx.id, 'HB', 3100]]]);
+    assert.match(contracts[0].notes, /kontrat no K1/);
+    assert.deepEqual(current.reconciliation.contracts, { source: { count: 3, rates: 4, total: '7550.00' }, target: { count: 3, rates: 4, total: '7550.00' }, diff: { count: 0, rates: 0, totalMinor: 0 } });
+    assert.equal(current.reconciliation.currency, 'TRY');
+    assert.equal(current.reconciliation.balanced, true);
+
+    // Yarıda kesilen tur tekrar işlenirse kontrat ikinci kez açılmaz; kaydı yazılamamış kontrat notundan bulunur.
+    await db.migrationRecord.deleteMany({ where: { projectId: project.id, entity: 'CONTRACTS' } });
+    await db.migrationRow.updateMany({ where: { projectId: project.id, entity: 'CONTRACTS', status: 'IMPORTED' }, data: { status: 'OK' } });
+    let cursor = null;
+    for (let turn = 0; turn < 20; turn += 1) {
+      const step = await core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, () => importer.runImport({ hotelId, input: { projectId: project.id }, cursor }));
+      cursor = step.cursor;
+      if (step.done) break;
+    }
+    assert.equal(await db.contract.count({ where: { hotelId, agencyId: agency.id } }), 1);
+    assert.equal(await db.migrationRecord.count({ where: { projectId: project.id, entity: 'CONTRACTS', targetId: contracts[0].id } }), 1);
+
+    // Delta: aynı dosya yeniden yüklenince aktarılmış kontrat "daha önce aktarıldı".
+    data(await call('POST', `${base}/rows/CONTRACTS`, { fileName: 'kontrat3.xlsx', replace: true, offset: 0, rows: k1 }));
+    current = await runJob(base, 'validate');
+    assert.deepEqual(current.report.counts.CONTRACTS, { OK: 0, SKIP: 0, ERROR: 0, IMPORTED: 2 });
+
+    // Kontratlar eklenmeden önce başlamış işin imleci (sıra numarası) eski sıradan okunur: kontratlar yeniden işlenmez.
+    const legacyTurn = (cursor) => core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, () => importer.runImport({ hotelId, input: { projectId: project.id }, cursor }));
+    const opening = await legacyTurn({ entityIndex: 4, after: -1 });
+    assert.equal(opening.cursor.agenciesOpened, true, 'ilk tur: yeni acenteler (eski imleçte de zararsız)');
+    assert.equal((await legacyTurn(opening.cursor)).cursor.entity, null, 'eski imleçte 4 = çek / senet; sonrası bitiş');
+  });
+
+  it('kesme günü: kanal senkrondayken aktarım kapalı; kesme kanalları durdurur; delta yeni / değişen / kaybolanı ayırır; canlıya alınca kanal açılır', async () => {
+    const channels = await import('../channel-manager/service.js');
+    const channelContracts = await import('@hotelos/hotel-contracts');
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: true, status: 200, headers: new Map(), text: async () => 'BEGIN:VCALENDAR\nEND:VCALENDAR' });
+    try {
+      const asAdmin = (fn) => core.runWithContext({ correlationId: randomUUID(), actor: 'test' }, fn);
+      const created = await asAdmin(() => channels.createChannel(hotelId, channelContracts.createChannelSchema.parse({ type: 'ICAL', name: 'Airbnb', provider: 'AIRBNB' })));
+      const mapped = await asAdmin(() => channels.saveChannelMappings(hotelId, created.id, channelContracts.saveChannelMappingsSchema.parse({ expectedUpdatedAt: created.updatedAt, rooms: [{ roomTypeId: types.std.id, icalImportUrl: 'https://www.airbnb.com/calendar/ical/1.ics?s=x' }] })));
+      await asAdmin(() => channels.setChannelStatus(hotelId, created.id, { expectedUpdatedAt: new Date(mapped.updatedAt), status: 'ACTIVE' }));
+
+      const project = data(await call('POST', '/migration/projects', { name: 'Kesme' }));
+      const base = `/migration/projects/${project.id}`;
+      const mappings = [{ domain: 'ROOM_TYPE', sourceCode: 'STD', target: types.std.id }, { domain: 'BOARD', sourceCode: 'ODA_KAHVALTI', target: 'BB' }];
+      data(await call('POST', `${base}/rows/RESERVATIONS`, { fileName: 'r1.csv', replace: true, offset: 0, rows: [reservation({ sourceRef: 'S1' }), reservation({ sourceRef: 'S2', checkIn: dotted(20), checkOut: dotted(22), total: '4000' }), reservation({ sourceRef: 'S4', checkIn: dotted(30), checkOut: dotted(31), total: '2000' })] }));
+      data(await call('PUT', `${base}/mappings`, { mappings }));
+      let current = await runJob(base, 'validate');
+      assert.ok(!current.report.warnings.some((warning) => /Kesmeyi başlat/.test(warning)), 'kanal uyarısı raporda değil, kesme kartında (canlı)');
+      assert.deepEqual(current.cutover.activeChannels.map((row) => row.name), ['Airbnb']);
+      const blocked = await call('POST', `${base}/import`);
+      assert.equal(blocked.statusCode, 409);
+      assert.equal(blocked.json().code, 'MIGRATION_CHANNELS_ACTIVE');
+      assert.equal((await call('POST', `${base}/cutover`, undefined, deskToken)).statusCode, 403);
+
+      // Kesme başlar / biter / yeniden başlar.
+      assert.equal(data(await call('POST', `${base}/cutover`)).paused, 1);
+      assert.equal((await db.channel.findUnique({ where: { id: created.id } })).status, 'PAUSED');
+      const ended = data(await call('POST', `${base}/cutover/end`));
+      assert.deepEqual([ended.resumed, ended.cutover.startedAt, (await db.channel.findUnique({ where: { id: created.id } })).status], [1, null, 'ACTIVE']);
+      const started = data(await call('POST', `${base}/cutover`));
+      assert.deepEqual([started.cutover.pausedChannelIds, started.cutover.activeChannels], [[created.id], []]);
+
+      current = await runJob(base, 'import');
+      assert.equal(current.status, 'IMPORTED');
+      assert.equal(current.reconciliation.balanced, true);
+      const firstIds = await db.migrationRecord.findMany({ where: { projectId: project.id, entity: 'RESERVATIONS' }, orderBy: { sourceRef: 'asc' } });
+
+      // Delta (kesme günü son dosya): S1 aynı, S2 eski sistemde değişti, S3 yeni, S4 kayboldu (eski sistemde iptal).
+      const deltaRows = [reservation({ sourceRef: 'S1' }), reservation({ sourceRef: 'S2', checkIn: dotted(20), checkOut: dotted(23), total: '6000' }), reservation({ sourceRef: 'S3', checkIn: dotted(40), checkOut: dotted(42), total: '4200' })];
+      data(await call('POST', `${base}/rows/RESERVATIONS`, { fileName: 'r2.csv', replace: true, offset: 0, rows: deltaRows }));
+      current = await runJob(base, 'validate');
+      assert.deepEqual(current.report.counts.RESERVATIONS, { OK: 1, SKIP: 0, ERROR: 1, IMPORTED: 1 });
+      assert.match((await rowsOf(base, 'RESERVATIONS', 'ERROR'))[0].errors[0].message, /eski sistemde değişmiş \(çıkış .* → .*; tutar 4000\.00 → 6000\.00\)/);
+      assert.deepEqual([current.report.missing.count, current.report.missing.items[0].sourceRef], [1, 'S4']);
+
+      // Kullanıcı bizdeki kayıtları düzeltir: S2 yeni tarih / tutar, S4 iptal.
+      const s2 = firstIds.find((row) => row.sourceRef === 'S2').targetId;
+      await db.reservation.update({ where: { id: s2 }, data: { checkOut: new Date(`${day(23)}T00:00:00Z`), totalPrice: '6000' } });
+      await db.reservation.update({ where: { id: firstIds.find((row) => row.sourceRef === 'S4').targetId }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
+      current = await runJob(base, 'validate');
+      assert.deepEqual([current.report.counts.RESERVATIONS, current.report.missing.count], [{ OK: 1, SKIP: 0, ERROR: 0, IMPORTED: 2 }, 0]);
+      current = await runJob(base, 'import');
+      assert.equal(current.status, 'IMPORTED');
+      assert.deepEqual(current.reconciliation.reservations.source, { count: 3, nights: 8, total: '16200.00', balance: '0.00' });
+      assert.deepEqual(current.reconciliation.reservations.target, current.reconciliation.reservations.source);
+      assert.equal(current.reconciliation.balanced, true);
+      assert.equal(await db.reservation.count({ where: { hotelId, status: { not: 'CANCELLED' } } }), 3, 'S1 ikinci kez açılmadı');
+
+      // Onay beklerken dosya değişmez; onaylanınca kanal açılır.
+      const requested = data(await call('POST', `${base}/commit`));
+      assert.equal((await call('POST', `${base}/rows/RESERVATIONS`, { replace: true, offset: 0, rows: deltaRows })).json().code, 'MIGRATION_COMMIT_PENDING');
+      data(await call('POST', `/approvals/${requested.approvalId}/grant`, { note: 'Tamam' }, secondToken));
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        current = data(await call('GET', base));
+        if (current.status === 'COMMITTED' && current.cutover.pausedChannelIds.length === 0) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.equal(current.status, 'COMMITTED');
+      assert.deepEqual([current.cutover.pausedChannelIds, (await db.channel.findUnique({ where: { id: created.id } })).status], [[], 'ACTIVE']);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it('içerideki konaklama daha önce gelecek rezervasyon olarak aktarıldıysa ikinci konaklama açılmaz; kapatılan proje kanalları açar', async () => {
+    const project = data(await call('POST', '/migration/projects', { name: 'Gelen misafir' }));
+    const base = `/migration/projects/${project.id}`;
+    data(await call('POST', `${base}/rows/RESERVATIONS`, { replace: true, offset: 0, rows: [reservation({ sourceRef: 'A1', checkIn: dotted(0), checkOut: dotted(2), total: '4000' })] }));
+    data(await call('PUT', `${base}/mappings`, { mappings: [{ domain: 'ROOM_TYPE', sourceCode: 'STD', target: types.std.id }, { domain: 'BOARD', sourceCode: 'ODA_KAHVALTI', target: 'BB' }] }));
+    await runJob(base, 'validate');
+    assert.equal((await runJob(base, 'import')).status, 'IMPORTED');
+    data(await call('POST', `${base}/rows/IN_HOUSE`, { replace: true, offset: 0, rows: [{ ...reservation({ sourceRef: 'A1', checkIn: dotted(0), checkOut: dotted(2), total: '4000' }), roomNumber: '101', balance: '0' }] }));
+    const current = await runJob(base, 'validate');
+    assert.equal(current.report.counts.IN_HOUSE.ERROR, 1);
+    assert.match((await rowsOf(base, 'IN_HOUSE', 'ERROR'))[0].errors[0].message, /gelecek rezervasyon olarak aktarılmıştı/);
+
+    // Kapatma: (kanal yokken) durdurulmuş kanal listesi boş, kapatma başarılı.
+    const closed = data(await call('POST', `${base}/cancel`));
+    assert.deepEqual([closed.status, closed.resumedChannels], ['CANCELLED', 0]);
   });
 });

@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { currentActor } from '@hotelos/core';
-import { MIGRATION_BATCH, MIGRATION_ENTITIES, MIGRATION_RESERVATION_BATCH, createReservationSchema, inHouseRemaining, parseMigrationRow, voucherCreateSchema } from '@hotelos/hotel-contracts';
+import { MIGRATION_BATCH, MIGRATION_CONTRACT_GROUPS, MIGRATION_NEW_AGENCY, MIGRATION_RESERVATION_BATCH, createAgencySchema, createReservationSchema, newAgencyCard, inHouseRemaining, parseMigrationRow, voucherCreateSchema } from '@hotelos/hotel-contracts';
 import { recordAudit } from '../../lib/audit.js';
+import { activateContract, createAgency, createContract, deleteContract, saveContractRates } from '../agencies/service.js';
+import { advanceCursor, cursorEntity, firstCursor } from './cursor.js';
+import { saveRowResults } from './row-results.js';
 import { ensureSettings, openPartnerAccount, postLedger } from '../accounting/shared.js';
 import { createOpening, createVoucher } from '../accounting/vouchers.js';
 import { lockLedgerAccounts } from '../../lib/locks.js';
@@ -50,25 +53,25 @@ async function importGuests(hotelId, projectId, rows) {
   const pending = rows.filter((row) => !done.has(row.sourceRef));
   // Ham hücreler (provadaki gibi): `checkGuests` satırı kendi şemasıyla okur.
   const checked = await checkGuests(hotelId, pending.map((row) => row.data));
-  await prisma.$transaction(async (tx) => {
-    for (const row of rows.filter((item) => done.has(item.sourceRef))) {
-      await tx.migrationRow.update({ where: { id: row.id }, data: { status: 'IMPORTED', targetId: done.get(row.sourceRef) } });
-    }
-    for (const [index, row] of pending.entries()) {
-      const result = checked[index];
-      if (result.status === 'ERROR') {
-        await tx.migrationRow.update({ where: { id: row.id }, data: { status: 'FAILED', errors: result.errors } });
-        continue;
-      }
-      if (result.status === 'SKIP') {
-        await tx.migrationRow.update({ where: { id: row.id }, data: { status: 'SKIP', note: result.note } });
-        continue;
-      }
+  // Toplu yazım (kart, kayıt, satır sonucu birer sorgu): 300 bin misafirde satır başına sorgu saatler sürerdi.
+  const results = rows.filter((item) => done.has(item.sourceRef)).map((row) => ({ id: row.id, status: 'IMPORTED', targetId: done.get(row.sourceRef) }));
+  const guests = [];
+  const records = [];
+  for (const [index, row] of pending.entries()) {
+    const result = checked[index];
+    if (result.status === 'ERROR') results.push({ id: row.id, status: 'FAILED', errors: result.errors });
+    else if (result.status === 'SKIP') results.push({ id: row.id, status: 'SKIP', note: result.note });
+    else {
       const id = randomUUID();
-      await tx.guest.create({ data: { id, ...guestRowData(hotelId, result.data) } });
-      await tx.migrationRecord.create({ data: { projectId, entity: 'GUESTS', sourceRef: row.sourceRef, targetId: id } });
-      await tx.migrationRow.update({ where: { id: row.id }, data: { status: 'IMPORTED', targetId: id } });
+      guests.push({ id, ...guestRowData(hotelId, result.data) });
+      records.push({ projectId, entity: 'GUESTS', sourceRef: row.sourceRef, targetId: id });
+      results.push({ id: row.id, status: 'IMPORTED', targetId: id });
     }
+  }
+  await prisma.$transaction(async (tx) => {
+    if (guests.length) await tx.guest.createMany({ data: guests });
+    if (records.length) await tx.migrationRecord.createMany({ data: records });
+    await saveRowResults(tx, results);
   }, { timeout: 60_000 });
 }
 
@@ -293,46 +296,163 @@ async function importInstrument(hotelId, projectId, row, mappings, cutover) {
   }
 }
 
+/** "YYYY-AA-GG" → gün başı Date (Prisma @db.Date). @param {string} day */
+const dayDate = (day) => new Date(`${day}T00:00:00Z`);
+
+/** Göçle açılan kontratın notu: tekrar çalıştırmada (kayıt yazılamadan kesilen tur) aynı kontrat bulunur. */
+const contractMarker = (projectId, ref) => `Eski sistemden aktarıldı · kontrat no ${ref} · geçiş ${projectId.slice(0, 8)}`;
+
+/**
+ * Bir kontrat (aynı kontrat no'lu satırlar): kontrat ekranının servisleriyle taslak açılır, fiyat satırları yazılır, satışa
+ * açılır (dönem / çakışma / acente kuralları orada da denetlenir). Kesintide yarım kalan taslak notundan bulunup sürdürülür;
+ * açılmış ama kaydı yazılamamış kontrat yeniden açılmaz. İş kuralı hatasında taslak silinir, satırlar "aktarılamadı".
+ * @param {string} hotelId @param {string} projectId @param {string} ref @param {any[]} rows @param {Map<string, string | null>} mappings
+ */
+async function importContract(hotelId, projectId, ref, rows, mappings) {
+  const done = await prisma.migrationRecord.findUnique({ where: { projectId_entity_sourceRef: { projectId, entity: 'CONTRACTS', sourceRef: ref } } });
+  if (done) {
+    await prisma.migrationRow.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { status: 'IMPORTED', targetId: done.targetId } });
+    return;
+  }
+  const lines = rows.map((row) => parseMigrationRow('CONTRACTS', row.data).data);
+  const head = lines[0];
+  const agencyId = mappings.get(`AGENCY:${mappingKey('AGENCY', head.agency)}`);
+  const notes = contractMarker(projectId, ref);
+  const header = { name: (head.name ?? `Kontrat ${ref}`).slice(0, 120), startDate: dayDate(head.startDate), endDate: dayDate(head.endDate), notes };
+  let contractId = null;
+  try {
+    const earlier = await prisma.contract.findFirst({ where: { hotelId, agencyId, notes, status: { in: ['DRAFT', 'ACTIVE'] } }, select: { id: true } });
+    contractId = earlier?.id ?? (await createContract(hotelId, agencyId, header)).id;
+    let current = await prisma.contract.findFirst({ where: { id: contractId, hotelId }, select: { status: true, updatedAt: true } });
+    if (current.status === 'DRAFT') {
+      await saveContractRates(hotelId, contractId, {
+        expectedUpdatedAt: current.updatedAt,
+        rates: lines.map((line) => ({
+          roomTypeId: mappings.get(`ROOM_TYPE:${mappingKey('ROOM_TYPE', line.roomType)}`),
+          boardType: mappings.get(`BOARD:${mappingKey('BOARD', line.board)}`),
+          startDate: dayDate(line.rateStart),
+          endDate: dayDate(line.rateEnd),
+          price: line.price,
+        })),
+      });
+      current = await prisma.contract.findFirst({ where: { id: contractId, hotelId }, select: { status: true, updatedAt: true } });
+      await activateContract(hotelId, contractId, { expectedUpdatedAt: current.updatedAt });
+    }
+    await prisma.$transaction([
+      prisma.migrationRecord.upsert({
+        where: { projectId_entity_sourceRef: { projectId, entity: 'CONTRACTS', sourceRef: ref } },
+        create: { projectId, entity: 'CONTRACTS', sourceRef: ref, targetId: contractId },
+        update: {},
+      }),
+      prisma.migrationRow.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { status: 'IMPORTED', targetId: contractId } }),
+    ]);
+  } catch (error) {
+    if (!isRowError(error)) throw error;
+    // Satışa açılamayan taslak bırakılmaz (dosya düzeltilip yeniden denenince yeniden açılır).
+    if (contractId) {
+      const draft = await prisma.contract.findFirst({ where: { id: contractId, hotelId, status: 'DRAFT' }, select: { updatedAt: true } });
+      // Silinemezse (bu arada değişti) zarar yok: yeniden denemede notundan bulunup sürdürülür.
+      if (draft) await deleteContract(hotelId, contractId, { expectedUpdatedAt: draft.updatedAt }).catch(() => {});
+    }
+    const message = String(error.message).slice(0, 300);
+    await prisma.migrationRow.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { status: 'FAILED', errors: [{ field: '', message }] } });
+  }
+}
+
+/**
+ * Kontrat partisi: sıradaki kontrat no'ları (provada OK çıkan), her biri bütün satırlarıyla.
+ * @param {string} hotelId @param {string} projectId @param {any} state
+ * @returns {Promise<any | null>} yeni imleç; kontrat kalmadıysa null
+ */
+async function importContracts(hotelId, projectId, state) {
+  const refs = (
+    await prisma.$queryRaw`
+      SELECT DISTINCT "sourceRef" AS ref FROM "MigrationRow"
+       WHERE "projectId" = ${projectId} AND "entity" = 'CONTRACTS' AND "status" = 'OK' AND "sourceRef" IS NOT NULL
+         AND (${state.ref}::text IS NULL OR "sourceRef" > ${state.ref}::text)
+       ORDER BY 1 LIMIT ${MIGRATION_CONTRACT_GROUPS}`
+  ).map((row) => row.ref);
+  if (refs.length === 0) return null;
+  const [rows, mappings] = await Promise.all([
+    prisma.migrationRow.findMany({ where: { projectId, entity: 'CONTRACTS', sourceRef: { in: refs }, status: 'OK' }, orderBy: [{ sourceRef: 'asc' }, { rowIndex: 'asc' }], select: { id: true, rowIndex: true, sourceRef: true, data: true } }),
+    mappingTable(projectId),
+  ]);
+  for (const ref of refs) await importContract(hotelId, projectId, ref, rows.filter((row) => row.sourceRef === ref), mappings);
+  return { ...state, ref: refs.at(-1), processed: state.processed + rows.length };
+}
+
+/**
+ * Eşlemede "yeni acente" seçilen kodlar için acente kartı açılır ve eşleme karta bağlanır (kontrat, rezervasyon, cari
+ * bakiye bu karta yazılır). Aynı kodlu ya da adlı acente varsa (yarıda kalan deneme ya da bu arada elle açıldı) o kullanılır.
+ * @param {string} hotelId @param {string} projectId
+ */
+async function openNewAgencies(hotelId, projectId) {
+  const pending = await prisma.migrationMapping.findMany({ where: { projectId, domain: 'AGENCY', target: MIGRATION_NEW_AGENCY }, orderBy: { sourceCode: 'asc' } });
+  for (const mapping of pending) {
+    const card = newAgencyCard(mapping.sourceCode);
+    // Ad büyük-küçük harf duyarsız ve tam eşleşme (ILIKE değil: "%" / "_" joker sayılmasın).
+    const [existing] = await prisma.$queryRaw`
+      SELECT "id" FROM "Agency" WHERE "hotelId" = ${hotelId} AND ("code" = ${card.code} OR lower("name") = lower(${card.name})) ORDER BY ("code" = ${card.code}) DESC LIMIT 1`;
+    const agencyId =
+      existing?.id ??
+      (
+        await createAgency(
+          hotelId,
+          createAgencySchema.parse({ code: card.code, name: card.name, notes: `Eski sistemden geçişte açıldı (kaynak: ${mapping.sourceCode}). Vergi, komisyon ve iletişim bilgilerini tamamlayın.` }),
+        )
+      ).id;
+    await writeWithEvents(async (tx) => {
+      await tx.migrationMapping.update({ where: { id: mapping.id }, data: { target: agencyId } });
+      await recordAudit(tx, { hotelId, entity: 'MigrationProject', entityId: projectId, action: 'UPDATE', after: { mapping: { domain: 'AGENCY', sourceCode: mapping.sourceCode, target: agencyId, created: !existing } } });
+    });
+  }
+}
+
 /**
  * Uzun iş partisi. Kesme günü (`input.cutover`) aktarım başlarken sabitlenir: iş gece yarısını geçse de içerideki
  * konaklamaların kalan geceleri aynı güne göre hesaplanır.
  * @param {{ hotelId: string, input: { projectId: string, cutover?: string }, cursor: any }} context
  */
 export async function runImport({ hotelId, input, cursor }) {
-  const state = cursor ?? { entityIndex: 0, after: -1 };
-  const entity = MIGRATION_ENTITIES[state.entityIndex];
   const { projectId } = input;
-  const progress = await importProgress(projectId);
+  const state = cursor ?? firstCursor();
+  // İlerleme imleçte (satır başına 350 bin satırı yeniden saymamak için): toplam aktarılacak satır bir kez sayılır.
+  state.total ??= await prisma.migrationRow.count({ where: { projectId, status: 'OK' } });
+  state.processed ??= 0;
+  const entity = cursorEntity(state);
+  const progress = { done: Math.min(state.processed, state.total), total: state.total, label: 'Aktarım' };
   if (!entity) return { cursor: state, progress, done: true };
+  if (!state.agenciesOpened) {
+    await openNewAgencies(hotelId, projectId);
+    return { cursor: { ...state, agenciesOpened: true }, progress, done: false };
+  }
+
+  if (entity === 'CONTRACTS') {
+    const next = await importContracts(hotelId, projectId, state);
+    return { cursor: next ?? advanceCursor(state, entity), progress, done: false };
+  }
 
   const rows = await prisma.migrationRow.findMany({
-    where: { projectId, entity, rowIndex: { gt: state.after }, status: { in: ['OK', 'IMPORTED'] } },
+    // Yalnız aktarılacaklar: daha önce aktarılmışlar (kesme günü delta'sı) okunmaz.
+    where: { projectId, entity, rowIndex: { gt: state.after }, status: 'OK' },
     orderBy: { rowIndex: 'asc' },
     take: entity === 'GUESTS' ? MIGRATION_BATCH : MIGRATION_RESERVATION_BATCH,
     select: { id: true, rowIndex: true, sourceRef: true, data: true, status: true },
   });
-  if (rows.length === 0) return { cursor: { entityIndex: state.entityIndex + 1, after: -1 }, progress, done: false };
+  if (rows.length === 0) return { cursor: advanceCursor(state, entity), progress, done: false };
+  const next = { ...state, after: rows.at(-1).rowIndex, processed: state.processed + rows.length };
 
-  if (entity === 'GUESTS') await importGuests(hotelId, projectId, rows.filter((row) => row.status === 'OK'));
+  if (entity === 'GUESTS') await importGuests(hotelId, projectId, rows);
   else {
     const mappings = await mappingTable(projectId);
     const cutover = input.cutover ?? (await getBusinessDate(hotelId)).toISOString().slice(0, 10);
     if (entity === 'AGENCY_BALANCES' || entity === 'INSTRUMENTS') {
       const importer = entity === 'AGENCY_BALANCES' ? importAgencyBalance : importInstrument;
-      for (const row of rows.filter((item) => item.status === 'OK')) await importer(hotelId, projectId, row, mappings, cutover);
-      return { cursor: { ...state, after: rows.at(-1).rowIndex }, progress, done: false };
+      for (const row of rows) await importer(hotelId, projectId, row, mappings, cutover);
+      return { cursor: next, progress, done: false };
     }
     const rooms = entity === 'IN_HOUSE' ? new Map((await prisma.room.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, number: true } })).map((room) => [room.number, room])) : new Map();
-    for (const row of rows.filter((item) => item.status === 'OK')) await importStay(entity, hotelId, projectId, row, mappings, cutover, rooms);
+    for (const row of rows) await importStay(entity, hotelId, projectId, row, mappings, cutover, rooms);
   }
-  return { cursor: { ...state, after: rows.at(-1).rowIndex }, progress, done: false };
-}
-
-/** @param {string} projectId */
-async function importProgress(projectId) {
-  const [total, done] = await Promise.all([
-    prisma.migrationRow.count({ where: { projectId, status: { in: ['OK', 'IMPORTED', 'FAILED'] } } }),
-    prisma.migrationRow.count({ where: { projectId, status: { in: ['IMPORTED', 'FAILED'] } } }),
-  ]);
-  return { done, total, label: 'Aktarım' };
+  return { cursor: next, progress, done: false };
 }

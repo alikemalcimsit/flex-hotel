@@ -11918,6 +11918,7 @@ enum MigrationStatus {
 }
 
 enum MigrationEntity {
+  CONTRACTS
   GUESTS
   RESERVATIONS
   IN_HOUSE
@@ -11940,6 +11941,11 @@ model MigrationProject {
   committedBy    String?
   committedAt    DateTime?
   closedAt       DateTime?
+  /// Kesme günü: projenin durdurduğu kanal bağlantıları (canlıya alınca, kesme bitirilince ya da proje kapanınca açılır;
+  /// açılan Channex bağlantısı tam senkron ister).
+  pausedChannelIds String[]      @default([])
+  cutoverStartedAt DateTime?
+  cutoverStartedBy String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 

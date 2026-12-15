@@ -4863,10 +4863,10 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [ ] Adaptör: kaynak biçimleri (`detect`, `readBatch`, `mapRow`) — Elektraweb dışa aktarım dosyaları + genel Excel/CSV şablonu (26'nın sihirbazıyla aynı kolon eşleştirme bileşeni)
 - [x] Aktarım sırası: ayarlar (oda tipi, oda, vergi, sezon, pansiyon) → acente + kontrat → misafir (TCKN / pasaport / telefon ile mükerrer birleştirme, 22'nin `mergeGuests` kuralı) → gelecek rezervasyonlar (`reservations/service.js` üzerinden, envanter kilidiyle; tabloya doğrudan yazılmaz) → içerideki konaklamalar → açık folyolar (devir bakiyesi kalemi) → cari bakiyeler (47 açılış fişi) → çek / senet
 - [x] Prova: hiçbir şey yazmadan doğrulama raporu (hatalı satır, eşleşmeyen kod, kapasite aşımı, geçmiş tarihli açık rezervasyon, para birimi)
-- [ ] Mutabakat: kaynak / hedef kayıt sayısı, gelecek oda-gece, açık folyo toplamı, cari bakiye toplamı — para birimi bazında; fark sıfır değilse "canlıya al" kapalı
-- [ ] Kesme günü: son gün delta aktarımı, kanal yöneticisi (33) kısa süreli durdurulur ve tam senkronlanır; canlıya alma onay türü `MIGRATION_COMMIT` (dört göz)
+- [x] Mutabakat: kaynak / hedef kayıt sayısı, gelecek oda-gece, açık folyo toplamı, cari bakiye toplamı — para birimi bazında; fark sıfır değilse "canlıya al" kapalı
+- [x] Kesme günü: son gün delta aktarımı, kanal yöneticisi (33) kısa süreli durdurulur ve tam senkronlanır; canlıya alma onay türü `MIGRATION_COMMIT` (dört göz)
 - [x] Ekran: Sihirbaz (proje → dosya yükle → eşleştir → prova → mutabakat → canlıya al), aktarım geçmişi, satır bazında hata raporu (Excel)
-- [ ] Ölçek: 300k misafir + 50k gelecek rezervasyon tek projede; 500'lük partiler, kesintide kaldığı yerden; perf betiği
+- [x] Ölçek: 300k misafir + 50k gelecek rezervasyon tek projede; 500'lük partiler, kesintide kaldığı yerden; perf betiği
 - [x] Test: mutabakat hesabı, mükerrer misafir eşleştirme, tekrar çalıştırmada çift kayıt olmaması
 
 > **Durum (4 Aralık 2026):** uzun iş çerçevesi bitti (`modules/jobs`). Göçün arka ucu: proje, satır partileri
@@ -4892,6 +4892,26 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > tutmalı, onaylanınca proje kapanır; "mutabakatı yeniden hesapla"; hatalı / aktarılamayan satırların Excel çıktısı;
 > satır saklama işi (kapanıştan 30 gün sonra satırlar silinir, aktarım kayıtları kalır).
 > **Ekran (4 Ara):** `/goc` (Yönetim → Eski sistemden geçiş) — proje, dosya (xlsx / csv, tarayıcıda okunur, 2000'lik partiler), sütun eşleştirme (26'nın tablosu), kod eşleştirme, prova raporu (sayılar, kapasite, kanal uyarısı, hatalı satırlar), aktarım ilerlemesi (canlı), mutabakat tablosu. Tarayıcıda 40 misafir + 25 rezervasyonla (Türkçe başlıklı `;` CSV) uçtan uca denendi: mutabakat tuttu.
+> **Yapıldı (11 Ara):** **kontratlar** — kontrat dosyası (acente, dönem, oda tipi, pansiyon, gece fiyatı, para birimi;
+> bir kontrat birden çok satır), prova: çakışan dönem, acentenin açık kontratıyla çakışma, para birimi; kontrat 29'un
+> servisiyle taslak açılıp etkinleştirilir (yarıda kalırsa taslak silinir), tekrar çalıştırmada ikinci kez açılmaz.
+> Eşlemede acente için **"yeni acente kartı aç"** seçeneği: aktarım ilk turda kartı açar (aynı kod / ad varsa onu
+> kullanır), eşleme karta bağlanır, kartın notunda vergi / komisyon / iletişimin tamamlanması istenir.
+> **Kesme günü** — "kesmeyi başlat" otelin açık kanallarını (33) duraklatır (izin: ayar + kanal yönetimi), kanal açıkken
+> aktarım 409 ile kapalı; yeniden yüklenen dosyada yalnız değişen / yeni satırlar aktarılır, kaynakta silinmiş kayıtlar
+> mutabakatta "eksik" olarak çıkar ve "canlıya al"ı kapatır; canlıya alma, iptal ya da "kesmeyi bitir" kanalları açıp
+> tam senkron ister (başarısızsa kritik personel uyarısı). Bekleyen canlıya alma onayı varken yükleme / eşleme / prova
+> kilitli. **Mutabakat** kontratları da sayar (kontrat, fiyat satırı, toplam) ve para birimi bazında.
+> **Ölçek** (`scripts/perf-migration.mjs`, yalnız `hotelos_perf*` veritabanında koşar; yerel Docker): 300 bin misafir
+> + 50 bin rezervasyon + 4000 kontrat satırı yükleme 61 sn, prova 70 sn, misafir + kontrat aktarımı 3 tur (~3 dk),
+> kesintiden sonra kaldığı yerden devam, çift kayıt yok, mutabakat yenileme 2,6 sn, kesme günü delta provası 77 sn,
+> hata listesinin derin sayfası 0,1 sn. Misafir aktarımı ve satır sonuçları toplu yazılıyor (prova 7,6 bin satırda 10
+> sn → 0,7 sn). Rezervasyonlar ortak rezervasyon servisinden tek tek geçer (envanter kilidi, fiyat, onay, olay): yerelde
+> saniyede ~11, 50 bin rezervasyon ~75 dk (rezervasyon başına 32 sorgu; süre çoğunlukla Docker ağ gecikmesi). Ölçümde
+> rezervasyon servisindeki misafir arama (e-posta / telefon) 300 bin kartta tarih indeksini baştan sona tarıyordu
+> (çağrı başına ~90 ms) — sorgu önce eşleşenleri ayırıp sonra sıralayacak şekilde düzeltildi (~3 ms); bu tüm
+> rezervasyon girişini de hızlandırır.
+> **Kalan:** Elektraweb adaptörü (örnek dışa aktarım dosyası gelmeden yazılamaz).
 
 ### 70. Kesintisiz çalışma — Ali Kemal
 **Gün sonu:** Sunucu tamamen kaybolsa da otel en fazla 15 dakikalık veri kaybıyla ve 1 saat içinde başka sunucuda ayağa kalkıyor; her ay yedek otomatik açılıp sınanıyor; internet kesilince ön büro gelen, konaklayan, giden ve oda durumu listelerini görmeye ve yazdırmaya devam ediyor.

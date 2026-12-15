@@ -24,7 +24,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | | |
 |---|---|
 | FlexAI 1.0 (1–68) | GOREVLER'de açık madde yok. Dış bağlantılar: [EKSIKLER-VE-DIS-BAGIMLILIKLAR.md](EKSIKLER-VE-DIS-BAGIMLILIKLAR.md) |
-| 69 Göç sihirbazı | Kısmen bitti (Ali yazdı), kalanlar aşağıda |
+| 69 Göç sihirbazı | Bitti; yalnız Elektraweb adaptörü örnek dosyayı bekliyor |
 | 72 Gözlem, yayın, paketleme | Yarısı bitti: katalog, paket, lisans, kullanım |
 | 105 Kurulum sihirbazı + demo | Bitti (Ali; ilk 2.0 planında yoktu) |
 | 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
@@ -41,14 +41,9 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 2 | **71 Güvenlik ve kimlik** | 2FA, SSO, oturumlar, socket kimliği, destek erişimi, KVKK altyapısı. 72, 77–79, 94 ve 100 buna bağlı | |
 | 3 | **73 Mobil temel** | PWA kabuk, anlık bildirim, çevrimdışı kuyruk. 75 ve Ali'nin 76'sı buna bağlı | |
 
-**69'da kalan** (`modules/migration` Ahmet'e devredildi):
-
-- Kontrat, acente kartı ve oda / oda tipi aktarımı. "Gün sonu" cümlesi kontratları da istiyor; bugün yalnız misafir,
-  rezervasyon, içerideki, acente bakiyesi ve çek / senet geliyor.
-- Kesme günü: kanal yöneticisini duraklatma, tam senkron, son gün farkının güncellenmesi.
-- Ölçek ölçümü betiği (300 bin misafir + 50 bin rezervasyon).
-- Mutabakat maddesi durum notunda yapılmış görünüyor ama kutusu açık: doğrulanıp işaretlenecek.
-- Elektraweb adaptörü: örnek dışa aktarım dosyası gelmeden yazılamaz.
+**69** (`modules/migration` Ahmet'te): kontrat ve yeni acente kartı aktarımı, kesme günü (kanal duraklatma + tam
+senkron, delta), para birimi, ölçek ölçümü yapıldı (ayrıntı GOREVLER 69 durum notunda). Oda / oda tipi kurulum
+sihirbazının (105) işi. **Kalan:** Elektraweb adaptörü — örnek dışa aktarım dosyası gelmeden yazılamaz.
 
 **71 için not:** platform hesabı (`PlatformUser`, ayrı giriş, `PlatformAudit`) 72 içinde zaten yazıldı. Yeniden
 kurulmaz; 71 yalnız **süreli destek erişimini** ve platform hesabına 2FA'yı ekler.

@@ -28,6 +28,7 @@ export function projectView(project) {
     committedBy: project.committedBy,
     committedAt: project.committedAt,
     closedAt: project.closedAt,
+    cutover: { startedAt: project.cutoverStartedAt ?? null, startedBy: project.cutoverStartedBy ?? null, pausedChannelIds: project.pausedChannelIds ?? [] },
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };
@@ -92,6 +93,15 @@ export function assertEditable(project) {
 }
 
 /**
+ * Canlıya alma onayı beklerken dosya / eşleme / prova değişmez: onaylanan mutabakat, onaycının gördüğüyle aynı kalmalı.
+ * @param {string} hotelId @param {string} projectId
+ */
+export async function assertNoPendingCommit(hotelId, projectId) {
+  const open = await prisma.approval.findFirst({ where: { hotelId, type: 'MIGRATION_COMMIT', entityType: 'MigrationProject', entityId: projectId, status: 'PENDING' }, select: { id: true } });
+  if (open) throw new ConflictError('Canlıya alma onay bekliyor: değişiklik için önce onay isteğini reddettirin ya da süresinin dolmasını bekleyin', 'MIGRATION_COMMIT_PENDING');
+}
+
+/**
  * Satır partisi yükler. `replace` ilk partide o varlığın eski satırlarını siler. Satır sırası dosyadaki sıradır (`offset`).
  * @param {string} hotelId @param {string} projectId @param {string} entity
  * @param {{ fileName: string | null, replace: boolean, offset: number, rows: Array<Record<string, unknown>> }} input
@@ -99,8 +109,11 @@ export function assertEditable(project) {
 export async function uploadRows(hotelId, projectId, entity, input) {
   const project = await loadProject(hotelId, projectId);
   assertEditable(project);
+  await assertNoPendingCommit(hotelId, projectId);
   return writeWithEvents(async (tx) => {
-    await tx.$queryRaw`SELECT 1 FROM "MigrationProject" WHERE "id" = ${projectId} FOR UPDATE`;
+    const [locked] = await tx.$queryRaw`SELECT "status"::text AS status FROM "MigrationProject" WHERE "id" = ${projectId} FOR UPDATE`;
+    // Kilit altında yeniden: bu arada prova / aktarım başladıysa satırlar değişmez.
+    assertEditable(locked);
     if (input.replace) await tx.migrationRow.deleteMany({ where: { projectId, entity } });
     const existing = await tx.migrationRow.count({ where: { projectId, entity } });
     if (existing + input.rows.length > MIGRATION_MAX_ROWS) throw new ValidationError(`Bir veri türünde en fazla ${MIGRATION_MAX_ROWS} satır`);
@@ -115,9 +128,12 @@ export async function uploadRows(hotelId, projectId, entity, input) {
       })),
       skipDuplicates: true,
     });
-    // Satırlar değişti: önceki prova geçersiz.
-    await tx.migrationProject.update({ where: { id: projectId }, data: { status: 'DRAFT', report: Prisma.DbNull } });
-    await tx.migrationRow.updateMany({ where: { projectId, status: { in: ['OK', 'SKIP', 'ERROR'] } }, data: { status: null, errors: Prisma.DbNull, note: null } });
+    // Satırlar değişti: önceki prova ve mutabakat geçersiz (kesme günü delta'sında aktarım yeniden yapılır).
+    await tx.migrationProject.update({ where: { id: projectId }, data: { status: 'DRAFT', report: Prisma.DbNull, reconciliation: Prisma.DbNull } });
+    // Prova sonuçları bir kez (provadan sonraki ilk partide) silinir; taslakta sonraki partiler bütün projeyi taramaz.
+    if (locked.status !== 'DRAFT') {
+      await tx.migrationRow.updateMany({ where: { projectId, status: { in: ['OK', 'SKIP', 'ERROR'] } }, data: { status: null, errors: Prisma.DbNull, note: null } });
+    }
     return { created: created.count, total: existing + created.count };
   });
 }

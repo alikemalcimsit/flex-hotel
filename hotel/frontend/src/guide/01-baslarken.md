@@ -457,7 +457,7 @@ Yeni bir oteli sisteme almak için aşağıdaki kontrol listesini sırayla geçi
 ### Adım 9 — Bildirim kanalları ve şablonlar
 
 - **Ekran:** Bildirimler → Kanallar (`/bildirimler/kanallar`); Bildirimler → Şablonlar (`/bildirimler/sablonlar`).
-- **Alanlar (e-posta):** Sunucu, Port, Güvenlik (SSL/TLS / STARTTLS), Kullanıcı, Parola, Gönderen. **(SMS):** Netgsm kullanıcı, parola, onaylı başlık; Sessiz saatler. Şablonlar: olay × kanal × dil metinleri, değişken çipleri.
+- **Alanlar (e-posta):** Sunucu, Port, Güvenlik (SSL/TLS / STARTTLS), Kullanıcı, Parola, Gönderen. **(SMS):** sağlayıcı (Netgsm / Pratik SMS), kullanıcı, parola, onaylı başlık; Sessiz saatler. Şablonlar: olay × kanal × dil metinleri, değişken çipleri.
 - **Kontrol:** "Test gönder" kendi adresinize ulaştı; SMS şablonu parça sayacı 1–2.
 - **Atlanırsa:** Misafire hiçbir bildirim gitmez; Gönderim geçmişi'nde "Başarısız" birikir, yöneticinin ziline "Misafire ulaşamayan bildirim" düşer. Sistem yine çalışır.
 
@@ -555,7 +555,7 @@ Gün kapanışı yapılmamış. Gece görevlisi `/gun-kapanis` sihirbazını tam
 Bir aktör işi yapamadı ya da kapalı. Uyarıya tıklayın; sizi Görevler ekranındaki göreve götürür. Görevi üstlenin, işi ilgili ekranda elle yapın, görevi tamamlayın.
 
 **Misafire bildirim gitmedi.**
-Bildirimler → Gönderim geçmişi'nde kaydı bulun; durum ve hata sebebi yazar. Kanal ayarı eksikse (SMTP parolası, Netgsm başlığı) Kanallar sekmesinden düzeltip test gönderin; bildirimi "tekrar gönder" ile yeniden kuyruğa alın. Misafir kartında o kanal için "bildirim istemiyor" işaretliyse satır "gönderilmedi" kalır.
+Bildirimler → Gönderim geçmişi'nde kaydı bulun; durum ve hata sebebi yazar. Kanal ayarı eksikse (SMTP parolası, SMS başlığı) Kanallar sekmesinden düzeltip test gönderin; bildirimi "tekrar gönder" ile yeniden kuyruğa alın. Misafir kartında o kanal için "bildirim istemiyor" işaretliyse satır "gönderilmedi" kalır.
 
 **WhatsApp'tan gelen mesaja AI cevap vermedi.**
 Sunucuda model anahtarı (`OPENAI_API_KEY`) yoksa, AI ayarlardan kapalıysa, günlük bütçe dolmuşsa ya da ajan aktör panelinden kapatılmışsa konuşma personel modunda açılır; Mesajlar ekranından siz cevaplarsınız. Durumu Ayarlar → AI asistanı ve Aktörler ekranı gösterir.

@@ -132,8 +132,14 @@ export function migrationErrorText(entity, row) {
 
 /**
  * Prova / aktarım raporunun varlık sayıları. Sonradan eklenen bir tür (ör. içerideki konaklamalar) eski projenin raporunda
- * yoktur; o tür atlanır.
- * @param {{ counts?: Record<string, { OK: number, SKIP: number, ERROR: number }> }} report @param {readonly string[]} entities
+ * yoktur; o tür atlanır. "Daha önce aktarıldı" (kesme günü delta) eski raporlarda yoktur: 0. Satırı olmayan tür gösterilmez.
+ * @param {{ counts?: Record<string, { OK: number, SKIP: number, ERROR: number, IMPORTED?: number }> }} report @param {readonly string[]} entities
  */
 export const reportCounts = (report, entities) =>
-  entities.filter((entity) => report.counts?.[entity]).map((entity) => ({ entity, ok: report.counts[entity].OK, skip: report.counts[entity].SKIP, error: report.counts[entity].ERROR }));
+  entities
+    .filter((entity) => report.counts?.[entity])
+    .map((entity) => ({ entity, ok: report.counts[entity].OK, skip: report.counts[entity].SKIP, error: report.counts[entity].ERROR, imported: report.counts[entity].IMPORTED ?? 0 }))
+    .filter((row) => row.ok + row.skip + row.error + row.imported > 0);
+
+/** Sorunlu satır Excel'inin dosya adındaki tür. */
+export const MIGRATION_FILE_SLUGS = Object.freeze({ CONTRACTS: 'kontrat', GUESTS: 'misafir', RESERVATIONS: 'rezervasyon', IN_HOUSE: 'iceridekiler', AGENCY_BALANCES: 'acente-bakiye', INSTRUMENTS: 'cek-senet' });

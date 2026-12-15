@@ -8,6 +8,7 @@ import { api, apiPost } from '../../lib/api.js';
 import { MIGRATION_PATH, migrationKeys } from '../../lib/migration.js';
 import { useHotelContext } from '../../lib/useHotel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { MigrationCutoverCard } from './MigrationCutoverCard.jsx';
 import { MigrationMappingCard } from './MigrationMappingCard.jsx';
 import { MIGRATION_STATUS_TONES } from './MigrationProjectsPage.jsx';
 import { MigrationRunCard } from './MigrationRunCard.jsx';
@@ -41,7 +42,8 @@ export function MigrationProjectPage() {
     );
   }
   const row = project.data;
-  const editable = MIGRATION_EDITABLE_STATUSES.includes(row.status);
+  // Canlıya alma onayı beklerken dosya / eşleme değişmez (onaycının gördüğü mutabakat sabit kalır).
+  const editable = MIGRATION_EDITABLE_STATUSES.includes(row.status) && !row.pendingCommitApprovalId;
   const closable = !['COMMITTED', 'CANCELLED', 'VALIDATING', 'IMPORTING'].includes(row.status);
 
   return (
@@ -65,6 +67,9 @@ export function MigrationProjectPage() {
       </Card>
       <Card title={t('migration.step.mappings')} description={t('migration.step.mappingsHint')}>
         <MigrationMappingCard projectId={row.id} editable={editable} />
+      </Card>
+      <Card title={t('migration.step.cutover')} description={t('migration.step.cutoverHint')}>
+        <MigrationCutoverCard project={row} />
       </Card>
       <Card title={`${t('migration.step.validate')} · ${t('migration.step.import')}`} description={`${t('migration.step.validateHint')} ${t('migration.step.importHint')}`}>
         <MigrationRunCard project={row} currency={hotel.data?.currency} />

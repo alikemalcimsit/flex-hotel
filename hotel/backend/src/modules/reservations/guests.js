@@ -67,10 +67,14 @@ export async function findGuestsByContact(client, hotelId, { phone, email }, cou
   const found = new Map();
   const normalizedEmail = email ? normalizeEmail(email) : null;
   if (normalizedEmail) {
-    // İfade `Guest_hotelId_email_lower_idx` ile birebir aynı.
+    // İfade `Guest_hotelId_email_lower_idx` ile birebir aynı. Eşleşenler önce ayrılır (MATERIALIZED), sonra sıralanır:
+    // "ORDER BY updatedAt LIMIT" doğrudan yazılınca planlayıcı tarih indexini geriye tarayıp eşleşme arar — eşleşme
+    // yoksa bütün kartlar (300 bin kartta ~90 ms, her rezervasyonda).
     const rows = await client.$queryRaw`
-      SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM "Guest"
-      WHERE "hotelId" = ${hotelId} AND "email" IS NOT NULL AND "deletedAt" IS NULL AND lower("email") = ${normalizedEmail}
+      WITH matched AS MATERIALIZED (
+        SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "updatedAt" FROM "Guest"
+         WHERE "hotelId" = ${hotelId} AND "email" IS NOT NULL AND "deletedAt" IS NULL AND lower("email") = ${normalizedEmail})
+      SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM matched
       ORDER BY "updatedAt" DESC
       LIMIT ${PHONE_CANDIDATES_LIMIT}`;
     for (const row of rows) found.set(row.id, row);
@@ -78,11 +82,13 @@ export async function findGuestsByContact(client, hotelId, { phone, email }, cou
   const international = phone ? internationalPhone(phone, countryCode) : null;
   const key = international ? phoneMatchKey(international) : null;
   if (key) {
-    // İfade `Guest_phone_match_idx` ile birebir aynı (sayı sabit yazılır).
+    // İfade `Guest_phone_match_idx` ile birebir aynı (sayı sabit yazılır); sıralama e-postadaki gibi eşleşenlerin üzerinde.
     const rows = await client.$queryRaw`
-      SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM "Guest"
-      WHERE "hotelId" = ${hotelId} AND "phone" IS NOT NULL AND "deletedAt" IS NULL
-        AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key}
+      WITH matched AS MATERIALIZED (
+        SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "updatedAt" FROM "Guest"
+         WHERE "hotelId" = ${hotelId} AND "phone" IS NOT NULL AND "deletedAt" IS NULL
+           AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key})
+      SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM matched
       ORDER BY "updatedAt" DESC
       LIMIT ${PHONE_CANDIDATES_LIMIT}`;
     for (const row of rows) {

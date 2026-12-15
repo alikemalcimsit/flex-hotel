@@ -435,7 +435,7 @@ Olaylar sistemin ana tetikleyicisidir; zamanlanmış işler **güvenlik ağı** 
 | Bildirimler | Sıradaki bildirimler | 15 sn | Yeniden deneme (30 sn / 2 dk / 10 dk / 30 dk, en çok 5 deneme) ve sessiz saat sonrası gönderim |
 | Bildirimler | Takılı gönderim kurtarma | 1 dk | Süreç gönderim ortasında kapandıysa 5 dk sonra sıraya geri alır |
 | Bildirimler | Geciken istek taraması | 1 dk | Hedef süresi geçen misafir isteğine "gecikti" uyarısı (bir kez) |
-| Bildirimler | SMS teslim raporu | 2 dk | Netgsm'den teslim durumu (dakikada en çok 10 sorgu) |
+| Bildirimler | SMS teslim raporu | 2 dk | SMS firmasından (Netgsm / Pratik SMS) teslim durumu (dakikada en çok 10 sorgu) |
 | Bildirimler | Eski uyarı silme | 1 sa | 30 günden eski zil uyarıları |
 | Onaylar | Süresi dolan onaylar | 1 dk | Süresi dolan onayı düşürür, zile "yapılmadı" uyarısı |
 | Folyo | Gecenin oda ücretleri | 5 dk | İş günü dönünce dün gecenin ücret çalışmasını bir kez açar, folyo aktörüne haber verir; kaçan geceler uzlaştırmayla tamamlanır |

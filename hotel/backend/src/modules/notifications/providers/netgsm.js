@@ -174,6 +174,7 @@ export function createNetgsmProvider({ fetchImpl = globalThis.fetch } = {}) {
     channel: 'SMS',
     name: 'netgsm',
     supportsDeliveryReports: true,
+    reportBatch: NETGSM_REPORT_BATCH,
 
     /**
      * @param {{ settings: { username: string, sender: string }, secret: string, to: string, text: string }} message

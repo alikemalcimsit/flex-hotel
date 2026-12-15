@@ -40,11 +40,11 @@ describe('sorunlu satır çıktısı', () => {
 
 describe('rapor sayıları', () => {
   it('raporda olmayan varlık (sonradan eklenen tür) atlanır; ekran çökmez', () => {
-    const report = { counts: { GUESTS: { OK: 3, SKIP: 1, ERROR: 0 }, RESERVATIONS: { OK: 2, SKIP: 0, ERROR: 1 } } };
-    assert.deepEqual(reportCounts(report, ['GUESTS', 'RESERVATIONS', 'IN_HOUSE']), [
-      { entity: 'GUESTS', ok: 3, skip: 1, error: 0 },
-      { entity: 'RESERVATIONS', ok: 2, skip: 0, error: 1 },
-    ]);
+    const report = { counts: { CONTRACTS: { OK: 0, SKIP: 0, ERROR: 0, IMPORTED: 0 }, GUESTS: { OK: 3, SKIP: 1, ERROR: 0 }, RESERVATIONS: { OK: 2, SKIP: 0, ERROR: 1, IMPORTED: 4 } } };
+    assert.deepEqual(reportCounts(report, ['CONTRACTS', 'GUESTS', 'RESERVATIONS', 'IN_HOUSE']), [
+      { entity: 'GUESTS', ok: 3, skip: 1, error: 0, imported: 0 },
+      { entity: 'RESERVATIONS', ok: 2, skip: 0, error: 1, imported: 4 },
+    ], 'satırı olmayan tür (kontrat) yazılmaz; eski raporda aktarılmış sayısı 0');
     assert.deepEqual(reportCounts({}, ['GUESTS']), []);
   });
 });

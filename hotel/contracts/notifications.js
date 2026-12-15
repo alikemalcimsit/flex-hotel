@@ -27,9 +27,9 @@ export const NOTIFICATION_CHANNEL_LABELS = Object.freeze({
 });
 
 /** SMS sağlayıcıları. Yenisi eklenince backend `notifications/providers` altına adaptörü yazılır. */
-export const SMS_PROVIDERS = Object.freeze(['NETGSM']);
+export const SMS_PROVIDERS = Object.freeze(['NETGSM', 'PRATIKSMS']);
 
-export const SMS_PROVIDER_LABELS = Object.freeze({ NETGSM: 'Netgsm' });
+export const SMS_PROVIDER_LABELS = Object.freeze({ NETGSM: 'Netgsm', PRATIKSMS: 'Pratik SMS' });
 
 /** SMTP bağlantı güvenliği. */
 export const SMTP_SECURITY_MODES = Object.freeze(['TLS', 'STARTTLS', 'NONE']);
@@ -841,7 +841,7 @@ const smsChannelSchema = z
       ctx.addIssue({ code: 'custom', path: ['quietHoursEnd'], message: 'Bitiş başlangıçla aynı olamaz' });
     }
     if (!value.enabled) return;
-    if (!value.username) ctx.addIssue({ code: 'custom', path: ['username'], message: 'Kullanıcı kodu zorunlu' });
+    if (!value.username) ctx.addIssue({ code: 'custom', path: ['username'], message: value.provider === 'NETGSM' ? 'Kullanıcı kodu zorunlu' : 'Kullanıcı adı zorunlu' });
     if (!value.sender) ctx.addIssue({ code: 'custom', path: ['sender'], message: 'Gönderici başlığı zorunlu' });
   });
 

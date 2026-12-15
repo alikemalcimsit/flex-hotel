@@ -5,9 +5,10 @@ import { getBusinessDate } from '../../lib/business-date.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { enqueueJob } from '../jobs/queue.js';
 import { registerJobKind } from '../jobs/registry.js';
+import { assertNoActiveChannels } from './cutover.js';
 import { runImport } from './import.js';
 import { computeReconciliation } from './reconcile.js';
-import { assertEditable, loadProject, projectView } from './service.js';
+import { assertEditable, assertNoPendingCommit, loadProject, projectView } from './service.js';
 import { runValidation } from './validate.js';
 
 /**
@@ -56,11 +57,15 @@ export function registerMigrationJobs() {
  */
 export async function startProjectJob(hotelId, projectId, what) {
   const project = await loadProject(hotelId, projectId);
-  if (what === 'VALIDATE') assertEditable(project);
+  if (what === 'VALIDATE') {
+    assertEditable(project);
+    await assertNoPendingCommit(hotelId, projectId);
+  }
   if (what === 'IMPORT') {
     if (project.status !== 'VALIDATED') throw new ConflictError('Önce prova yapın', 'MIGRATION_NOT_VALIDATED');
     const errors = Object.values(project.report?.counts ?? {}).reduce((sum, bucket) => sum + (bucket.ERROR ?? 0), 0);
     if (errors > 0) throw new ConflictError(`Provada ${errors} hatalı satır var; düzeltip dosyayı yeniden yükleyin`, 'MIGRATION_HAS_ERRORS');
+    await assertNoActiveChannels(hotelId);
   }
   const kind = what === 'VALIDATE' ? VALIDATE_JOB : IMPORT_JOB;
   return writeWithEvents(async (tx, stage, afterCommit) => {

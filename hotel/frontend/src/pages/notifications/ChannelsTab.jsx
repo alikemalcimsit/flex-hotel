@@ -20,6 +20,12 @@ import { ChannelTestDialog } from './ChannelTestDialog.jsx';
 
 const PROVIDER_OPTIONS = SMS_PROVIDERS.map((value) => ({ value, label: SMS_PROVIDER_LABELS[value] }));
 
+/** SMS hesabının kullanıcı alanı sağlayıcıya göre: Netgsm abone numarası ("kullanıcı kodu"), diğerleri kullanıcı adı. */
+const SMS_USERNAME_FIELD = Object.freeze({
+  NETGSM: { label: 'notifications.channels.userCode', placeholder: '850XXXXXXX' },
+  PRATIKSMS: { label: 'notifications.channels.username', placeholder: '' },
+});
+
 /** Güvenlik seçilince önerilen port (kullanıcı portu elle değiştirmediyse). */
 const DEFAULT_PORTS = Object.freeze({ TLS: 465, STARTTLS: 587, NONE: 25 });
 
@@ -426,10 +432,10 @@ function SmsChannelCard({ item, onTest }) {
             onChange={setField('sender')}
           />
           <Input
-            label={t('notifications.channels.userCode')}
+            label={t((SMS_USERNAME_FIELD[form.provider] ?? SMS_USERNAME_FIELD.NETGSM).label)}
             name="sms-username"
             autoComplete="off"
-            placeholder="850XXXXXXX"
+            placeholder={(SMS_USERNAME_FIELD[form.provider] ?? SMS_USERNAME_FIELD.NETGSM).placeholder}
             value={form.username}
             error={errors.username}
             onChange={setField('username')}

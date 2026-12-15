@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MIGRATION_ENTITIES } from '@hotelos/hotel-contracts';
+import { MIGRATION_EDITABLE_STATUSES, MIGRATION_ENTITIES } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { DataTable } from '../../components/DataTable.jsx';
@@ -9,7 +9,7 @@ import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatMoney } from '../../lib/format.js';
 import { jobKeys } from '../../lib/jobs.js';
-import { downloadProblemRows, migrationErrorText, migrationKeys, reportCounts } from '../../lib/migration.js';
+import { MIGRATION_FILE_SLUGS, downloadProblemRows, migrationErrorText, migrationKeys, reportCounts } from '../../lib/migration.js';
 import { Link } from 'react-router-dom';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -23,13 +23,16 @@ async function exportProblemRows(projectId, entity, status) {
     rows.push(...result.items);
     if (rows.length >= result.total || result.items.length === 0) break;
   }
-  await downloadProblemRows(entity, rows, `gecis-${status === 'ERROR' ? 'hatali' : 'aktarilamayan'}-${entity === 'GUESTS' ? 'misafir' : 'rezervasyon'}.xlsx`);
+  await downloadProblemRows(entity, rows, `gecis-${status === 'ERROR' ? 'hatali' : 'aktarilamayan'}-${MIGRATION_FILE_SLUGS[entity]}.xlsx`);
 }
 
-/** Satır listesi (hatalı / aktarılamayan). @param {{ projectId: string, status: string }} props */
-function ProblemRows({ projectId, status }) {
+/**
+ * Satır listesi (hatalı / aktarılamayan). İlk gösterilen tür, sorunu olan ilk tür.
+ * @param {{ projectId: string, status: string, initial?: string }} props
+ */
+function ProblemRows({ projectId, status, initial = 'RESERVATIONS' }) {
   const t = useT();
-  const [entity, setEntity] = useState('RESERVATIONS');
+  const [entity, setEntity] = useState(initial);
   const [exporting, setExporting] = useState(false);
   async function exportAll() {
     setExporting(true);
@@ -65,16 +68,44 @@ function ProblemRows({ projectId, status }) {
   );
 }
 
+/**
+ * Daha önce aktarılıp son dosyalarda olmayan, bizde hâlâ açık konaklamalar (kesme günü delta).
+ * @param {{ missing: { count: number, items: Array<{ entity: string, sourceRef: string, status: string }> } }} props
+ */
+function MissingRecords({ missing }) {
+  const t = useT();
+  return (
+    <Alert tone="warning" title={t('migration.missing.title', { count: missing.count })}>
+      <p className="mb-1">{t('migration.missing.hint')}</p>
+      <ul className="list-disc pl-5">
+        {missing.items.slice(0, 20).map((item) => (
+          <li key={`${item.entity}-${item.sourceRef}`}>{t('migration.missing.item', { ref: item.sourceRef, entity: t(`migration.entity.${item.entity}`) })}</li>
+        ))}
+      </ul>
+      {missing.count > 20 && <p className="mt-1">{t('migration.missing.more', { count: missing.count - 20 })}</p>}
+    </Alert>
+  );
+}
+
 /** @param {{ reconciliation: any, currency: string | undefined }} props */
 function Reconciliation({ reconciliation, currency }) {
   const t = useT();
   const { source, target, diff } = reconciliation.reservations;
-  const lines = [
+  const lines = [];
+  const contracts = reconciliation.contracts;
+  if (contracts && (contracts.source.count || contracts.target.count)) {
+    lines.push(
+      [t('migration.reconcile.contracts'), contracts.source.count, contracts.target.count, contracts.diff.count],
+      [t('migration.reconcile.contractRates'), contracts.source.rates, contracts.target.rates, contracts.diff.rates],
+      [t('migration.reconcile.contractTotal'), formatMoney(contracts.source.total, currency), formatMoney(contracts.target.total, currency), formatMoney(contracts.diff.totalMinor / 100, currency)],
+    );
+  }
+  lines.push(
     [t('migration.reconcile.count'), source.count, target.count, diff.count],
     [t('migration.reconcile.nights'), source.nights, target.nights, diff.nights],
     [t('migration.reconcile.total'), formatMoney(source.total, currency), formatMoney(target.total, currency), formatMoney(diff.totalMinor / 100, currency)],
     [t('migration.reconcile.guests'), reconciliation.guests.planned, reconciliation.guests.created, reconciliation.guests.created - reconciliation.guests.planned],
-  ];
+  );
   const inHouse = reconciliation.inHouse;
   if (inHouse) {
     lines.push(
@@ -123,6 +154,7 @@ function Reconciliation({ reconciliation, currency }) {
         </table>
       </div>
       {reconciliation.failed > 0 && <Alert tone="warning">{t('migration.reconcile.failed', { count: reconciliation.failed })}</Alert>}
+      {reconciliation.missing?.count > 0 && <MissingRecords missing={reconciliation.missing} />}
     </div>
   );
 }
@@ -163,8 +195,10 @@ export function MigrationRunCard({ project, currency }) {
   const running = ['VALIDATING', 'IMPORTING'].includes(project.status);
   const report = project.report;
   const errorCount = MIGRATION_ENTITIES.reduce((sum, entity) => sum + (report?.counts?.[entity]?.ERROR ?? 0), 0);
-  const canValidate = ['DRAFT', 'VALIDATED'].includes(project.status) && MIGRATION_ENTITIES.some((entity) => project.counts[entity]?.total > 0);
-  const canImport = project.status === 'VALIDATED' && errorCount === 0;
+  const canValidate = MIGRATION_EDITABLE_STATUSES.includes(project.status) && !project.pendingCommitApprovalId && MIGRATION_ENTITIES.some((entity) => project.counts[entity]?.total > 0);
+  const firstWith = (status, counts) => MIGRATION_ENTITIES.find((entity) => (counts?.[entity]?.[status] ?? 0) > 0);
+  const channelsActive = (project.cutover?.activeChannels?.length ?? 0) > 0;
+  const canImport = project.status === 'VALIDATED' && errorCount === 0 && !channelsActive;
 
   return (
     <div className="flex flex-col gap-4">
@@ -173,16 +207,18 @@ export function MigrationRunCard({ project, currency }) {
         <Button icon="upload" onClick={() => start.mutate('import')} disabled={!canImport || start.isPending}>{t('migration.run.import')}</Button>
       </div>
       {project.status === 'VALIDATED' && errorCount > 0 && <p className="text-sm text-ink-muted">{t('migration.run.importBlocked')}</p>}
+      {project.status === 'VALIDATED' && errorCount === 0 && channelsActive && <p className="text-sm text-ink-muted">{t('migration.run.channelsBlocked')}</p>}
       {(running || project.jobId) && <JobProgress jobId={project.jobId} onFinished={refresh} />}
 
       {report && (
         <div className="flex flex-col gap-2">
           {reportCounts(report, MIGRATION_ENTITIES).map((row) => (
             <p key={row.entity} className="text-sm text-ink-soft">
-              {t('migration.run.counts', { entity: t(`migration.entity.${row.entity}`), ok: row.ok, skip: row.skip, error: row.error })}
+              {t(row.imported ? 'migration.run.countsImported' : 'migration.run.counts', { entity: t(`migration.entity.${row.entity}`), ok: row.ok, skip: row.skip, error: row.error, imported: row.imported })}
             </p>
           ))}
           {report.warnings?.map((warning) => <Alert key={warning} tone="warning">{warning}</Alert>)}
+          {report.missing?.count > 0 && <MissingRecords missing={report.missing} />}
           {report.capacity?.length > 0 && (
             <Alert tone="warning" title={t('migration.run.capacityTitle')}>
               <p className="mb-1">{t('migration.run.capacityHint')}</p>
@@ -195,7 +231,7 @@ export function MigrationRunCard({ project, currency }) {
             <>
               <h4 className="text-sm font-semibold text-ink">{t('migration.run.errorsTitle')}</h4>
               <p className="text-sm text-ink-muted">{t('migration.run.errorsHint')}</p>
-              <ProblemRows projectId={project.id} status="ERROR" />
+              <ProblemRows projectId={project.id} status="ERROR" initial={firstWith('ERROR', report.counts)} />
             </>
           )}
         </div>
@@ -219,7 +255,7 @@ export function MigrationRunCard({ project, currency }) {
           {project.reconciliation.failed > 0 && (
             <>
               <h4 className="text-sm font-semibold text-ink">{t('migration.run.failedRows')}</h4>
-              <ProblemRows projectId={project.id} status="FAILED" />
+              <ProblemRows projectId={project.id} status="FAILED" initial={firstWith('FAILED', project.counts)} />
             </>
           )}
         </>

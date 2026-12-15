@@ -1,9 +1,10 @@
-import { BOARD_TYPES, IMPORT_CELLS, MIGRATION_MAPPED_FIELDS, isBoardTarget, suggestMigrationTarget } from '@hotelos/hotel-contracts';
+import { Prisma } from '@prisma/client';
+import { BOARD_TYPES, IMPORT_CELLS, MIGRATION_MAPPED_FIELDS, MIGRATION_NEW_AGENCY, isBoardTarget, suggestMigrationTarget } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ValidationError } from '../../lib/errors.js';
 import { writeWithEvents } from '../../lib/write.js';
-import { assertEditable, loadProject } from './service.js';
+import { assertEditable, assertNoPendingCommit, loadProject } from './service.js';
 
 /**
  * Kod eşleştirme (modül 69): kaynağın oda tipi / pansiyon / acente kodları → bizdeki kayıt. Ekran dosyadaki farklı
@@ -84,13 +85,15 @@ export async function getMappings(hotelId, projectId) {
 }
 
 /**
- * Eşlemeleri kaydeder. Hedef otelin kaydı olmalı (başka otelin oda tipi yazılamaz). Acentede null = doğrudan satış;
+ * Eşlemeleri kaydeder. Hedef otelin kaydı olmalı (başka otelin oda tipi yazılamaz). Acentede null = doğrudan satış,
+ * `MIGRATION_NEW_AGENCY` = aktarımda yeni acente kartı açılır;
  * oda tipi / pansiyonda null kaydedilmez (satır hatası kalır).
  * @param {string} hotelId @param {string} projectId @param {{ mappings: Array<{ domain: string, sourceCode: string, target: string | null }> }} input
  */
 export async function saveMappings(hotelId, projectId, input) {
   const project = await loadProject(hotelId, projectId);
   assertEditable(project);
+  await assertNoPendingCommit(hotelId, projectId);
   const targets = await mappingTargets(hotelId);
   const valid = Object.fromEntries(['ROOM_TYPE', 'AGENCY', 'ACCOUNT', 'TREASURY'].map((domain) => [domain, new Set(targets[domain].map((row) => row.id))]));
   const problems = {};
@@ -99,7 +102,8 @@ export async function saveMappings(hotelId, projectId, input) {
       if (mapping.domain !== 'AGENCY') problems[`mappings.${index}.target`] = `${mapping.sourceCode}: karşılığını seçin`;
       return;
     }
-    const ok = mapping.domain === 'BOARD' ? isBoardTarget(mapping.target) : valid[mapping.domain].has(mapping.target);
+    const ok =
+      mapping.domain === 'BOARD' ? isBoardTarget(mapping.target) : valid[mapping.domain].has(mapping.target) || (mapping.domain === 'AGENCY' && mapping.target === MIGRATION_NEW_AGENCY);
     if (!ok) problems[`mappings.${index}.target`] = `${mapping.sourceCode}: geçersiz seçim`;
   });
   if (Object.keys(problems).length) throw new ValidationError('Eşlemelerde hata var', { fields: problems });
@@ -113,8 +117,8 @@ export async function saveMappings(hotelId, projectId, input) {
         update: { target: mapping.target },
       });
     }
-    // Eşleme değişti: prova bayatladı.
-    await tx.migrationProject.update({ where: { id: projectId }, data: { status: 'DRAFT' } });
+    // Eşleme değişti: prova ve mutabakat bayatladı.
+    await tx.migrationProject.update({ where: { id: projectId }, data: { status: 'DRAFT', reconciliation: Prisma.DbNull } });
     await recordAudit(tx, { hotelId, entity: 'MigrationProject', entityId: projectId, action: 'UPDATE', after: { mappings: input.mappings.length } });
     return { saved: input.mappings.length };
   });

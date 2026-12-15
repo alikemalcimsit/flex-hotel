@@ -1,4 +1,4 @@
-import { currentActor } from '@hotelos/core';
+import { currentActor, runWithContext } from '@hotelos/core';
 import { MIGRATION_ROW_RETENTION_DAYS } from '@hotelos/hotel-contracts';
 import { prisma, prismaUnfiltered } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
@@ -6,6 +6,7 @@ import { ConflictError } from '../../lib/errors.js';
 import { eventBus } from '../../lib/events.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { requestApproval } from '../approvals/service.js';
+import { resumeProjectChannels } from './cutover.js';
 import { computeReconciliation } from './reconcile.js';
 import { loadProject, projectView } from './service.js';
 
@@ -69,6 +70,8 @@ export async function requestCommit(hotelId, projectId) {
         Rezervasyon: String(source.count),
         'Oda-gece': String(source.nights),
         'Misafir kartı': String(reconciliation.guests.created),
+        ...(reconciliation.contracts.source.count ? { Kontrat: String(reconciliation.contracts.source.count) } : {}),
+        ...(project.pausedChannelIds.length ? { 'Kanal yöneticisi': `${project.pausedChannelIds.length} bağlantı onayla açılır, tam senkronlanır` } : {}),
         İsteyen: actor,
       },
       entityType: 'MigrationProject',
@@ -95,6 +98,13 @@ export async function applyCommitDecision(payload, envelope) {
     where: { id: approval.entityId, hotelId: payload.hotelId, status: 'IMPORTED' },
     data: { status: 'COMMITTED', committedBy: payload.decidedBy ?? 'system', committedAt: now, closedAt: now },
   });
+  // Kesmede durdurulan kanallar açılır (tam senkron). Haber ikinci kez gelirse kalan kanallar yeniden denenir.
+  const project = await prismaUnfiltered.migrationProject.findFirst({ where: { id: approval.entityId, hotelId: payload.hotelId }, select: { status: true, pausedChannelIds: true } });
+  if (project?.status === 'COMMITTED' && project.pausedChannelIds.length > 0) {
+    await runWithContext({ actor: payload.decidedBy ?? 'system', correlationId: envelope.correlationId, causationId: envelope.id }, () =>
+      resumeProjectChannels(payload.hotelId, approval.entityId, 'Geçiş canlıya alındı'),
+    );
+  }
   return { handled: true, applied: count === 1 };
 }
 

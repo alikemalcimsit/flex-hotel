@@ -135,7 +135,7 @@ Onay verilince fiyatlandırma dinleyicisi geceye özel **çarpan katmanı** yaza
 | Kanal | Durum | Nasıl çalışır |
 | --- | --- | --- |
 | **E-posta** | Gerçek | SMTP sunucusu (sunucu adı, port, güvenlik: SSL/TLS 465 / STARTTLS 587 / şifrelemesiz), kullanıcı, parola, gönderen adı ve adresi. Test gönderimi var. |
-| **SMS** | Gerçek | Netgsm: kullanıcı, parola, onaylı başlık. Türkçe karakter ve parça sayısı şartnameye göre hesaplanır; teslim raporu 2 dakikada bir sorgulanır. Test gönderimi var. **Sessiz saatler** (ör. 22:00–08:00) ayarlanabilir; o arada sıraya giren SMS bitişte gider. |
+| **SMS** | Gerçek | Netgsm ya da Pratik SMS: kullanıcı, parola, onaylı başlık. Pratik SMS her mesajın sonuna operatör kodunu (5 karakter) ekler; uzun şablonda bir parça fazla sayılabilir. Türkçe karakter ve parça sayısı şartnameye göre hesaplanır; teslim raporu 2 dakikada bir sorgulanır. Test gönderimi var. **Sessiz saatler** (ör. 22:00–08:00) ayarlanabilir; o arada sıraya giren SMS bitişte gider. |
 | **WhatsApp** | Konuşma gerçek, **bildirim yok** | Misafire gelen mesaja cevap WhatsApp'tan gider (Mesajlar ekranı, Ayarlar → Mesaj kanalları). Otelin başlattığı şablonlu bildirim (rezervasyon onayı vb.) için Meta şablon onayı gerekir; **henüz bağlanmadı**. Şablon ekranında WhatsApp sütunu hazır bekler; kanal bağlanınca Kanallar'da açılabilir. |
 | **Uygulama içi (zil)** | Gerçek | Personel uyarıları; şablonsuz, kanal ayarı gerekmez. |
 
@@ -155,11 +155,12 @@ Olay × kanal × dil (Türkçe / İngilizce) başına tek metin; e-postada ayrı
 
 ### Adım adım: SMS kanalını açmak
 
-1. Netgsm'den kullanıcı adı, parola ve onaylı başlığı alın.
-2. Bildirimler → Kanallar → SMS: bilgileri girin, "açık" yapın, gerekiyorsa sessiz saatleri yazın, **Kaydet**.
-3. **Test gönder**: kendi numaranıza. Sonuç ve son hata kartta görünür.
-4. Şablonlar sekmesinde "Rezervasyon onayı · SMS · Türkçe" metnini kontrol edin; parça sayacı 1–2 parça olmalı.
-5. İlk gerçek rezervasyonda Gönderim geçmişi'nden "Gönderildi → Teslim edildi" akışını izleyin.
+1. SMS firmanızdan (Netgsm ya da Pratik SMS) kullanıcı adı, parola ve onaylı başlığı alın; hesapta API izni açık olmalı (IP kısıtı varsa sunucunun adresi eklenir).
+2. Bildirimler → Kanallar → SMS: **Sağlayıcı**'yı seçin.
+3. Bilgileri girin, "açık" yapın, gerekiyorsa sessiz saatleri yazın, **Kaydet**.
+4. **Test gönder**: kendi numaranıza. Sonuç ve son hata kartta görünür.
+5. Şablonlar sekmesinde "Rezervasyon onayı · SMS · Türkçe" metnini kontrol edin; parça sayacı 1–2 parça olmalı.
+6. İlk gerçek rezervasyonda Gönderim geçmişi'nden "Gönderildi → Teslim edildi" akışını izleyin.
 
 ### Arka planda
 
@@ -417,20 +418,21 @@ Canlıya alırken nginx `/webhooks/`, `/webchat/` ve `/socket.io/` yollarını b
 
 **Nerede:** Yönetim → Eski sistemden geçiş, `/goc`. Yalnız ayar yönetimi izni (otelin bütün verisini yazar).
 
-Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezervasyonları**, **içerideki konaklamaları** (açık folyo bakiyesiyle), **acente cari bakiyelerini** ve **çek / senet portföyünü** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar).
+Başka bir otel programından (Elektraweb vb.) **acente kontratlarını**, **misafirleri**, **gelecek rezervasyonları**, **içerideki konaklamaları** (açık folyo bakiyesiyle), **acente cari bakiyelerini** ve **çek / senet portföyünü** FlexHotel'e taşır. Önce **prova** yapılır (hiçbir şey yazılmaz), sonra **aktarım**; sonunda eski sistemin toplamlarıyla bizdeki toplamlar **kuruşu kuruşuna** karşılaştırılır (mutabakat). Oda tiplerinin ve odaların önceden kurulmuş olması gerekir (Kurulum sihirbazı ya da Ayarlar); bizde kartı olmayan acenteler eşlemede **Yeni acente aç** ile aktarımda açılır.
 
 > Elektraweb'in dışa aktarım biçimi herkese açık değil: örnek bir dosya gelince otomatik tanıma eklenecek. Bugün dosya **genel şablonla** yüklenir — sütunları alanlarla siz eşleştirirsiniz.
 
 ### Adımlar
 
 1. **Proje aç:** ad yazın (ör. "Elektraweb geçişi"). Projeler listesinde durumları görünür: Hazırlanıyor → Prova bitti → Aktarıldı (mutabakat).
-2. **Dosyalar:** Misafirler ve Gelecek rezervasyonlar için ayrı dosya (.xlsx ya da .csv; CSV'de `;` `,` ya da sekme ayırıcı kendiliğinden tanınır, en çok 40 MB / 300.000 satır). Dosya tarayıcıda okunur, sütunlar başlıklardan **önerilir** ("Rez No" → Kaynak rezervasyon no, "Konsept" → Pansiyon, "Pax" → Yetişkin), 2.000'lik partilerle yüklenir. Aynı türe yeni dosya yüklemek eskisinin yerine geçer ve provayı sıfırlar.
+2. **Dosyalar:** her veri türü için ayrı dosya (.xlsx ya da .csv; CSV'de `;` `,` ya da sekme ayırıcı kendiliğinden tanınır, en çok 40 MB / 300.000 satır). Dosya tarayıcıda okunur, sütunlar başlıklardan **önerilir** ("Rez No" → Kaynak rezervasyon no, "Konsept" → Pansiyon, "Pax" → Yetişkin), 2.000'lik partilerle yüklenir. Aynı türe yeni dosya yüklemek eskisinin yerine geçer ve provayı sıfırlar. Tutar içeren her dosyada isteğe bağlı **Para birimi** sütunu olabilir (TL, EUR, USD…; boşsa otelin parası) — otelin parasından farklı satır aktarılmaz, tutarı çevirip yükleyin; mutabakat tek para birimiyle yapılır.
+   - **Acente kontratları:** her satır bir **fiyat satırıdır**; aynı **Kontrat no***'lu satırlar tek kontrat olur. **Acente***, kontrat adı (boşsa "Kontrat <no>"), **Kontrat başlangıcı* / bitişi***, **Oda tipi***, **Pansiyon***, **Fiyat dönemi başlangıcı* / bitişi*** (bitiş gecesi dahil), **Gecelik fiyat*** (oda başı).
    - Misafir alanları: **Kaynak misafir no\***, Ad\*, Soyad\*, telefon, e-posta, uyruk, belge türü / no, doğum tarihi, not.
    - Rezervasyon alanları: **Kaynak rezervasyon no\***, misafir adı\* / soyadı\*, telefon, e-posta, uyruk, **Oda tipi\***, **Pansiyon\***, **Giriş\*** / **Çıkış\*** (GG.AA.YYYY), **Yetişkin\***, çocuk, **Toplam tutar\*** (eski sistemdeki fiyat, "12.500,00" olabilir), acente, not.
    - **İçerideki konaklamalar** (kesme günü otelde olan misafirler): rezervasyonun alanları + **Oda no\*** (bizdeki oda numarası) + **Açık bakiye\*** (eski sistemde folyonun o günkü bakiyesi: harcama − ödeme; fazla ödeme eksi, ör. "-300").
    - **Acente cari bakiyeleri:** **Acente\*** (eski sistemdeki ad / kod), **Bakiye\*** (artı: acente bize borçlu; eksi: biz borçluyuz), vade.
    - **Çek ve senetler** (kesme günü portföydeki alınanlar, ödenmemiş verilenler): **Çek / senet no\***, **Tür\*** (Çek / Senet), **Yön\*** (Alınan / Verilen), **Cari\***, **Tutar\***, **Vade\***, banka (çekte zorunlu), şube, keşideci, **ödeneceği banka hesabı** (verilen çekte zorunlu).
-3. **Kod eşleştirme:** dosyadaki her oda tipi, pansiyon ve acente kodu bizdeki karşılığına bağlanır. Kod ya da adla **öneri** gelir (büyük-küçük harf ve Türkçe karakter fark etmez: "TUI" = "tui", "İstanbul Tur" = "ISTANBUL TUR"). Acentede boş bırakmak "doğrudan satış" demektir. Kaydedince prova yeniden gerekir.
+3. **Kod eşleştirme:** dosyalardaki her oda tipi, pansiyon ve acente kodu bizdeki karşılığına bağlanır. Kod ya da adla **öneri** gelir (büyük-küçük harf ve Türkçe karakter fark etmez: "TUI" = "tui", "İstanbul Tur" = "ISTANBUL TUR"). Acentede boş bırakmak "doğrudan satış" demektir (kontratta olamaz). Bizde kartı olmayan acente için **Yeni acente aç (KOD)** seçin: aktarım ilk adımda kartı açar (kod ve ad dosyadan, ör. "Yeni Tur A.Ş." → YENI-TUR-A-S; aynı kod ya da adla acente varsa o kullanılır), kontrat, rezervasyon ve cari bakiye bu karta yazılır. Vergi, komisyon ve iletişim bilgilerini sonra Acenteler ekranından tamamlayın. Kaydedince prova yeniden gerekir.
 4. **Prova:** hiçbir kayıt açılmadan her satır denetlenir ve **Hazır / Atlanacak / Hatalı** olur:
    - eksik ya da biçimi bozuk alan (tarih, tutar, yetişkin sayısı);
    - eşlenmemiş kod;
@@ -439,11 +441,13 @@ Başka bir otel programından (Elektraweb vb.) **misafirleri**, **gelecek rezerv
    - **zaten kayıtlı misafir** (belge no, e-posta ya da telefon eşleşirse "Atlanacak" — mevcut karta dokunulmaz);
    - daha önce aktarılmış satır ("Daha önce aktarıldı");
    - **kapasite uyarısı:** dosyadaki rezervasyonlar + sistemdekiler oda sayısını aşan günler (ör. "DLX · 2027-06-01: talep 3, oda 1");
-   - kanal yöneticisi açıksa uyarı (aktarılan rezervasyonlar kanala da yansır; aktarımdan sonra tam senkron yapın).
+   - **otelin parasından farklı para birimi**;
+   - **kontrat:** kontrat no'su aynı satırlarda acente / ad / kontrat dönemi / para birimi farklı, fiyat dönemi kontrat dışında, aynı oda tipi + pansiyonda **dönemler çakışıyor**, acente **pasif**, aynı acentenin dosyadaki ya da bizdeki **aktif kontratıyla** dönem çakışması (acentenin aynı günü kapsayan tek kontratı olur). Hata kontratın bir satırındaysa **bütün kontrat** hatalı sayılır (kontrat bir bütün olarak aktarılır). Bitmiş kontrat atlanır;
+   - kanal yöneticisi senkrondaysa uyarı (aşağıda **Kesme günü**).
    Hatalı satırlar listelenir (satır no, kaynak no, sorun). **Hatalı satır varken aktarım açılmaz:** dosyayı düzeltip yeniden yükleyin.
-5. **Aktarım:** önce misafir kartları, sonra rezervasyonlar. Rezervasyon normal rezervasyon akışından geçer (müsaitlik kilidi, acentenin stop-sale günleri); **fiyat eski sistemdeki toplam tutardır** (fiyat notu "Göç: R-1001"). Kaynak: acenteli satırda **Acente** (acente raporlarına girer), diğerlerinde **Eski sistemden göç**. Telefonu / e-postası olmayan misafire (acente misafirlerinde sık) yalnız adla kart açılır. **Yer yoksa** rezervasyon onaya gitmez, satır **Aktarılamadı** olur.
-6. **Mutabakat:** rezervasyon adedi, oda-gece ve toplam tutar (eski sistem / FlexHotel / fark) ile açılan misafir kartı sayısı. Aktarılamayan satır varsa ya da fark sıfır değilse **Fark var** yazar ve aktarılamayan satırlar listelenir. Aktarılamayanı elle açtıktan (ya da yer açtıktan) sonra **Mutabakatı yeniden hesapla**.
-7. **Canlıya al (onaya gönder):** mutabakat tutuyorsa (tutmuyorsa düğme kapalı) onay kuyruğuna `Eski sistemden geçişi canlıya alma` isteği düşer: proje, rezervasyon / oda-gece / misafir sayısı ve toplam tutarla. **Dört göz:** isteyen kendi isteğini onaylayamaz, başka bir yetkili Onaylar'dan onaylar (7 gün içinde). Onaylanınca proje **Canlıda** olur ve kapanır (dosya / eşleme değişmez). Yüklenen satırlar (kişisel veri) kapanıştan **30 gün sonra** kendiliğinden silinir; hangi kaynak kaydın neye dönüştüğü (aktarım kayıtları) kalır. Kapatılan (iptal edilen) projenin satırları da aynı süreyle silinir.
+5. **Aktarım:** önce kontratlar (taslak açılır, fiyat satırları yazılır, **satışa açılır** — Acenteler → kontratlar'da notunda "Eski sistemden aktarıldı · kontrat no …"), sonra misafir kartları, sonra rezervasyonlar. Rezervasyon normal rezervasyon akışından geçer (müsaitlik kilidi, acentenin stop-sale günleri); **fiyat eski sistemdeki toplam tutardır** (fiyat notu "Göç: R-1001"). Kaynak: acenteli satırda **Acente** (acente raporlarına girer), diğerlerinde **Eski sistemden göç**. Telefonu / e-postası olmayan misafire (acente misafirlerinde sık) yalnız adla kart açılır. **Yer yoksa** rezervasyon onaya gitmez, satır **Aktarılamadı** olur.
+6. **Mutabakat:** kontrat adedi, fiyat satırı ve fiyatların toplamı; rezervasyon adedi, oda-gece ve toplam tutar (eski sistem / FlexHotel / fark) ile açılan misafir kartı sayısı — hepsi otelin parasıyla. Aktarılamayan satır varsa, **daha önce aktarılıp son dosyada olmayan açık konaklama** varsa (aşağıda) ya da fark sıfır değilse **Fark var** yazar ve satırlar listelenir. Aktarılamayanı elle açtıktan (ya da yer açtıktan) sonra **Mutabakatı yeniden hesapla**.
+7. **Canlıya al (onaya gönder):** mutabakat tutuyorsa (tutmuyorsa düğme kapalı) onay kuyruğuna `Eski sistemden geçişi canlıya alma` isteği düşer: proje, rezervasyon / oda-gece / misafir / kontrat sayısı, toplam tutar ve açılacak kanal bağlantılarıyla. Onay beklerken dosya, eşleme ve prova **kilitlidir** (onaycının gördüğü mutabakat değişmesin). **Dört göz:** isteyen kendi isteğini onaylayamaz, başka bir yetkili Onaylar'dan onaylar (7 gün içinde). Onaylanınca proje **Canlıda** olur ve kapanır (dosya / eşleme değişmez). Yüklenen satırlar (kişisel veri) kapanıştan **30 gün sonra** kendiliğinden silinir; hangi kaynak kaydın neye dönüştüğü (aktarım kayıtları) kalır. Kapatılan (iptal edilen) projenin satırları da aynı süreyle silinir.
 
 **Excel'e aktar:** hatalı ve aktarılamayan satırlar listesinin üstünde; satır no, sorun ve yüklenen hücrelerle. Dosyada düzeltip yeniden yüklemek için.
 
@@ -474,7 +478,21 @@ Kod eşleştirmede cari, **ön muhasebedeki carilere** (acente, tedarikçi, firm
 
 **Mutabakat** bu türler için ayrıca: içerideki konaklama adedi, kalan oda-gece, kalan tutar ve devir bakiyesi; acente bakiyesi adedi ve işaretli toplamı; alınan ve verilen çek / senet adedi ve toplamı.
 
-**Henüz yok (sonraki adım):** kesme günü sonrası fark aktarımı (prova ile kesme arasında eski sistemde açılan rezervasyonları ikinci bir dosyayla yükleyin — daha önce aktarılanlar atlanır).
+### Kesme günü
+
+Geçiş genelde iki turdur: birkaç gün önce **ilk aktarım** (prova, aktarım, mutabakat), kesme günü **son dosyalar**. Aradaki günlerde eski sistemde açılan, değişen ve iptal edilen rezervasyonlar son turda ayrılır.
+
+- **Kanal yöneticisi:** "Kesme günü" kartı senkrondaki kanal bağlantılarını listeler. **Kanal yöneticisi senkrondayken aktarım başlamaz.** **Kesmeyi başlat** bağlantıları durdurur (yarım aktarılmış sistemin müsaitliği kanallara gitmez, kanaldan gelen rezervasyon araya girmez). Canlıya alma onaylanınca durdurulan bağlantılar **kendiliğinden açılır ve tam senkronlanır**; canlıya almadan vazgeçerseniz **Kesmeyi bitir** ya da projeyi kapatın — kanallar yine açılır. Açılamayan bağlantı için kanal sorumlularına kritik uyarı düşer. Kanalları durdurup açmak kanal yöneticisi yetkisi de ister.
+- **Son dosyalar:** aktarımdan sonra da dosya yüklenebilir. Prova her satırı bizdekiyle karşılaştırır:
+  - daha önce aktarılmış ve değişmemiş → **Daha önce aktarıldı** (ikinci kez açılmaz);
+  - yeni → **Hazır** (aktarılır);
+  - aktarılmış ama **eski sistemde değişmiş** rezervasyon (giriş, çıkış, oda tipi, pansiyon, kişi, tutar) → **Hatalı**, farkla birlikte ("çıkış 13.06 → 14.06; tutar 6.000 → 8.000"): değişikliği bizdeki rezervasyonda yapın, prova yeniden "Daha önce aktarıldı" der;
+  - bizde iptal edilmiş ama dosyada duran → **Hatalı**;
+  - gelecek rezervasyon olarak aktarılmış misafir artık **içerideki konaklamalar** dosyasındaysa → **Hatalı** (ikinci konaklama açılmaz): bizde odaya yerleştirip girişini yapın, satırı dosyadan çıkarın.
+- **Son dosyalarda olmayanlar:** daha önce aktarılıp son dosyada **olmayan** ve bizde hâlâ açık konaklamalar ayrı listelenir (eski sistemde iptal edilmiş olabilir). Bizde iptal / giriş / çıkış yapılıp liste boşalmadan mutabakat tutmaz.
+- **Kontratlar:** aktarılmış kontrat "Daha önce aktarıldı" olur; sonradan değişen fiyatı Acenteler → kontrat ekranından düzeltin (mutabakat fiyat toplamını karşılaştırır).
+
+**Ölçek:** 300.000 misafir + 50.000 gelecek rezervasyon tek projede çalışır; prova ve aktarım 500'lük partilerle ilerler (rezervasyonlar normal rezervasyon akışından geçtiği için yavaştır: büyük bir otelde aktarımı geceye planlayın). Kesinti olursa kaldığı yerden sürer.
 
 ## Raporlar
 
