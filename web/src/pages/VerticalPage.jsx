@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import Icon from '../components/Icon.jsx'
 import SolutionCard from '../components/SolutionCard.jsx'
 import VerticalWordmark from '../components/VerticalWordmark.jsx'
+import VideoShowcase from '../components/VideoShowcase.jsx'
 import { COMPANY, MODULES } from '../data/content.js'
 import { findVertical, VERTICALS } from '../data/verticals.js'
 
@@ -74,6 +75,12 @@ export default function VerticalPage() {
                   <Icon name="arrowRight" className="h-5 w-5" />
                 </Link>
               ) : null}
+              {vertical.key === 'hotel' ? (
+                <a href="#tanitim" className="tpl-btn text-lg">
+                  Tanıtımı izle
+                  <Icon name="play" className="h-5 w-5" />
+                </a>
+              ) : null}
               {vertical.hasPanel ? (
                 <a href={COMPANY.panelUrl} aria-label="Panele giriş" className="tpl-icon-btn">
                   <Icon name="key" className="size-8" />
@@ -83,6 +90,21 @@ export default function VerticalPage() {
           </div>
         </div>
       </section>
+
+      {/* Tanıtım videoları yalnız FlexHotel'de var: ötekilerin kurulmuş sistemi yok. */}
+      {vertical.key === 'hotel' ? (
+        <section id="tanitim" className="section-shell scroll-mt-24">
+          <div className="section-inner">
+            <p className="section-label shiny-sec">Tanıtım</p>
+            <h2 className="section-heading">FlexHotel'i izleyin</h2>
+            <p className="-mt-4 mb-8 max-w-3xl leading-relaxed text-ink-muted md:text-lg">
+              Her ekran gerçek uygulamadan, demo otelde çekildi. Genel tanıtımla başlayın, sonra
+              merak ettiğiniz bölümü seçin.
+            </p>
+            <VideoShowcase />
+          </div>
+        </section>
+      ) : null}
 
       <section className="section-shell">
         <div className="section-inner">
