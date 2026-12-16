@@ -1,51 +1,57 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
+import VideoPlayer from './VideoPlayer.jsx'
 import { formatDuration, VIDEO_DIR, VIDEOS } from '../data/videos.js'
 
 /**
- * FlexHotel tanıtım videoları: üstte büyük oynatıcı, altında 14 videonun listesi.
+ * FlexHotel tanıtım videoları: üstte sitenin kendi oynatıcısı, altında liste.
  *
  * Listeden seçilen video oynatıcıya gelir ve kendiliğinden başlar; ilk açılışta
- * hiçbir şey otomatik oynamaz (sesli video izinsiz başlamamalı). Videolar
- * `preload="none"`: sayfayı açan herkes 200 MB indirmesin diye yalnız kapak
- * yüklenir, video oynatılınca gelir.
+ * hiçbir şey otomatik oynamaz (sesli video izinsiz başlamamalı). Seçimden sonra
+ * odak oynatıcıya geçer: boşluk tuşu listedeki kartı yeniden tıklamak yerine
+ * videoyu durdurur. Videolar `preload="none"`: sayfayı açan herkes 200 MB
+ * indirmesin diye yalnız kapak yüklenir.
  */
 export default function VideoShowcase() {
   const [index, setIndex] = useState(0)
-  const [autoPlay, setAutoPlay] = useState(false)
-  const playerRef = useRef(null)
-  const wrapRef = useRef(null)
+  const [autoStart, setAutoStart] = useState(false)
+  const [focusToken, setFocusToken] = useState(0)
+  const scopeRef = useRef(null)
+  const playerAnchorRef = useRef(null)
   const active = VIDEOS[index]
+  const next = index < VIDEOS.length - 1 ? VIDEOS[index + 1] : null
 
-  useEffect(() => {
-    if (!autoPlay || !playerRef.current) return
-    playerRef.current.play().catch(() => {})
-  }, [index, autoPlay])
-
-  function select(next) {
-    setIndex(next)
-    setAutoPlay(true)
-    wrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  function select(i, { scroll = true } = {}) {
+    setIndex(i)
+    setAutoStart(true)
+    setFocusToken((t) => t + 1)
+    // Tam ekrandayken sayfayı kaydırmak anlamsız (ve bazı tarayıcıda tam ekrandan düşürür).
+    if (scroll && !document.fullscreenElement) {
+      playerAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
   }
 
-  const hasNext = index < VIDEOS.length - 1
+  const playNext = useCallback(() => {
+    setIndex((i) => Math.min(i + 1, VIDEOS.length - 1))
+    setAutoStart(true)
+  }, [])
 
   return (
-    <div className="space-y-8">
-      <div ref={wrapRef} className="scroll-mt-24">
-        <div className="tpl-box overflow-hidden p-2">
-          <video
-            key={active.slug}
-            ref={playerRef}
-            className="aspect-video w-full rounded-xl bg-black"
+    <div ref={scopeRef} className="space-y-8">
+      <div ref={playerAnchorRef} className="scroll-mt-24">
+        <div className="tpl-box p-1 sm:p-2">
+          <VideoPlayer
             src={`${VIDEO_DIR}/${active.slug}.mp4`}
             poster={`${VIDEO_DIR}/${active.slug}.jpg`}
-            controls
-            playsInline
-            preload="none"
-          >
-            Tarayıcınız video oynatmayı desteklemiyor.
-          </video>
+            title={active.title}
+            meta={`FlexHotel tanıtımı · ${index + 1} / ${VIDEOS.length}`}
+            durationHint={active.seconds}
+            next={next}
+            onNext={playNext}
+            autoStart={autoStart}
+            focusToken={focusToken}
+            keyScopeRef={scopeRef}
+          />
         </div>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -56,13 +62,16 @@ export default function VideoShowcase() {
             <h3 className="mt-1 text-2xl font-medium text-ink">{active.title}</h3>
             <p className="mt-1 max-w-2xl leading-relaxed text-ink-muted">{active.summary}</p>
           </div>
-          {hasNext ? (
-            <button type="button" className="tpl-btn shrink-0" onClick={() => select(index + 1)}>
+          {next ? (
+            <button type="button" className="tpl-btn shrink-0" onClick={() => select(index + 1, { scroll: false })}>
               Sıradaki video
               <Icon name="arrowRight" className="h-5 w-5" />
             </button>
           ) : null}
         </div>
+        <p className="mt-3 hidden text-xs text-ink-muted md:block">
+          Kısayollar: boşluk oynat/durdur · ← → 5 sn · J L 10 sn · M sessiz · F tam ekran · N sıradaki
+        </p>
       </div>
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
