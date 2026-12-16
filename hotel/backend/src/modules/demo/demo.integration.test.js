@@ -262,16 +262,62 @@ describe('self-servis demo (modül 105, entegrasyon)', { skip }, () => {
     });
 
     it('farklı şablon ve oda aralığı: yurt / 61+ → 60 yatak, yurt modülü açık', async () => {
-      const { request } = await provision({ templateKey: 'DORMITORY', roomsBand: '61+' });
+      const { input, result, request } = await provision({ templateKey: 'DORMITORY', roomsBand: '61+' });
       const hotel = await db.hotel.findFirst({ where: { id: request.hotelId } });
       assert.equal(hotel.vertical, 'DORMITORY');
       assert.equal(await db.room.count({ where: { hotelId: hotel.id } }), 60);
+      // Yataklar yurt ekranının yolundan açılır: her yatak bir yurt odasına bağlı (yatak planında görünür), düz oda yok.
+      assert.equal(await db.room.count({ where: { hotelId: hotel.id, dormRoomId: null } }), 0, 'düz oda açılmadı');
+      const dormRooms = await db.dormRoom.findMany({ where: { hotelId: hotel.id }, include: { beds: true } });
+      assert.ok(dormRooms.length > 0);
+      assert.deepEqual(new Set(dormRooms.map((room) => room.gender)), new Set(['FEMALE', 'MALE']));
+      for (const room of dormRooms) for (const bed of room.beds) assert.equal(bed.number, `${room.number}-${bed.bedLabel}`);
+      assert.equal(await db.reservation.count({ where: { hotelId: hotel.id } }), 0, 'yurtta düz örnek rezervasyon yok');
       const subscription = await db.hotelSubscription.findFirst({ where: { hotelId: hotel.id } });
       assert.ok(subscription.extraModules.includes('dormitory'));
+
+      // Demo yöneticisi yurt ekranında odaları görür.
+      const token = body(await login(input.email, result.password)).accessToken;
+      const listed = await app.inject({ method: 'GET', url: '/dormitory/rooms?limit=5', headers: { authorization: `Bearer ${token}` } });
+      assert.equal(listed.statusCode, 200, listed.body);
+      assert.equal(listed.json().data.items.length, 5);
+    });
+
+    it('marina / 11-30 → 20 bağlama yeri iki iskelede, sınıf ölçüleriyle; marina modülü açık', async () => {
+      const { request } = await provision({ templateKey: 'MARINA', roomsBand: '11-30' });
+      const hotel = await db.hotel.findFirst({ where: { id: request.hotelId } });
+      assert.equal(hotel.vertical, 'MARINA');
+      assert.equal(await db.room.count({ where: { hotelId: hotel.id } }), 20);
+      assert.equal(await db.marinaBerth.count({ where: { hotelId: hotel.id } }), 20, 'her yer iskele planında');
+      const piers = await db.marinaPier.findMany({ where: { hotelId: hotel.id }, include: { berths: { include: { room: { include: { roomType: true } } } } }, orderBy: { code: 'asc' } });
+      assert.deepEqual(piers.map((pier) => pier.code), ['A', 'B']);
+      for (const pier of piers) {
+        const classes = new Set(pier.berths.map((berth) => berth.room.roomType.code));
+        assert.equal(classes.size, 1, 'iskele başına tek sınıf');
+        for (const berth of pier.berths) assert.equal(berth.room.number, `${pier.code}-${berth.number}`);
+      }
+      const b10 = piers[0].berths[0];
+      assert.equal(b10.room.roomType.code, 'B10');
+      assert.equal(Number(b10.maxLength), 10);
+      assert.equal(await db.reservation.count({ where: { hotelId: hotel.id } }), 0, 'marinada düz örnek rezervasyon yok');
+      const subscription = await db.hotelSubscription.findFirst({ where: { hotelId: hotel.id } });
+      assert.ok(subscription.extraModules.includes('marina'));
     });
   });
 
   describe('yalıtım ve kısıtlar', () => {
+    it('oda kotası yurt yataklarını da sayar: toplu açılış kotayı aşamaz (403 DEMO_QUOTA)', async () => {
+      const { input, result, request } = await provision({ templateKey: 'DORMITORY', roomsBand: '61+' });
+      const headers = { authorization: `Bearer ${body(await login(input.email, result.password)).accessToken}` };
+      const type = await db.roomType.findFirst({ where: { hotelId: request.hotelId, code: 'ODA4' } });
+      const open = (number, bedCount) => app.inject({ method: 'POST', url: '/dormitory/rooms', headers, payload: { number, floor: 9, gender: 'MIXED', roomTypeId: type.id, bedCount } });
+      assert.equal((await open('901', 12)).statusCode, 201, '60 + 12 = 72 ≤ 80');
+      const over = await open('902', 12);
+      assert.equal(over.statusCode, 403, '72 + 12 > 80');
+      assert.equal(over.json().code, 'DEMO_QUOTA');
+      assert.equal(await db.room.count({ where: { hotelId: request.hotelId, deletedAt: null } }), 72);
+    });
+
     it('dış bağlantı ayarları kilitli (403 DEMO_RESTRICTED); okuma serbest', async () => {
       const { input, result } = await provision();
       const token = body(await login(input.email, result.password)).accessToken;
@@ -473,6 +519,29 @@ describe('self-servis demo (modül 105, entegrasyon)', { skip }, () => {
       assert.equal(await db.eventLog.count({ where: { hotelId: request.hotelId, name: 'demo.converted' } }), 1);
       assert.equal(await db.platformAudit.count({ where: { action: 'demo.converted' } }), 1);
       assert.equal((await platformCall('POST', `/platform/demo-requests/${request.id}/convert`, { code: 'DENIZ-2', packageId: null })).statusCode, 409, 'ikinci kez çevrilmez');
+    });
+
+    it('kalıcıya çevirme yurt odalarını + yataklarını ve iskeleleri + bağlama yerlerini de taşır (düz odaya dönmez)', async () => {
+      const dorm = await provision({ templateKey: 'DORMITORY', roomsBand: '1-10' });
+      body(await platformCall('POST', `/platform/demo-requests/${dorm.request.id}/convert`, { code: 'YURT-1', packageId: null }));
+      const dormHotel = await db.hotel.findFirst({ where: { code: 'YURT-1' } });
+      assert.equal(dormHotel.vertical, 'DORMITORY');
+      const sourceRooms = await db.dormRoom.findMany({ where: { hotelId: dorm.request.hotelId }, include: { beds: { include: { roomType: true } } }, orderBy: { number: 'asc' } });
+      const copiedRooms = await db.dormRoom.findMany({ where: { hotelId: dormHotel.id }, include: { beds: { include: { roomType: true } } }, orderBy: { number: 'asc' } });
+      const shape = (rooms) => rooms.map((room) => ({ number: room.number, gender: room.gender, beds: room.beds.map((bed) => `${bed.number}/${bed.bedLabel}/${bed.roomType.code}`).sort() }));
+      assert.deepEqual(shape(copiedRooms), shape(sourceRooms));
+      assert.equal(await db.room.count({ where: { hotelId: dormHotel.id } }), 8);
+      assert.equal(await db.room.count({ where: { hotelId: dormHotel.id, dormRoomId: null } }), 0);
+
+      const marina = await provision({ templateKey: 'MARINA', roomsBand: '1-10' });
+      body(await platformCall('POST', `/platform/demo-requests/${marina.request.id}/convert`, { code: 'MARINA-1', packageId: null }));
+      const marinaHotel = await db.hotel.findFirst({ where: { code: 'MARINA-1' } });
+      const berths = (hotelId) => db.marinaBerth.findMany({ where: { hotelId }, include: { pier: true, room: { include: { roomType: true } } }, orderBy: { sortKey: 'asc' } });
+      const berthShape = (rows) => rows.map((row) => `${row.pier.code}|${row.number}|${row.room.number}|${row.room.roomType.code}|${row.maxLength}|${row.maxBeam}|${row.sortKey}`);
+      const copiedBerths = await berths(marinaHotel.id);
+      assert.equal(copiedBerths.length, 8);
+      assert.deepEqual(berthShape(copiedBerths), berthShape(await berths(marina.request.hotelId)));
+      assert.ok(copiedBerths.every((row) => row.room.hotelId === marinaHotel.id && row.pier.hotelId === marinaHotel.id), 'kopya yeni otele bağlı');
     });
 
     it('kod çakışması 409; başka paket 404', async () => {

@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { SETUP_TEMPLATES, setupTemplate } from './setup.js';
+import { DORM_MAX_BEDS_PER_ROOM } from './dormitory.js';
+import { MARINA_MAX_BERTHS_PER_PIER } from './marina.js';
+import { SETUP_TEMPLATES, setupOpensRooms, setupTemplate } from './setup.js';
 
 /**
  * Self-servis demo (modül 105): potansiyel müşterinin sitemizden açtığı, örnek veriyle dolu, yalıtılmış ve süreli deneme
@@ -126,6 +128,7 @@ const ROOMS_PER_FLOOR = 10;
 /**
  * Örnek tesisin oda grupları: `count` oda, şablonun oda tiplerine eşit paylaştırılır (kalan ilk tiplere). Numaralar kat
  * başına 10 oda (101-110, 201-210, …); oda tipi başına bitişik numara aralığı üretilir. `setupRoomsStepSchema`'ya girer.
+ * Odasını kendi ekranında açan türlerde (yurt, marina) sihirbaz oda açmaz: boş döner, birimler `demoUnitPlan`'dan kurulur.
  *
  * @param {string} templateKey
  * @param {number} count
@@ -133,7 +136,7 @@ const ROOMS_PER_FLOOR = 10;
  */
 export function demoRoomGroups(templateKey, count) {
   const template = setupTemplate(templateKey);
-  if (!template) return [];
+  if (!template || !setupOpensRooms(template.vertical)) return [];
   const types = template.roomTypes;
   const base = Math.floor(count / types.length);
   const extra = count % types.length;
@@ -154,4 +157,64 @@ export function demoRoomGroups(templateKey, count) {
     if (runs.length > 0) groups.push({ roomTypeCode: type.code, range: runs.map((run) => (run.from === run.to ? String(run.from) : `${run.from}-${run.to}`)).join(', ') });
   }
   return groups;
+}
+
+/** Örnek marinanın bağlama sınıfı ölçüleri (m, A): şablondaki sınıf kodu → yer ölçüsü. */
+export const DEMO_BERTH_SIZES = Object.freeze({
+  B10: Object.freeze({ maxLength: 10, maxBeam: 4, maxDraft: 2.5, powerAmps: 32 }),
+  B15: Object.freeze({ maxLength: 15, maxBeam: 5, maxDraft: 3, powerAmps: 63 }),
+});
+
+/** Örnek yurtta oda cinsiyeti: ardışık iki oda aynı, sonra değişir (her iki tip de iki cinsiyette bulunur). */
+const DEMO_DORM_GENDERS = Object.freeze(['FEMALE', 'MALE']);
+const PIER_CODES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/**
+ * Odasını kendi ekranında açan türlerin örnek birimleri. `count` birim (yurtta yatak, marinada bağlama yeri) sayısıdır.
+ * - Yurt: odalar sırayla şablonun tiplerinden, yatak sayısı tipin kişi sayısı (son oda kalan kadar); kat başına 10 oda.
+ * - Marina: her bağlama sınıfına bir iskele (A, B, …; sınır aşılırsa yeni iskele), yerler 1'den numaralanır.
+ * Diğer türlerde `null` (odalar sihirbazdan, `demoRoomGroups`).
+ *
+ * @param {string} templateKey @param {number} count
+ * @returns {null
+ *   | { kind: 'DORMITORY', rooms: { number: string, floor: number, gender: string, roomTypeCode: string, bedCount: number }[] }
+ *   | { kind: 'MARINA', piers: { code: string, name: string, roomTypeCode: string, from: number, count: number, maxLength: number, maxBeam: number, maxDraft: number, powerAmps: number }[] }}
+ */
+export function demoUnitPlan(templateKey, count) {
+  const template = setupTemplate(templateKey);
+  if (!template || setupOpensRooms(template.vertical)) return null;
+  const types = template.roomTypes;
+
+  if (template.vertical === 'DORMITORY') {
+    const rooms = [];
+    for (let beds = 0, index = 0; beds < count; index += 1) {
+      const type = types[index % types.length];
+      const bedCount = Math.min(type.capacityAdults, DORM_MAX_BEDS_PER_ROOM, count - beds);
+      rooms.push({
+        number: String(100 * (Math.floor(index / ROOMS_PER_FLOOR) + 1) + (index % ROOMS_PER_FLOOR) + 1),
+        floor: Math.floor(index / ROOMS_PER_FLOOR) + 1,
+        gender: DEMO_DORM_GENDERS[Math.floor(index / 2) % DEMO_DORM_GENDERS.length],
+        roomTypeCode: type.code,
+        bedCount,
+      });
+      beds += bedCount;
+    }
+    return { kind: 'DORMITORY', rooms };
+  }
+
+  if (template.vertical === 'MARINA') {
+    const base = Math.floor(count / types.length);
+    const extra = count % types.length;
+    const piers = [];
+    for (const [position, type] of types.entries()) {
+      const size = DEMO_BERTH_SIZES[type.code];
+      if (!size) throw new Error(`Örnek marina: ${type.code} sınıfının ölçüsü tanımlı değil`);
+      for (let left = base + (position < extra ? 1 : 0); left > 0; left -= MARINA_MAX_BERTHS_PER_PIER) {
+        const code = PIER_CODES[piers.length];
+        piers.push({ code, name: `${code} iskelesi`, roomTypeCode: type.code, from: 1, count: Math.min(left, MARINA_MAX_BERTHS_PER_PIER), ...size });
+      }
+    }
+    return { kind: 'MARINA', piers };
+  }
+  return null;
 }

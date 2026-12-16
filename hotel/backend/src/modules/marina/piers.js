@@ -39,17 +39,24 @@ export async function listPiers(hotelId) {
   return rows.map(toPierDto);
 }
 
+/**
+ * İskeleyi verilen transaction içinde açar (marina ekranı ve demo kurulumu aynı yoldan geçer). Türü çağıran denetler.
+ * @param {any} tx @param {Function} stage @param {string} hotelId @param {{ code: string, name: string, notes?: string | null }} input
+ * @param {string} actor
+ */
+export async function openPier(tx, stage, hotelId, input, actor) {
+  const pier = await tx.marinaPier.create({ data: { hotelId, code: input.code, name: input.name, notes: input.notes ?? null, createdBy: actor } });
+  await recordAudit(tx, { hotelId, entity: 'MarinaPier', entityId: pier.id, action: 'CREATE', after: { code: pier.code, name: pier.name } });
+  await stageMarinaChange(stage, hotelId, 'PIER', pier.id);
+  return pier;
+}
+
 /** @param {string} hotelId @param {{ code: string, name: string, notes?: string | null }} input */
 export async function createPier(hotelId, input) {
   await assertMarina(hotelId);
   const actor = currentActor();
   try {
-    return await writeWithEvents(async (tx, stage) => {
-      const pier = await tx.marinaPier.create({ data: { hotelId, code: input.code, name: input.name, notes: input.notes ?? null, createdBy: actor } });
-      await recordAudit(tx, { hotelId, entity: 'MarinaPier', entityId: pier.id, action: 'CREATE', after: { code: pier.code, name: pier.name } });
-      await stageMarinaChange(stage, hotelId, 'PIER', pier.id);
-      return toPierDto({ ...pier, _count: { berths: 0 } });
-    });
+    return await writeWithEvents(async (tx, stage) => toPierDto({ ...(await openPier(tx, stage, hotelId, input, actor)), _count: { berths: 0 } }));
   } catch (error) {
     rethrowPrismaError(error, { uniqueMessage: `"${input.code}" kodlu bir iskele zaten var` });
   }
@@ -235,34 +242,42 @@ const berthData = (input) => ({
 });
 
 /**
+ * Bağlama yerlerini verilen transaction içinde açar (marina ekranı ve demo kurulumu aynı yoldan geçer). Türü çağıran denetler.
+ * @param {any} tx @param {Function} stage @param {string} hotelId
+ * @param {{ pierId: string, numbers: string[], roomTypeId: string } & Record<string, any>} input
+ * @returns {Promise<string[]>} açılan yerlerin (çekirdek oda) kimlikleri
+ */
+export async function openBerths(tx, stage, hotelId, input) {
+  // İskele kilitli: eşzamanlı iki açılış iskele sınırını birlikte aşamaz. Kilit sırası: oda tipi → iskele.
+  await assertBerthClass(tx, hotelId, input.roomTypeId);
+  const locked = await tx.$queryRaw`SELECT id FROM "MarinaPier" WHERE id = ${input.pierId} AND "hotelId" = ${hotelId} AND "deletedAt" IS NULL FOR UPDATE`;
+  if (locked.length === 0) throw new NotFoundError('İskele bulunamadı');
+  const pier = await tx.marinaPier.findFirst({ where: { id: input.pierId, hotelId } });
+  const existing = await tx.marinaBerth.count({ where: { pierId: pier.id, hotelId } });
+  if (existing + input.numbers.length > MARINA_MAX_BERTHS_PER_PIER) {
+    throw new ValidationError(`Bir iskelede en fazla ${MARINA_MAX_BERTHS_PER_PIER} bağlama yeri olur (şu an ${existing}); yeni bir iskele açın`, { field: 'count' });
+  }
+  const ids = [];
+  for (const no of input.numbers) {
+    const number = berthNumber(pier.code, no);
+    const room = await tx.room.create({ data: { hotelId, number, floor: 0, roomTypeId: input.roomTypeId } });
+    await tx.marinaBerth.create({ data: { roomId: room.id, hotelId, pierId: pier.id, number: no, sortKey: berthSortKey(pier.code, no), ...berthData(input) } });
+    await recordAudit(tx, { hotelId, entity: 'MarinaBerth', entityId: room.id, action: 'CREATE', after: { number, roomTypeId: input.roomTypeId, ...berthData(input) } });
+    await stage('inventory.room.created', { hotelId, id: room.id, label: number, roomTypeId: input.roomTypeId });
+    ids.push(room.id);
+  }
+  await stageMarinaChange(stage, hotelId, 'BERTH', ids.length === 1 ? ids[0] : null);
+  return ids;
+}
+
+/**
  * Bağlama yerleri açar (tek ya da dizi): her biri çekirdek oda + ölçüler.
  * @param {string} hotelId @param {{ pierId: string, numbers: string[], roomTypeId: string } & Record<string, any>} input
  */
 async function createBerths(hotelId, input) {
   await assertMarina(hotelId);
   try {
-    return await writeWithEvents(async (tx, stage) => {
-      // İskele kilitli: eşzamanlı iki açılış iskele sınırını birlikte aşamaz. Kilit sırası: oda tipi → iskele.
-      await assertBerthClass(tx, hotelId, input.roomTypeId);
-      const locked = await tx.$queryRaw`SELECT id FROM "MarinaPier" WHERE id = ${input.pierId} AND "hotelId" = ${hotelId} AND "deletedAt" IS NULL FOR UPDATE`;
-      if (locked.length === 0) throw new NotFoundError('İskele bulunamadı');
-      const pier = await tx.marinaPier.findFirst({ where: { id: input.pierId, hotelId } });
-      const existing = await tx.marinaBerth.count({ where: { pierId: pier.id, hotelId } });
-      if (existing + input.numbers.length > MARINA_MAX_BERTHS_PER_PIER) {
-        throw new ValidationError(`Bir iskelede en fazla ${MARINA_MAX_BERTHS_PER_PIER} bağlama yeri olur (şu an ${existing}); yeni bir iskele açın`, { field: 'count' });
-      }
-      const ids = [];
-      for (const no of input.numbers) {
-        const number = berthNumber(pier.code, no);
-        const room = await tx.room.create({ data: { hotelId, number, floor: 0, roomTypeId: input.roomTypeId } });
-        await tx.marinaBerth.create({ data: { roomId: room.id, hotelId, pierId: pier.id, number: no, sortKey: berthSortKey(pier.code, no), ...berthData(input) } });
-        await recordAudit(tx, { hotelId, entity: 'MarinaBerth', entityId: room.id, action: 'CREATE', after: { number, roomTypeId: input.roomTypeId, ...berthData(input) } });
-        await stage('inventory.room.created', { hotelId, id: room.id, label: number, roomTypeId: input.roomTypeId });
-        ids.push(room.id);
-      }
-      await stageMarinaChange(stage, hotelId, 'BERTH', ids.length === 1 ? ids[0] : null);
-      return ids;
-    });
+    return await writeWithEvents((tx, stage) => openBerths(tx, stage, hotelId, input));
   } catch (error) {
     rethrowPrismaError(error, { uniqueMessage: 'Bu numarada bir bağlama yeri (ya da oda) zaten var' });
   }

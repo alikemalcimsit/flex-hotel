@@ -10,9 +10,12 @@ import {
   demoRequestSchema,
   demoRoomCount,
   demoRoomGroups,
+  demoUnitPlan,
   demoVerifySchema,
 } from './demo.js';
-import { SETUP_TEMPLATES, parseRoomRanges, setupRoomsStepSchema, setupTemplate } from './setup.js';
+import { SETUP_TEMPLATES, parseRoomRanges, setupOpensRooms, setupRoomsProblem, setupRoomsStepSchema, setupTemplate } from './setup.js';
+import { DORM_MAX_BEDS_PER_ROOM, bedLabels, bedNumber, dormRoomCreateSchema } from './dormitory.js';
+import { berthNumber, marinaBerthBulkSchema, marinaPierSchema } from './marina.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2027-03-10T09:00:00Z');
@@ -88,14 +91,17 @@ describe('demoPhase', () => {
 describe('demoRoomGroups', () => {
   for (const template of SETUP_TEMPLATES) {
     for (const band of DEMO_ROOM_BANDS) {
-      it(`${template.key} / ${band}: oda sayısı tutar, numaralar tekil, adım şemasından geçer`, () => {
+      it(`${template.key} / ${band}: oda sayısı tutar, numaralar tekil, adım şemasından ve türün oda kuralından geçer`, () => {
         const count = demoRoomCount(band);
         const groups = demoRoomGroups(template.key, count);
+        const expected = setupOpensRooms(template.vertical) ? count : 0;
         const total = groups.reduce((sum, group) => sum + parseRoomRanges(group.range).rooms.length, 0);
-        assert.equal(total, count);
+        assert.equal(total, expected);
         const parsed = setupRoomsStepSchema.safeParse({ roomTypes: template.roomTypes.map((type) => ({ ...type })), groups });
         assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
-        assert.equal(parsed.data.rooms.length, count);
+        assert.equal(parsed.data.rooms.length, expected);
+        // Sihirbaz bu adımı türe göre de denetler (yurt / marinada oda açılmaz) — demo aynı kuraldan geçmeli.
+        assert.equal(setupRoomsProblem(template.vertical, parsed.data.rooms), null);
       });
     }
   }
@@ -111,5 +117,59 @@ describe('demoRoomGroups', () => {
   it('bilinmeyen şablon boş döner; bilinmeyen aralık 11–30 sayılır', () => {
     assert.deepEqual(demoRoomGroups('YOK', 10), []);
     assert.equal(demoRoomCount('?'), demoRoomCount('11-30'));
+  });
+});
+
+describe('demoUnitPlan (yurt ve marina örnek birimleri)', () => {
+  const FAKE_ID = '00000000-0000-4000-8000-000000000001';
+
+  for (const band of DEMO_ROOM_BANDS) {
+    it(`yurt / ${band}: yatak sayısı tutar, odalar tipin kişi sayısı kadar, iki cinsiyet, numaralar tekil, ekranın şemasından geçer`, () => {
+      const count = demoRoomCount(band);
+      const template = setupTemplate('DORMITORY');
+      const plan = demoUnitPlan('DORMITORY', count);
+      assert.equal(plan.kind, 'DORMITORY');
+      assert.equal(plan.rooms.reduce((sum, room) => sum + room.bedCount, 0), count);
+      const capacity = new Map(template.roomTypes.map((type) => [type.code, type.capacityAdults]));
+      for (const [index, room] of plan.rooms.entries()) {
+        assert.ok(room.bedCount >= 1 && room.bedCount <= Math.min(capacity.get(room.roomTypeCode), DORM_MAX_BEDS_PER_ROOM));
+        if (index < plan.rooms.length - 1) assert.equal(room.bedCount, capacity.get(room.roomTypeCode), 'yalnız son oda eksik yataklı olabilir');
+        const parsed = dormRoomCreateSchema.safeParse({ number: room.number, floor: room.floor, gender: room.gender, roomTypeId: FAKE_ID, bedCount: room.bedCount });
+        assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+      }
+      const beds = plan.rooms.flatMap((room) => bedLabels(room.bedCount).map((label) => bedNumber(room.number, label)));
+      assert.equal(new Set(beds).size, count);
+      assert.equal(new Set(plan.rooms.map((room) => room.number)).size, plan.rooms.length);
+      if (plan.rooms.length >= 3) assert.deepEqual(new Set(plan.rooms.map((room) => room.gender)), new Set(['FEMALE', 'MALE']));
+    });
+
+    it(`marina / ${band}: yer sayısı tutar, sınıf başına iskele, ölçüler sınıfa göre, ekranın şemasından geçer`, () => {
+      const count = demoRoomCount(band);
+      const template = setupTemplate('MARINA');
+      const plan = demoUnitPlan('MARINA', count);
+      assert.equal(plan.kind, 'MARINA');
+      assert.equal(plan.piers.reduce((sum, pier) => sum + pier.count, 0), count);
+      assert.deepEqual(new Set(plan.piers.map((pier) => pier.roomTypeCode)), new Set(template.roomTypes.map((type) => type.code)));
+      const numbers = new Set();
+      for (const pier of plan.piers) {
+        assert.equal(marinaPierSchema.safeParse({ code: pier.code, name: pier.name }).success, true);
+        const parsed = marinaBerthBulkSchema.safeParse({ pierId: FAKE_ID, roomTypeId: FAKE_ID, from: pier.from, count: pier.count, maxLength: pier.maxLength, maxBeam: pier.maxBeam, maxDraft: pier.maxDraft, powerAmps: pier.powerAmps });
+        assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+        for (let no = pier.from; no < pier.from + pier.count; no += 1) numbers.add(berthNumber(pier.code, String(no)));
+      }
+      assert.equal(numbers.size, count);
+      const b10 = plan.piers.find((pier) => pier.roomTypeCode === 'B10');
+      const b15 = plan.piers.find((pier) => pier.roomTypeCode === 'B15');
+      assert.ok(b10.maxLength < b15.maxLength, 'büyük sınıfın yeri daha uzun');
+    });
+  }
+
+  it('odasını sihirbazda açan türlerde ve bilinmeyen şablonda null', () => {
+    for (const template of SETUP_TEMPLATES.filter((item) => setupOpensRooms(item.vertical))) assert.equal(demoUnitPlan(template.key, 20), null);
+    assert.equal(demoUnitPlan('YOK', 20), null);
+  });
+
+  it('odasını kendi ekranında açan her şablonun bir planı var (yeni tür eklenirse burada da ele alınmalı)', () => {
+    for (const template of SETUP_TEMPLATES.filter((item) => !setupOpensRooms(item.vertical))) assert.ok(demoUnitPlan(template.key, 8), template.key);
   });
 });

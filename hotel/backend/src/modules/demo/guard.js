@@ -40,10 +40,35 @@ export const DEMO_QUOTAS = Object.freeze({ rooms: 80, users: 10 });
 /** @param {string} method @param {string} pattern ROTA KALIBI (`request.routeOptions.url`) @returns {'rooms' | 'users' | null} bu istek bir kotaya konu mu (yalnız oluşturma) */
 export function demoQuotaKind(method, pattern) {
   if (method !== 'POST') return null;
-  const path = String(pattern).split('?')[0].replace(/\/+$/, '');
-  if (path === '/rooms') return 'rooms';
+  const path = normalizePattern(pattern);
+  if (Object.hasOwn(ROOM_CREATING_ROUTES, path)) return 'rooms';
   if (path === '/users') return 'users';
   return null;
+}
+
+const normalizePattern = (pattern) => String(pattern).split('?')[0].replace(/\/+$/, '');
+
+/**
+ * Çekirdek oda açan uçlar → istekte açılacak oda sayısını veren gövde alanı (`null`: tek oda). Yurt yatağı ve marina bağlama
+ * yeri de çekirdek odadır; kota bunları da sayar.
+ */
+const ROOM_CREATING_ROUTES = Object.freeze({
+  '/rooms': null,
+  '/dormitory/rooms': 'bedCount',
+  '/dormitory/rooms/:id/beds': 'count',
+  '/marina/berths': null,
+  '/marina/berths/bulk': 'count',
+});
+
+/**
+ * İstek kaç kota birimi tüketir (toplu açılışta gövdedeki adet; okunamazsa 1 — şema zaten reddeder).
+ * @param {string} pattern ROTA KALIBI @param {unknown} body
+ */
+export function demoQuotaDemand(pattern, body) {
+  const field = ROOM_CREATING_ROUTES[normalizePattern(pattern)];
+  if (!field) return 1;
+  const value = Number(/** @type {any} */ (body)?.[field]);
+  return Number.isInteger(value) && value > 1 ? value : 1;
 }
 
 export class DemoQuotaError extends AppError {
@@ -118,6 +143,7 @@ export function registerDemoGuard(app) {
     const quota = demoQuotaKind(request.method, pattern);
     if (!quota) return;
     const used = quota === 'rooms' ? await prisma.room.count({ where: { hotelId, deletedAt: null } }) : await prisma.user.count({ where: { hotelId, deletedAt: null } });
-    if (used >= DEMO_QUOTAS[quota]) throw new DemoQuotaError(quota);
+    const demand = quota === 'rooms' ? demoQuotaDemand(pattern, request.body) : 1;
+    if (used + demand > DEMO_QUOTAS[quota]) throw new DemoQuotaError(quota);
   });
 }

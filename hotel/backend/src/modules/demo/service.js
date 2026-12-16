@@ -10,12 +10,16 @@ import {
   MODULE_CATALOG,
   demoRoomCount,
   demoRoomGroups,
+  demoUnitPlan,
+  setupOpensRooms,
   setupTemplate,
 } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { AppError, ConflictError, NotFoundError } from '../../lib/errors.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { issueChallenge, verifyChallenge } from '../pos/online-order-links.js';
+import { openDormRoom } from '../dormitory/rooms.js';
+import { openBerths, openPier } from '../marina/piers.js';
 import { applySetupDraft } from '../setup/apply.js';
 import { invalidateDemoState } from './guard.js';
 import { sendPlatformMail } from './mailer.js';
@@ -33,6 +37,8 @@ const CHALLENGE_SCOPE = 'platform-demo';
 /** Demo otelde açılmayan modüller: dış anahtar / zincir yönetimi demoda anlamsız ve risklidir. */
 const DEMO_EXCLUDED_MODULES = Object.freeze(['chain', 'integrations']);
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** Demo kurulumunun iz kayıtlarındaki kimliği. */
+const DEMO_ACTOR = 'demo';
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const maxOpen = () => Number(process.env.DEMO_MAX_OPEN) || DEMO_DEFAULT_MAX_OPEN;
@@ -168,7 +174,9 @@ export async function verifyDemo(token, { logger = null, now = new Date() } = {}
     throw error;
   }
   try {
-    await seedSampleReservations(provisioned.hotel.id);
+    // Yurt ve marinada konaklama dönemlik kayıt / bağlama sözleşmesidir: düz örnek rezervasyon (2 yetişkin + çocuk, kahvaltı)
+    // yatağa / iskeleye anlamsız düşer; bu türlerde örnek rezervasyon açılmaz.
+    if (setupOpensRooms(setupTemplate(request.templateKey).vertical)) await seedSampleReservations(provisioned.hotel.id);
   } catch (error) {
     logger?.error?.({ err: error, hotelId: provisioned.hotel.id }, 'Demo örnek verisi eklenemedi');
   }
@@ -177,6 +185,37 @@ export async function verifyDemo(token, { logger = null, now = new Date() } = {}
   const mailStatus = await sendPlatformMail(credentialsMail(request, credentials), logger);
   await prisma.demoRequest.update({ where: { id: request.id }, data: { mailStatus } });
   return { status: 'PROVISIONED', hotelName: request.hotelName, ...credentials, mailStatus };
+}
+
+/**
+ * Odasını kendi ekranında açan türlerin (yurt, marina) örnek birimleri: sihirbaz bu türlerde oda açmaz; yataklar / bağlama
+ * yerleri o ekranların kendi servis yolundan (`openDormRoom`, `openPier` + `openBerths`) aynı transaction'da açılır.
+ * @param {any} tx @param {Function} stage @param {string} hotelId @param {string} templateKey @param {number} count
+ * @returns {Promise<number>} açılan birim (çekirdek oda) sayısı
+ */
+async function openDemoUnits(tx, stage, hotelId, templateKey, count) {
+  const plan = demoUnitPlan(templateKey, count);
+  if (!plan) return 0;
+  const types = await tx.roomType.findMany({ where: { hotelId, deletedAt: null }, select: { id: true, code: true } });
+  const typeId = (code) => {
+    const id = types.find((type) => type.code === code)?.id;
+    if (!id) throw new Error(`Demo kurulumu: ${code} oda tipi açılmamış`);
+    return id;
+  };
+  let opened = 0;
+  if (plan.kind === 'DORMITORY') {
+    for (const room of plan.rooms) {
+      await openDormRoom(tx, stage, hotelId, { number: room.number, floor: room.floor, gender: room.gender, roomTypeId: typeId(room.roomTypeCode), bedCount: room.bedCount }, DEMO_ACTOR);
+      opened += room.bedCount;
+    }
+  } else {
+    for (const { code, name, roomTypeCode, from, count: size, ...measures } of plan.piers) {
+      const pier = await openPier(tx, stage, hotelId, { code, name }, DEMO_ACTOR);
+      const numbers = Array.from({ length: size }, (_, index) => String(from + index));
+      opened += (await openBerths(tx, stage, hotelId, { pierId: pier.id, roomTypeId: typeId(roomTypeCode), numbers, hasWater: true, ...measures })).length;
+    }
+  }
+  return opened;
 }
 
 /** @param {{ name: string, email: string, hotelName: string }} to @param {{ password: string, loginUrl: string, expiresAt: string }} credentials */
@@ -211,8 +250,9 @@ async function provisionDemo(request, now) {
     try {
       const hotel = await writeWithEvents(async (tx, stage) => {
         const created = await tx.hotel.create({ data: { name: request.hotelName, code: newHotelCode(), isDemo: true, demoExpiresAt: expiresAt } });
-        const session = await tx.setupSession.create({ data: { hotelId: created.id, startedBy: 'demo', draft, step: 'MODULES' } });
-        await applySetupDraft(tx, stage, { hotel: created, session, actorEmail: 'demo', grantModules: true });
+        const session = await tx.setupSession.create({ data: { hotelId: created.id, startedBy: DEMO_ACTOR, draft, step: 'MODULES' } });
+        await applySetupDraft(tx, stage, { hotel: created, session, actorEmail: DEMO_ACTOR, grantModules: true });
+        await openDemoUnits(tx, stage, created.id, template.key, demoRoomCount(request.roomsBand));
         await tx.setupSession.update({ where: { id: session.id }, data: { status: 'COMPLETED', step: 'SUMMARY', completedAt: now } });
         try {
           await tx.user.create({ data: { hotelId: created.id, email: request.email, name: request.name, role: 'ADMIN', passwordHash } });

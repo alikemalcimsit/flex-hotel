@@ -160,6 +160,29 @@ async function createBeds(tx, stage, hotelId, room, labels, roomTypeId) {
 }
 
 /**
+ * Oda ve yataklarını verilen transaction içinde açar (yurt ekranı ve demo kurulumu aynı yoldan geçer). Türü çağıran denetler.
+ * @param {any} tx @param {Function} stage @param {string} hotelId @param {any} input `dormRoomCreateSchema` çıktısı
+ * @param {string} actor
+ * @returns {Promise<string>} yurt odasının kimliği
+ */
+export async function openDormRoom(tx, stage, hotelId, input, actor) {
+  await assertBedType(tx, hotelId, input.roomTypeId);
+  const room = await tx.dormRoom.create({
+    data: { hotelId, number: input.number, floor: input.floor, block: input.block ?? null, gender: input.gender, notes: input.notes ?? null, createdBy: actor },
+  });
+  const beds = await createBeds(tx, stage, hotelId, room, bedLabels(input.bedCount), input.roomTypeId);
+  await recordAudit(tx, {
+    hotelId,
+    entity: 'DormRoom',
+    entityId: room.id,
+    action: 'CREATE',
+    after: { number: room.number, floor: room.floor, block: room.block, gender: room.gender, beds: beds.map((bed) => bed.number) },
+  });
+  await stageDormChange(stage, hotelId, 'ROOM', room.id);
+  return room.id;
+}
+
+/**
  * Oda ve yataklarını açar.
  * @param {string} hotelId @param {any} input `dormRoomCreateSchema` çıktısı
  */
@@ -168,22 +191,7 @@ export async function createDormRoom(hotelId, input) {
   const actor = currentActor();
   let id;
   try {
-    id = await writeWithEvents(async (tx, stage) => {
-      await assertBedType(tx, hotelId, input.roomTypeId);
-      const room = await tx.dormRoom.create({
-        data: { hotelId, number: input.number, floor: input.floor, block: input.block ?? null, gender: input.gender, notes: input.notes ?? null, createdBy: actor },
-      });
-      const beds = await createBeds(tx, stage, hotelId, room, bedLabels(input.bedCount), input.roomTypeId);
-      await recordAudit(tx, {
-        hotelId,
-        entity: 'DormRoom',
-        entityId: room.id,
-        action: 'CREATE',
-        after: { number: room.number, floor: room.floor, block: room.block, gender: room.gender, beds: beds.map((bed) => bed.number) },
-      });
-      await stageDormChange(stage, hotelId, 'ROOM', room.id);
-      return room.id;
-    });
+    id = await writeWithEvents((tx, stage) => openDormRoom(tx, stage, hotelId, input, actor));
   } catch (error) {
     rethrowPrismaError(error, { uniqueMessage: `"${input.number}" numaralı oda (ya da yatak numarası) zaten var` });
   }

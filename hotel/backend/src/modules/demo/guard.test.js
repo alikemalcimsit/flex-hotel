@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEMO_QUOTAS, DEMO_RESTRICTED_PREFIXES, demoQuotaKind, isRestrictedDemoRequest } from './guard.js';
+import { DEMO_QUOTAS, DEMO_RESTRICTED_PREFIXES, demoQuotaDemand, demoQuotaKind, isRestrictedDemoRequest } from './guard.js';
 
 describe('demo koruması (saf kurallar)', () => {
   it('dış bağlantı ayarlarına yazma kısıtlı, okuma serbest', () => {
@@ -29,5 +29,23 @@ describe('demo koruması (saf kurallar)', () => {
     assert.equal(demoQuotaKind('PUT', '/rooms/abc'), null);
     assert.equal(demoQuotaKind('POST', '/rooms/abc/status'), null);
     assert.ok(DEMO_QUOTAS.rooms >= 60, 'en büyük örnek tesis (61+ → 60 oda) kotaya takılmaz');
+  });
+
+  it('yurt yatağı ve marina bağlama yeri açan uçlar da oda kotasına girer', () => {
+    for (const pattern of ['/dormitory/rooms', '/dormitory/rooms/:id/beds', '/marina/berths', '/marina/berths/bulk']) {
+      assert.equal(demoQuotaKind('POST', pattern), 'rooms', pattern);
+    }
+    assert.equal(demoQuotaKind('GET', '/dormitory/rooms'), null);
+    assert.equal(demoQuotaKind('PATCH', '/marina/berths/:id'), null);
+  });
+
+  it('toplu açılış gövdedeki adet kadar kota tüketir; okunamayan adet 1 sayılır', () => {
+    assert.equal(demoQuotaDemand('/rooms', {}), 1);
+    assert.equal(demoQuotaDemand('/dormitory/rooms', { bedCount: 4 }), 4);
+    assert.equal(demoQuotaDemand('/dormitory/rooms/:id/beds', { count: '3' }), 3);
+    assert.equal(demoQuotaDemand('/marina/berths/bulk', { count: 150 }), 150);
+    assert.equal(demoQuotaDemand('/marina/berths/bulk', { count: 'x' }), 1);
+    assert.equal(demoQuotaDemand('/marina/berths/bulk', null), 1);
+    assert.equal(demoQuotaDemand('/marina/berths', { count: 50 }), 1, 'tekli uçta adet alanı yok sayılır');
   });
 });

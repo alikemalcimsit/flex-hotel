@@ -124,14 +124,63 @@ export async function convertDemo(id, { code, packageId }, who, now = new Date()
     const { hotel } = await createHotelFromTemplate(tx, { identity, source, copy: ['GENERAL', 'ROOM_TYPES', 'TAXES', 'SEASONS', 'ROLE_MATRIX'], groupId: null });
     await tx.hotel.update({ where: { id: hotel.id }, data: { vertical: source.vertical, checkInTime: source.checkInTime, checkOutTime: source.checkOutTime } });
 
-    const [oldTypes, newTypes, rooms] = await Promise.all([
+    const [oldTypes, newTypes, rooms, dormRooms, piers] = await Promise.all([
       tx.roomType.findMany({ where: { hotelId: source.id, deletedAt: null }, select: { id: true, code: true } }),
       tx.roomType.findMany({ where: { hotelId: hotel.id }, select: { id: true, code: true } }),
-      tx.room.findMany({ where: { hotelId: source.id, deletedAt: null }, select: { number: true, floor: true, roomTypeId: true } }),
+      tx.room.findMany({ where: { hotelId: source.id, deletedAt: null }, select: { id: true, number: true, floor: true, roomTypeId: true, dormRoomId: true, bedLabel: true } }),
+      tx.dormRoom.findMany({ where: { hotelId: source.id, deletedAt: null }, select: { id: true, number: true, floor: true, block: true, gender: true, notes: true } }),
+      tx.marinaPier.findMany({ where: { hotelId: source.id, deletedAt: null }, select: { id: true, code: true, name: true, notes: true } }),
     ]);
     const newIdByCode = new Map(newTypes.map((type) => [type.code, type.id]));
     const codeByOldId = new Map(oldTypes.map((type) => [type.id, type.code]));
-    await tx.room.createMany({ data: rooms.map((room) => ({ hotelId: hotel.id, number: room.number, floor: room.floor, roomTypeId: newIdByCode.get(codeByOldId.get(room.roomTypeId)) })) });
+
+    // Yurt odaları ve iskeleler de taşınır: yatak / bağlama yeri çekirdek odaya bağlıdır; düz oda kopyası yatak ve iskele
+    // planında görünmez ama ön büroda satılabilir sayılırdı.
+    const newDormIds = new Map();
+    for (const room of dormRooms) {
+      const created = await tx.dormRoom.create({ data: { hotelId: hotel.id, number: room.number, floor: room.floor, block: room.block, gender: room.gender, notes: room.notes, createdBy: who }, select: { id: true } });
+      newDormIds.set(room.id, created.id);
+    }
+    const newPierIds = new Map();
+    for (const pier of piers) {
+      const created = await tx.marinaPier.create({ data: { hotelId: hotel.id, code: pier.code, name: pier.name, notes: pier.notes, createdBy: who }, select: { id: true } });
+      newPierIds.set(pier.id, created.id);
+    }
+    const copiedRooms = await tx.room.createManyAndReturn({
+      data: rooms.map((room) => ({
+        hotelId: hotel.id,
+        number: room.number,
+        floor: room.floor,
+        roomTypeId: newIdByCode.get(codeByOldId.get(room.roomTypeId)),
+        dormRoomId: room.dormRoomId ? (newDormIds.get(room.dormRoomId) ?? null) : null,
+        bedLabel: room.dormRoomId && newDormIds.has(room.dormRoomId) ? room.bedLabel : null,
+      })),
+      select: { id: true, number: true },
+    });
+    if (piers.length > 0) {
+      const newRoomIdByNumber = new Map(copiedRooms.map((room) => [room.number, room.id]));
+      const numberByOldRoomId = new Map(rooms.map((room) => [room.id, room.number]));
+      const berths = await tx.marinaBerth.findMany({ where: { hotelId: source.id, deletedAt: null, pierId: { in: [...newPierIds.keys()] } } });
+      await tx.marinaBerth.createMany({
+        data: berths
+          .filter((berth) => newRoomIdByNumber.has(numberByOldRoomId.get(berth.roomId)))
+          .map((berth) => ({
+            roomId: newRoomIdByNumber.get(numberByOldRoomId.get(berth.roomId)),
+            hotelId: hotel.id,
+            pierId: newPierIds.get(berth.pierId),
+            number: berth.number,
+            sortKey: berth.sortKey,
+            maxLength: berth.maxLength,
+            maxBeam: berth.maxBeam,
+            maxDraft: berth.maxDraft,
+            powerAmps: berth.powerAmps,
+            hasWater: berth.hasWater,
+            electricMeterNo: berth.electricMeterNo,
+            waterMeterNo: berth.waterMeterNo,
+            notes: berth.notes,
+          })),
+      });
+    }
 
     if (packageId) {
       await tx.hotelSubscription.update({ where: { hotelId: hotel.id }, data: { packageId, extraModules: [], removedModules: [], status: 'ACTIVE', trialEndsAt: null, validTo: null, updatedBy: who } });
@@ -139,7 +188,7 @@ export async function convertDemo(id, { code, packageId }, who, now = new Date()
     await tx.user.updateMany({ where: { hotelId: source.id, isActive: true }, data: { hotelId: hotel.id } });
     await tx.hotel.update({ where: { id: source.id }, data: { demoExpiresAt: now } });
     await tx.demoRequest.update({ where: { id }, data: { convertedHotelId: hotel.id, expiresAt: now } });
-    await recordAudit(tx, { hotelId: hotel.id, entity: 'Hotel', entityId: hotel.id, action: 'CREATE', after: { convertedFromDemo: id, by: who, rooms: rooms.length } });
+    await recordAudit(tx, { hotelId: hotel.id, entity: 'Hotel', entityId: hotel.id, action: 'CREATE', after: { convertedFromDemo: id, by: who, rooms: rooms.length, dormRooms: dormRooms.length, piers: piers.length } });
     await stage('demo.converted', { hotelId: source.id, demoRequestId: id, convertedHotelId: hotel.id });
     await audit(tx, who, 'demo.converted', request, { convertedHotelId: hotel.id, code, packageId });
     return hotel;
