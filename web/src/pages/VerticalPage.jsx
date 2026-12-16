@@ -98,8 +98,8 @@ export default function VerticalPage() {
             <p className="section-label shiny-sec">Tanıtım</p>
             <h2 className="section-heading">FlexHotel'i izleyin</h2>
             <p className="-mt-4 mb-8 max-w-3xl leading-relaxed text-ink-muted md:text-lg">
-              Her ekran gerçek uygulamadan, demo otelde çekildi. Genel tanıtımla başlayın, sonra
-              merak ettiğiniz bölümü seçin.
+              Her ekran gerçek uygulamadan, demo otelimizde çekildi. Vaktiniz azsa “Bir misafirin
+              yolculuğu”yla başlayın: iki dakikada bütün oteli görürsünüz.
             </p>
             <VideoShowcase />
           </div>

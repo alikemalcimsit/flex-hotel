@@ -141,6 +141,7 @@ export default function VideoPlayer({
   autoStart = false,
   focusToken = 0,
   keyScopeRef,
+  vertical = false,
 }) {
   const wrapRef = useRef(null)
   const videoRef = useRef(null)
@@ -482,7 +483,11 @@ export default function VideoPlayer({
       aria-label={`Video oynatıcı: ${title}`}
       aria-keyshortcuts="Space K J L ArrowLeft ArrowRight M F N"
       className={`group/player relative isolate overflow-hidden bg-black outline-none focus-visible:ring-2 focus-visible:ring-sec ${
-        fullscreen ? 'h-full w-full' : 'aspect-video w-full rounded-xl'
+        fullscreen
+          ? 'h-full w-full'
+          : vertical
+            ? 'mx-auto aspect-[9/16] h-[min(78vh,860px)] max-w-full rounded-xl'
+            : 'aspect-video w-full rounded-xl'
       } ${controlsVisible ? '' : 'cursor-none'}`}
       onPointerMove={(e) => {
         lastPointer.current = e.pointerType
