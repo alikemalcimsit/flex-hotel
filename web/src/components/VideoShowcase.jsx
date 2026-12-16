@@ -85,8 +85,8 @@ export default function VideoShowcase() {
             <p className="text-sm text-ink-muted">
               {labelOf(active.category)} · {formatDuration(active.seconds)}
             </p>
-            <h3 className="mt-1 text-2xl font-medium text-ink">{active.title}</h3>
-            <p className="mt-1 max-w-2xl leading-relaxed text-ink-muted">{active.summary}</p>
+            <h3 lang={active.lang} className="mt-1 text-2xl font-medium text-ink">{active.title}</h3>
+            <p lang={active.lang} className="mt-1 max-w-2xl leading-relaxed text-ink-muted">{active.summary}</p>
           </div>
           {next ? (
             <button type="button" className="tpl-btn shrink-0" onClick={() => select(index + 1, { scroll: false })}>
@@ -176,7 +176,7 @@ export default function VideoShowcase() {
                     <span className={`block text-sm ${current ? 'text-sec' : 'text-ink-muted'}`}>
                       {current ? 'Şimdi oynatıcıda' : `${pos + 1}. video`}
                     </span>
-                    <span className={`mt-1 block leading-snug text-ink ${video.vertical ? 'text-base' : 'text-lg'}`}>
+                    <span lang={video.lang} className={`mt-1 block leading-snug text-ink ${video.vertical ? 'text-base' : 'text-lg'}`}>
                       {video.title}
                     </span>
                   </span>

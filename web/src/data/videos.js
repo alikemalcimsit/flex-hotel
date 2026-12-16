@@ -15,9 +15,10 @@ export const CATEGORIES = [
   { key: 'operasyon', label: 'Misafir ve operasyon' },
   { key: 'yonetim', label: 'Finans ve yönetim' },
   { key: 'kisa', label: 'Kısa videolar', note: 'Telefon için dikey, yarım dakikalık' },
+  { key: 'english', label: 'In English', note: 'İngilizce anlatım, İngilizce ekranlar' },
 ]
 
-/** `vertical`: 9:16 kısa video (sosyal medya). Liste bölüm sırasıyla dizili olmalı (bkz. videos.test.js). */
+/** `vertical`: 9:16 kısa video (sosyal medya). `lang`: Türkçe değilse başlık/özet dili (ekran okuyucu için). Liste bölüm sırasıyla dizili olmalı (bkz. videos.test.js). */
 export const VIDEOS = [
   { category: 'genel', slug: '00-flexhotel-nedir', title: 'FlexHotel nedir?', summary: 'Otelin tamamı tek yazılımda: ön büro, satış, restoran, muhasebe ve misafir aynı veriden.', seconds: 125 },
   { category: 'genel', slug: '14-misafirin-yolculugu', title: 'Bir misafirin yolculuğu', summary: 'Gece gelen bir mesajdan çıkıştaki faturaya, bir misafirin otelinizdeki bütün yolculuğu.', seconds: 101 },
@@ -44,6 +45,7 @@ export const VIDEOS = [
   { category: 'kisa', slug: '23-kisa-bugun-ne-kazandik', title: 'Bugün ne kazandık?', summary: 'Cevabı ay sonunu beklemiyor.', seconds: 26, vertical: true },
   { category: 'kisa', slug: '24-kisa-oda-hazir-mi', title: 'Oda hazır mı?', summary: 'Resepsiyon artık kat görevlisini aramadan biliyor.', seconds: 26, vertical: true },
   { category: 'kisa', slug: '25-kisa-kacan-hesap-yok', title: 'Kaçan hesap yok', summary: 'Restorandan odaya yazılan hiçbir hesap kaybolmaz.', seconds: 26, vertical: true },
+  { category: 'english', slug: '30-en-what-is-flexhotel', title: 'What is FlexHotel?', summary: 'Your whole hotel in one system: front office, sales, restaurant, accounting and guests on the same data.', seconds: 133, lang: 'en' },
 ]
 
 /** 125 -> "2:05" */
