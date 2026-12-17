@@ -173,7 +173,7 @@ function KpiGrid({ data, can }) {
         tone={arrivals.late > 0 ? 'danger' : arrivals.unassigned > 0 ? 'warning' : 'neutral'}
         lines={[
           t('dashboard.kpi.checkedInToday', { count: arrivals.checkedIn }),
-          arrivals.unassigned > 0 ? t('dashboard.kpi.unassigned', { count: arrivals.unassigned }) : t('dashboard.kpi.allAssigned'),
+          arrivals.unassigned === 1 ? t('dashboard.kpi.unassignedOne') : arrivals.unassigned > 0 ? t('dashboard.kpi.unassigned', { count: arrivals.unassigned }) : t('dashboard.kpi.allAssigned'),
           ...(arrivals.late > 0 ? [t('dashboard.kpi.lateArrivals', { count: arrivals.late })] : []),
         ]}
         to={staysLink ? '/on-buro/gelecekler' : null}

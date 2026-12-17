@@ -72,6 +72,7 @@ export default Object.freeze({
   'frontDesk.arrivals.noRoom': 'No room assigned',
   'frontDesk.arrivals.lateArrival': 'Late arrival',
   'frontDesk.arrivals.unassignedNote': '{count} arriving guests have no room yet; one can be chosen at check-in.',
+  'frontDesk.arrivals.unassignedNoteOne': '1 arriving guest has no room yet; one can be chosen at check-in.',
   'frontDesk.arrivals.emptyExpected': 'No arrivals expected today',
   'frontDesk.arrivals.emptyCheckedIn': 'No check-ins yet today',
   'frontDesk.arrivals.checkIn': 'Check in',

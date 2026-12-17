@@ -94,7 +94,9 @@ export function ArrivalsTab() {
       />
       {expected && summary?.arrivals.unassigned > 0 && (
         <p className="text-sm text-warning-ink">
-          {t('frontDesk.arrivals.unassignedNote', { count: summary.arrivals.unassigned })}
+          {summary.arrivals.unassigned === 1
+            ? t('frontDesk.arrivals.unassignedNoteOne')
+            : t('frontDesk.arrivals.unassignedNote', { count: summary.arrivals.unassigned })}
         </p>
       )}
       <DataTable

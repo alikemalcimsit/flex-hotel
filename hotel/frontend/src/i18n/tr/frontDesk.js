@@ -71,6 +71,7 @@ export default Object.freeze({
   'frontDesk.arrivals.noRoom': 'Oda verilmedi',
   'frontDesk.arrivals.lateArrival': 'Geç geliyor',
   'frontDesk.arrivals.unassignedNote': '{count} gelecek misafirin odası henüz verilmedi; girişte seçilebilir.',
+  'frontDesk.arrivals.unassignedNoteOne': '1 gelecek misafirin odası henüz verilmedi; girişte seçilebilir.',
   'frontDesk.arrivals.emptyExpected': 'Bugün girişi beklenen misafir yok',
   'frontDesk.arrivals.emptyCheckedIn': 'Bugün henüz giriş yapılmadı',
   'frontDesk.arrivals.checkIn': 'Giriş yap',

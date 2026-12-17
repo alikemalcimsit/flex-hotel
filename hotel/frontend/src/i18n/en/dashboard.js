@@ -45,6 +45,7 @@ export default Object.freeze({
   'dashboard.kpi.expected': 'expected',
   'dashboard.kpi.checkedInToday': 'Checked in today: {count}',
   'dashboard.kpi.unassigned': '{count} guests have no room assigned',
+  'dashboard.kpi.unassignedOne': '1 guest has no room assigned',
   'dashboard.kpi.allAssigned': 'All rooms assigned',
   'dashboard.kpi.lateArrivals': '{count} guests expected since yesterday (possible no-show)',
   'dashboard.kpi.departures': 'Departures',

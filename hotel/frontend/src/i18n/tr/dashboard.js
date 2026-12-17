@@ -38,6 +38,7 @@ export default Object.freeze({
   'dashboard.kpi.expected': 'bekleniyor',
   'dashboard.kpi.checkedInToday': 'Bugün giriş yapan: {count}',
   'dashboard.kpi.unassigned': '{count} misafirin odası verilmedi',
+  'dashboard.kpi.unassignedOne': '1 misafirin odası verilmedi',
   'dashboard.kpi.allAssigned': 'Hepsinin odası verildi',
   'dashboard.kpi.lateArrivals': '{count} misafir dünden beri bekleniyor (gelmedi adayı)',
   'dashboard.kpi.departures': 'Gidecekler',
