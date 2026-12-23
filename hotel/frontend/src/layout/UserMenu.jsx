@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
 import { initialsFor } from './initials.js';
@@ -7,9 +8,8 @@ import { UserPreferences } from './UserPreferences.jsx';
 /**
  * Üst bardaki kullanıcı menüsü — Spark Admin'in profil açılır menüsü.
  *
- * Şablonda "Hesabım / Ayarlar / Ekranı kilitle" vardı; panelde bu ekranların
- * karşılığı yok, işe yaramayan bağlantı konmadı. Menüde gerçekte olan: kim
- * olarak girildiği, arayüz dili / gösterim para birimi (modül 60) ve çıkış.
+ * Menüde: kim olarak girildiği, arayüz dili / gösterim para birimi (modül 60),
+ * Hesabım (şifre, iki adımlı giriş, açık oturumlar — modül 71) ve çıkış.
  *
  * Klavye: açılınca odak ilk maddeye gider; Esc kapatıp düğmeye döner; Tab ile
  * dışarı çıkınca ya da dışarı tıklanınca kapanır.
@@ -93,8 +93,17 @@ export function UserMenu({ name, email, roleLabel, onLogout }) {
           </div>
           <UserPreferences />
           <div id={menuId} role="menu" aria-labelledby={buttonId} className="pt-1.5">
-            <button
+            <Link
               ref={firstItemRef}
+              to="/hesabim"
+              role="menuitem"
+              onClick={() => setIsOpen(false)}
+              className="flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none"
+            >
+              <Icon name="lock" className="size-[18px]" />
+              {t('auth.account.menu')}
+            </Link>
+            <button
               type="button"
               role="menuitem"
               onClick={() => {

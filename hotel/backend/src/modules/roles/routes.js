@@ -1,5 +1,6 @@
 import { matrixUpdateSchema } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
+import { requireRecentAuth } from '../../lib/sessions.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import * as service from './service.js';
 
@@ -17,7 +18,8 @@ export async function roleRoutes(app) {
     data: await service.getMatrix(request.hotelId),
   }));
 
-  app.put('/permissions', { ...manage, schema: { body: matrixUpdateSchema } }, async (request) => ({
+  // Yetki dağıtan işlem: yakın zamanda doğrulanmış şifre ister (modül 71).
+  app.put('/permissions', { preValidation: [...manage.preValidation, requireRecentAuth], schema: { body: matrixUpdateSchema } }, async (request) => ({
     success: true,
     data: await service.setMatrix(request.hotelId, request.body),
   }));

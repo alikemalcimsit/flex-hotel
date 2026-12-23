@@ -1,37 +1,76 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { ROLES, ROLE_LABELS, resetPasswordSchema, updateUserSchema, userInputSchema } from '@hotelos/hotel-contracts';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { MIN_PASSWORD_LENGTH, ROLES, ROLE_LABELS, resetPasswordSchema, updateUserSchema, userInputSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { Toolbar } from '../../components/Toolbar.jsx';
 import { useT } from '../../i18n/index.jsx';
-import { apiPost } from '../../lib/api.js';
+import { api, apiPost } from '../../lib/api.js';
+import { formatDateTime } from '../../lib/format.js';
+import { PERMISSIONS, useCan } from '../../lib/permissions.js';
+import { securityKeys } from '../../lib/security.js';
 import { useCrudResource } from '../../lib/useCrudResource.js';
 import { validateWith } from '../../lib/validate.js';
+import { useAuthStore } from '../../store/auth.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { UserSecurityModal } from './UserSecurityModal.jsx';
 
 /** Rol adı (etkin dilde; `layout.role.*`). @param {(key: string, fallback?: string) => string} t @param {string} role */
 const roleLabel = (t, role) => t(`layout.role.${role}`, ROLE_LABELS[role] ?? role);
+const ADMIN_ROLE = 'ADMIN';
 const EMPTY = { email: '', name: '', role: 'FRONT_DESK', password: '', isActive: true };
 
-/** Kullanıcı yönetimi (modül 2). Ayarlar altındaki liste + form deseni. */
+/** Şifre alanının ipucu: otelin en kısa şifre kuralı (Ayarlar → Güvenlik). */
+function usePasswordHint() {
+  const t = useT();
+  const { data } = useQuery({ queryKey: securityKeys.own, queryFn: () => api('/auth/security') });
+  return t('settings.users.passwordPlaceholder', { min: data?.minPasswordLength ?? MIN_PASSWORD_LENGTH });
+}
+
+/** Kullanıcı yönetimi (modül 2) ve kişilerin güvenliği (modül 71). Ayarlar altındaki liste + form deseni. */
 export function UsersTab() {
   const t = useT();
   const resource = useCrudResource({ basePath: '/users', queryKey: ['users'], labels: { singular: 'Kullanıcı' } });
   const [editing, setEditing] = useState(null);
   const [resetting, setResetting] = useState(null);
+  const [securityId, setSecurityId] = useState(null);
+  const currentUser = useAuthStore((s) => s.user);
+  const canManageUsers = useCan()(PERMISSIONS.USERS_MANAGE);
+  /** Yönetici hesabına yalnız yönetici dokunur (sunucu da reddeder). */
+  const canManage = (row) => canManageUsers && (row.role !== ADMIN_ROLE || currentUser?.role === ADMIN_ROLE);
+  // Pencere listedeki güncel satırı okur: kilit açılınca uyarı kendiliğinden kalkar.
+  const securityUser = resource.rows.find((row) => row.id === securityId);
 
   const columns = [
-    { key: 'name', header: t('settings.common.name'), className: 'font-semibold' },
-    { key: 'email', header: t('settings.common.email'), render: (row) => <span className="text-ink-soft">{row.email}</span> },
-    { key: 'role', header: t('settings.users.role'), render: (row) => roleLabel(t, row.role) },
+    {
+      key: 'name',
+      header: t('settings.common.name'),
+      render: (row) => (
+        <>
+          <span className="block font-semibold">{row.name}</span>
+          <span className="block text-ink-soft">{row.email}</span>
+        </>
+      ),
+    },
+    { key: 'role', header: t('settings.users.role'), render: (row) => <span className="whitespace-nowrap">{roleLabel(t, row.role)}</span> },
     {
       key: 'isActive',
       header: t('settings.common.status'),
       render: (row) =>
         row.isActive ? <Badge tone="success">{t('settings.common.active')}</Badge> : <Badge tone="neutral">{t('settings.common.inactive')}</Badge>,
     },
+    {
+      key: 'security',
+      header: t('settings.users.twoFactor'),
+      render: (row) => (
+        <span className="flex flex-wrap gap-1.5">
+          {row.twoFactorEnabled ? <Badge tone="success">{t('auth.twoFactor.on')}</Badge> : <Badge tone="neutral">{t('auth.twoFactor.off')}</Badge>}
+          {row.lockedUntil && <Badge tone="danger">{t('settings.users.locked')}</Badge>}
+        </span>
+      ),
+    },
+    { key: 'lastSeenAt', header: t('settings.users.lastSeen'), render: (row) => <span className="whitespace-nowrap text-ink-muted">{formatDateTime(row.lastSeenAt)}</span> },
   ];
 
   const toggleActive = (row) =>
@@ -50,9 +89,11 @@ export function UsersTab() {
     <div className="flex flex-col gap-5">
       <Toolbar
         actions={
-          <Button icon="plus" onClick={() => setEditing(EMPTY)}>
-            {t('settings.users.new')}
-          </Button>
+          canManageUsers && (
+            <Button icon="plus" onClick={() => setEditing(EMPTY)}>
+              {t('settings.users.new')}
+            </Button>
+          )
         }
       >
         <Input
@@ -79,20 +120,24 @@ export function UsersTab() {
         emptyHint={t('settings.users.emptyHint')}
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
-              {t('settings.common.edit')}
+            <Button variant="outline" size="sm" icon="key" onClick={() => setSecurityId(row.id)}>
+              {t('settings.users.security')}
             </Button>
-            <Button variant="outline" size="sm" icon="lock" onClick={() => setResetting(row)}>
-              {t('settings.users.password')}
-            </Button>
-            <Button
-              variant={row.isActive ? 'dangerSoft' : 'outline'}
-              size="sm"
-              disabled={resource.updateMutation.isPending}
-              onClick={() => toggleActive(row)}
-            >
-              {row.isActive ? t('settings.users.deactivate') : t('settings.users.activate')}
-            </Button>
+            {canManage(row) && (
+              <>
+                <Button variant="outline" size="sm" icon="pencil" onClick={() => setEditing(row)}>
+                  {t('settings.common.edit')}
+                </Button>
+                <Button
+                  variant={row.isActive ? 'dangerSoft' : 'outline'}
+                  size="sm"
+                  disabled={resource.updateMutation.isPending}
+                  onClick={() => toggleActive(row)}
+                >
+                  {row.isActive ? t('settings.users.deactivate') : t('settings.users.activate')}
+                </Button>
+              </>
+            )}
           </div>
         )}
       />
@@ -111,6 +156,15 @@ export function UsersTab() {
         />
       )}
 
+      {securityUser && (
+        <UserSecurityModal
+          user={securityUser}
+          isSelf={securityUser.id === currentUser?.id}
+          canManage={canManage(securityUser)}
+          onResetPassword={() => setResetting(securityUser)}
+          onClose={() => setSecurityId(null)}
+        />
+      )}
       {resetting && <PasswordResetModal user={resetting} onClose={() => setResetting(null)} />}
     </div>
   );
@@ -118,6 +172,7 @@ export function UsersTab() {
 
 function UserFormModal({ initial, onSubmit, onClose, isPending }) {
   const t = useT();
+  const passwordHint = usePasswordHint();
   const roleOptions = ROLES.map((role) => ({ value: role, label: roleLabel(t, role) }));
   const isEdit = Boolean(initial.id);
   const [form, setForm] = useState({
@@ -137,7 +192,7 @@ function UserFormModal({ initial, onSubmit, onClose, isPending }) {
 
   function handleSubmit(event) {
     event.preventDefault();
-    // Düzenlemede şifre yok; ayrı "Şifre" aksiyonu var. expectedUpdatedAt
+    // Düzenlemede şifre yok; Güvenlik penceresinden sıfırlanır. expectedUpdatedAt
     // optimistic lock için forma girilmeden eklenir.
     const result = isEdit
       ? validateWith(updateUserSchema, {
@@ -210,7 +265,7 @@ function UserFormModal({ initial, onSubmit, onClose, isPending }) {
             value={form.password}
             onChange={setField('password')}
             error={errors.password}
-            placeholder={t('settings.users.passwordPlaceholder')}
+            placeholder={passwordHint}
           />
         )}
       </form>
@@ -220,6 +275,7 @@ function UserFormModal({ initial, onSubmit, onClose, isPending }) {
 
 function PasswordResetModal({ user, onClose }) {
   const t = useT();
+  const passwordHint = usePasswordHint();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
@@ -274,7 +330,7 @@ function PasswordResetModal({ user, onClose }) {
             setError('');
           }}
           error={error}
-          placeholder={t('settings.users.passwordPlaceholder')}
+          placeholder={passwordHint}
         />
       </form>
       <Alert tone="info" className="mt-4">

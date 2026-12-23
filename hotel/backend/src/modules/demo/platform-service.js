@@ -5,6 +5,8 @@ import { DEMO_MAX_EXTEND_DAYS, demoPhase } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
+import { clearAttempts, loginThrottleKey } from '../../lib/login-throttle.js';
+import { closeSessions } from '../../lib/sessions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { createHotelFromTemplate } from '../chain/hotels.js';
 import { createLead } from '../sales/service.js';
@@ -251,8 +253,15 @@ export async function resetDemoPassword(id, who) {
   const user = await prisma.user.findFirst({ where: { hotelId: request.hotelId, role: 'ADMIN', isActive: true }, orderBy: { createdAt: 'asc' } });
   if (!user) throw new NotFoundError('Demo yöneticisi bulunamadı');
   const password = randomBytes(12).toString('base64url');
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
-  await prisma.refreshToken.deleteMany({ where: { userId: user.id } });
+  const passwordHash = await bcrypt.hash(password, 10);
+  // Yeni şifre tek başına yetsin: açık oturumlar kapanır, kurulmuş iki adımlı giriş ve deneme kilidi kalkar.
+  await writeWithEvents(async (tx, stage, afterCommit) => {
+    await tx.user.update({ where: { id: user.id }, data: { passwordHash, passwordChangedAt: new Date() } });
+    await closeSessions(tx, stage, afterCommit, { userId: user.id, hotelId: user.hotelId, reason: 'PASSWORD_CHANGED', by: who });
+    await tx.userTwoFactor.deleteMany({ where: { userId: user.id } });
+    await tx.userRecoveryCode.deleteMany({ where: { userId: user.id } });
+  });
+  await clearAttempts(loginThrottleKey(user.email));
   await audit(prisma, who, 'demo.password_reset', request);
   return { email: user.email, password };
 }

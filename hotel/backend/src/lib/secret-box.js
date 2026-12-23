@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { AppError } from './errors.js';
 
 /**
@@ -90,4 +90,16 @@ export function openSecret(sealed, env = process.env) {
       { statusCode: 409, code: 'SECRET_UNREADABLE' },
     );
   }
+}
+
+/**
+ * Anahtarlı özet (HMAC-SHA256): kısa, tahmin edilebilir değerler (iki adımlı girişin yedek kodları) için. Veritabanı sızsa bile
+ * anahtar olmadan deneme yapılamaz. `context` farklı kullanımların özetlerini ayırır.
+ *
+ * @param {string} value
+ * @param {string} context
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function keyedDigest(value, context, env = process.env) {
+  return createHmac('sha256', requireKey(env)).update(`${context}:${value}`).digest('hex');
 }

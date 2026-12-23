@@ -36,19 +36,6 @@ export function membershipRole(userId, hotelId) {
 }
 
 /**
- * Erişim token'ının o anki rolü: ana otelin token'ında rol token'dan (15 dk ömürlü), başka otelin token'ında her seferinde
- * erişimden okunur; erişim yoksa `null`. HTTP isteği (`app.js`) ve soket bağlantısı (`server.js`) aynı kuralı kullanır.
- * Ana otel bilgisi olmayan eski token'lar ana otelindir.
- *
- * @param {{ userId: string, hotelId: string, homeHotelId?: string, role: string }} payload
- * @returns {Promise<string | null>}
- */
-export async function sessionRole(payload) {
-  const homeHotelId = payload.homeHotelId ?? payload.hotelId;
-  return homeHotelId === payload.hotelId ? payload.role : membershipRole(payload.userId, payload.hotelId);
-}
-
-/**
  * Kullanıcının bir oteldeki rolü (ana otelse kaydın rolü). Önbelleksiz: yazma yollarında (oturum açma, otel geçişi,
  * token yenileme) kullanılır.
  *

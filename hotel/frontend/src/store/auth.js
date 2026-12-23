@@ -5,30 +5,29 @@ import { offlineSnapshots } from '../lib/offlineSnapshot.js';
 
 const STORAGE_KEY = 'hotelos.auth';
 
-/** Boş oturum. */
 /**
+ * Oturumun alanları; eksikse boş değerleri (eski kayıtlı oturum da okunabilsin).
  * `modules`: otelin açık modül anahtarları (modül 72; `null` = bilinmiyor → hepsi görünür: eski kayıtlı oturum ya da sunucu
- * henüz göndermiyor). `license`: kısa özet (paket adı, durum, kalan gün).
+ * henüz göndermiyor). `license`: kısa özet (paket adı, durum, kalan gün). `security` (modül 71): bu cihazın oturumu ve iki
+ * adımlı giriş durumu; `null` = eski kayıtlı oturum, ilk yenilemede dolar.
  */
-const EMPTY = { user: null, permissions: [], hotel: null, hotelCount: 1, modules: null, license: null, accessToken: null, refreshToken: null };
+const sessionFields = (source) => ({
+  user: source?.user ?? null,
+  permissions: source?.permissions ?? [],
+  hotel: source?.hotel ?? null,
+  hotelCount: source?.hotelCount ?? 1,
+  modules: Array.isArray(source?.modules) ? source.modules : null,
+  license: source?.license ?? null,
+  security: source?.security ?? null,
+  accessToken: source?.accessToken ?? null,
+  refreshToken: source?.refreshToken ?? null,
+});
 
 function readStored() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...EMPTY };
-    const parsed = JSON.parse(raw);
-    return {
-      user: parsed.user ?? null,
-      permissions: parsed.permissions ?? [],
-      hotel: parsed.hotel ?? null,
-      hotelCount: parsed.hotelCount ?? 1,
-      modules: Array.isArray(parsed.modules) ? parsed.modules : null,
-      license: parsed.license ?? null,
-      accessToken: parsed.accessToken ?? null,
-      refreshToken: parsed.refreshToken ?? null,
-    };
+    return sessionFields(JSON.parse(localStorage.getItem(STORAGE_KEY)));
   } catch {
-    return { ...EMPTY };
+    return sessionFields(null);
   }
 }
 
@@ -55,22 +54,30 @@ export const useAuthStore = create((set, get) => ({
   ...initialSession,
   /** Oturum kullanıcının "Çıkış yap"ıyla mı kapandı (süresi dolunca false): giriş sayfası önceki sayfaya dönmesin. */
   signedOutByUser: false,
+  /** Giriş ekranının açıklaması: oturum süresi doldu ya da başka yerden kapatıldı (`EXPIRED` | null). */
+  signOutNotice: null,
+  /** Son değişiklik bu tarayıcının başka sekmesinden mi geldi (otel geçişi orada yapıldıysa ekran bunu söyler). */
+  fromOtherTab: false,
 
   /** Giriş/yenileme sonrası tam oturumu yazar. */
   setSession: (session) => {
-    const next = {
-      user: session.user ?? null,
-      permissions: session.permissions ?? [],
-      hotel: session.hotel ?? null,
-      hotelCount: session.hotelCount ?? 1,
-      modules: Array.isArray(session.modules) ? session.modules : null,
-      license: session.license ?? null,
-      accessToken: session.accessToken ?? null,
-      refreshToken: session.refreshToken ?? null,
-    };
+    const next = sessionFields(session);
     persist(next);
     setLicensedModules(next.modules);
-    set({ ...next, signedOutByUser: false });
+    set({ ...next, signedOutByUser: false, signOutNotice: null, fromOtherTab: false });
+  },
+
+  /**
+   * Oturumu tarayıcının deposundan yeniden okur. Sekmeler aynı oturumu paylaşır: yenileme anahtarı her kullanımda döner,
+   * eski anahtarla kalan sekme bir süre sonra bütün oturumu kapattırırdı (modül 71). Başka sekmede çıkılmışsa burada da
+   * çıkılır.
+   */
+  syncFromStorage: () => {
+    const stored = readStored();
+    const current = get();
+    if (stored.accessToken === current.accessToken && stored.refreshToken === current.refreshToken) return;
+    setLicensedModules(stored.modules);
+    set({ ...stored, fromOtherTab: true, signedOutByUser: !stored.user, signOutNotice: null });
   },
 
   /**
@@ -79,10 +86,10 @@ export const useAuthStore = create((set, get) => ({
    * @param {Record<string, unknown>} patch
    */
   updateUser: (patch) => {
-    const { user, permissions, hotel, hotelCount, modules, license, accessToken, refreshToken } = get();
-    if (!user) return;
-    // Oturumun oteli de saklanır (modül 63): yoksa sayfa yenilenince üst bar ve otel seçici oteli kaybeder.
-    const next = { user: { ...user, ...patch }, permissions, hotel, hotelCount, modules, license, accessToken, refreshToken };
+    const current = get();
+    if (!current.user) return;
+    // Bütün alanlar saklanır (modül 63): oteli eksik kayıt, sayfa yenilenince üst barı ve otel seçiciyi boş bırakırdı.
+    const next = { ...sessionFields(current), user: { ...current.user, ...patch } };
     persist(next);
     set(next);
   },
@@ -94,12 +101,17 @@ export const useAuthStore = create((set, get) => ({
    */
   logout: ({ expired = false } = {}) => {
     const { refreshToken } = get();
-    // Sunucuda refresh token'ı iptal et (best-effort — ağ hatası oturumu yine kapatır).
-    if (refreshToken) apiPost('/auth/logout', { refreshToken }).catch(() => {});
+    // Sunucuda oturumu kapat (best-effort — ağ hatası buradaki oturumu yine kapatır). Süresi dolan zaten kapalıdır.
+    if (refreshToken && !expired) apiPost('/auth/logout', { refreshToken }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
     // Çevrimdışı ön büro (modül 70): şifre anahtarı ve misafir listeleri bu tarayıcıda kalmasın.
     offlineSnapshots?.clear().catch(() => {});
     setLicensedModules(null);
-    set({ ...EMPTY, signedOutByUser: !expired });
+    set({ ...sessionFields(null), signedOutByUser: !expired, signOutNotice: expired ? 'EXPIRED' : null, fromOtherTab: false });
   },
 }));
+
+// Başka sekme girdi, çıktı, otel değiştirdi ya da anahtarı yeniledi: bu sekme de aynı oturumda kalsın (`key: null` = depo silindi).
+globalThis.addEventListener?.('storage', (event) => {
+  if (event.key === STORAGE_KEY || event.key === null) useAuthStore.getState().syncFromStorage();
+});

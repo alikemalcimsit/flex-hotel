@@ -12,6 +12,7 @@ export default Object.freeze({
   'activity.auditAction.UPDATE': 'Changed',
   'activity.auditAction.DELETE': 'Deleted',
   'activity.entity.Hotel': 'Hotel details',
+  'activity.entity.HotelSecurityPolicy': 'Security rule',
   'activity.entity.RoomType': 'Room type',
   'activity.entity.Room': 'Room',
   'activity.entity.RoomBlock': 'Room block',

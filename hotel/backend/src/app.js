@@ -110,8 +110,10 @@ import { publicBookingRoutes } from './modules/public-booking/routes.js';
 import { webchatOrigins } from './modules/channels/service.js';
 import { conciergeRoutes } from './modules/concierge/routes.js';
 import { roleRoutes } from './modules/roles/routes.js';
-import { sessionRole } from './lib/memberships.js';
+import { tokenIdentity } from './lib/sessions.js';
 import { resolveEffectivePermissions } from './modules/roles/service.js';
+import { registerTwoFactorGate } from './modules/security/gate.js';
+import { securityRoutes } from './modules/security/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { guestRequestRoutes } from './modules/guest-requests/routes.js';
 import { frontDeskRoutes } from './modules/front-desk/routes.js';
@@ -324,27 +326,29 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
     // aynı bağlam nesnesinde güncellenir.
     const context = enterContext({ correlationId, actor: actorFrom(request.headers['x-actor']) });
 
+    request.auth = null;
+    let payload;
     try {
-      const payload = await request.jwtVerify();
-      // Zincir (modül 63): ana otel dışındaki otelin token'ı her istekte erişimle doğrulanır, rol token'dan değil
-      // erişimden okunur — erişim kaldırılınca ya da rolü değişince hemen etkili (önbellekli, değişiklikte silinir).
-      const role = await sessionRole(payload);
-      if (!role) throw new Error('Bu otele erişim yok');
-      request.auth = {
-        userId: payload.userId,
-        email: payload.email,
-        hotelId: payload.hotelId,
-        homeHotelId: payload.homeHotelId ?? payload.hotelId,
-        role,
-        permissions: await resolveEffectivePermissions(payload.hotelId, role),
-      };
-      context.actor = payload.email;
+      payload = await request.jwtVerify();
     } catch {
       // Token yok ya da geçersiz: bağlamda başlıktaki kimlik kalır (geriye dönük).
-      request.auth = null;
+      return;
+    }
+    try {
+      // Oturum (modül 71) hâlâ açık mı, kişi etkin mi; rol token'dan değil veritabanından. Zincirde (modül 63) ana otel
+      // dışındaki otelin rolü erişimden okunur. Oturum kapatılınca / rol değişince hemen etkili (önbellekli, değişiklikte silinir).
+      const identity = await tokenIdentity(payload);
+      if (!identity) return;
+      request.auth = { ...identity, permissions: identity.limited ? [] : await resolveEffectivePermissions(identity.hotelId, identity.role) };
+      context.actor = identity.email;
+    } catch (error) {
+      // Kimlik okunamadı (veritabanı yoğun / kapalı): korumalı uç 401 değil bu hatayı verir; panel oturumu bitti sanmasın.
+      request.authError = error;
     }
   });
 
+  // İki adımlı giriş kurulum kapısı (modül 71): sınırlı token yalnız giriş / hesap uçlarını açar.
+  registerTwoFactorGate(app);
   // Lisans kapısı (modül 72): kimlik çözüldükten sonra; lisanssız modülün ucu 403 MODULE_NOT_LICENSED.
   registerLicenseGate(app);
   // Demo oteli (modül 105): süre + dış bağlantı kilidi + kota. Lisans kapısı gibi KİMLİKTEN SONRA ve HİÇBİR ROTADAN ÖNCE kaydedilir:
@@ -432,6 +436,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   // Self-servis demo (modül 105): herkese açık talep / doğrulama uçları ve demo otelinin süre + dış bağlantı kapısı.
   await app.register(demoPublicRoutes, { prefix: '/demo' });
   await app.register(userRoutes, { prefix: '/users' });
+  await app.register(securityRoutes, { prefix: '/security' });
   await app.register(roleRoutes, { prefix: '/roles' });
   await app.register(settingsRoutes, { prefix: '/settings' });
   await app.register(pricingRoutes, { prefix: '/pricing' });

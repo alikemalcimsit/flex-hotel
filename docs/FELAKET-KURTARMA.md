@@ -69,8 +69,8 @@ bash /usr/local/lib/hotelos-backup/restore.sh --target-time "2026-12-14 10:30:00
 Ön koşul: yedek klasörü (`/var/backups/hotelos`) ve anahtar sunucu dışında bir kopyada var.
 
 1. **Sunucu (15 dk):** Ubuntu 22.04, PostgreSQL 16 (`apt install postgresql-16`), Node 22, nginx, git. Depoyu
-   `/home/public_html/api`'ye klonlayın, `.env`'i kasadaki kopyadan koyun (JWT / SETTINGS_SECRET_KEY aynı olmalı —
-   şifreli ayarlar onlarla açılır).
+   `/home/public_html/api`'ye klonlayın, `.env`'i kasadaki kopyadan koyun (JWT / SETTINGS_SECRET_KEY aynı olmalı;
+   şifreli ayarlar ve iki adımlı giriş onlarla açılır).
 2. **Yedek (10 dk):** yedek klasörünü `/var/backups/hotelos`'a, anahtarı `/etc/hotelos-backup/backup.key`'e kopyalayın,
    `bash scripts/backup/install.sh` (yeniden başlatma gerekmez; geri yükleme kendi ayarıyla açılır).
 3. **Geri yükleme (10–20 dk):** `bash /usr/local/lib/hotelos-backup/restore.sh --files --yes`.

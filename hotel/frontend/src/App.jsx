@@ -4,6 +4,7 @@ import { Spinner } from '@hotelos/ui';
 import { useAuthStore } from './store/auth.js';
 import { useT } from './i18n/index.jsx';
 import { AppLayout } from './layout/AppLayout.jsx';
+import { ReauthHost } from './components/ReauthHost.jsx';
 import { ToastHost } from './components/ToastHost.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
@@ -49,6 +50,9 @@ const UsersTab = lazy(() => import('./pages/settings/UsersTab.jsx').then((m) => 
 const RolePermissionsTab = lazy(() =>
   import('./pages/settings/RolePermissionsTab.jsx').then((m) => ({ default: m.RolePermissionsTab })),
 );
+const SecurityTab = lazy(() => import('./pages/settings/SecurityTab.jsx').then((m) => ({ default: m.SecurityTab })));
+const MyAccountPage = lazy(() => import('./pages/account/MyAccountPage.jsx').then((m) => ({ default: m.MyAccountPage })));
+const TwoFactorGatePage = lazy(() => import('./pages/account/TwoFactorGatePage.jsx').then((m) => ({ default: m.TwoFactorGatePage })));
 const ActivityPage = lazy(() => import('./pages/activity/ActivityPage.jsx').then((m) => ({ default: m.ActivityPage })));
 const LiveFeedTab = lazy(() => import('./pages/activity/LiveFeedTab.jsx').then((m) => ({ default: m.LiveFeedTab })));
 const EventsTab = lazy(() => import('./pages/activity/EventsTab.jsx').then((m) => ({ default: m.EventsTab })));
@@ -404,12 +408,16 @@ const PriceSuggestionsPage = lazy(() => import('./pages/pricing/PriceSuggestions
 const ApprovalsPendingTab = lazy(() => import('./pages/approvals/PendingTab.jsx').then((m) => ({ default: m.PendingTab })));
 const ApprovalsHistoryTab = lazy(() => import('./pages/approvals/HistoryTab.jsx').then((m) => ({ default: m.HistoryTab })));
 
-/** Giriş yapılmamışsa login'e yönlendirir; girişten sonra kalınan sayfaya dönülür (`state.from`). */
+/**
+ * Giriş yapılmamışsa login'e yönlendirir; girişten sonra kalınan sayfaya dönülür (`state.from`). İki adımlı giriş kurulum
+ * süresi bitmişse sayfa yerine kurulum açılır (modül 71); kurulum bitince aynı sayfa gelir.
+ */
 function RequireAuth({ children }) {
+  const setupRequired = useAuthStore((s) => s.security?.twoFactor?.setupRequired === true);
   const user = useAuthStore((s) => s.user);
   const signedOutByUser = useAuthStore((s) => s.signedOutByUser);
   const location = useLocation();
-  if (user) return children;
+  if (user) return setupRequired ? <TwoFactorGatePage /> : children;
   // Kendi çıkışında dönüş adresi tutulmaz; oturum düşünce / ilk açılışta tutulur.
   return <Navigate to="/login" replace state={signedOutByUser ? null : { from: `${location.pathname}${location.search}` }} />;
 }
@@ -497,6 +505,8 @@ export default function App() {
             {/* Kılavuz: uygulama içi kullanım ve mimari dökümanı (herkes görür). */}
             <Route path="kilavuz" element={<GuidePage />} />
             <Route path="kilavuz/:slug" element={<GuidePage />} />
+            {/* Hesabım (modül 71): herkesin kendi şifresi, iki adımlı girişi ve oturumları; menüde kullanıcı adının altında. */}
+            <Route path="hesabim" element={<MyAccountPage />} />
             <Route
               path="gorevler"
               element={
@@ -1957,6 +1967,14 @@ export default function App() {
                 }
               />
               <Route
+                path="guvenlik"
+                element={
+                  <RequirePermission permission={PERMISSIONS.USERS_VIEW}>
+                    <SecurityTab />
+                  </RequirePermission>
+                }
+              />
+              <Route
                 path="ai"
                 element={
                   <RequirePermission permission={PERMISSIONS.SETTINGS_VIEW}>
@@ -1977,6 +1995,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <ReauthHost />
       <ToastHost />
     </>
   );

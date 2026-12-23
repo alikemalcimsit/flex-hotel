@@ -208,6 +208,8 @@ export { loginSchema, refreshSchema } from './auth.js';
 export {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  PASSWORD_IS_EMAIL_MESSAGE,
+  passwordMatchesEmail,
   resetPasswordSchema,
   updateUserSchema,
   userInputSchema,
@@ -229,3 +231,4 @@ export * from './demo.js';
 export * from './jobs.js';
 export * from './migration.js';
 export * from './system-health.js';
+export * from './security.js';

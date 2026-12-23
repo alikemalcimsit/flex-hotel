@@ -831,6 +831,8 @@ model Hotel {
 
   users                  User[]
   refreshTokens          RefreshToken[]
+  userSessions           UserSession[]
+  securityPolicy         HotelSecurityPolicy?
   rolePermissions        RolePermission[]
   aiSettings             AiSettings?
   messagingChannels      MessagingChannel[]
@@ -1092,12 +1094,19 @@ model User {
   /// Arayüz dili ve tutarların yanında gösterilecek para birimi (modül 60).
   locale          String    @default("tr")
   displayCurrency String?
+  /// Şifrenin son değiştiği an (modül 71); hiç değişmediyse boş.
+  passwordChangedAt   DateTime?
+  /// İki adımlı giriş zorunluysa kurulumun son anı (modül 71): zorunluluk kişiyi ilk kez ilgilendirdiğinde yazılır.
+  twoFactorGraceUntil DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   deletedAt       DateTime?
 
   hotel         Hotel          @relation(fields: [hotelId], references: [id])
   refreshTokens RefreshToken[]
+  sessions      UserSession[]
+  twoFactor     UserTwoFactor?
+  recoveryCodes UserRecoveryCode[]
   hotels        UserHotel[]
 
   assignedConversations Conversation[]   @relation("ConversationAssignee")
@@ -1120,14 +1129,112 @@ model RefreshToken {
   id        String    @id @default(uuid())
   hotelId   String
   userId    String
+  /// Oturum (modül 71): yenilemede token döner, oturum aynı kalır. Modülden önceki iptal edilmiş satırlarda boş.
+  sessionId String?
+  /// Token'ın SHA-256 özeti (modül 71): veritabanı yedeği okunsa da oturum açılamaz.
   token     String    @unique
   expiresAt DateTime
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  hotel Hotel @relation(fields: [hotelId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
+  hotel   Hotel        @relation(fields: [hotelId], references: [id])
+  user    User         @relation(fields: [userId], references: [id])
+  session UserSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+enum SessionRevokeReason {
+  LOGOUT
+  USER
+  ADMIN
+  PASSWORD_CHANGED
+  DEACTIVATED
+  TWO_FACTOR_RESET
+  TOKEN_REUSE
+}
+
+/// Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın
+/// süresi beklenmez, istek hemen 401 alır.
+model UserSession {
+  id            String               @id @default(uuid())
+  userId        String
+  /// Oturumun şu an açık olduğu otel (zincirde değişir).
+  hotelId       String
+  ip            String?
+  userAgent     String?
+  createdAt     DateTime             @default(now())
+  /// Son token yenilemesi (en çok 15 dakika geriden gelir).
+  lastSeenAt    DateTime             @default(now())
+  expiresAt     DateTime
+  /// Şifrenin son doğrulandığı an (giriş ya da hassas işlem öncesi).
+  reauthAt      DateTime?
+  revokedAt     DateTime?
+  revokedReason SessionRevokeReason?
+  revokedBy     String?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hotel         Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt, lastSeenAt])
+  @@index([hotelId])
+  @@index([expiresAt])
+}
+
+/// İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer.
+model UserTwoFactor {
+  userId        String    @id
+  secret        String?
+  enabledAt     DateTime?
+  /// Son kabul edilen kodun zaman dilimi: aynı kod ikinci kez kullanılamaz.
+  lastUsedStep  Int?
+  pendingSecret String?
+  pendingAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Telefon kaybolunca kullanılan tek kullanımlık kod; yalnız anahtarlı özeti durur.
+model UserRecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+}
+
+/// Art arda hatalı deneme sayacı (modül 71). Anahtar e-postanın özetidir: hesap var olsun olmasın aynı davranır, kilit
+/// "bu e-posta kayıtlı" bilgisini sızdırmaz.
+model LoginThrottle {
+  key           String    @id
+  failures      Int       @default(0)
+  lockedUntil   DateTime?
+  lastFailureAt DateTime  @default(now())
+
+  @@index([lastFailureAt])
+}
+
+/// Otelin güvenlik kuralı (modül 71); satır yoksa koddaki varsayılanlar geçerlidir.
+model HotelSecurityPolicy {
+  hotelId            String     @id
+  twoFactorRoles     UserRole[]
+  twoFactorGraceDays Int        @default(14)
+  minPasswordLength  Int        @default(8)
+  updatedBy          String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
 }
 
 /// Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki

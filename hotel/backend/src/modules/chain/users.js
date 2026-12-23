@@ -116,7 +116,7 @@ export async function createChainUser(actor, { homeHotelId, ...input }) {
   const { role, permissions } = await accessIn(actor, homeHotelId);
   if (!role || !permissions.includes(PERMISSIONS.USERS_MANAGE)) throw new ForbiddenError('Seçilen otelde kullanıcı yönetme yetkiniz yok');
   if (input.role === 'ADMIN' && role !== 'ADMIN') throw new ForbiddenError('Yönetici rolüyle kullanıcıyı yalnız o otelin yöneticisi açar');
-  return createUser(homeHotelId, { ...input, isActive: true });
+  return createUser(homeHotelId, { ...input, isActive: true }, { role });
 }
 
 /**

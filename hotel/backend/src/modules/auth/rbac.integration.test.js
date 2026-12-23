@@ -306,12 +306,16 @@ describe('RBAC (entegrasyon)', { skip }, () => {
     assert.match(withRoom.json().error, /Oda atama yetkiniz yok/);
   });
 
-  it('refresh rotation: kullanılan token bir daha çalışmaz', async () => {
+  it('refresh rotation: kullanılan token kısa süre sonra çalışmaz, yeniden kullanılırsa oturum kapanır', async () => {
+    const refresh = (refreshToken) => app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken } });
     const { refreshToken } = (await login('admin@test.local')).json().data;
-    const first = await app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken } });
+    const first = await refresh(refreshToken);
     assert.equal(first.statusCode, 200);
 
-    const reused = await app.inject({ method: 'POST', url: '/auth/refresh', payload: { refreshToken } });
-    assert.equal(reused.statusCode, 401);
+    // Modül 71: yanıtı ağda kaybolan panel atılmasın diye 30 sn tanınır; süre geçmiş gibi geriye çekilir.
+    const { count } = await prismaUnfiltered.refreshToken.updateMany({ where: { deletedAt: { not: null } }, data: { deletedAt: new Date(Date.now() - 31_000) } });
+    assert.equal(count, 1);
+    assert.equal((await refresh(refreshToken)).statusCode, 401);
+    assert.equal((await refresh(first.json().data.refreshToken)).statusCode, 401, 'kopyalanmış sayılır: oturumun yeni token\'ı da kapanır');
   });
 });

@@ -12,6 +12,7 @@ import {
   webhookVersionSchema,
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
+import { requireRecentAuth } from '../../lib/sessions.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import * as service from './service.js';
 
@@ -25,6 +26,8 @@ import * as service from './service.js';
 export async function integrationRoutes(app) {
   const view = { preValidation: [withHotelContext, requirePermission(PERMISSIONS.INTEGRATIONS_VIEW)] };
   const manage = { preValidation: [withHotelContext, requirePermission(PERMISSIONS.INTEGRATIONS_MANAGE)] };
+  /** Dışarıya veri kapısı açan işlemler (anahtar, izin kapsamı, webhook adresi) yakın zamanda doğrulanmış şifre ister (modül 71). */
+  const sensitive = { preValidation: [...manage.preValidation, requireRecentAuth] };
   const noStore = (reply) => reply.header('cache-control', 'no-store');
 
   /* ── Uygulamalar ── */
@@ -41,7 +44,7 @@ export async function integrationRoutes(app) {
     data: await service.getApiClient(request.hotelId, request.params.clientId),
   }));
 
-  app.patch('/clients/:clientId', { ...manage, schema: { params: apiClientParamSchema, body: apiClientUpdateSchema } }, async (request) => ({
+  app.patch('/clients/:clientId', { ...sensitive, schema: { params: apiClientParamSchema, body: apiClientUpdateSchema } }, async (request) => ({
     success: true,
     data: await service.updateApiClient(request.hotelId, request.params.clientId, request.body),
   }));
@@ -53,7 +56,7 @@ export async function integrationRoutes(app) {
 
   /* ── Anahtarlar ── */
 
-  app.post('/clients/:clientId/keys', { ...manage, schema: { params: apiClientParamSchema, body: apiKeyCreateSchema } }, async (request, reply) => {
+  app.post('/clients/:clientId/keys', { ...sensitive, schema: { params: apiClientParamSchema, body: apiKeyCreateSchema } }, async (request, reply) => {
     noStore(reply);
     reply.status(201);
     return { success: true, data: await service.createApiKey(request.hotelId, request.params.clientId, request.body) };
@@ -66,18 +69,18 @@ export async function integrationRoutes(app) {
 
   /* ── Webhook abonelikleri ── */
 
-  app.post('/clients/:clientId/webhooks', { ...manage, schema: { params: apiClientParamSchema, body: webhookCreateSchema } }, async (request, reply) => {
+  app.post('/clients/:clientId/webhooks', { ...sensitive, schema: { params: apiClientParamSchema, body: webhookCreateSchema } }, async (request, reply) => {
     noStore(reply);
     reply.status(201);
     return { success: true, data: await service.createWebhook(request.hotelId, request.params.clientId, request.body) };
   });
 
-  app.patch('/clients/:clientId/webhooks/:subscriptionId', { ...manage, schema: { params: webhookParamSchema, body: webhookUpdateSchema } }, async (request) => ({
+  app.patch('/clients/:clientId/webhooks/:subscriptionId', { ...sensitive, schema: { params: webhookParamSchema, body: webhookUpdateSchema } }, async (request) => ({
     success: true,
     data: await service.updateWebhook(request.hotelId, request.params.clientId, request.params.subscriptionId, request.body),
   }));
 
-  app.post('/clients/:clientId/webhooks/:subscriptionId/rotate-secret', { ...manage, schema: { params: webhookParamSchema, body: webhookVersionSchema } }, async (request, reply) => {
+  app.post('/clients/:clientId/webhooks/:subscriptionId/rotate-secret', { ...sensitive, schema: { params: webhookParamSchema, body: webhookVersionSchema } }, async (request, reply) => {
     noStore(reply);
     return { success: true, data: await service.rotateWebhookSecret(request.hotelId, request.params.clientId, request.params.subscriptionId, request.body) };
   });

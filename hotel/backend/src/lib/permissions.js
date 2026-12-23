@@ -90,12 +90,18 @@ export function assertGuardsBeforeValidation(routeOptions) {
 }
 
 /**
+ * Kimliksiz istek: token yok / geçersizse 401; token geçerli ama kimlik okunamadıysa (veritabanı yoğun) asıl hata.
+ * @param {import('fastify').FastifyRequest} request
+ */
+export const missingAuthError = (request) => request.authError ?? new UnauthorizedError();
+
+/**
  * Yalnızca "giriş yapılmış olmalı" diyen guard (belirli bir izin gerektirmeyen
  * uçlar için: `/auth/me`, `/auth/logout`). `preValidation`'da kullanılır.
  * @param {import('fastify').FastifyRequest} request
  */
 export async function requireAuth(request) {
-  if (!request.auth) throw new UnauthorizedError();
+  if (!request.auth) throw missingAuthError(request);
 }
 markAuthGuard(requireAuth);
 
@@ -127,7 +133,7 @@ export function requirePermission(permission) {
     request.requiredPermission = permission;
 
     const auth = request.auth;
-    if (!auth) throw new UnauthorizedError();
+    if (!auth) throw missingAuthError(request);
     if (!auth.permissions.includes(permission)) {
       throw new ForbiddenError();
     }
@@ -145,7 +151,7 @@ export function requireAnyPermission(...permissions) {
   return markPermissions({ mode: 'any', permissions }, async function anyPermissionGuard(request) {
     request.requiredPermission = permissions[0];
     const auth = request.auth;
-    if (!auth) throw new UnauthorizedError();
+    if (!auth) throw missingAuthError(request);
     if (!permissions.some((permission) => auth.permissions.includes(permission))) throw new ForbiddenError();
   });
 }

@@ -3,8 +3,8 @@ import { buildApp } from './app.js';
 import { actorRegistry } from './lib/actors.js';
 import { originChecker, resolveJwtSecret, resolveTrustProxy, socketIpResolver } from './lib/http-security.js';
 import { startMaintenanceJobs } from './lib/maintenance-jobs.js';
-import { sessionRole } from './lib/memberships.js';
-import { registerActivityBridge, registerRealtimeBridge, registerSocketHandlers, stopRealtimeBridge } from './lib/realtime.js';
+import { onSessionsClosed, tokenIdentity } from './lib/sessions.js';
+import { dropSessionSockets, registerActivityBridge, registerRealtimeBridge, registerSocketHandlers, stopRealtimeBridge } from './lib/realtime.js';
 import { resolveEffectivePermissions } from './modules/roles/service.js';
 import { startApprovalJobs } from './modules/approvals/jobs.js';
 import { startFolioJobs } from './modules/folios/jobs.js';
@@ -94,8 +94,8 @@ const io = new SocketServer(app.server, {
 });
 
 /**
- * Soket kimliği: erişim token'ı doğrulanır, ana otel dışındaki otelde erişim (HTTP'deki gibi) denetlenir; izinler o
- * otelin rol matrisinden.
+ * Soket kimliği: erişim token'ı doğrulanır, oturum ve otel erişimi HTTP'deki gibi denetlenir (`tokenIdentity`); izinler o
+ * otelin rol matrisinden. İki adımlı giriş kurulumunu bekleyen (sınırlı) token canlı akışa bağlanamaz.
  * @param {string} token
  */
 async function socketIdentity(token) {
@@ -105,14 +105,17 @@ async function socketIdentity(token) {
   } catch {
     return null;
   }
-  const role = await sessionRole(payload);
-  if (!role) return null;
+  const identity = await tokenIdentity(payload);
+  if (!identity || identity.limited) return null;
   // Süresi dolmuş demo oteli canlı akışa bağlanamaz (bağlantı sırasında kontrol; açık bağlantı yeniden bağlanınca düşer).
   if ((await demoStateOf(payload.hotelId)).expired) return null;
-  return { hotelId: payload.hotelId, userId: payload.userId, permissions: await resolveEffectivePermissions(payload.hotelId, role) };
+  const { hotelId, userId, sessionId, role } = identity;
+  return { hotelId, userId, sessionId, permissions: await resolveEffectivePermissions(hotelId, role) };
 }
 
 registerSocketHandlers(io, { authenticate: socketIdentity, logger: app.log });
+// Kapatılan oturumun canlı bağlantısı da hemen kesilir (modül 71).
+onSessionsClosed((sessionIds) => dropSessionSockets(io, sessionIds, app.log));
 registerRealtimeBridge(io, app.log);
 const stopActivityBridge = registerActivityBridge(io);
 setWebchatTransport(

@@ -68,6 +68,7 @@ export const AUDIT_ENTITY_LABELS = Object.freeze({
   Approval: 'Onay',
   User: 'Kullanıcı',
   RolePermission: 'Rol izinleri',
+  HotelSecurityPolicy: 'Güvenlik kuralı',
   Folio: 'Folyo',
   FolioItem: 'Folyo kalemi',
   RoomChargeRun: 'Gece oda ücreti çalışması',

@@ -1,4 +1,6 @@
+import { tNow } from '../i18n/translate.js';
 import { useAuthStore } from '../store/auth.js';
+import { requestReauth } from '../store/reauth.js';
 import { API_URL, ApiError } from './apiCore.js';
 
 export { API_URL, ApiError };
@@ -19,14 +21,40 @@ function authHeader() {
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /** 401'i gerçek hata olan uçlar (yenileme döngüsüne girmez). */
-const NO_REFRESH_PATHS = new Set(['/auth/login', '/auth/refresh', '/auth/logout']);
+const NO_REFRESH_PATHS = new Set(['/auth/login', '/auth/login/two-factor', '/auth/refresh', '/auth/logout']);
+
+/**
+ * Yenilemenin sonucu. `ENDED`: sunucu oturumu artık tanımıyor → çıkılır. `UNAVAILABLE`: sunucuya ulaşılamadı ya da
+ * sunucu yoğun → oturum durur, kişi atılmaz.
+ */
+export const REFRESH = Object.freeze({ RENEWED: 'RENEWED', ENDED: 'ENDED', UNAVAILABLE: 'UNAVAILABLE' });
 
 /**
  * Erişim token'ı 401 aldığında tek seferlik yenileme. Eşzamanlı 401'ler tek
  * yenileme isteğini paylaşır (token storm olmasın).
- * @type {Promise<boolean> | null}
+ * @type {Promise<string> | null}
  */
 let refreshPromise = null;
+
+/** Oturum anahtarını değiştiren işler bu tarayıcının bütün sekmelerinde sıraya girer. */
+const SESSION_LOCK = 'hotelos.session';
+
+/**
+ * Yenileme anahtarı her kullanımda döner (modül 71): iki sekme aynı anahtarı aynı anda kullanmasın. Kilidi alan, önce öteki
+ * sekmenin yazdığı oturumu okur. İç içe çağrılmaz (kilit kendini bekler). `navigator.locks` yalnız güvenli bağlantıda var;
+ * yoksa sunucunun kısa toleransı yeter.
+ *
+ * @template T
+ * @param {() => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+export function withSessionLock(work) {
+  const run = () => {
+    useAuthStore.getState().syncFromStorage();
+    return work();
+  };
+  return globalThis.navigator?.locks ? navigator.locks.request(SESSION_LOCK, run) : run();
+}
 
 /** Süresi bu kadardan az kalmış token yenilenir (soket bağlanırken yolda dolmasın). */
 const TOKEN_REFRESH_MARGIN_MS = 60_000;
@@ -55,50 +83,81 @@ export async function ensureFreshAccessToken() {
   if (!accessToken) return null;
   const expiresAt = tokenExpiresAt(accessToken);
   if (expiresAt !== null && expiresAt - Date.now() > TOKEN_REFRESH_MARGIN_MS) return accessToken;
-  await refreshAccessToken();
+  await refreshSession(accessToken);
   return useAuthStore.getState().accessToken;
 }
 
-async function refreshAccessToken() {
-  const { refreshToken } = useAuthStore.getState();
-  if (!refreshToken) return false;
+/** Bu durumlar oturumun bittiği anlamına gelmez: sunucu yeniden başlıyor, yoğun ya da istek sınırı doldu. */
+const isTemporary = (status) => status >= 500 || status === 429 || status === 408;
 
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
-      try {
-        const response = await fetch(`${API_URL}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        });
-        const body = await response.json().catch(() => null);
-        if (!response.ok || !body?.success) return false;
-        useAuthStore.getState().setSession(body.data);
-        return true;
-      } catch {
-        return false;
-      } finally {
-        refreshPromise = null;
-      }
-    })();
+/** @param {string | null} staleToken reddedilen ya da süresi dolan erişim token'ı; verilmezse her durumda yenilenir */
+async function renewSession(staleToken) {
+  const { accessToken, refreshToken } = useAuthStore.getState();
+  if (!refreshToken) return REFRESH.ENDED;
+  // Beklerken başka sekme yenilemiş: onun aldığı token kullanılır.
+  if (staleToken && accessToken !== staleToken) return REFRESH.RENEWED;
+  let response;
+  try {
+    response = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+  } catch {
+    return REFRESH.UNAVAILABLE;
   }
+  const body = await response.json().catch(() => null);
+  if (response.ok && body?.success) {
+    // Yanıt gelene kadar bu sekmede çıkış yapıldıysa oturum geri açılmasın.
+    const current = useAuthStore.getState().refreshToken;
+    if (current !== refreshToken) return current ? REFRESH.RENEWED : REFRESH.ENDED;
+    useAuthStore.getState().setSession(body.data);
+    return REFRESH.RENEWED;
+  }
+  return response.ok || isTemporary(response.status) ? REFRESH.UNAVAILABLE : REFRESH.ENDED;
+}
+
+/**
+ * Oturumu yeniler: yeni token, güncel rol ve izinler, iki adımlı giriş durumu.
+ * @param {string | null} [staleToken] bkz. `renewSession`
+ * @returns {Promise<string>} `REFRESH`
+ */
+export function refreshSession(staleToken = null) {
+  refreshPromise ??= withSessionLock(() => renewSession(staleToken)).finally(() => {
+    refreshPromise = null;
+  });
   return refreshPromise;
+}
+
+/** Reddedilen token için yenileme; oturum bittiyse kapatır ve hata fırlatır. @param {string | null} staleToken */
+async function renewOrThrow(staleToken) {
+  const result = await refreshSession(staleToken);
+  if (result === REFRESH.RENEWED) return;
+  if (result === REFRESH.UNAVAILABLE) throw new ApiError('Sunucuya ulaşılamıyor. Biraz sonra tekrar deneyin.', { code: 'NETWORK' });
+  // Başka sekmede çıkıldıysa oturum zaten kapandı; giriş ekranı "süre doldu" demesin.
+  if (useAuthStore.getState().user) useAuthStore.getState().logout({ expired: true });
+  throw new ApiError('Oturumunuz sona erdi, lütfen tekrar giriş yapın.', { code: 'UNAUTHORIZED', status: 401 });
 }
 
 /**
  * Backend'e istek atar, `{ success, data, error }` zarfını açar.
  *
  * 401 alınırsa (erişim token'ı süresi doldu) bir kez `/auth/refresh` denenir ve
- * istek tekrarlanır; yenileme de başarısızsa oturum kapatılır — `RequireAuth`
+ * istek tekrarlanır; sunucu oturumu artık tanımıyorsa oturum kapatılır — `RequireAuth`
  * kullanıcıyı giriş ekranına düşürür.
  *
+ * Hassas işlemde sunucu şifreyi yeniden isteyebilir (403 `REAUTH_REQUIRED`, modül 71): şifre penceresi burada açılır,
+ * doğrulanınca aynı istek bir kez tekrarlanır. Ekranların ayrıca bir şey yapması gerekmez.
+ *
  * @param {string} path
- * @param {RequestInit & { _noAuthRetry?: boolean }} [options]
+ * @param {RequestInit & { _noAuthRetry?: boolean, _noReauth?: boolean }} [options]
  */
 export async function api(path, options = {}) {
   let response;
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const { headers: extraHeaders, _noAuthRetry, ...rest } = options;
+  const { headers: extraHeaders, _noAuthRetry, _noReauth, ...rest } = options;
+  const sentToken = useAuthStore.getState().accessToken;
 
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -125,13 +184,16 @@ export async function api(path, options = {}) {
   // çıkış bu döngünün dışında — 401'leri gerçek hatadır. (Otel listesi ve otel
   // geçişi oturum ister: onlar da yenilenip tekrarlanır.)
   if (response.status === 401 && !_noAuthRetry && !NO_REFRESH_PATHS.has(path)) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) return api(path, { ...options, _noAuthRetry: true });
-    useAuthStore.getState().logout({ expired: true });
-    throw new ApiError('Oturumunuz sona erdi, lütfen tekrar giriş yapın.', { code: 'UNAUTHORIZED', status: 401 });
+    await renewOrThrow(sentToken);
+    return api(path, { ...options, _noAuthRetry: true });
   }
 
   const body = await response.json().catch(() => null);
+
+  if (response.status === 403 && body?.code === 'REAUTH_REQUIRED' && !_noReauth) {
+    if (await requestReauth()) return api(path, { ...options, _noReauth: true });
+    throw new ApiError(tNow('auth.reauth.cancelled'), { code: 'REAUTH_CANCELLED', status: 403 });
+  }
 
   if (!response.ok || !body?.success) {
     throw new ApiError(body?.error ?? `Beklenmeyen cevap (HTTP ${response.status})`, {
@@ -164,8 +226,12 @@ export async function apiBlob(path, { signal } = {}) {
       throw new ApiError('Dosya indirilemedi. Bağlantıyı kontrol edin.', { code: 'NETWORK' });
     }
   };
+  const sentToken = useAuthStore.getState().accessToken;
   let response = await send();
-  if (response.status === 401 && (await refreshAccessToken())) response = await send();
+  if (response.status === 401) {
+    await renewOrThrow(sentToken);
+    response = await send();
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new ApiError(body?.error ?? `Dosya açılamadı (HTTP ${response.status})`, { code: body?.code, status: response.status });

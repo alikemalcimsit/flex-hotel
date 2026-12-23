@@ -1,7 +1,7 @@
 import { prisma } from '../db.js';
 import { cache } from './cache.js';
-import { AppError, UnauthorizedError } from './errors.js';
-import { markAuthGuard } from './permissions.js';
+import { AppError } from './errors.js';
+import { markAuthGuard, missingAuthError } from './permissions.js';
 
 /**
  * Otel bağlamı (`request.hotelId`).
@@ -52,7 +52,7 @@ export async function resolveHotelId() {
  */
 export async function withHotelContext(request) {
   const hotelId = request.auth?.hotelId;
-  if (!hotelId) throw new UnauthorizedError();
+  if (!hotelId) throw missingAuthError(request);
   request.hotelId = hotelId;
 }
 markAuthGuard(withHotelContext);

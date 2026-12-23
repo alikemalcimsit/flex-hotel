@@ -55,11 +55,18 @@ export const passwordField = z
 /** Şifre e-postanın kendisi ya da @ öncesi olamaz (ilk denenen tahmin). @param {{ email?: string, password?: string }} value @param {import('zod').RefinementCtx} ctx */
 export function refinePasswordNotEmail(value, ctx) {
   if (!value.email || !value.password) return;
-  const password = value.password.toLocaleLowerCase('tr');
-  const email = value.email.toLocaleLowerCase('tr');
-  if (password === email || password === email.split('@')[0]) {
-    ctx.addIssue({ code: 'custom', path: ['password'], message: 'Şifre e-posta adresiyle aynı olamaz' });
+  if (passwordMatchesEmail(value.password, value.email)) {
+    ctx.addIssue({ code: 'custom', path: ['password'], message: PASSWORD_IS_EMAIL_MESSAGE });
   }
+}
+
+export const PASSWORD_IS_EMAIL_MESSAGE = 'Şifre e-posta adresiyle aynı olamaz';
+
+/** Şifre e-postanın kendisi ya da @ öncesi mi (büyük / küçük harf önemsiz). @param {string} password @param {string} email */
+export function passwordMatchesEmail(password, email) {
+  const typed = password.toLocaleLowerCase('tr');
+  const address = email.toLocaleLowerCase('tr');
+  return typed === address || typed === address.split('@')[0];
 }
 
 const emailField = z

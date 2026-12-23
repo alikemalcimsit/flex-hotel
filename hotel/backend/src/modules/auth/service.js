@@ -1,23 +1,39 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { PASSWORD_IS_EMAIL_MESSAGE, passwordMatchesEmail } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
-import { ForbiddenError, UnauthorizedError } from '../../lib/errors.js';
+import { recordAudit } from '../../lib/audit.js';
+import { ForbiddenError, UnauthorizedError, ValidationError } from '../../lib/errors.js';
+import { beginAttempt, clearAttempts, codeThrottleKey, lockErrorOf, loginThrottleKey, passwordThrottleKey } from '../../lib/login-throttle.js';
 import { roleForHotel } from '../../lib/memberships.js';
+import { closeSessions, hashRefreshToken } from '../../lib/sessions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { DemoExpiredError, demoStateOf } from '../demo/guard.js';
+import { assertPasswordLength, evaluateTwoFactor, rulesFor } from '../security/policy.js';
+import { twoFactorDetail, verifySecondFactor } from '../security/two-factor.js';
 
 /**
- * Kimlik doğrulama servisi (modül 2).
+ * Kimlik doğrulama servisi (modül 2; oturumlar ve iki adımlı giriş modül 71).
  *
  * Erişim token'ı (JWT) route'ta imzalanır — imza anahtarı Fastify eklentisinde
- * (`app.jwt`). Burada parola doğrulama ve **refresh token** yaşam döngüsü var:
- * refresh token rastgele bir dizedir, DB'de saklanır; yenilemede döndürülür
- * (rotation), çıkışta iptal edilir (soft-delete).
+ * (`app.jwt`). Burada parola doğrulama ve oturum yaşam döngüsü var: her giriş bir
+ * `UserSession` açar; **refresh token** rastgele bir dizedir, DB'de yalnız özeti
+ * durur, yenilemede döner (rotation), oturum kapanınca iptal edilir (soft-delete).
  */
 
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_TTL_DAYS = 30;
 const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
+/**
+ * Dönen anahtar bu süre daha kabul edilir: yanıtı ağda kaybolan ya da iki sekmeden aynı anda yenileyen istemci atılmasın.
+ * Panelin istek süresi 20 sn; süre bundan uzun olmalı. Daha sonra yeniden kullanılırsa anahtar kopyalanmış sayılır,
+ * oturum kapatılır.
+ */
+const ROTATION_GRACE_MS = 30_000;
+/** Kendi parolasını değiştiren kişide de aynı maliyet (`modules/users`). */
+const BCRYPT_ROUNDS = 10;
+const USER_AGENT_MAX_LENGTH = 300;
+const EXPIRED_MESSAGE = 'Oturum süresi doldu, tekrar giriş yapın';
 
 /**
  * Kullanıcı yoksa da sabit bir hash'le karşılaştırma yapılır: yanıt süresi
@@ -35,17 +51,59 @@ function newRefreshTokenValue() {
 }
 
 /**
+ * Hatalı denemeyi kaydeder. Beklenmez: yanıt süresi "bu e-posta kayıtlı" bilgisini sızdırmasın.
+ * @param {{ id: string, hotelId: string }} user @param {'PASSWORD' | 'TWO_FACTOR'} step @param {{ failures: number, lockedUntil: Date | null }} attempt
+ * @param {{ error: Function }} logger
+ */
+function recordFailure(user, step, attempt, logger) {
+  writeWithEvents((_tx, stage) =>
+    stage('security.login.failed', { hotelId: user.hotelId, userId: user.id, step, failures: attempt.failures, locked: attempt.lockedUntil !== null }),
+  ).catch((error) => logger.error({ err: error }, 'Hatalı giriş kaydedilemedi'));
+}
+
+/**
  * E-posta + şifreyle kimlik doğrular. Başarısızsa 401 (kullanıcının var olup
- * olmadığını sızdırmamak için mesaj hep aynı). Pasif kullanıcı giremez.
+ * olmadığını sızdırmamak için mesaj hep aynı). Pasif kullanıcı giremez. Art arda
+ * hatada hesap bekler (429 `LOGIN_LOCKED`) — kayıtlı olmayan e-posta da aynı şekilde.
  * @param {string} email
  * @param {string} password
+ * @param {{ error: Function }} logger
  * @returns {Promise<import('@prisma/client').User>}
  */
-export async function authenticate(email, password) {
+export async function authenticate(email, password, logger) {
+  const key = loginThrottleKey(email);
+  const attempt = await beginAttempt(key);
   const user = await prisma.user.findFirst({ where: { email: email.toLowerCase(), isActive: true } });
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
-  if (!user || !ok) throw new UnauthorizedError('E-posta veya şifre hatalı');
+  if (!user || !ok) {
+    if (user) recordFailure(user, 'PASSWORD', attempt, logger);
+    throw lockErrorOf(attempt) ?? new UnauthorizedError('E-posta veya şifre hatalı');
+  }
+  await clearAttempts(key);
   // Süresi dolmuş demo oteline giriş kapalı (parola doğruysa söylenir: kullanıcı neden giremediğini bilsin).
+  if ((await demoStateOf(user.hotelId)).expired) throw new DemoExpiredError();
+  return user;
+}
+
+/** Şifrenin parmak izi: ikinci adım beklerken şifre değişirse başlanmış giriş geçersiz olur. @param {{ passwordHash: string }} user */
+export const passwordFingerprint = (user) => createHash('sha256').update(user.passwordHash).digest('hex').slice(0, 16);
+
+/**
+ * Girişin ikinci adımı. Şifre adımını geçen kişinin kodu doğrulanır; hata sayacı şifreninkinden ayrıdır.
+ * @param {{ userId: string, pw: string }} challenge doğrulanmış geçici token
+ * @param {string} code
+ * @param {{ error: Function }} logger
+ */
+export async function authenticateSecondFactor({ userId, pw }, code, logger) {
+  const user = await prisma.user.findFirst({ where: { id: userId, isActive: true } });
+  if (!user || passwordFingerprint(user) !== pw) throw new UnauthorizedError(EXPIRED_MESSAGE);
+  const key = codeThrottleKey(user.id);
+  const attempt = await beginAttempt(key);
+  if (!(await verifySecondFactor(user, code))) {
+    recordFailure(user, 'TWO_FACTOR', attempt, logger);
+    throw lockErrorOf(attempt) ?? new ValidationError('Kod hatalı ya da süresi geçti', { field: 'code' });
+  }
+  await clearAttempts(key);
   if ((await demoStateOf(user.hotelId)).expired) throw new DemoExpiredError();
   return user;
 }
@@ -112,86 +170,206 @@ export async function listUserHotels(userId, currentHotelId, { search, limit }) 
 }
 
 /**
- * Başka otele geçiş (modül 63). Yenileme token'ı kişinin kendisinin ve geçerli olmalı (401); hedef otele erişimi
- * olmalı (403 — otel yoksa da aynı cevap: var olup olmadığı sızmaz). Eski token iptal edilir, hedef otel için yenisi
- * verilir.
+ * İstemcinin cihaz bilgisi (oturum listesi).
+ * @typedef {{ ip: string | null, userAgent: string | null }} Client
+ */
+
+/** @param {import('fastify').FastifyRequest} request @returns {Client} */
+export function clientOf(request) {
+  const userAgent = request.headers['user-agent'];
+  return { ip: request.ip ?? null, userAgent: typeof userAgent === 'string' ? userAgent.slice(0, USER_AGENT_MAX_LENGTH) : null };
+}
+
+const newExpiry = () => new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+/** Oturuma yeni yenileme anahtarı; düz metni yalnız burada döner. */
+async function addRefreshToken(tx, { sessionId, userId, hotelId, expiresAt }) {
+  const token = newRefreshTokenValue();
+  await tx.refreshToken.create({ data: { sessionId, userId, hotelId, token: hashRefreshToken(token), expiresAt } });
+  return token;
+}
+
+/**
+ * Giriş tamamlandı: oturum açar.
+ * @param {import('@prisma/client').User} user
+ * @param {Client} client
+ */
+export async function openLoginSession(user, client) {
+  return writeWithEvents(async (tx) => {
+    const now = new Date();
+    const expiresAt = newExpiry();
+    const session = await tx.userSession.create({
+      data: { userId: user.id, hotelId: user.hotelId, ...client, createdAt: now, lastSeenAt: now, reauthAt: now, expiresAt },
+    });
+    const token = await addRefreshToken(tx, { sessionId: session.id, userId: user.id, hotelId: user.hotelId, expiresAt });
+    const twoFactor = await evaluateTwoFactor(tx, user, now);
+    return { user, hotelId: user.hotelId, role: user.role, sessionId: session.id, token, twoFactor };
+  });
+}
+
+/**
+ * Oturumu verilen otelde sürdürür: anahtar döner, son görülme tazelenir. Oturum bu arada kapatıldıysa 401 (satır kilidi
+ * kapatma ile yenilemeyi sıraya sokar: kapatılan oturum yeni anahtar alamaz).
+ */
+async function continueSession(tx, existing, { hotelId, client }) {
+  const now = new Date();
+  const expiresAt = newExpiry();
+  const { count } = await tx.userSession.updateMany({
+    where: { id: existing.sessionId, revokedAt: null },
+    data: { hotelId, lastSeenAt: now, expiresAt, ...client },
+  });
+  if (count === 0) throw new UnauthorizedError(EXPIRED_MESSAGE);
+  await tx.refreshToken.updateMany({ where: { id: existing.id }, data: { deletedAt: now } });
+  const token = await addRefreshToken(tx, { sessionId: existing.sessionId, userId: existing.userId, hotelId, expiresAt });
+  return { sessionId: existing.sessionId, token };
+}
+
+/**
+ * Yenileme anahtarını bulur. Az önce dönmüş anahtar kısa süre daha kabul edilir; daha eskisi yeniden gelirse `reused` döner.
+ * Oturum bu arada başka otele geçtiyse kısa süre tanınmaz: eski anahtar oturumu önceki otele geri çekerdi.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {string} token
+ */
+async function findRefreshToken(tx, token) {
+  // `findUnique` bilinçli: dönmüş (soft-delete) anahtarın yeniden kullanıldığını görmek gerekiyor.
+  const existing = await tx.refreshToken.findUnique({ where: { token: hashRefreshToken(token) }, include: { user: true, session: { select: { revokedAt: true, hotelId: true } } } });
+  if (!existing?.sessionId || !existing.session || existing.session.revokedAt || existing.expiresAt <= new Date()) throw new UnauthorizedError(EXPIRED_MESSAGE);
+  const reused = existing.deletedAt !== null && existing.deletedAt.getTime() < Date.now() - ROTATION_GRACE_MS;
+  if (existing.deletedAt !== null && !reused && existing.hotelId !== existing.session.hotelId) throw new UnauthorizedError(EXPIRED_MESSAGE);
+  return { existing, reused };
+}
+
+/**
+ * Başka otele geçiş (modül 63). Yenileme anahtarı kişinin kendisinin ve geçerli olmalı (401); hedef otele erişimi
+ * olmalı (403 — otel yoksa da aynı cevap: var olup olmadığı sızmaz). Oturum aynı kalır, oteli değişir.
  *
  * @param {string} userId
  * @param {{ hotelId: string, refreshToken: string }} input
+ * @param {Client} client
  */
-export async function switchHotel(userId, { hotelId, refreshToken }) {
+export async function switchHotel(userId, { hotelId, refreshToken }, client) {
   return writeWithEvents(async (tx) => {
-    const user = await tx.user.findFirst({ where: { id: userId, isActive: true } });
-    if (!user) throw new UnauthorizedError('Hesap pasif');
-    const existing = await tx.refreshToken.findFirst({ where: { token: refreshToken, userId } });
-    if (!existing || existing.expiresAt <= new Date()) throw new UnauthorizedError('Oturum süresi doldu, tekrar giriş yapın');
+    const { existing, reused } = await findRefreshToken(tx, refreshToken);
+    const { user } = existing;
+    if (reused || existing.userId !== userId || user.deletedAt) throw new UnauthorizedError(EXPIRED_MESSAGE);
+    if (!user.isActive) throw new UnauthorizedError('Hesap pasif');
     const hotel = await tx.hotel.findFirst({ where: { id: hotelId }, select: { id: true } });
     const role = hotel ? await roleForHotel(tx, user, hotelId) : null;
     if (!role) throw new ForbiddenError('Bu otele erişiminiz yok');
     if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
-
-    await tx.refreshToken.update({ where: { id: existing.id }, data: { deletedAt: new Date() } });
-    const token = newRefreshTokenValue();
-    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await tx.refreshToken.create({ data: { hotelId, userId, token, expiresAt } });
-    return { user, hotelId, role, token, expiresAt };
+    const next = await continueSession(tx, existing, { hotelId, client });
+    return { user, hotelId, role, ...next, twoFactor: await evaluateTwoFactor(tx, user) };
   });
 }
 
 /**
- * Yeni refresh token üretir ve saklar.
- * @param {string} hotelId
- * @param {string} userId
- * @returns {Promise<{ token: string, expiresAt: Date }>}
- */
-export async function issueRefreshToken(hotelId, userId) {
-  const token = newRefreshTokenValue();
-  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-  await prisma.refreshToken.create({ data: { hotelId, userId, token, expiresAt } });
-  return { token, expiresAt };
-}
-
-/**
- * Refresh token'ı doğrular ve döndürür (rotation): eskiyi iptal eder, yenisini
- * verir. Böylece sızmış eski token tekrar kullanılamaz. Geçersiz/süresi dolmuş/
- * iptal edilmiş token → 401.
- *
- * Soft-delete filtresi sayesinde iptal edilmiş token `findFirst`'te görünmez.
+ * Yenileme anahtarını doğrular ve döndürür (rotation): eskiyi iptal eder, yenisini
+ * verir. Geçersiz / süresi dolmuş / kapatılmış oturum → 401. Çoktan dönmüş bir
+ * anahtar yeniden gelirse kopyalanmış demektir: oturum kapatılır.
  *
  * Oturum token'ın otelinde sürer; kişinin o otele erişimi kaldırıldıysa ana oteline döner (modül 63: kişi atılmaz,
  * yalnız o otelden çıkar).
  * @param {string} oldToken
- * @returns {Promise<{ user: import('@prisma/client').User, hotelId: string, role: string, token: string, expiresAt: Date }>}
+ * @param {Client} client
  */
-export async function rotateRefreshToken(oldToken) {
-  return writeWithEvents(async (tx) => {
-    const existing = await tx.refreshToken.findFirst({ where: { token: oldToken }, include: { user: true } });
-    if (!existing || existing.expiresAt <= new Date()) {
-      throw new UnauthorizedError('Oturum süresi doldu, tekrar giriş yapın');
+export async function rotateRefreshToken(oldToken, client) {
+  const result = await writeWithEvents(async (tx, stage, afterCommit) => {
+    const { existing, reused } = await findRefreshToken(tx, oldToken);
+    const { user } = existing;
+    if (reused) {
+      await closeSessions(tx, stage, afterCommit, { userId: user.id, hotelId: user.hotelId, sessionId: existing.sessionId, reason: 'TOKEN_REUSE' });
+      return null;
     }
-    if (!existing.user || !existing.user.isActive) throw new UnauthorizedError('Hesap pasif');
+    if (!user.isActive || user.deletedAt) throw new UnauthorizedError('Hesap pasif');
 
-    await tx.refreshToken.update({ where: { id: existing.id }, data: { deletedAt: new Date() } });
-
-    const sessionRole = await roleForHotel(tx, existing.user, existing.hotelId);
-    const hotelId = sessionRole ? existing.hotelId : existing.user.hotelId;
-    const role = sessionRole ?? existing.user.role;
+    const sessionRole = await roleForHotel(tx, user, existing.hotelId);
+    const hotelId = sessionRole ? existing.hotelId : user.hotelId;
     // Süresi dolmuş demo yeni token alamaz (yenileme sonsuza kadar oturum uzatmasın).
     if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
-    const token = newRefreshTokenValue();
-    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
-    await tx.refreshToken.create({ data: { hotelId, userId: existing.userId, token, expiresAt } });
-
-    return { user: existing.user, hotelId, role, token, expiresAt };
+    const next = await continueSession(tx, existing, { hotelId, client });
+    return { user, hotelId, role: sessionRole ?? user.role, ...next, twoFactor: await evaluateTwoFactor(tx, user) };
   });
+  // Kapatma kalıcı olsun diye hata işlemden sonra verilir.
+  if (!result) throw new UnauthorizedError(EXPIRED_MESSAGE);
+  return result;
 }
 
 /**
- * Çıkış: verilen refresh token'ı iptal eder (idempotent — yoksa sessiz geçer).
+ * Çıkış: anahtarın oturumunu kapatır (idempotent — yoksa sessiz geçer). Erişim token'ı istenmez: süresi dolmuş panelden de
+ * çıkılabilmeli.
  * @param {string} token
  */
-export async function revokeRefreshToken(token) {
-  await prisma.refreshToken.updateMany({ where: { token }, data: { deletedAt: new Date() } });
+export async function logout(token) {
+  await writeWithEvents(async (tx, stage, afterCommit) => {
+    const existing = await tx.refreshToken.findUnique({ where: { token: hashRefreshToken(token) }, select: { sessionId: true, userId: true, hotelId: true } });
+    if (!existing?.sessionId) return;
+    await closeSessions(tx, stage, afterCommit, { ...existing, reason: 'LOGOUT' });
+  });
+}
+
+/* ─────────────── Hesabım ─────────────── */
+
+/**
+ * Oturum içindeki kişinin şifresini doğrular; hatalıysa 422 (401 olsaydı panel oturum bitti sanırdı), art arda hatada 429.
+ * @param {string} userId @param {string} password @param {string} field hatanın yazılacağı alan
+ */
+async function verifyOwnPassword(userId, password, field) {
+  const user = await prisma.user.findFirst({ where: { id: userId, isActive: true } });
+  if (!user) throw new UnauthorizedError();
+  const key = passwordThrottleKey(userId);
+  const attempt = await beginAttempt(key);
+  if (!(await bcrypt.compare(password, user.passwordHash))) throw lockErrorOf(attempt) ?? new ValidationError('Şifre hatalı', { field });
+  await clearAttempts(key);
+  return user;
+}
+
+/** Oturumsuz (modülden önce verilmiş) token: panel anahtarını yeniler, oturumlu token alır. @param {string | null} sessionId */
+function assertSession(sessionId) {
+  if (!sessionId) throw new UnauthorizedError(EXPIRED_MESSAGE);
+}
+
+/** Hassas işlem öncesi şifre sorusu. @param {{ userId: string, sessionId: string | null }} auth @param {string} password */
+export async function reauthenticate({ userId, sessionId }, password) {
+  assertSession(sessionId);
+  await verifyOwnPassword(userId, password, 'password');
+  await prisma.userSession.updateMany({ where: { id: sessionId, userId, revokedAt: null }, data: { reauthAt: new Date() } });
+}
+
+/**
+ * Kendi şifresini değiştirir; bu oturum dışındaki bütün oturumlar kapanır.
+ * @param {{ userId: string, sessionId: string | null }} auth
+ * @param {{ currentPassword: string, newPassword: string }} input
+ */
+export async function changeOwnPassword({ userId, sessionId }, { currentPassword, newPassword }) {
+  assertSession(sessionId);
+  const user = await verifyOwnPassword(userId, currentPassword, 'currentPassword');
+  if (passwordMatchesEmail(newPassword, user.email)) throw new ValidationError(PASSWORD_IS_EMAIL_MESSAGE, { field: 'newPassword' });
+  assertPasswordLength((await rulesFor(prisma, user)).minPasswordLength, newPassword, 'newPassword');
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
+
+  return writeWithEvents(async (tx, stage, afterCommit) => {
+    const now = new Date();
+    // Doğrulanan şifre hâlâ geçerliyse yaz: aynı anda yöneticinin sıfırladığı şifre ezilmesin.
+    const { count } = await tx.user.updateMany({ where: { id: userId, isActive: true, passwordHash: user.passwordHash }, data: { passwordHash, passwordChangedAt: now } });
+    if (count === 0) throw new UnauthorizedError(EXPIRED_MESSAGE);
+    await tx.userSession.updateMany({ where: { id: sessionId, userId, revokedAt: null }, data: { reauthAt: now } });
+    const closed = await closeSessions(tx, stage, afterCommit, { userId, hotelId: user.hotelId, reason: 'PASSWORD_CHANGED', by: user.email, exceptSessionId: sessionId });
+    await recordAudit(tx, { hotelId: user.hotelId, entity: 'User', entityId: userId, action: 'UPDATE', before: { passwordChanged: false }, after: { passwordChanged: true } });
+    return { closedSessions: closed.length };
+  });
+}
+
+/** Hesabım › Güvenlik ekranının özeti. @param {{ userId: string, sessionId: string | null }} auth */
+export async function getOwnSecurity({ userId, sessionId }) {
+  const user = await prisma.user.findFirst({ where: { id: userId, isActive: true } });
+  if (!user) throw new UnauthorizedError();
+  const [rules, state, detail] = await Promise.all([rulesFor(prisma, user), evaluateTwoFactor(prisma, user), twoFactorDetail(userId)]);
+  return {
+    email: user.email,
+    sessionId,
+    passwordChangedAt: user.passwordChangedAt?.toISOString() ?? null,
+    minPasswordLength: rules.minPasswordLength,
+    twoFactor: { ...state, ...detail },
+  };
 }
 
 /**

@@ -290,6 +290,22 @@ export const userRoom = (hotelId, userId) => `hotel:${hotelId}:user:${userId}`;
  */
 export const permissionRoom = (hotelId, permission) => `hotel:${hotelId}:perm:${permission}`;
 
+/** Bir oturumun (modül 71) bütün sekmeleri: oturum kapatılınca hepsi birden kesilir. @param {string} sessionId */
+export const sessionRoom = (sessionId) => `session:${sessionId}`;
+
+/**
+ * Kapatılan oturumların sekmelerinin bağlantısını keser. Panel, sunucunun kestiği bağlantıda oturumunu yenilemeyi dener;
+ * reddedilince giriş ekranına döner.
+ * @param {import('socket.io').Server} io @param {string[]} sessionIds @param {{ warn: Function }} logger
+ */
+export function dropSessionSockets(io, sessionIds, logger = console) {
+  try {
+    io.in(sessionIds.map(sessionRoom)).disconnectSockets(true);
+  } catch (error) {
+    logger.warn({ err: error }, 'Kapatılan oturumun soketi kesilemedi');
+  }
+}
+
 /** İstemcinin abone olabileceği kanallar (zil kimlikten gelir, abonelikle değil). */
 export const SUBSCRIBABLE_CHANNELS = Object.freeze([
   ...Object.keys(CHANNEL_EVENTS).filter((channel) => channel !== STAFF_ALERTS_CHANNEL),
@@ -501,8 +517,8 @@ export function registerSocketHandlers(io, { authenticate, logger = console }) {
       socket.emit('ready', { hotelId: null, userId: null, spreadMs: 0 });
       return null;
     }
-    const { hotelId, userId, permissions } = identity;
-    const rooms = [hotelRoom(hotelId), userRoom(hotelId, userId), ...permissions.map((permission) => permissionRoom(hotelId, permission))];
+    const { hotelId, userId, sessionId, permissions } = identity;
+    const rooms = [hotelRoom(hotelId), userRoom(hotelId, userId), ...(sessionId ? [sessionRoom(sessionId)] : []), ...permissions.map((permission) => permissionRoom(hotelId, permission))];
     await socket.join(rooms);
     socket.emit('ready', { hotelId, userId, spreadMs: spreadFor(io, hotelRoom(hotelId)) });
     return { hotelId };

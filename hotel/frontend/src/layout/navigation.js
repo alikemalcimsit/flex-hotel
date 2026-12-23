@@ -677,6 +677,8 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Genel parametreler', to: '/ayarlar/genel', icon: 'sliders' },
           { label: 'Kullanıcılar', to: '/ayarlar/kullanicilar', icon: 'user', permission: PERMISSIONS.USERS_VIEW },
           { label: 'Roller & İzinler', to: '/ayarlar/roller', icon: 'lock', permission: PERMISSIONS.ROLES_MANAGE },
+          // Güvenlik (modül 71): iki adımlı giriş zorunluluğu, kimler kurmadı, en kısa şifre.
+          { label: 'Güvenlik', to: '/ayarlar/guvenlik', icon: 'key', permission: PERMISSIONS.USERS_VIEW },
           { label: 'AI asistanı', to: '/ayarlar/ai', icon: 'bot', permission: PERMISSIONS.SETTINGS_VIEW },
           { label: 'Mesaj kanalları', to: '/ayarlar/mesaj-kanallari', icon: 'message', permission: PERMISSIONS.SETTINGS_VIEW },
           // Paketim (modül 72): lisans özeti, salt okunur. Çekirdek (`settings`) modülüne ait: lisans ekranı hiç gizlenmez.

@@ -1,5 +1,5 @@
 import { useAuthStore } from '../store/auth.js';
-import { apiPost, ensureFreshAccessToken } from './api.js';
+import { api, ensureFreshAccessToken, withSessionLock } from './api.js';
 
 /**
  * Zincir konsolunun ortak parçaları (modül 63): sorgu anahtarları, otel geçişi.
@@ -38,13 +38,15 @@ export function consumeSwitchFlag() {
 export async function switchHotel(hotelId) {
   // Önce erişim token'ı tazelenir, yenileme token'ı SONRA okunur: süresi dolmuş token'la gelen 401'de istemci
   // yenileyip isteği tekrarlardı, ama gövdedeki yenileme token'ı o yenilemede iptal edilmiş olurdu → geçiş "oturum
-  // süresi doldu" ile düşerdi.
+  // süresi doldu" ile düşerdi. Kilit: öteki sekme tam bu sırada anahtarı yenilemesin; içeride yenileme yapılmaz.
   await ensureFreshAccessToken();
-  const { refreshToken } = useAuthStore.getState();
-  const session = await apiPost('/auth/switch-hotel', { hotelId, refreshToken });
-  switchInProgress = true;
-  useAuthStore.getState().setSession(session);
-  return session;
+  return withSessionLock(async () => {
+    const { refreshToken } = useAuthStore.getState();
+    const session = await api('/auth/switch-hotel', { method: 'POST', body: JSON.stringify({ hotelId, refreshToken }), _noAuthRetry: true });
+    switchInProgress = true;
+    useAuthStore.getState().setSession(session);
+    return session;
+  });
 }
 
 /** Değişim yönünün rengi (`formatChange` yönüyle; artış iyi). */

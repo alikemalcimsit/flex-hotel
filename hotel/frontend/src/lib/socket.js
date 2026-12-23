@@ -1,5 +1,5 @@
 import { io } from 'socket.io-client';
-import { API_URL, ensureFreshAccessToken } from './api.js';
+import { API_URL, REFRESH, ensureFreshAccessToken, refreshSession } from './api.js';
 import { useAuthStore } from '../store/auth.js';
 
 /**
@@ -22,8 +22,14 @@ import { useAuthStore } from '../store/auth.js';
  */
 const apiOrigin = new URL(API_URL, globalThis.location?.origin ?? 'http://localhost').origin;
 
-/** Soketin kimi ve hangi oteli temsil ettiği: biri değişince (çıkış, başka kullanıcı, otel geçişi) yeniden bağlanılır. */
-const sessionKey = (state) => (state.user?.id && state.hotel?.id ? `${state.user.id}:${state.hotel.id}` : state.user?.id ?? null);
+/**
+ * Soketin kimi, hangi oteli ve hangi oturumu temsil ettiği: biri değişince (çıkış, başka kullanıcı, otel geçişi) yeniden
+ * bağlanılır. İki adımlı giriş kurulana kadar token sınırlıdır ve kanal açmaz; kurulum bitince de yeniden bağlanılır.
+ */
+function sessionKey({ user, hotel, security }) {
+  if (!user?.id) return null;
+  return [user.id, hotel?.id, security?.sessionId, security?.twoFactor?.setupRequired ? 'setup' : 'panel'].join(':');
+}
 
 export const socket = io(apiOrigin, {
   autoConnect: true,
@@ -174,6 +180,24 @@ socket.on('ready', (payload) => {
 
 /** @returns {number} */
 export const connectSpreadMs = () => readySpreadMs;
+
+/** Sunucunun kestiği bağlantı yeniden kurulmadan önce beklenen süre (rastgele yayılır). */
+const RECONNECT_DELAY_MS = 1000;
+
+/**
+ * Bağlantıyı sunucu kestiyse socket.io kendiliğinden bağlanmaz. İki sebebi var (modül 71): kişinin rolü değişti (yenileme
+ * yeni izinleri getirir, menü hemen güncellenir) ya da oturum başka yerden kapatıldı (yenileme reddedilir, panel de çıkar).
+ */
+socket.on('disconnect', async (reason) => {
+  if (reason !== 'io server disconnect' || !useAuthStore.getState().user) return;
+  const result = await refreshSession();
+  if (!useAuthStore.getState().user) return;
+  if (result === REFRESH.ENDED) {
+    useAuthStore.getState().logout({ expired: true });
+    return;
+  }
+  setTimeout(() => socket.connect(), RECONNECT_DELAY_MS * (1 + Math.random()));
+});
 
 /** Oturum açan kişi ya da açık otel değişince odalar yeniden kurulsun (otel geçişinde eski otelin haberi gelmesin). */
 let lastSession = sessionKey(useAuthStore.getState());

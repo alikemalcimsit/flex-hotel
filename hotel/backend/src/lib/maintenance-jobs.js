@@ -1,6 +1,7 @@
 import { prismaUnfiltered } from '../db.js';
 import { relayUnpublishedEvents } from './outbox.js';
 import { startRecurringJobs } from './recurring.js';
+import { purgeLoginRecords } from './sessions.js';
 import { sqlTimestamp } from './sql-time.js';
 
 /**
@@ -10,6 +11,7 @@ import { sqlTimestamp } from './sql-time.js';
  * |-----------------------------|--------|-------|
  * | Dağıtılmamış olaylar        | 30 sn  | Süreç commit ile dağıtım arasında kapandıysa olay kaybolmasın |
  * | İşlenmiş olay kayıtları     | 1 sa   | `ProcessedEvent` yalnızca tekrar gelen olayı tanımak için; sınırsız büyümesin |
+ * | Eski giriş kayıtları        | 1 sa   | Dönmüş yenileme anahtarları, süresi geçmiş oturumlar (cihaz, IP), eski deneme sayaçları |
  */
 
 const RELAY_INTERVAL_MS = 30_000;
@@ -53,6 +55,14 @@ export function startMaintenanceJobs(logger) {
       run: async () => {
         const purged = await purgeProcessedEvents();
         if (purged > 0) logger.info({ purged }, 'Eski işlenmiş olay kayıtları silindi');
+      },
+    },
+    {
+      name: 'login-record-purge',
+      intervalMs: PURGE_INTERVAL_MS,
+      run: async () => {
+        const purged = await purgeLoginRecords();
+        if (Object.values(purged).some((count) => count > 0)) logger.info(purged, 'Eski giriş kayıtları silindi');
       },
     },
   ]);

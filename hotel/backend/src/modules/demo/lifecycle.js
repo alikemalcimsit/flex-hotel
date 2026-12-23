@@ -42,7 +42,12 @@ export async function purgeDemo(request, now = new Date()) {
       for (const user of users) {
         await tx.user.update({ where: { id: user.id }, data: { email: `silindi-${user.id}@demo.invalid`, name: 'Silindi', passwordHash: randomBytes(24).toString('hex'), isActive: false, deletedAt: now } });
       }
-      await tx.refreshToken.deleteMany({ where: { userId: { in: users.map((user) => user.id) } } });
+      const owned = { where: { userId: { in: users.map((user) => user.id) } } };
+      // Oturum silinince yenileme anahtarları da gider (cihaz ve IP dahil iz kalmaz).
+      await tx.userSession.deleteMany(owned);
+      await tx.refreshToken.deleteMany(owned);
+      await tx.userTwoFactor.deleteMany(owned);
+      await tx.userRecoveryCode.deleteMany(owned);
       await tx.guest.updateMany({
         where: { hotelId: request.hotelId },
         data: { firstName: 'Silindi', lastName: 'Silindi', phone: null, email: null, idNumber: null, birthDate: null, birthPlace: null, fatherName: null, motherName: null, notes: null, deletedAt: now },

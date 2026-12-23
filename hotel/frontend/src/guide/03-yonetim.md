@@ -322,7 +322,7 @@ Liste en yeni önce; süzgeç: uygulama, durum, olay. Satıra basınca giden gö
 
 ## Ayarlar
 
-**Nerede:** Yönetim → Ayarlar, `/ayarlar`. Menüde **yalnızca Yönetici** görür. Alt sekmeler: Otel bilgileri, Oda tipleri, Vergiler, Sezonlar, Fiyat planları, Paketler, Dinamik fiyat, Genel parametreler, Kullanıcılar, Roller & İzinler, AI asistanı, Mesaj kanalları.
+**Nerede:** Yönetim → Ayarlar, `/ayarlar`. Menüde **yalnızca Yönetici** görür. Alt sekmeler: Otel bilgileri, Oda tipleri, Vergiler, Sezonlar, Fiyat planları, Paketler, Dinamik fiyat, Genel parametreler, Kullanıcılar, Roller & İzinler, Güvenlik, AI asistanı, Mesaj kanalları.
 
 Bütün ayar formları sürüm damgalıdır ("başkası değiştirdi" koruması) ve her değişiklik denetim izine yazılır. Ayar değişikliği bir olay yayınlar; önbellekler (fiyat, sezon, oda tipi) o olayla tazelenir, kanal aktörü fiyat / envanter etkisi varsa senkron ister.
 
@@ -367,13 +367,33 @@ Kod, ad, pansiyon, gecelik sabit fiyat, bileşenler (SPA, transfer… bilgi ama�
 
 ### Kullanıcılar (`/ayarlar/kullanicilar`)
 
-Arama (ad / e-posta). **Yeni kullanıcı**: Ad, E-posta, Rol, Aktif, Şifre (en az 8 karakter). Düzenle: aynı alanlar (şifre hariç). **Şifre sıfırla**: yeni şifre. Pasif kullanıcı giriş yapamaz ama kayıtları ve izleri kalır; kullanıcı silinmez. Kullanıcı listesini görmek ayrı izin (müdür görür, düzenleyemez).
+Arama (ad / e-posta). **Yeni kullanıcı**: Ad, E-posta, Rol, Aktif, Şifre (en az 8 karakter). Düzenle: aynı alanlar (şifre hariç). Pasif kullanıcı giriş yapamaz ama kayıtları ve izleri kalır; kullanıcı silinmez. Kullanıcı listesini görmek ayrı izin (müdür görür, düzenleyemez). Listede kişinin iki adımlı girişi, hesap kilidi ve son görülme zamanı da yazar.
+
+**Güvenlik** düğmesi kişinin penceresini açar:
+
+- **Kilidi aç:** art arda hatalı şifre yüzünden bekleyen hesabı hemen açar.
+- **Sıfırla:** telefonunu **ve** yedek kodlarını kaybeden kişinin iki adımlı girişini kaldırır, açık oturumlarını kapatır. Rolü için zorunluysa bir sonraki girişinde yeniden kurar. Telefonla arayıp "sıfırlar mısın" diyen kişinin gerçekten o olduğundan emin olun: bu, hesap çalmanın en bilinen yoludur.
+- **Tek yönetici kapıda kaldıysa** (telefon da yedek kodlar da yok): panelden çözülmez. Sunucuya erişimi olan FlexAI ekibi, kişiyi bilinen telefonundan arayıp doğruladıktan sonra `hotel/backend` klasöründe `node --env-file-if-exists=../../.env scripts/reset-two-factor.mjs <e-posta>` çalıştırır. Bu duruma düşmemek için otelde en az iki yönetici hesabı olsun.
+- **Şifre sıfırla:** şifresini unutan kişiye yenisini verirsiniz; açık oturumları kapanır.
+- **Açık oturumlar:** kişinin hangi cihazlarda açık olduğu; tek tek ya da hepsi birden kapatılır. İşten ayrılan kişiyi pasife almak bütün oturumlarını zaten kapatır.
+
+Yönetici hesaplarına **yalnız yönetici** dokunabilir: kullanıcı yönetme izni verdiğiniz başka bir rol, yöneticinin şifresini sıfırlayamaz, kendine ya da başkasına Yönetici rolü veremez. Kişi zincirin başka bir otelinde yöneticiyse de aynı kural geçerlidir.
 
 ### Roller & İzinler (`/ayarlar/roller`)
 
 Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), sütun izin; izinler gruplara bölünür (Ayarlar, Odalar, Rezervasyonlar, Giriş / çıkış, Misafir iletişimi, Bildirimler, Onaylar, Yönetim, Günlük durum, Folyo, Ödeme ve kasa, Minibar ve çamaşır, Kat hizmetleri, Kayıp eşya, Raporlar, Gün kapanış, Teknik servis, Misafir CRM, Bütçe, Acente ve kontrat, Satış CRM, Promosyon ve kupon, Banket ve etkinlik, Restoran POS ve menü, Reçete ve maliyet, Satın alma, Stok ve depo, Demirbaş, Ön muhasebe, Fatura ve e-belge, Personel, Bordro, Misafir portalı, Anket, Spa, Acente primi, Kanal yönetimi, İzleme, Aktörler). Yönetici satırı yoktur: her zaman tüm izinler. Kaydedilince veritabanı kaynak olur; o günkü izin kataloğu da kaydedilir, sonradan eklenen izinler rolün varsayılanıyla gelir. Değişiklik oturumla uygulanır (çıkış-giriş).
 
 **Örnek:** Otel, şef garsona ikram yetkisi vermek istiyor ama bütün garsonlara değil. Yönetici "Şef garson" adında ayrı rol açamaz (roller sabittir); bunun yerine Yiyecek & İçecek rolüne "POS: ikram, indirim…" iznini **açmaz**, şef garsona **Müdür** rolü vermek yerine ikram onayını onay kuyruğundan müdürün vermesini tercih eder (adisyon düzeltmesi zaten onaya gider). Kat tarafında ise Kat hizmetleri rolünden "temizlik görevi aç, ata, iptal et" ve "kontrol" izinlerini kaldırıp kat şefine Müdür rolü verir.
+
+### Güvenlik (`/ayarlar/guvenlik`)
+
+- **İki adımlı giriş:** hangi rollere zorunlu olduğunu işaretlersiniz (varsayılan: Yönetici, Müdür, Muhasebe) ve kurulum süresini verirsiniz (varsayılan 14 gün). Süre kişinin ilk girişinde başlar; başlamış süreler sonradan değişmez. Süre dolunca kişi kapıda kalmaz, panel yerine kurulum ekranı açılır.
+- **En kısa şifre:** 8 ile 32 karakter arası; yeni konan şifrelere uygulanır.
+- **Kimler kurdu?:** zorunlu rollerde olup henüz kurmayanlar ve kalan günleri.
+
+Kişi zincirde birkaç otelde çalışıyorsa oteller arasında **en sıkı kural** geçerlidir. Demo otellerde ve sunucuda `SETTINGS_SECRET_KEY` tanımlı değilken zorunluluk işlemez; ekran bunu söyler.
+
+**Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği ve kural değişikliği Aktivite → Olaylar'a düşer; kim neyi değiştirdi Denetim kaydında kalır.
 
 ### AI asistanı (`/ayarlar/ai`)
 
@@ -799,8 +819,8 @@ Kurulum bitince sonuç ekranında oluşan oda / tip / sezon sayısı, (varsa) il
 
 | İş | Adımlar |
 | --- | --- |
-| Yeni personel hesabı açmak | Ayarlar → Kullanıcılar → Yeni kullanıcı → Ad, E-posta, Rol, Aktif, Şifre (8+) → Kaydet → kişiye şifreyi iletin; ilk girişten sonra "Şifre sıfırla" ile yenisini verebilirsiniz |
-| Ayrılan personeli kapatmak | Ayarlar → Kullanıcılar → kişi → Düzenle → Aktif kapat → Kaydet. Açık oturumu ilk istekte düşer; izleri kalır. Silme yoktur |
+| Yeni personel hesabı açmak | Ayarlar → Kullanıcılar → Yeni kullanıcı → Ad, E-posta, Rol, Aktif, Şifre (8+) → Kaydet → kişiye şifreyi iletin; girince Hesabım'dan kendi şifresini koyar |
+| Ayrılan personeli kapatmak | Ayarlar → Kullanıcılar → kişi → **Pasife al**. Açık oturumları hemen kapanır; izleri kalır. Silme yoktur |
 | Bir rolün yetkisini genişletmek | Ayarlar → Roller & İzinler → ilgili kutuyu işaretle → Kaydet → kişiler çıkıp yeniden girsin |
 | Oda atamasını elle yürütmek | Aktörler → Oda aktörü → anahtarı kapat → gerekçe → onayla. Yeni rezervasyonlar "Oda atama" görevi olur |
 | Kampanya dönemi için şablon değiştirmek | Bildirimler → Şablonlar → olay → kanal → dil → metni düzenle → önizle → Kaydet. Sıradaki eski bildirimler eski metinle gider |

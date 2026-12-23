@@ -1,16 +1,22 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
+import { PASSWORD_IS_EMAIL_MESSAGE, passwordMatchesEmail } from '@hotelos/hotel-contracts';
 import { NotFoundError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
+import { clearAttempts, loginThrottleKey, passwordThrottleKey } from '../../lib/login-throttle.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
+import { closeSessions, forgetSessions, openSessionIds } from '../../lib/sessions.js';
 import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
+import { assertPasswordLength, hotelMinPasswordLength, rulesFor } from '../security/policy.js';
+import { assertMayGrant, assertMayManage, securityColumns } from './security.js';
 
 /**
  * Kullanıcı yönetimi (modül 2). Ayarlar modülünün CRUD deseniyle aynı: liste
  * sayfalı, güncelleme optimistic lock'lu, her yazma denetim izine geçer.
  *
- * Parola hash'i asla DTO'ya ya da denetim izine yazılmaz.
+ * Parola hash'i asla DTO'ya ya da denetim izine yazılmaz. Yazma işlemleri `actor` alır (`{ email, role }`): yönetici hesabına
+ * yalnız yönetici dokunur (modül 71).
  */
 
 const BCRYPT_ROUNDS = 10;
@@ -55,14 +61,18 @@ export async function listUsers(hotelId, { page, pageSize, search }) {
     prisma.user.count({ where }),
   ]);
 
-  return buildPage(rows.map(toUserDto), total, { page, pageSize });
+  const security = await securityColumns(rows);
+  return buildPage(rows.map((row) => ({ ...toUserDto(row), ...security.get(row.id) })), total, { page, pageSize });
 }
 
 /**
  * @param {string} hotelId
  * @param {{ email: string, name: string, role: string, password: string, isActive?: boolean }} input
+ * @param {{ role: string }} actor
  */
-export async function createUser(hotelId, { email, name, role, password, isActive = true }) {
+export async function createUser(hotelId, { email, name, role, password, isActive = true }, actor) {
+  assertMayGrant(actor, role);
+  assertPasswordLength(await hotelMinPasswordLength(prisma, hotelId), password);
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
   return writeWithEvents(async (tx) => {
@@ -121,11 +131,13 @@ async function assertNotLastChainAdmin(tx, userId) {
  * @param {string} hotelId
  * @param {string} id
  * @param {{ email: string, name: string, role: string, isActive: boolean, expectedUpdatedAt: Date }} input
+ * @param {{ email: string, role: string }} actor
  */
-export async function updateUser(hotelId, id, { email, name, role, isActive, expectedUpdatedAt }) {
-  return writeWithEvents(async (tx) => {
+export async function updateUser(hotelId, id, { email, name, role, isActive, expectedUpdatedAt }, actor) {
+  return writeWithEvents(async (tx, stage, afterCommit) => {
     const before = await tx.user.findFirst({ where: { id, hotelId } });
     if (!before) throw new NotFoundError('Kullanıcı bulunamadı');
+    await assertMayManage(tx, actor, before, role);
 
     await assertNotLastAdmin(tx, hotelId, before, role, isActive);
     if (before.isActive && !isActive) await assertNotLastChainAdmin(tx, id);
@@ -143,16 +155,19 @@ export async function updateUser(hotelId, id, { email, name, role, isActive, exp
       rethrowPrismaError(error, { uniqueMessage: DUPLICATE_EMAIL_MESSAGE });
     }
 
-    // Pasife alındıysa açık oturumları kapat: refresh token'ları iptal et.
+    // Pasife alındıysa açık oturumlar kapanır; rolü değiştiyse açık oturumlar yeni rolle hemen devam eder.
     if (before.isActive && !isActive) {
-      await tx.refreshToken.updateMany({ where: { userId: id }, data: { deletedAt: new Date() } });
+      await closeSessions(tx, stage, afterCommit, { userId: id, hotelId, reason: 'DEACTIVATED', by: actor.email });
+    } else if (before.role !== role) {
+      const open = await openSessionIds(tx, id);
+      afterCommit(() => forgetSessions(open));
     }
 
     const after = await tx.user.findFirst({ where: { id, hotelId } });
     const beforeDto = toUserDto(before);
     const afterDto = toUserDto(after);
     await recordAudit(tx, { hotelId, entity: 'User', entityId: id, action: 'UPDATE', before: beforeDto, after: afterDto });
-    return afterDto;
+    return { user: afterDto, roleChanged: before.role !== role };
   });
 }
 
@@ -162,16 +177,22 @@ export async function updateUser(hotelId, id, { email, name, role, isActive, exp
  * @param {string} hotelId
  * @param {string} id
  * @param {string} password
+ * @param {{ email: string, role: string }} actor
  */
-export async function resetPassword(hotelId, id, password) {
+export async function resetPassword(hotelId, id, password, actor) {
+  const user = await prisma.user.findFirst({ where: { id, hotelId } });
+  if (!user) throw new NotFoundError('Kullanıcı bulunamadı');
+  if (passwordMatchesEmail(password, user.email)) throw new ValidationError(PASSWORD_IS_EMAIL_MESSAGE, { field: 'password' });
+  assertPasswordLength((await rulesFor(prisma, user)).minPasswordLength, password);
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-  return writeWithEvents(async (tx) => {
-    const existing = await tx.user.findFirst({ where: { id, hotelId }, select: { id: true } });
+  const result = await writeWithEvents(async (tx, stage, afterCommit) => {
+    const existing = await tx.user.findFirst({ where: { id, hotelId }, select: { id: true, role: true } });
     if (!existing) throw new NotFoundError('Kullanıcı bulunamadı');
+    await assertMayManage(tx, actor, existing);
 
-    await tx.user.update({ where: { id }, data: { passwordHash } });
-    await tx.refreshToken.updateMany({ where: { userId: id }, data: { deletedAt: new Date() } });
+    await tx.user.update({ where: { id }, data: { passwordHash, passwordChangedAt: new Date() } });
+    await closeSessions(tx, stage, afterCommit, { userId: id, hotelId, reason: 'PASSWORD_CHANGED', by: actor.email });
 
     await recordAudit(tx, {
       hotelId,
@@ -183,4 +204,7 @@ export async function resetPassword(hotelId, id, password) {
     });
     return { id };
   });
+  // Şifresini unutup kilitlenen kişi yeni şifreyle hemen girebilsin.
+  await clearAttempts(loginThrottleKey(user.email), passwordThrottleKey(id));
+  return result;
 }

@@ -4928,17 +4928,29 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 ### 71. Güvenlik ve kimlik — arkadaşın
 **Gün sonu:** Personel iki adımlı doğrulamayla giriş yapıyor; zincir kendi kurumsal hesabıyla (SSO) bağlanabiliyor; aktif oturumlar görülüp uzaktan kapatılabiliyor; FlexAI ekibi otel verisine yalnız otelin onayıyla ve süreli erişiyor; bağımsız sızma testinin bulguları kapalı.
 **Önkoşul:** 2 · **Aktör:** sistem
-- [ ] 2FA: TOTP + yedek kodlar; rol bazında zorunluluk (otel ayarı; ADMIN, MANAGER, ACCOUNTING, OWNER için varsayılan zorunlu)
+- [x] 2FA: TOTP + yedek kodlar; rol bazında zorunluluk (otel ayarı; ADMIN, MANAGER, ACCOUNTING için varsayılan zorunlu, 14 gün kurulum süresi) — OWNER rolü 75 ile gelince aynı listeye eklenecek
 - [ ] SSO: OpenID Connect (Google Workspace, Microsoft Entra); kullanıcı e-postayla eşleşir, rol ve izin yine bizde
-- [ ] Oturumlar: cihaz, IP, son görülme; uzaktan kapatma; parola politikası; başarısız girişte artan bekleme ve kilit
-- [ ] Socket kimliği: realtime el sıkışmasında JWT doğrulaması (bugünkü "istemcinin söylediği e-posta" sınırı kapanır), otel ve izin odaları token'dan
-- [ ] Hassas işlemde yeniden doğrulama: kullanıcı/rol değişikliği, API anahtarı (61), toplu dışa aktarım
+- [x] Oturumlar: cihaz, IP, son görülme; uzaktan kapatma; parola politikası; başarısız girişte artan bekleme ve kilit
+- [x] Socket kimliği: realtime el sıkışmasında JWT doğrulaması (bugünkü "istemcinin söylediği e-posta" sınırı kapanır), otel ve izin odaları token'dan
+- [x] Hassas işlemde yeniden doğrulama: kullanıcı/rol değişikliği, izin matrisi, zincir erişimi, güvenlik kuralı, API anahtarı ve webhook sırrı (61)
+- [ ] Toplu dışa aktarımda yeniden doğrulama (KVKK parçasındaki `DATA_EXPORT` onayıyla birlikte)
 - [ ] Platform hesabı: FlexAI ekibi için ayrı giriş alanı; otel verisine **süreli destek erişimi** — otel ADMIN'i onaylar, salt okuma, 2 saat, her istek denetim kaydında; 72 ve 79 bunu kullanır
 - [ ] KVKK teknik altyapı: kişisel veri envanteri (tablo, alan, amaç, saklama süresi), süresi dolanı silen imha işi + tutanak, veri sahibi başvurusu (erişim / silme) iş akışı; toplu kişisel veri dışa aktarımı onay türü `DATA_EXPORT` (dört göz)
 - [ ] Güvenlik olayları: giriş, 2FA, yetki değişikliği, dışa aktarım ayrı akış; anormal desen (mesai dışı toplu misafir listesi indirme, çok sayıda başarısız giriş) → `staff.alert.raised`
 - [ ] Bağımsız sızma testi + bulguların kapanışı; bağımlılık taraması derleme hattında
-- [ ] Ekran: Güvenlik ayarları, oturumlarım, güvenlik olayları, KVKK başvuruları
-- [ ] Olaylar: `security.login.failed`, `security.session.revoked`, `security.access.granted` (destek erişimi)
+- [x] Ekran: Güvenlik ayarları (`/ayarlar/guvenlik`), Hesabım ve oturumlarım (`/hesabim`), kişinin güvenlik penceresi
+- [ ] Ekran: güvenlik olayları, KVKK başvuruları
+- [x] Olaylar: `security.login.failed`, `security.session.revoked`, `security.two_factor.changed`, `security.policy.updated`
+- [ ] Olay: `security.access.granted` (destek erişimi)
+
+> **📌 Modül 71, 1. parça — giriş güvenliği (23 Aralık 2026, Ahmet).** Kalan parçalar: 2) destek erişimi, platform hesabına 2FA, güvenlik olayları ve uyarılar; 3) KVKK altyapısı ve SSO; ardından bağımsız sızma testi.
+>
+> - **Oturum:** her giriş bir `UserSession` satırıdır; erişim token'ı onun kimliğini (`sid`) taşır, sunucu her istekte oturumun açık olduğunu denetler (30 sn önbellek, kapatmada anında düşer). Ana oteldeki rol token'dan değil kayıttan okunur. Yenileme anahtarının yalnız özeti saklanır; kullanılmış anahtar 30 sn hoş görülür (iki sekme aynı anda yenileyebilir), sonrasında kullanılırsa çalınmış sayılır ve oturum kapanır.
+> - **Hesap kilidi:** 5 hatadan sonra 1, 2, 4… en çok 30 dakika; hesap başına tutulur (şifre, ikinci adım ve şifre doğrulama ayrı). Yönetici hemen açabilir.
+> - **İki adımlı giriş muafiyeti:** `Hotel.isDemo` ve `SETTINGS_SECRET_KEY` tanımsız sunucu. Zincirde kişinin çalıştığı otellerin en sıkı kuralı geçerlidir.
+> - **Yeni hassas uç yazarken:** izin guard'ından SONRA `requireRecentAuth` eklenir; ön yüzde ayrıca iş gerekmez (`lib/api.js` şifre penceresini açar ve isteği bir kez tekrarlar).
+> - **Yönetici hesabına yalnız yönetici dokunur** (`assertMayManage`): `users.manage` verilmiş başka rol, yöneticinin şifresini ya da iki adımlı girişini sıfırlayamaz.
+> - **Tek yönetici kapıda kalırsa:** `hotel/backend/scripts/reset-two-factor.mjs <e-posta>`.
 
 ### 72. Gözlem, yayın ve paketleme — Ali Kemal
 **Gün sonu:** Bir hata müşteri fark etmeden ekibe düşüyor; herkese açık durum sayfası var; yeni bir özellik önce tek otelde, sonra yüzde yüzde, sonra herkese açılıyor; her yayında kullanıcı "yenilikler"i görüyor. Her modül katalogda; bir otele istenen modüller ya da hazır bir paket verilebiliyor, lisansı olmayan modül o otelde görünmüyor ve çalışmıyor.

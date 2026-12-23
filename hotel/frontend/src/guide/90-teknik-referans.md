@@ -272,6 +272,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Genel parametreler | `/ayarlar/genel` | üst menüyle aynı |
 | ↳ Kullanıcılar | `/ayarlar/kullanicilar` | Kullanıcıları görüntüle |
 | ↳ Roller & İzinler | `/ayarlar/roller` | Rolleri ve izinleri yönet |
+| ↳ Güvenlik | `/ayarlar/guvenlik` | Kullanıcıları görüntüle |
 | ↳ AI asistanı | `/ayarlar/ai` | Ayarları görüntüle |
 | ↳ Mesaj kanalları | `/ayarlar/mesaj-kanallari` | Ayarları görüntüle |
 | ↳ Paketim | `/ayarlar/paketim` | Ayarları görüntüle |
@@ -902,7 +903,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 235 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 239 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1399,6 +1400,15 @@ Sistem 235 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `sales.lead.changed` | Fırsat açıldı, düzenlendi, durumu değişti (pano sütunu) ya da kazanıldı/kaybedildi. |
 | `sales.quote.changed` | Teklif taslağı açıldı, gönderildi, kabul/red edildi ya da süresi doldu. |
 
+### security.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `security.login.failed` | Giriş güvenliği (modül 71). Gövdelerde e-posta, IP ya da kod yok: yalnız kimlik ve sebep. Var olmayan hesaba yapılan deneme olay üretmez (otel bilinmez); hesap kilidi yine işler. |
+| `security.session.revoked` |  |
+| `security.two_factor.changed` |  |
+| `security.policy.updated` |  |
+
 ### settings.*
 
 | Olay | Açıklama |
@@ -1890,13 +1900,18 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 334 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 339 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
 | `Hotel` | 36 |  |
-| `User` | 12 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
-| `RefreshToken` | 8 |  |
+| `User` | 14 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
+| `RefreshToken` | 9 |  |
+| `UserSession` | 12 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
+| `UserTwoFactor` | 8 | İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer. |
+| `UserRecoveryCode` | 5 | Telefon kaybolunca kullanılan tek kullanımlık kod; yalnız anahtarlı özeti durur. |
+| `LoginThrottle` | 4 | Art arda hatalı deneme sayacı (modül 71). Anahtar e-postanın özetidir: hesap var olsun olmasın aynı davranır, kilit "bu e-posta kayıtlı" bilgisini sızdırmaz. |
+| `HotelSecurityPolicy` | 7 | Otelin güvenlik kuralı (modül 71); satır yoksa koddaki varsayılanlar geçerlidir. |
 | `RolePermission` | 6 | Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki varsayılanlara düşer; matris kaydedilince tüm roller için satır yazılır ve DB kaynak olur. ADMIN satır tutmaz — kod her zaman ADMIN'e tüm izinleri verir. |
 | `EventLog` | 14 |  |
 | `ProcessedEvent` | 7 |  |
@@ -2305,7 +2320,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | kısmi (9/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
-| 71 | Güvenlik ve kimlik | arkadaşın | planlı |
+| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (6/14) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |

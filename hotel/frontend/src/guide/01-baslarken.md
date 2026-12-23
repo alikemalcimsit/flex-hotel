@@ -28,27 +28,45 @@ Dürüst bir sınır listesi, sistemi başkasına anlatırken en çok işe yaray
 - **Misafir "evet" demeden rezervasyon açmaz** (AI concierge).
 - **Rakam uydurmaz.** Rapor, bütçe ve anket ajanları sistemin hesapladığı sayıyı yorumlar.
 - **Veri silmez.** Silinen kayıt "silindi" işaretlenir; denetim izi kalır.
-- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma, başka programdan tam veri göçü, çoklu otel konsolu, mobil uygulama, iki aşamalı doğrulama (2FA). Bunlar yol haritasında vardır; bugün yoktur.
+- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma, başka programdan tam veri göçü, çoklu otel konsolu, mobil uygulama. Bunlar yol haritasında vardır; bugün yoktur.
 - **KBS'ye gerçekten göndermez (henüz).** KBS kimlik bildirimi kuyruğu, zil ve mutabakatı çalışır; ama gerçek Emniyet KBS / Jandarma JKBS bağlantısı otelin tesis yetkisi ve servis dokümanını bekler. Bugün yalnız test ortamı seçilir; otel resmî ekrandan elle bildirip sistemde **Elle bildirildi** işaretler (Ön büro → "KBS kimlik bildirimi").
 
 ## Giriş yapmak
 
 1. Tarayıcıda otelinizin FlexHotel adresini açın. Geliştirme ortamında bu `http://localhost:5173` adresidir.
 2. **E-posta** ve **Şifre** alanlarını doldurun. Göz simgesi şifreyi gösterir / gizler.
-3. **Giriş** düğmesine basın. Hatalı bilgide "Giriş yapılamadı" ya da sunucunun verdiği açıklama görünür.
+3. **Giriş yap** düğmesine basın. Hatalı bilgide "E-posta veya şifre hatalı" görünür.
+4. Hesabınızda **iki adımlı giriş** açıksa ikinci bir ekran gelir: telefonunuzdaki doğrulama uygulamasında görünen **6 haneyi** yazın. Telefonunuz yanınızda değilse "Telefonum yanımda değil" deyip **yedek kodlarınızdan** birini kullanın.
+
+Art arda 5 hatalı denemede hesap kısa süre bekler: önce 1 dakika, her yeni hatada iki katı, en çok 30 dakika. Ekran kalan süreyi geri sayar. Beklemek istemezseniz yönetici Ayarlar → Kullanıcılar → **Güvenlik**'ten kilidi hemen açar.
 
 Giriş yaptığınızda sistem size bir **oturum anahtarı** (JWT) verir; panel bu anahtarla konuşur ve süresi dolunca kendiliğinden yeniler (refresh). Oturum, **hangi otelde** çalıştığınızı ve **hangi izinlere** sahip olduğunuzu taşır. Menüde görmediğiniz bir şey, yetkinizin olmadığı bir şeydir; adresi elle yazsanız da sunucu reddeder ("yetkiniz yok", 403). Menünün gizlemesi görsel bir kolaylıktır; **gerçek yetki kontrolü sunucudadır**.
 
 Çıkış için sağ üstteki kullanıcı menüsünü kullanın. Şifrenizi unuttuysanız, kullanıcı yönetimi yetkisi olan biri (yönetici) Ayarlar → Kullanıcılar'dan **şifre sıfırlar**; sistemde kendi kendine "şifremi unuttum" akışı henüz yoktur.
 
+### Hesabım (`/hesabim`)
+
+Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesabını görür:
+
+- **İki adımlı giriş:** şifreniz çalınsa bile telefonunuz olmadan kimse giremez. Kurmak iki dakika sürer: telefonunuza Google Authenticator ya da Microsoft Authenticator indirin, ekrandaki QR kodu okutun, uygulamadaki 6 haneyi yazın. Sonra çıkan **10 yedek kodu saklayın**: bir daha gösterilmezler, telefonunuz kaybolursa hesabınıza bunlarla girersiniz ve her biri bir kez çalışır. Telefon değiştirirseniz aynı karttan yeniden kurun; eski telefon o anda geçersiz olur.
+- **Açık oturumlar:** hesabınızın açık olduğu cihazlar, son görülme zamanı ve adresi. Tanımadığınız bir cihazı **Kapat** ile çıkarın ve şifrenizi değiştirin. "Ötekileri kapat" bu cihaz dışındakilerin hepsini kapatır.
+- **Şifre:** kendi şifrenizi değiştirirsiniz; öteki cihazlardaki oturumlarınız kapanır.
+
+**Rolünüz için zorunluysa:** varsayılan kuralda Yönetici, Müdür ve Muhasebe iki adımlı girişi kurmak zorundadır. İlk girişinizden başlayarak **14 gününüz** olur; üst bantta kalan gün yazar. Süre dolunca kapıda kalmazsınız: panel yerine kurulum ekranı açılır, kurar kurmaz kaldığınız yerden devam edersiniz.
+
+### Şifre neden yeniden soruluyor?
+
+Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi hesapları ve yetkileri etkileyen işlerde panel şifrenizi bir kez daha sorar. Açık bırakılmış bir bilgisayarın başına geçen biri kendine yetki veremesin diye. Doğru yazınca işlem kendiliğinden devam eder ve **10 dakika** yeniden sorulmaz; yeni giriş yaptıysanız da sorulmaz.
+
 ### Oturumun ömrü
 
 - Erişim anahtarı **15 dakika** geçerlidir; panel süresi dolmadan arka planda yeniler, siz fark etmezsiniz.
 - Yenileme anahtarı **30 gün** geçerlidir. 30 gün hiç girmediyseniz ya da çıkış yaptıysanız yeniden şifre istenir: "Oturum süresi doldu, tekrar giriş yapın".
-- Hesabınız pasife alınırsa açık oturumunuz da düşer: ilk istekte "Oturum açmanız gerekiyor" alırsınız ve giriş ekranına dönersiniz.
-- Aynı hesapla iki cihazdan girilebilir; her cihaz kendi yenileme anahtarını taşır.
+- Hesabınız pasife alınırsa, şifreniz sıfırlanırsa ya da oturumunuz başka yerden kapatılırsa açık panel hemen giriş ekranına döner.
+- Aynı hesapla iki cihazdan girilebilir; her cihaz ayrı bir oturumdur ve Hesabım sayfasında ayrı görünür. Aynı tarayıcının sekmeleri tek oturumu paylaşır: birinde çıkarsanız ya da otel değiştirirseniz ötekiler de aynısını yapar.
+- Sunucuya kısa süre ulaşılamazsa (internet koptu, güncelleme yapılıyor) oturumunuz kapanmaz; bağlantı gelince devam edersiniz.
 
-**Örnek: Elif'in ilk günü.** Yönetici, Elif için `elif@otelim.com` adresiyle **Ön büro** rolünde kullanıcı açtı ve geçici şifre verdi. Elif giriş yaptı; sol menüde Panel, Görevler, Kılavuz, Giriş / çıkış, Rezervasyonlar, Oda planı, Misafirler, Sadakat (Üyeler ve Ayarlar; ayarı kaydedemez), KBS (Bildirimler, Mutabakat, Ayarlar; ayarı kaydedemez), Satış CRM, Folyolar, Kasa, Minibar & çamaşır, Kat hizmetleri (yalnızca görüntüleme), Kayıp eşya, Teknik servis, Gün kapanış, Etkinlikler, Mesajlar, İstekler, Anketler, Yorumlar (Yorumlar ve Trend; yükleyemez, silemez), Spa, Faturalar, Odalar, Bildirimler (yalnızca Gönderim geçmişi) ve İzinlerim gördü. **Göremedi:** Raporlar (rapor izni yok), Onaylar (onay görüntüleme izni yok), Aktörler, Ayarlar, Bütçe, Acenteler, Promosyonlar, Kanallar, Stok, Satın alma, Mutfak, Restoran, Personel, Bordro, İK, Ön muhasebe, Demirbaş. Panel'de gelir kartları yerine hızlı erişim kartları çıktı, çünkü Ön büro rolünde "Günlük durumu görüntüle (gelir)" izni yok. Elif ilk iş olarak kullanıcı menüsünden kendi şifresini değiştirmek istedi; bu ekran yok — yönetici sıfırlar. Not aldı.
+**Örnek: Elif'in ilk günü.** Yönetici, Elif için `elif@otelim.com` adresiyle **Ön büro** rolünde kullanıcı açtı ve geçici şifre verdi. Elif giriş yaptı; sol menüde Panel, Görevler, Kılavuz, Giriş / çıkış, Rezervasyonlar, Oda planı, Misafirler, Sadakat (Üyeler ve Ayarlar; ayarı kaydedemez), KBS (Bildirimler, Mutabakat, Ayarlar; ayarı kaydedemez), Satış CRM, Folyolar, Kasa, Minibar & çamaşır, Kat hizmetleri (yalnızca görüntüleme), Kayıp eşya, Teknik servis, Gün kapanış, Etkinlikler, Mesajlar, İstekler, Anketler, Yorumlar (Yorumlar ve Trend; yükleyemez, silemez), Spa, Faturalar, Odalar, Bildirimler (yalnızca Gönderim geçmişi) ve İzinlerim gördü. **Göremedi:** Raporlar (rapor izni yok), Onaylar (onay görüntüleme izni yok), Aktörler, Ayarlar, Bütçe, Acenteler, Promosyonlar, Kanallar, Stok, Satın alma, Mutfak, Restoran, Personel, Bordro, İK, Ön muhasebe, Demirbaş. Panel'de gelir kartları yerine hızlı erişim kartları çıktı, çünkü Ön büro rolünde "Günlük durumu görüntüle (gelir)" izni yok. Elif ilk iş olarak kullanıcı menüsünden **Hesabım**'ı açtı ve geçici şifreyi kendi şifresiyle değiştirdi. Rolü için zorunlu değildi ama iki adımlı girişi de kurdu.
 
 ### Demo hesabı
 
@@ -310,7 +328,9 @@ Sunucudan gelen mesajların dili tektir; aynı kelimeleri her ekranda görürsü
 | Mesaj | Kod | Ne demek, ne yapmalı |
 | --- | --- | --- |
 | "Oturum açmanız gerekiyor" | 401 | Oturum yok ya da düştü. Giriş ekranına yönlendirilirsiniz. |
-| "Oturum süresi doldu, tekrar giriş yapın" | 401 | Yenileme anahtarı 30 günü geçti ya da çıkış yapıldı. Şifreyle girin. |
+| "Oturum süresi doldu, tekrar giriş yapın" | 401 | Yenileme anahtarı 30 günü geçti, çıkış yapıldı ya da oturum başka yerden kapatıldı. Şifreyle girin. |
+| "Bu işlem için şifrenizi yeniden girin" | 403 | Hassas işlem. Panel şifre penceresini kendisi açar; doğrulayınca işlem devam eder. |
+| "Çok fazla hatalı deneme yapıldı. … dakika sonra tekrar deneyin." | 429 | Hesap bekliyor. Süreyi bekleyin ya da yöneticiden kilidi açmasını isteyin. |
 | "Bu işlem için yetkiniz yok" | 403 | Rolünüzde o izin yok. Menüde görünmeyen bir adresi elle yazdıysanız ya da izniniz az önce kaldırıldıysa çıkar. Yöneticiye izin için başvurun. |
 | "Kayıt bulunamadı" | 404 | Kayıt silinmiş ya da başka otele ait. Listeyi yenileyin. |
 | "Bu kayıt siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin." | 409 | Sürüm çakışması (aşağıda). Yenileyin, yeniden deneyin. |
@@ -573,10 +593,13 @@ Veri modeli otel kapsamlıdır (her kayıt bir otele bağlı) ancak zincir konso
 Panel duyarlı tasarımdır; menü çekmece olur, tablolar ve grafikler daralır. Ayrı bir mobil uygulama (PWA, anlık bildirim) FlexAI 2.0 yol haritasındadır; henüz yoktur.
 
 **"Oturum açmanız gerekiyor" diyor ama az önce giriş yapmıştım.**
-Hesabınız pasife alınmış ya da yenileme anahtarınız iptal edilmiş olabilir (başka cihazdan çıkış yapılmaz, her cihaz ayrıdır). Yeniden giriş yapın; olmazsa yöneticinize hesabınızın aktif olduğunu sorun.
+Hesabınız pasife alınmış, şifreniz sıfırlanmış ya da oturumunuz başka bir cihazdan (Hesabım → Açık oturumlar) kapatılmış olabilir. Yeniden giriş yapın; olmazsa yöneticinize hesabınızın aktif olduğunu sorun.
 
 **Kendi şifremi nasıl değiştiririm?**
-Bugün kullanıcı kendi şifresini değiştiremez; Ayarlar → Kullanıcılar'da yönetici "Şifre sıfırla" yapar. Kendi şifre değiştirme ve 2FA, güvenlik modülü (yol haritası 71) ile gelecektir.
+Sağ üstte adınıza basın → **Hesabım ve güvenlik** → **Şifre**. Şimdiki şifrenizi bilmiyorsanız yönetici Ayarlar → Kullanıcılar'dan sıfırlar.
+
+**Telefonumu kaybettim, kodu göremiyorum.**
+Giriş ekranında "Telefonum yanımda değil" deyip kurulumda sakladığınız yedek kodlardan birini yazın. Girince Hesabım → "Telefonumu değiştirdim" ile yeni telefonu tanıtın. Yedek kodlar da kaybolduysa yönetici Ayarlar → Kullanıcılar → **Güvenlik** → **Sıfırla** yapar; şifrenizle girip yeniden kurarsınız.
 
 **Bir oda tipini sildim ama kodunu yeniden kullanamıyorum.**
 Kullanabilirsiniz: silinen kaydın kodu serbesttir. "Bu kodlu bir oda tipi zaten var." alıyorsanız aynı kodla **silinmemiş** bir tip var; listeyi süzgeçsiz kontrol edin.

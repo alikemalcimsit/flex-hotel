@@ -84,8 +84,9 @@ const CORE = [
   }),
   defineModule({
     key: 'access', number: 2, name: 'Kullanıcı, rol ve yetki', nameEn: 'Users, roles and permissions',
-    description: 'Personel hesapları, roller ve izin matrisi.', core: true, permissionGroups: ['admin'],
-    routePrefixes: ['/users', '/roles'], navPaths: ['/ayarlar/kullanicilar', '/ayarlar/roller'],
+    description: 'Personel hesapları, roller ve izin matrisi; iki adımlı giriş, oturumlar ve güvenlik kuralı.', core: true, permissionGroups: ['admin'],
+    routePrefixes: ['/users', '/roles', '/security'], navPaths: ['/ayarlar/kullanicilar', '/ayarlar/roller', '/ayarlar/guvenlik'],
+    eventPrefixes: ['security'],
   }),
   defineModule({
     key: 'rooms', number: 3, includes: [5], name: 'Odalar ve oda planı', nameEn: 'Rooms and room plan',

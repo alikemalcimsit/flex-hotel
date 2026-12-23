@@ -8,12 +8,13 @@ import { useFrontOfficeBadges } from '../lib/frontOffice.js';
 import { useOfflineSnapshotSync } from '../lib/offlineDesk.js';
 import { useHotelContext } from '../lib/useHotel.js';
 import { useAuthStore } from '../store/auth.js';
-import { toastError } from '../store/toast.js';
+import { toastError, useToastStore } from '../store/toast.js';
 import { useUiStore } from '../store/ui.js';
 import { ROLE_LABELS } from './navigation.js';
 import { OfflineBanner } from './OfflineBanner.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
+import { TwoFactorBanner } from './TwoFactorBanner.jsx';
 import { useMediaQuery } from './useMediaQuery.js';
 
 /** Tailwind'in `xl` kırılımı: bunun üstünde yan menü sabit, altında çekmece. */
@@ -70,6 +71,11 @@ export function AppLayout() {
     lastHotelRef.current = sessionHotel;
     if (!previous || !sessionHotel || previous.id === sessionHotel.id) return;
     if (consumeSwitchFlag()) return;
+    if (useAuthStore.getState().fromOtherTab) {
+      useToastStore.getState().push({ message: t('layout.hotelSwitcher.otherTab', { hotel: sessionHotel.name }) });
+      navigate('/');
+      return;
+    }
     toastError(t('layout.hotelSwitcher.accessRemoved', { previous: previous.name, home: sessionHotel.name }));
     navigate('/');
   }, [sessionHotel, navigate, t]);
@@ -161,6 +167,7 @@ export function AppLayout() {
           onLogout={handleLogout}
         />
         <OfflineBanner />
+        <TwoFactorBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-7 outline-none sm:px-8 sm:py-8 xl:px-10 print:!p-0">
           <div className="mx-auto w-full max-w-[100rem]">
             <Outlet />

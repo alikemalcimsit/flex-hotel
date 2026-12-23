@@ -1210,6 +1210,26 @@ export const EVENT_CATALOG = Object.freeze({
   'license.changed': hotelScoped.extend({
     reason: z.enum(['SUBSCRIPTION_CHANGED', 'PACKAGE_CHANGED', 'EXPIRED', 'SUSPENDED']),
   }),
+  /**
+   * Giriş güvenliği (modül 71). Gövdelerde e-posta, IP ya da kod yok: yalnız kimlik ve sebep. Var olmayan hesaba yapılan
+   * deneme olay üretmez (otel bilinmez); hesap kilidi yine işler.
+   */
+  'security.login.failed': hotelScoped.extend({
+    userId: z.string().uuid(),
+    step: z.enum(['PASSWORD', 'TWO_FACTOR']),
+    failures: z.number().int().positive(),
+    locked: z.boolean(),
+  }),
+  'security.session.revoked': hotelScoped.extend({
+    userId: z.string().uuid(),
+    sessionIds: z.array(z.string().uuid()).min(1),
+    reason: z.enum(['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET', 'TOKEN_REUSE']),
+  }),
+  'security.two_factor.changed': hotelScoped.extend({
+    userId: z.string().uuid(),
+    change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']),
+  }),
+  'security.policy.updated': hotelScoped.extend({ twoFactorRoles: z.array(z.string()) }),
   /** İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). */
   'setup.completed': hotelScoped.extend({
     sessionId: z.string().uuid(),

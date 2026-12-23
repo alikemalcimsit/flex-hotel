@@ -19,7 +19,7 @@ Sorun giderirken üç ekranı yanınızda tutun:
 ### Oturum düştü / sürekli giriş ekranına atıyor
 
 - **Belirti:** sayfa yenilenince giriş ekranı; istekler 401.
-- **Sebep:** erişim belirteci süresi dolmuş ve yenileme yapılamamış (uzun süre kapalı sekme, şifre sıfırlandı, hesap pasife alındı).
+- **Sebep:** oturum sunucuda kapanmış (30 gün girilmedi, şifre sıfırlandı, hesap pasife alındı, oturum Hesabım'dan ya da yönetici tarafından kapatıldı). Kısa bağlantı kopması oturumu kapatmaz.
 - **Çözüm:** yeniden giriş. Hesap pasifse yönetici **Ayarlar → Kullanıcılar**'dan açar.
 
 ### Ücret / IBAN / kimlik numarası görünmüyor
@@ -595,7 +595,7 @@ Durum sözlüğü: **Tamam** = görev listesindeki maddelerin tümü işaretli v
 
 ### FLEXAI 2.0 (69–104)
 
-Tamamı **planlı**dır; kod yok. Başlıklar: 69–74 sağlam zemin (göç sihirbazı, kesintisiz çalışma, güvenlik / 2FA / SSO, gözlem ve lisans, mobil temel, yazarkasa / e-Adisyon); 75–79 sahip ve okul (patron uygulaması, personel mobil, Akademi, staj ağı, uygulama içi yardım); 80–84 lüks misafir deneyimi (misafir tanıma, servis kurtarma, concierge masası, upsell, ödeme güvencesi / hediye çeki); 85–89 otonom operasyon (otomasyon stüdyosu, işlem yapan asistan + MCP, gece müdürü ajanı, işgücü planlama, akıllı oda / enerji); 90–93 gelir ve kârlılık (no-show tahmini, rakip fiyat, kontrat kârlılığı, USALI); 94–97 uyum ve finans otomasyonu (uyum merkezi, gelen e-belge, dış muhasebe aktarımı — Logo / Mikro / Netsis / Luca, banka mutabakatı); 98–101 resort ve dağıtım (tur operatörü, tesis rezervasyonu, acente B2B portalı, sesli santral); 102–104 kalite, sürdürülebilirlik, anonim pazar karşılaştırması. Mevcut modüllerde bunlara yer bırakılmıştır (ör. fiyat önerisinin yapılandırılmış girdileri, gün kapanışı olayı, portalın sayfa kaydı).
+Göç sihirbazı, çevrimdışı ön büro, lisans / paketler, iki adımlı giriş ve oturum yönetimi **hazır**; gerisi **planlı**, kodu yok. Başlıklar: 69–74 sağlam zemin (göç sihirbazı, kesintisiz çalışma, güvenlik / 2FA / SSO, gözlem ve lisans, mobil temel, yazarkasa / e-Adisyon); 75–79 sahip ve okul (patron uygulaması, personel mobil, Akademi, staj ağı, uygulama içi yardım); 80–84 lüks misafir deneyimi (misafir tanıma, servis kurtarma, concierge masası, upsell, ödeme güvencesi / hediye çeki); 85–89 otonom operasyon (otomasyon stüdyosu, işlem yapan asistan + MCP, gece müdürü ajanı, işgücü planlama, akıllı oda / enerji); 90–93 gelir ve kârlılık (no-show tahmini, rakip fiyat, kontrat kârlılığı, USALI); 94–97 uyum ve finans otomasyonu (uyum merkezi, gelen e-belge, dış muhasebe aktarımı — Logo / Mikro / Netsis / Luca, banka mutabakatı); 98–101 resort ve dağıtım (tur operatörü, tesis rezervasyonu, acente B2B portalı, sesli santral); 102–104 kalite, sürdürülebilirlik, anonim pazar karşılaştırması. Mevcut modüllerde bunlara yer bırakılmıştır (ör. fiyat önerisinin yapılandırılmış girdileri, gün kapanışı olayı, portalın sayfa kaydı).
 
 ### Özet sayılar
 

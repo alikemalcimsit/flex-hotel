@@ -66,4 +66,11 @@ export default Object.freeze({
   'layout.alertBell.severity.CRITICAL': 'Acil',
   "layout.offline.message": "İnternet bağlantısı yok — kayıtlar kaydedilemez.",
   "layout.offline.openDesk": "Çevrimdışı ön büroyu aç (son kopya)",
+
+  // Giriş güvenliği (modül 71).
+  'layout.hotelSwitcher.otherTab': 'Başka sekmede {hotel} oteline geçtiniz; bu sekme de oraya geçti.',
+  'layout.twoFactor.message': 'Rolünüz için iki adımlı giriş zorunlu. Kurmak için {count} gününüz var.',
+  'layout.twoFactor.messageOne': 'Rolünüz için iki adımlı giriş zorunlu. Kurmak için son gün.',
+  'layout.twoFactor.setUp': 'Şimdi kur (2 dakika)',
+  'layout.twoFactor.later': 'Sonra',
 });

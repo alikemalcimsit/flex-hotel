@@ -194,13 +194,18 @@ describe('kimlik denetimi şema doğrulamasından önce', () => {
   });
 
   it('yalnız oturum isteyen uç (requireAuth) da doğrulamadan önce 401 verir', async () => {
-    assertUnauthorized(await app.inject({ method: 'POST', url: '/auth/logout', payload: {} }));
+    assertUnauthorized(await app.inject({ method: 'POST', url: '/auth/reauthenticate', payload: {} }));
+    assertUnauthorized(await app.inject({ method: 'POST', url: '/auth/password', payload: {} }));
   });
 
   it('herkese açık uçlar anonim istekte doğrulamayı sürdürür', async () => {
     const login = await app.inject({ method: 'POST', url: '/auth/login', payload: {} });
     assert.equal(login.statusCode, 400);
     assert.equal(login.json().code, 'VALIDATION');
+
+    // Çıkış (modül 71): erişim token'ının süresi dolmuşken de çıkılabilmeli.
+    const logout = await app.inject({ method: 'POST', url: '/auth/logout', payload: {} });
+    assert.equal(logout.statusCode, 400);
 
     const survey = await app.inject({ method: 'GET', url: '/public/survey/gecersiz-baglanti' });
     assert.equal(survey.statusCode, 400);

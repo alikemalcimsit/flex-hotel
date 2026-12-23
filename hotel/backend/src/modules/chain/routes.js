@@ -13,6 +13,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
 import { userRoom } from '../../lib/realtime.js';
+import { requireRecentAuth } from '../../lib/sessions.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import { loadActor } from './access.js';
 import * as hotels from './hotels.js';
@@ -29,6 +30,8 @@ export async function chainRoutes(app) {
   const view = guard(PERMISSIONS.CHAIN_VIEW);
   const manage = guard(PERMISSIONS.CHAIN_MANAGE);
   const people = guard(PERMISSIONS.CHAIN_USERS);
+  /** Hesap açma ve erişim verme yakın zamanda doğrulanmış şifre ister (modül 71). */
+  const sensitivePeople = { preValidation: [...people.preValidation, requireRecentAuth] };
   const actorOf = (request) => loadActor(request.auth);
 
   /** Erişimi değişen kişinin o oteldeki soketlerini kes: yeniden bağlanınca yeni rolüyle (ya da hiç) katılır. */
@@ -95,7 +98,7 @@ export async function chainRoutes(app) {
     data: await users.listChainUsers(await actorOf(request), request.query),
   }));
 
-  app.post('/users', { ...people, schema: { body: chainUserCreateSchema } }, async (request, reply) => {
+  app.post('/users', { ...sensitivePeople, schema: { body: chainUserCreateSchema } }, async (request, reply) => {
     reply.status(201);
     return { success: true, data: await users.createChainUser(await actorOf(request), request.body) };
   });
@@ -105,7 +108,7 @@ export async function chainRoutes(app) {
     data: await users.getChainUser(await actorOf(request), request.params.userId),
   }));
 
-  app.put('/users/:userId/hotels/:hotelId', { ...people, schema: { params: chainMembershipParamSchema, body: chainMembershipSchema } }, async (request) => {
+  app.put('/users/:userId/hotels/:hotelId', { ...sensitivePeople, schema: { params: chainMembershipParamSchema, body: chainMembershipSchema } }, async (request) => {
     const { userId, hotelId } = request.params;
     const result = await users.setMembership(await actorOf(request), userId, hotelId, request.body);
     if (result.changed) dropSockets(hotelId, userId);

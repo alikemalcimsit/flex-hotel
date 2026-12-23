@@ -2,6 +2,9 @@ import { useEffect, useId, useRef } from 'react';
 import { Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
 
+/** Açık diyaloglar, en üstteki sonda: Esc yalnız onu kapatır (form açıkken gelen şifre penceresi formu da kapatmasın). */
+const openModals = [];
+
 const WIDTHS = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' };
 
 /**
@@ -32,22 +35,24 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
 
     const previouslyFocused = document.activeElement;
 
+    openModals.push(panelRef);
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onCloseRef.current();
+      if (event.key === 'Escape' && openModals.at(-1) === panelRef) onCloseRef.current();
     };
     document.addEventListener('keydown', onKeyDown);
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Açılışta ilk form alanına geç; alan yoksa (onay diyaloğu) ilk düğmeye.
+    // Açılışta ilk görünür form alanına geç; alan yoksa (onay diyaloğu) ilk düğmeye.
     const firstField =
-      bodyRef.current?.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])') ??
+      bodyRef.current?.querySelector('input:not([disabled], [hidden]), select:not([disabled]), textarea:not([disabled])') ??
       panelRef.current?.querySelector('button:not([disabled])');
     firstField?.focus();
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      openModals.splice(openModals.indexOf(panelRef), 1);
       document.body.style.overflow = previousOverflow;
       if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) previouslyFocused.focus();
     };

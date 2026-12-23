@@ -105,4 +105,11 @@ export default Object.freeze({
   'layout.alertKind.LICENSE': 'Plan and license (trial / subscription ending, suspended)',
   "layout.offline.message": "No internet connection — changes cannot be saved.",
   "layout.offline.openDesk": "Open the offline front desk (latest copy)",
+
+  // Giriş güvenliği (modül 71).
+  'layout.hotelSwitcher.otherTab': 'You switched to {hotel} in another tab; this tab followed.',
+  'layout.twoFactor.message': 'Two-step sign-in is required for your role. You have {count} days to set it up.',
+  'layout.twoFactor.messageOne': 'Two-step sign-in is required for your role. Today is the last day to set it up.',
+  'layout.twoFactor.setUp': 'Set it up now (2 minutes)',
+  'layout.twoFactor.later': 'Later',
 });
