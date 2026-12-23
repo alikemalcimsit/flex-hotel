@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 
 /**
- * Platform e-postası (demo doğrulama, giriş bilgisi, süre hatırlatması). Otelin kendi SMTP'sinden bağımsızdır: bunlar
- * FlexAI'nin potansiyel müşteriye giden postalarıdır. `PLATFORM_SMTP_URL` (ör. `smtps://kullanici:parola@host:465`) ve
+ * Platform e-postası (demo doğrulama, giriş bilgisi, süre hatırlatması, şifre yenileme bağlantısı). Otelin kendi SMTP'sinden
+ * bağımsızdır: misafire değil, panele giren kişiye giden postalardır. `PLATFORM_SMTP_URL` (ör. `smtps://kullanici:parola@host:465`) ve
  * `PLATFORM_MAIL_FROM` ayarlı değilse posta GİTMEZ ve durum `NOT_CONFIGURED` döner; satış paneli bağlantıyı gösterir.
  */
 
@@ -17,6 +17,9 @@ let transportUrl = null;
 export function setPlatformMailer(sender) {
   override = sender;
 }
+
+/** Posta gönderilebiliyor mu (sunucunun ayarı). */
+export const platformMailConfigured = () => Boolean(override || (process.env.PLATFORM_SMTP_URL && process.env.PLATFORM_MAIL_FROM));
 
 /**
  * @param {{ to: string, subject: string, text: string }} message

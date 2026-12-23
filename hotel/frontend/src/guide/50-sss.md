@@ -16,6 +16,13 @@ Sorun giderirken üç ekranı yanınızda tutun:
 - **Sebep:** rolünüzün izin matrisinde o izin kapalı. Menü ve düğmeler izne göre gizlenir; gerçek denetim sunucudadır. Bazı izinler varsayılanda yalnız müdürdedir (ayarlar, tanımlar, aktör aç / kapa, fiş iptali, amortisman kaydı). Bazı işler gövdeye bağlı izin ister: elle fiyat (`reservations.price_override`), bakiyeyle çıkış (`stays.checkout_open_balance`).
 - **Çözüm:** yöneticiniz **Ayarlar → Roller & İzinler** matrisinde rolünüze izni açar; çıkış yapıp yeniden girin (izinler oturumla gelir). Matris kaydedildikten sonra kataloğa giren yeni modül izinleri rolün varsayılanına düşer; yöneticinin bilerek kaldırdığı izin geri gelmez.
 
+### Şifremi unuttum
+
+- **Belirti:** "E-posta veya şifre hatalı" ya da "Çok fazla hatalı deneme yapıldı".
+- **Çözüm:** giriş ekranında **Şifremi unuttum**. E-postanıza 30 dakika geçerli bir bağlantı gelir; yeni şifreyi yazınca kilit de açılır.
+- **Bağlantı "artık çalışmıyor" diyorsa:** süresi dolmuş, daha önce kullanılmış ya da arada şifreniz değişmiştir. Aynı ekrandan yenisini isteyin.
+- **Posta hiç gelmiyorsa:** istenmeyen klasörüne bakın, sonra yöneticinizden Ayarlar → Kullanıcılar'dan yeni şifre isteyin. Kimseye posta gitmiyorsa sunucuda `PLATFORM_SMTP_URL` ve `PLATFORM_MAIL_FROM` ayarlı değildir.
+
 ### Oturum düştü / sürekli giriş ekranına atıyor
 
 - **Belirti:** sayfa yenilenince giriş ekranı; istekler 401.

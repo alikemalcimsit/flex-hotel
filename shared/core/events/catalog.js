@@ -1229,6 +1229,8 @@ export const EVENT_CATALOG = Object.freeze({
     userId: z.string().uuid(),
     change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']),
   }),
+  /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). */
+  'security.password.reset': hotelScoped.extend({ userId: z.string().uuid(), step: z.enum(['REQUESTED', 'COMPLETED']) }),
   'security.policy.updated': hotelScoped.extend({ twoFactorRoles: z.array(z.string()) }),
   /** İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). */
   'setup.completed': hotelScoped.extend({

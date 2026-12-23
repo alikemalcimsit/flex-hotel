@@ -42,7 +42,19 @@ Art arda 5 hatalı denemede hesap kısa süre bekler: önce 1 dakika, her yeni h
 
 Giriş yaptığınızda sistem size bir **oturum anahtarı** (JWT) verir; panel bu anahtarla konuşur ve süresi dolunca kendiliğinden yeniler (refresh). Oturum, **hangi otelde** çalıştığınızı ve **hangi izinlere** sahip olduğunuzu taşır. Menüde görmediğiniz bir şey, yetkinizin olmadığı bir şeydir; adresi elle yazsanız da sunucu reddeder ("yetkiniz yok", 403). Menünün gizlemesi görsel bir kolaylıktır; **gerçek yetki kontrolü sunucudadır**.
 
-Çıkış için sağ üstteki kullanıcı menüsünü kullanın. Şifrenizi unuttuysanız, kullanıcı yönetimi yetkisi olan biri (yönetici) Ayarlar → Kullanıcılar'dan **şifre sıfırlar**; sistemde kendi kendine "şifremi unuttum" akışı henüz yoktur.
+Çıkış için sağ üstteki kullanıcı menüsünü kullanın.
+
+### Şifremi unuttum (`/sifremi-unuttum`)
+
+1. Giriş ekranında **Şifremi unuttum**'a basın, e-postanızı yazın.
+2. E-postanıza gelen bağlantıya basın. Bağlantı **30 dakika** geçerlidir ve **bir kez** çalışır.
+3. Yeni şifrenizi iki kez yazıp kaydedin, sonra yeni şifrenizle girin.
+
+Kaydedince bütün cihazlardaki oturumlarınız kapanır, hatalı denemelerden kilitlenen hesabınız açılır ve size "şifreniz yenilendi" postası gider. İki adımlı girişiniz açıksa telefonunuzdaki kod yine sorulur: e-postanıza giren biri tek başına hesabınıza giremez.
+
+- **Posta gelmedi:** istenmeyen klasörüne bakın. Ekran, yazdığınız adreste hesap olup olmadığını bilerek söylemez; adresi doğru yazdığınızı kontrol edin. Bir hesaba saatte en çok 3 bağlantı gider.
+- **O e-postaya erişemiyorsunuz ya da ekran "e-posta gönderimi kapalı" diyor:** yöneticiniz Ayarlar → Kullanıcılar → **Güvenlik** penceresinden size yeni şifre verir.
+- **Bu postayı siz istemediniz:** bir şey yapmanıza gerek yok, şifreniz değişmedi.
 
 ### Hesabım (`/hesabim`)
 
@@ -50,7 +62,7 @@ Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesab�
 
 - **İki adımlı giriş:** şifreniz çalınsa bile telefonunuz olmadan kimse giremez. Kurmak iki dakika sürer: telefonunuza Google Authenticator ya da Microsoft Authenticator indirin, ekrandaki QR kodu okutun, uygulamadaki 6 haneyi yazın. Sonra çıkan **10 yedek kodu saklayın**: bir daha gösterilmezler, telefonunuz kaybolursa hesabınıza bunlarla girersiniz ve her biri bir kez çalışır. Telefon değiştirirseniz aynı karttan yeniden kurun; eski telefon o anda geçersiz olur.
 - **Açık oturumlar:** hesabınızın açık olduğu cihazlar, son görülme zamanı ve adresi. Tanımadığınız bir cihazı **Kapat** ile çıkarın ve şifrenizi değiştirin. "Ötekileri kapat" bu cihaz dışındakilerin hepsini kapatır.
-- **Şifre:** kendi şifrenizi değiştirirsiniz; öteki cihazlardaki oturumlarınız kapanır.
+- **Şifre:** kendi şifrenizi değiştirirsiniz; öteki cihazlardaki oturumlarınız kapanır. Şimdiki şifrenizi hatırlamıyorsanız aynı kartta **Şimdiki şifremi unuttum** bağlantısı var.
 
 **Rolünüz için zorunluysa:** varsayılan kuralda Yönetici, Müdür ve Muhasebe iki adımlı girişi kurmak zorundadır. İlk girişinizden başlayarak **14 gününüz** olur; üst bantta kalan gün yazar. Süre dolunca kapıda kalmazsınız: panel yerine kurulum ekranı açılır, kurar kurmaz kaldığınız yerden devam edersiniz.
 

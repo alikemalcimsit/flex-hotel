@@ -16,6 +16,9 @@ export const securityKeys = Object.freeze({
  */
 export const countText = (t, key, count, vars = {}) => t(count === 1 ? `${key}One` : key, { count, ...vars });
 
+/** E-postadaki bağlantının belirteci (`#token=…`); yoksa boş. @param {string} hash */
+export const resetTokenOf = (hash) => new URLSearchParams(hash.replace(/^#/, '')).get('token') ?? '';
+
 const SECOND_MS = 1000;
 /** Elle yazılacak anahtar dörtlü gruplarla gösterilir. */
 const SECRET_GROUP = 4;

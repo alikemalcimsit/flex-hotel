@@ -21,7 +21,9 @@ function authHeader() {
 const REQUEST_TIMEOUT_MS = 20_000;
 
 /** 401'i gerçek hata olan uçlar (yenileme döngüsüne girmez). */
-const NO_REFRESH_PATHS = new Set(['/auth/login', '/auth/login/two-factor', '/auth/refresh', '/auth/logout']);
+const NO_REFRESH_PATHS = new Set([
+  '/auth/login', '/auth/login/two-factor', '/auth/refresh', '/auth/logout', '/auth/password-reset', '/auth/password-reset/check', '/auth/password-reset/complete',
+]);
 
 /**
  * Yenilemenin sonucu. `ENDED`: sunucu oturumu artık tanımıyor → çıkılır. `UNAVAILABLE`: sunucuya ulaşılamadı ya da

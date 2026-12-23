@@ -179,7 +179,7 @@ async function inBatches(deleteBatch) {
 
 /**
  * Eski giriş kayıtlarını siler: döndürülmüş anahtarlar, saklama süresi dolan oturumlar (cihaz ve IP kişisel veridir), eski
- * deneme sayaçları, yarım kalmış iki adımlı giriş kurulumları.
+ * deneme sayaçları, süresi dolmuş şifre yenileme bağlantıları, yarım kalmış iki adımlı giriş kurulumları.
  * @param {Date} [now]
  */
 export async function purgeLoginRecords(now = new Date()) {
@@ -202,11 +202,14 @@ export async function purgeLoginRecords(now = new Date()) {
   const throttles = await inBatches(() => prismaUnfiltered.$executeRaw`
     DELETE FROM "LoginThrottle" WHERE "key" IN (
       SELECT "key" FROM "LoginThrottle" WHERE "lastFailureAt" < ${throttleCut} LIMIT ${PURGE_BATCH})`);
+  const resets = await inBatches(() => prismaUnfiltered.$executeRaw`
+    DELETE FROM "PasswordReset" WHERE "id" IN (
+      SELECT "id" FROM "PasswordReset" WHERE "expiresAt" < ${throttleCut} LIMIT ${PURGE_BATCH})`);
   const { count: setups } = await prismaUnfiltered.userTwoFactor.updateMany({
     where: { pendingAt: { lt: new Date(now.getTime() - DAY_MS) } },
     data: { pendingSecret: null, pendingAt: null },
   });
-  return { tokens, sessions, throttles, setups };
+  return { tokens, sessions, throttles, resets, setups };
 }
 
 /** Testler için. */

@@ -1,55 +1,15 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { APP_LOCALES, APP_LOCALE_LABELS, TWO_FACTOR_CODE_LENGTH, parseSecondFactor } from '@hotelos/hotel-contracts';
-import { Alert, Button, Icon, Input } from '@hotelos/ui';
-import { Logo } from '../components/Logo.jsx';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { TWO_FACTOR_CODE_LENGTH, parseSecondFactor } from '@hotelos/hotel-contracts';
+import { Alert, Button, Input } from '@hotelos/ui';
 import { PasswordInput } from '../components/PasswordInput.jsx';
 import { useI18n, useT } from '../i18n/index.jsx';
 import { savePreferences } from '../i18n/preferences.js';
+import { AuthLayout, localePick } from '../layout/AuthLayout.jsx';
 import { apiPost } from '../lib/api.js';
 import { safeReturnTo } from '../lib/returnTo.js';
 import { formatCountdown, lockSecondsOf, useLockCountdown } from '../lib/security.js';
 import { useAuthStore } from '../store/auth.js';
-
-/** Tanıtım panelinde sayılan başlıklar — yalnızca bugün panelde gerçekten olan bölümler. */
-const HIGHLIGHTS = [
-  { icon: 'bed', key: 'rooms' },
-  { icon: 'calendar', key: 'availability' },
-  { icon: 'key', key: 'assignment' },
-];
-
-/**
- * Dil değişince uygulama ağacı yeniden kurulur (bileşen durumu sıfırlanır); "bu ekranda dil seçildi" bilgisi bu
- * yüzden modül düzeyinde tutulur.
- */
-const localePick = { isPicked: false, mark() { this.isPicked = true; } };
-
-/**
- * Giriş ekranında dil seçimi. Seçilirse girişte kullanıcının tercihine de yazılır; seçilmezse kullanıcının kayıtlı dili
- * geçerli olur.
- * @param {{ onPick: () => void }} props
- */
-function LanguageSwitch({ onPick }) {
-  const { locale, setLocale, t } = useI18n();
-  return (
-    <div role="group" aria-label={t('layout.prefs.language')} className="flex justify-end gap-1 text-xs font-bold">
-      {APP_LOCALES.map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={locale === code}
-          onClick={() => {
-            onPick();
-            setLocale(code);
-          }}
-          className={`rounded-item px-2.5 py-1 transition-colors duration-150 ${locale === code ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.05] hover:text-ink'}`}
-        >
-          {APP_LOCALE_LABELS[code]}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /**
  * İlk adım: e-posta ve şifre.
@@ -57,8 +17,9 @@ function LanguageSwitch({ onPick }) {
  */
 function PasswordStep({ onSession, onChallenge, initialError }) {
   const t = useT();
+  const { state } = useLocation();
   const signOutNotice = useAuthStore((s) => s.signOutNotice);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(typeof state?.email === 'string' ? state.email : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(initialError);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,7 +46,12 @@ function PasswordStep({ onSession, onChallenge, initialError }) {
     <>
       <h2 className="text-[1.6rem] font-bold leading-tight text-ink">{t('auth.login.title')}</h2>
       <p className="mt-1.5 text-sm text-ink-muted">{t('auth.login.subtitle')}</p>
-      {signOutNotice && !error && (
+      {state?.passwordReset && !error && (
+        <Alert tone="success" className="mt-6">
+          {t('auth.login.passwordReset')}
+        </Alert>
+      )}
+      {signOutNotice && !state?.passwordReset && !error && (
         <Alert tone="info" className="mt-6">
           {t('auth.login.sessionEnded')}
         </Alert>
@@ -118,6 +84,13 @@ function PasswordStep({ onSession, onChallenge, initialError }) {
           error={secondsLeft > 0 ? t('auth.lock.wait', { time: formatCountdown(secondsLeft) }) : error}
           required
         />
+        <Link
+          to="/sifremi-unuttum"
+          state={{ email: email.trim(), from: state?.from }}
+          className="-mt-2 self-end text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink"
+        >
+          {t('auth.login.forgot')}
+        </Link>
         <Button type="submit" icon="arrowRight" disabled={isSubmitting || secondsLeft > 0} className="mt-2 w-full flex-row-reverse">
           {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
@@ -225,7 +198,7 @@ export function LoginPage() {
   const setSession = useAuthStore((s) => s.setSession);
   const navigate = useNavigate();
   const location = useLocation();
-  const { locale, t } = useI18n();
+  const { locale } = useI18n();
 
   function finish(session) {
     setSession(session);
@@ -235,57 +208,19 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-canvas lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <aside className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-ink lg:flex lg:flex-col lg:justify-between">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-sec/20 blur-3xl"
+    <AuthLayout>
+      {challengeToken ? (
+        <CodeStep
+          challengeToken={challengeToken}
+          onSession={finish}
+          onRestart={(message = '') => {
+            setRestartError(message);
+            setChallengeToken(null);
+          }}
         />
-        <Logo className="relative text-[2rem]" />
-
-        <div className="relative max-w-md">
-          <h1 className="text-[2.4rem] font-bold leading-[1.1] tracking-tight">
-            {t('auth.login.headline')} <span className="text-sec">{t('auth.login.headlineAccent')}</span>
-          </h1>
-          <ul className="mt-10 flex flex-col gap-6">
-            {HIGHLIGHTS.map((item) => (
-              <li key={item.key} className="flex items-start gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-control border border-sidebar-line bg-white/[0.05] text-sec">
-                  <Icon name={item.icon} className="size-5" />
-                </span>
-                <span>
-                  <span className="block font-bold">{t(`auth.login.highlight.${item.key}.title`)}</span>
-                  <span className="mt-0.5 block text-sm text-sidebar-muted">{t(`auth.login.highlight.${item.key}.text`)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-sidebar-muted">{t('auth.login.footer')}</p>
-      </aside>
-
-      <main className="flex items-center justify-center px-5 py-12 sm:px-8">
-        <div className="w-full max-w-[26rem]">
-          <LanguageSwitch onPick={() => localePick.mark()} />
-          <Logo className="mb-10 mt-4 block text-[1.9rem] lg:hidden" />
-
-          <div className="rounded-card bg-surface p-7 shadow-card sm:p-9">
-            {challengeToken ? (
-              <CodeStep
-                challengeToken={challengeToken}
-                onSession={finish}
-                onRestart={(message = '') => {
-                  setRestartError(message);
-                  setChallengeToken(null);
-                }}
-              />
-            ) : (
-              <PasswordStep initialError={restartError} onSession={finish} onChallenge={setChallengeToken} />
-            )}
-          </div>
-        </div>
-      </main>
-    </div>
+      ) : (
+        <PasswordStep initialError={restartError} onSession={finish} onChallenge={setChallengeToken} />
+      )}
+    </AuthLayout>
   );
 }

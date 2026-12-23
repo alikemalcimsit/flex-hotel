@@ -1,5 +1,5 @@
 import { z } from './locale.js';
-import { expectedUpdatedAt } from './fields.js';
+import { EMAIL_PATTERN, expectedUpdatedAt } from './fields.js';
 import { ROLES } from './permissions.js';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, passwordField } from './users.js';
 
@@ -88,6 +88,13 @@ export function loginLockMinutes(failures) {
   return Math.min(LOGIN_LOCK_MAX_MINUTES, 2 ** (failures - LOGIN_LOCK_AFTER_FAILURES));
 }
 
+/* ─────────────── Şifremi unuttum ─────────────── */
+
+/** E-postadaki şifre yenileme bağlantısının ömrü (dakika). */
+export const PASSWORD_RESET_TTL_MINUTES = 30;
+/** Bir hesaba saatte en fazla bu kadar bağlantı gider: başkası kişinin posta kutusunu dolduramasın. */
+export const PASSWORD_RESET_MAX_PER_HOUR = 3;
+
 /* ─────────────── Hassas işlem ─────────────── */
 
 /** Şifre doğrulandıktan sonra hassas işlemlerin tekrar sormadığı süre (dakika). Giriş de doğrulama sayılır. */
@@ -140,6 +147,23 @@ export const changePasswordSchema = z
       ctx.addIssue({ code: 'custom', path: ['newPassword'], message: 'Yeni şifre eskisiyle aynı olamaz' });
     }
   });
+
+/** Bağlantıdaki belirteç; biçimi bozuksa "geçersiz bağlantı" yanıtını sunucu verir. */
+const resetToken = z.string({ error: 'Bağlantı eksik' }).min(1, 'Bağlantı eksik').max(200, 'Bağlantı geçersiz');
+
+export const passwordResetRequestSchema = z.object({
+  email: z
+    .string({ error: 'E-posta zorunlu' })
+    .trim()
+    .toLowerCase()
+    .min(1, 'E-posta zorunlu')
+    .max(200, 'E-posta en fazla 200 karakter')
+    .refine((value) => EMAIL_PATTERN.test(value), { message: 'Geçerli bir e-posta girin' }),
+});
+
+export const passwordResetCheckSchema = z.object({ token: resetToken });
+
+export const passwordResetCompleteSchema = z.object({ token: resetToken, password: passwordField });
 
 export const twoFactorConfirmSchema = z.object({ code: authenticatorCode });
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PASSWORD_IS_EMAIL_MESSAGE, changePasswordSchema, passwordMatchesEmail } from '@hotelos/hotel-contracts';
+import { Link } from 'react-router-dom';
+import { changePasswordSchema, passwordMatchesEmail } from '@hotelos/hotel-contracts';
 import { Alert, Button, Card } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
@@ -71,7 +72,7 @@ function PasswordCard({ security }) {
     const result = validateWith(changePasswordSchema, values);
     const next = result.ok ? {} : { ...result.errors };
     if (!next.newPassword && values.newPassword.length < security.minPasswordLength) next.newPassword = t('auth.password.tooShort', { min: security.minPasswordLength });
-    if (!next.newPassword && passwordMatchesEmail(values.newPassword, security.email)) next.newPassword = PASSWORD_IS_EMAIL_MESSAGE;
+    if (!next.newPassword && passwordMatchesEmail(values.newPassword, security.email)) next.newPassword = t('auth.password.isEmail');
     if (!next.newPassword && repeat !== values.newPassword) next.repeat = t('auth.password.mismatch');
     setErrors(next);
     if (Object.keys(next).length === 0) change.mutate(result.data);
@@ -109,6 +110,9 @@ function PasswordCard({ security }) {
             {change.isPending ? t('common.saving') : t('auth.password.submit')}
           </Button>
           <p className="text-xs text-ink-muted">{t('auth.password.closesOthers')}</p>
+          <Link to="/sifremi-unuttum" state={{ email: security.email }} className="text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink sm:ml-auto">
+            {t('auth.password.forgotCurrent')}
+          </Link>
         </div>
       </form>
     </Card>

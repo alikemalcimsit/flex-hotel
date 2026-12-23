@@ -52,6 +52,8 @@ const RolePermissionsTab = lazy(() =>
 );
 const SecurityTab = lazy(() => import('./pages/settings/SecurityTab.jsx').then((m) => ({ default: m.SecurityTab })));
 const MyAccountPage = lazy(() => import('./pages/account/MyAccountPage.jsx').then((m) => ({ default: m.MyAccountPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx').then((m) => ({ default: m.ResetPasswordPage })));
 const TwoFactorGatePage = lazy(() => import('./pages/account/TwoFactorGatePage.jsx').then((m) => ({ default: m.TwoFactorGatePage })));
 const ActivityPage = lazy(() => import('./pages/activity/ActivityPage.jsx').then((m) => ({ default: m.ActivityPage })));
 const LiveFeedTab = lazy(() => import('./pages/activity/LiveFeedTab.jsx').then((m) => ({ default: m.LiveFeedTab })));
@@ -475,6 +477,8 @@ export default function App() {
       <Suspense fallback={<Spinner label={t('common.pageLoading')} className="py-20" />}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
+          <Route path="/sifre-yenile" element={<ResetPasswordPage />} />
           {/* Platform: AYRI oturum (store/platformAuth.js) ve kabuk; otel oturumu burada geçmez, platform oturumu otel rotalarını açmaz. */}
           <Route path="/platform/giris" element={<PlatformLoginPage />} />
           <Route

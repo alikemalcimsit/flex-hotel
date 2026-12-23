@@ -903,7 +903,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 239 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 240 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1407,6 +1407,7 @@ Sistem 239 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `security.login.failed` | Giriş güvenliği (modül 71). Gövdelerde e-posta, IP ya da kod yok: yalnız kimlik ve sebep. Var olmayan hesaba yapılan deneme olay üretmez (otel bilinmez); hesap kilidi yine işler. |
 | `security.session.revoked` |  |
 | `security.two_factor.changed` |  |
+| `security.password.reset` | Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
 | `security.policy.updated` |  |
 
 ### settings.*
@@ -1900,7 +1901,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 339 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 340 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1910,6 +1911,7 @@ Veritabanında 339 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `UserSession` | 12 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
 | `UserTwoFactor` | 8 | İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer. |
 | `UserRecoveryCode` | 5 | Telefon kaybolunca kullanılan tek kullanımlık kod; yalnız anahtarlı özeti durur. |
+| `PasswordReset` | 7 | "Şifremi unuttum" bağlantısı (modül 71): tek kullanımlık, kısa ömürlü; yalnız özeti durur. |
 | `LoginThrottle` | 4 | Art arda hatalı deneme sayacı (modül 71). Anahtar e-postanın özetidir: hesap var olsun olmasın aynı davranır, kilit "bu e-posta kayıtlı" bilgisini sızdırmaz. |
 | `HotelSecurityPolicy` | 7 | Otelin güvenlik kuralı (modül 71); satır yoksa koddaki varsayılanlar geçerlidir. |
 | `RolePermission` | 6 | Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki varsayılanlara düşer; matris kaydedilince tüm roller için satır yazılır ve DB kaynak olur. ADMIN satır tutmaz — kod her zaman ADMIN'e tüm izinleri verir. |
@@ -2320,7 +2322,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | kısmi (9/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
-| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (6/14) |
+| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (7/15) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |

@@ -4,8 +4,8 @@ import { prisma } from '../../db.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { startRecurringJobs } from '../../lib/recurring.js';
 import { invalidateDemoState } from './guard.js';
+import { panelUrl } from '../../lib/panel-url.js';
 import { sendPlatformMail } from './mailer.js';
-import { panelUrl } from './service.js';
 
 /**
  * Demo yaşam döngüsü (modül 105): süre hatırlatması (3 / 1 gün), süre sonu (giriş kapanır), temizlik (süre bitişinden

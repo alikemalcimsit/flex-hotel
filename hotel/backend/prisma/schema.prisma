@@ -1107,6 +1107,7 @@ model User {
   sessions      UserSession[]
   twoFactor     UserTwoFactor?
   recoveryCodes UserRecoveryCode[]
+  passwordResets PasswordReset[]
   hotels        UserHotel[]
 
   assignedConversations Conversation[]   @relation("ConversationAssignee")
@@ -1211,6 +1212,23 @@ model UserRecoveryCode {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, codeHash])
+}
+
+/// "Şifremi unuttum" bağlantısı (modül 71): tek kullanımlık, kısa ömürlü; yalnız özeti durur.
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  /// Bağlantının gittiği adres: kişinin e-postası sonradan değişirse bağlantı geçersizdir.
+  email     String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
 
 /// Art arda hatalı deneme sayacı (modül 71). Anahtar e-postanın özetidir: hesap var olsun olmasın aynı davranır, kilit

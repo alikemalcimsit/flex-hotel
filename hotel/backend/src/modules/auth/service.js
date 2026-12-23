@@ -30,8 +30,8 @@ const REFRESH_TOKEN_TTL_MS = REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
  * oturum kapatılır.
  */
 const ROTATION_GRACE_MS = 30_000;
-/** Kendi parolasını değiştiren kişide de aynı maliyet (`modules/users`). */
-const BCRYPT_ROUNDS = 10;
+/** Şifre yazan her yerde aynı maliyet (`modules/users`, `password-reset.js`). */
+export const BCRYPT_ROUNDS = 10;
 const USER_AGENT_MAX_LENGTH = 300;
 const EXPIRED_MESSAGE = 'Oturum süresi doldu, tekrar giriş yapın';
 

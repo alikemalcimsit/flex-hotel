@@ -7,6 +7,8 @@ import {
   graceDaysLeft,
   loginLockMinutes,
   parseSecondFactor,
+  passwordResetCompleteSchema,
+  passwordResetRequestSchema,
   securityPolicySchema,
   twoFactorConfirmSchema,
   twoFactorState,
@@ -70,6 +72,13 @@ describe('şemalar', () => {
     assert.equal(same.success, false);
     assert.equal(changePasswordSchema.safeParse({ currentPassword: 'x', newPassword: '12345678' }).success, false);
     assert.equal(changePasswordSchema.safeParse({ currentPassword: 'x', newPassword: 'Liman-Feneri-42' }).success, true);
+  });
+
+  it('şifremi unuttum: e-posta yalınlaşır, geçersiz adres ve zayıf şifre reddedilir', () => {
+    assert.equal(passwordResetRequestSchema.parse({ email: ' Elif@Otel.com ' }).email, 'elif@otel.com');
+    assert.equal(passwordResetRequestSchema.safeParse({ email: 'elif' }).success, false);
+    assert.equal(passwordResetCompleteSchema.safeParse({ token: 'x', password: 'password1' }).success, false);
+    assert.equal(passwordResetCompleteSchema.safeParse({ token: '', password: 'Liman-Feneri-42' }).success, false);
   });
 
   it('kural: roller tekilleşir ve sıralanır; sınır dışı süre ve uzunluk reddedilir', () => {

@@ -29,7 +29,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 105 Kurulum sihirbazı + demo | Bitti (Ali; ilk 2.0 planında yoktu) |
 | 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
 | 70 Kesintisiz çalışma | Sürüyor (Ali): sürekli yedek (aynı sunucu), aylık tatbikat, kurtarma kitabı, platformda Sistem sağlığı + alarm, tahliye listesi, çevrimdışı ön büro canlıda. Kalan: iki süreç (+ yedek sunucu) |
-| 71 Güvenlik ve kimlik | Sürüyor (Ahmet): 1. parça giriş güvenliği (2FA, oturumlar, hesap kilidi, yeniden doğrulama) main'de. **Canlıya almadan önce** sunucuda `SETTINGS_SECRET_KEY` tanımlı olmalı; ortak demo yönetici hesabı 14 gün sonra kurulum ister (o otelde Ayarlar → Güvenlik'ten rolü kapatın). Kalan: 2) destek erişimi + güvenlik olayları, 3) KVKK + SSO |
+| 71 Güvenlik ve kimlik | Sürüyor (Ahmet): 1. parça giriş güvenliği (2FA, oturumlar, hesap kilidi, yeniden doğrulama, şifremi unuttum) main'de. **Canlıya almadan önce** sunucuda `SETTINGS_SECRET_KEY` tanımlı olmalı; "Şifremi unuttum" için `PLATFORM_SMTP_URL` ve `PLATFORM_MAIL_FROM` doldurulmalı (23 Aralık'ta boştu); ortak demo yönetici hesabı 14 gün sonra kurulum ister (o otelde Ayarlar → Güvenlik'ten rolü kapatın). Kalan: 2) destek erişimi + güvenlik olayları, 3) KVKK + SSO |
 | 73, 74–95, 97–104 | Başlanmadı |
 
 ## Sıradaki işler

@@ -16,6 +16,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { AppError, ConflictError, NotFoundError } from '../../lib/errors.js';
+import { panelUrl } from '../../lib/panel-url.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { issueChallenge, verifyChallenge } from '../pos/online-order-links.js';
 import { openDormRoom } from '../dormitory/rooms.js';
@@ -43,7 +44,6 @@ const DEMO_ACTOR = 'demo';
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const maxOpen = () => Number(process.env.DEMO_MAX_OPEN) || DEMO_DEFAULT_MAX_OPEN;
 const webUrl = () => (process.env.PUBLIC_WEB_URL ?? 'http://localhost:5174').replace(/\/+$/, '');
-export const panelUrl = () => (process.env.PANEL_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
 
 /** Doğrulama bağlantısı (belirteç yalnız bağlantıda; veritabanında özeti vardır). */
 /** Belirteç URL parçasında (#): sunucuya, Referer'a ve proxy günlüklerine gitmez; sayfa betiği okur. */

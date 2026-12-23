@@ -5,6 +5,9 @@ import {
   loginSchema,
   loginSessionParamSchema,
   myHotelsQuerySchema,
+  passwordResetCheckSchema,
+  passwordResetCompleteSchema,
+  passwordResetRequestSchema,
   reauthenticateSchema,
   refreshSchema,
   switchHotelSchema,
@@ -20,12 +23,13 @@ import { getLicense } from '../licensing/service.js';
 import { resolveEffectivePermissions } from '../roles/service.js';
 import * as sessions from '../security/sessions.js';
 import * as twoFactor from '../security/two-factor.js';
+import * as passwordReset from './password-reset.js';
 import * as service from './service.js';
 
 /**
  * Kimlik doğrulama route'ları (modül 2; otel geçişi modül 63; oturumlar ve iki adımlı giriş modül 71).
  *
- * `/login`, `/login/two-factor`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
+ * `/login`, `/login/two-factor`, `/password-reset*`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
  * yok ya da süresi dolmuş) — bu yüzden `withHotelContext`/`requirePermission` yok. IP başına
  * hız sınırı uygulanır; tek hesaba yönelen deneme ayrıca hesap başına artan beklemeyle
  * yavaşlar (`lib/login-throttle.js`). Ötekiler geçerli bir erişim token'ı ister.
@@ -134,6 +138,26 @@ export async function authRoutes(app) {
     const user = await service.authenticateSecondFactor(challenge, request.body.code, request.log);
     return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request))) };
   });
+
+  /* ─────────────── Şifremi unuttum (modül 71) ─────────────── */
+
+  /** Yanıt hep aynıdır; hesap aranması ve posta yanıttan sonra yürür (süre farkı da hesabı ele vermesin). */
+  app.post('/password-reset', { schema: { body: passwordResetRequestSchema }, config: LOGIN_RATE_LIMIT }, async (request) => {
+    passwordReset.assertResetMailAvailable();
+    passwordReset.sendResetLink(request.body.email, request.log).catch((error) => request.log.error({ err: error }, 'Şifre yenileme bağlantısı gönderilemedi'));
+    return { success: true, data: { accepted: true } };
+  });
+
+  // Belirteç adreste değil gövdede gelir: sunucu günlüğüne düşmesin.
+  app.post('/password-reset/check', { schema: { body: passwordResetCheckSchema }, config: LOGIN_RATE_LIMIT }, async (request) => ({
+    success: true,
+    data: await passwordReset.checkResetLink(request.body.token),
+  }));
+
+  app.post('/password-reset/complete', { schema: { body: passwordResetCompleteSchema }, config: LOGIN_RATE_LIMIT }, async (request) => ({
+    success: true,
+    data: await passwordReset.completeReset(request.body, request.log),
+  }));
 
   app.post('/refresh', { schema: { body: refreshSchema }, config: REFRESH_RATE_LIMIT }, async (request) => ({
     success: true,

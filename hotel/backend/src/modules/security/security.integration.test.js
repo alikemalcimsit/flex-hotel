@@ -309,7 +309,7 @@ describe('giriş güvenliği (entegrasyon)', { skip }, () => {
       await db.userSession.updateMany({ where: { revokedAt: { not: null } }, data: { revokedAt: new Date(Date.now() - 91 * DAY_MS) } });
       await db.loginThrottle.create({ data: { key: 'login:eski', failures: 3, lastFailureAt: new Date(Date.now() - 3 * DAY_MS) } });
       const purged = await maintenance();
-      assert.deepEqual(purged, { tokens: 1, sessions: 1, throttles: 1, setups: 0 });
+      assert.deepEqual(purged, { tokens: 1, sessions: 1, throttles: 1, resets: 0, setups: 0 });
       assert.equal((await refresh(next.refreshToken)).statusCode, 200);
     });
   });

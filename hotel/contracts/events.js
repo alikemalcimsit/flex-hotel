@@ -237,6 +237,7 @@ export const EVENT_LABELS = Object.freeze({
   'security.login.failed': 'Hatalı giriş denemesi (şifre ya da ikinci adım)',
   'security.session.revoked': 'Oturum kapatıldı (kişi, yönetici, şifre değişikliği)',
   'security.two_factor.changed': 'İki adımlı giriş açıldı / kapatıldı / sıfırlandı',
+  'security.password.reset': 'Şifremi unuttum: bağlantı istendi / şifre yenilendi',
   'security.policy.updated': 'Otelin güvenlik kuralı değişti',
   'setup.completed': 'İlk kurulum sihirbazı tamamlandı (tesis türü, oda tipi / oda / sezon sayısı)',
   'job.changed': 'Uzun işin durumu değişti (sıraya girdi, ilerledi, bitti)',

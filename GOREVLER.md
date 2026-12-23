@@ -4930,6 +4930,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 **Önkoşul:** 2 · **Aktör:** sistem
 - [x] 2FA: TOTP + yedek kodlar; rol bazında zorunluluk (otel ayarı; ADMIN, MANAGER, ACCOUNTING için varsayılan zorunlu, 14 gün kurulum süresi) — OWNER rolü 75 ile gelince aynı listeye eklenecek
 - [ ] SSO: OpenID Connect (Google Workspace, Microsoft Entra); kullanıcı e-postayla eşleşir, rol ve izin yine bizde
+- [x] Şifremi unuttum: e-postayla tek kullanımlık bağlantı (30 dk), bütün oturumları kapatır, iki adımlı girişi atlatmaz
 - [x] Oturumlar: cihaz, IP, son görülme; uzaktan kapatma; parola politikası; başarısız girişte artan bekleme ve kilit
 - [x] Socket kimliği: realtime el sıkışmasında JWT doğrulaması (bugünkü "istemcinin söylediği e-posta" sınırı kapanır), otel ve izin odaları token'dan
 - [x] Hassas işlemde yeniden doğrulama: kullanıcı/rol değişikliği, izin matrisi, zincir erişimi, güvenlik kuralı, API anahtarı ve webhook sırrı (61)
@@ -4940,7 +4941,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [ ] Bağımsız sızma testi + bulguların kapanışı; bağımlılık taraması derleme hattında
 - [x] Ekran: Güvenlik ayarları (`/ayarlar/guvenlik`), Hesabım ve oturumlarım (`/hesabim`), kişinin güvenlik penceresi
 - [ ] Ekran: güvenlik olayları, KVKK başvuruları
-- [x] Olaylar: `security.login.failed`, `security.session.revoked`, `security.two_factor.changed`, `security.policy.updated`
+- [x] Olaylar: `security.login.failed`, `security.session.revoked`, `security.two_factor.changed`, `security.policy.updated`, `security.password.reset`
 - [ ] Olay: `security.access.granted` (destek erişimi)
 
 > **📌 Modül 71, 1. parça — giriş güvenliği (23 Aralık 2026, Ahmet).** Kalan parçalar: 2) destek erişimi, platform hesabına 2FA, güvenlik olayları ve uyarılar; 3) KVKK altyapısı ve SSO; ardından bağımsız sızma testi.
@@ -4950,6 +4951,7 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > - **İki adımlı giriş muafiyeti:** `Hotel.isDemo` ve `SETTINGS_SECRET_KEY` tanımsız sunucu. Zincirde kişinin çalıştığı otellerin en sıkı kuralı geçerlidir.
 > - **Yeni hassas uç yazarken:** izin guard'ından SONRA `requireRecentAuth` eklenir; ön yüzde ayrıca iş gerekmez (`lib/api.js` şifre penceresini açar ve isteği bir kez tekrarlar).
 > - **Yönetici hesabına yalnız yönetici dokunur** (`assertMayManage`): `users.manage` verilmiş başka rol, yöneticinin şifresini ya da iki adımlı girişini sıfırlayamaz.
+> - **Şifremi unuttum** (`modules/auth/password-reset.js`): yanıt hesabın varlığını söylemez ve postayı beklemez; belirteç adresin `#` parçasında gider, yalnız özeti saklanır; e-posta ya da şifre değişince eski bağlantı ölür; kod sayacı bilerek sıfırlanmaz. Posta platform hesabından çıkar: `PLATFORM_SMTP_URL`, `PLATFORM_MAIL_FROM` ve canlıda `PANEL_URL` yoksa ekran "e-posta gönderimi kapalı" der.
 > - **Tek yönetici kapıda kalırsa:** `hotel/backend/scripts/reset-two-factor.mjs <e-posta>`.
 
 ### 72. Gözlem, yayın ve paketleme — Ali Kemal
