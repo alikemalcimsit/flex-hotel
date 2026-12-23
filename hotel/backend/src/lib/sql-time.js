@@ -24,3 +24,16 @@ export const SQL_NOW = Prisma.raw(`(now() AT TIME ZONE 'UTC')`);
 export function sqlTimestamp(value) {
   return Prisma.sql`${value.toISOString()}::timestamp`;
 }
+
+/**
+ * Veritabanının şu anı (transaction içindeyse başlangıç anı). Sonradan `SQL_NOW` ile karşılaştırılacak "hemen" zamanı
+ * için: uygulama saati (`new Date()`, Prisma'nın `@default(now())`'ı) veritabanından birkaç ms ileriyse kayıt, zamanı
+ * henüz gelmemiş sayılır. Milisaniyeye aşağı kesilir; sütunun yuvarlaması değeri ileri atmasın.
+ *
+ * @param {{ $queryRaw: Function }} client
+ * @returns {Promise<Date>}
+ */
+export async function databaseNow(client) {
+  const [{ now }] = await client.$queryRaw`SELECT date_trunc('milliseconds', ${SQL_NOW}) AS now`;
+  return now;
+}

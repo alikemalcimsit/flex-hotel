@@ -4,6 +4,7 @@ import { runWithContext } from '@hotelos/core';
 import { JOB_LEASE_MS, JOB_PROGRESS_SIGNAL_MS, JOB_TURN_BUDGET_MS, MAX_JOB_ERROR_LENGTH, jobRetryAt } from '@hotelos/hotel-contracts';
 import { prismaUnfiltered as db } from '../../db.js';
 import { AppError } from '../../lib/errors.js';
+import { SQL_NOW, databaseNow } from '../../lib/sql-time.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { onJobQueued } from './queue.js';
 import { jobKind } from './registry.js';
@@ -28,12 +29,12 @@ export async function claimNextJob({ instanceId = INSTANCE_ID, leaseMs = JOB_LEA
   const rows = await db.$queryRaw`
     UPDATE "BackgroundJob" AS job
        SET "status" = 'RUNNING', "lockedBy" = ${instanceId},
-           "leaseUntil" = now() + (${leaseMs} * interval '1 millisecond'),
-           "startedAt" = COALESCE(job."startedAt", now()), "updatedAt" = now()
+           "leaseUntil" = ${SQL_NOW} + (${leaseMs} * interval '1 millisecond'),
+           "startedAt" = COALESCE(job."startedAt", ${SQL_NOW}), "updatedAt" = ${SQL_NOW}
      WHERE job."id" = (
        SELECT "id" FROM "BackgroundJob"
-        WHERE ("status" = 'QUEUED' AND "runAfter" <= now())
-           OR ("status" = 'RUNNING' AND "leaseUntil" < now())
+        WHERE ("status" = 'QUEUED' AND "runAfter" <= ${SQL_NOW})
+           OR ("status" = 'RUNNING' AND "leaseUntil" < ${SQL_NOW})
         ORDER BY "runAfter" ASC, "createdAt" ASC
         LIMIT 1
         FOR UPDATE SKIP LOCKED)
@@ -114,7 +115,7 @@ export async function runClaimedJob(job, { instanceId = INSTANCE_ID, budgetMs, l
     const saved = await db.backgroundJob.updateMany({
       where: { id: job.id, lockedBy: instanceId, status: 'RUNNING' },
       data: outOfTime
-        ? { cursor, progress, status: 'QUEUED', lockedBy: null, leaseUntil: null, runAfter: new Date() }
+        ? { cursor, progress, status: 'QUEUED', lockedBy: null, leaseUntil: null, runAfter: await databaseNow(db) }
         : { cursor, progress, leaseUntil: new Date(Date.now() + leaseMs) },
     });
     if (saved.count === 0) return 'LOST';

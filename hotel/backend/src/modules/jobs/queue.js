@@ -2,6 +2,7 @@ import { currentActor } from '@hotelos/core';
 import { JOB_OPEN_STATUSES } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors.js';
+import { databaseNow } from '../../lib/sql-time.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { jobKind, visibleKinds } from './registry.js';
 
@@ -41,6 +42,7 @@ export function jobView(row) {
 /**
  * İşi sıraya alır — çağıranın transaction'ında (kendi kaydıyla birlikte atomik). Aynı otelde aynı tür + `dedupeKey` ile
  * açık iş varsa yenisi açılmaz, o döner. Commit'ten sonra `kickJobs()` çağrılmalı (`afterCommit` verilirse kendisi yapar).
+ * `runAfter` verilmezse iş hemen alınabilir: zamanı, çalıştırıcının baktığı veritabanı saatinden yazılır.
  *
  * @param {any} tx
  * @param {(name: string, payload: object) => Promise<any>} stage
@@ -61,7 +63,7 @@ export async function enqueueJob(tx, stage, spec, afterCommit) {
       input: spec.input ?? {},
       dedupeKey: spec.dedupeKey ?? null,
       maxAttempts: def.maxAttempts ?? undefined,
-      runAfter: spec.runAfter ?? undefined,
+      runAfter: spec.runAfter ?? (await databaseNow(tx)),
       createdBy: spec.createdBy ?? currentActor(),
     },
   });
