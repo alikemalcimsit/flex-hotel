@@ -29,7 +29,8 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 105 Kurulum sihirbazı + demo | Bitti (Ali; ilk 2.0 planında yoktu) |
 | 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
 | 70 Kesintisiz çalışma | Sürüyor (Ali): sürekli yedek (aynı sunucu), aylık tatbikat, kurtarma kitabı, platformda Sistem sağlığı + alarm, tahliye listesi, çevrimdışı ön büro canlıda. Kalan: iki süreç (+ yedek sunucu) |
-| 71, 73, 74–95, 97–104 | Başlanmadı |
+| 71 Güvenlik ve kimlik | Sürüyor (Ahmet): 1. parça giriş güvenliği (2FA, oturumlar, hesap kilidi, yeniden doğrulama) |
+| 73, 74–95, 97–104 | Başlanmadı |
 
 ## Sıradaki işler
 
@@ -38,7 +39,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | Sıra | Modül | Ne | Üstlenen / başlangıç |
 |---|---|---|---|
 | 1 | **69 kalanları** | Aşağıdaki liste | Ahmet · 11 Ara 2026 |
-| 2 | **71 Güvenlik ve kimlik** | 2FA, SSO, oturumlar, socket kimliği, destek erişimi, KVKK altyapısı. 72, 77–79, 94 ve 100 buna bağlı | |
+| 2 | **71 Güvenlik ve kimlik** | 2FA, SSO, oturumlar, socket kimliği, destek erişimi, KVKK altyapısı. 72, 77–79, 94 ve 100 buna bağlı | Ahmet · 23 Ara 2026 (3 parça: giriş güvenliği → destek erişimi + güvenlik olayları → KVKK + SSO) |
 | 3 | **73 Mobil temel** | PWA kabuk, anlık bildirim, çevrimdışı kuyruk. 75 ve Ali'nin 76'sı buna bağlı | |
 
 **69** (`modules/migration` Ahmet'te): kontrat ve yeni acente kartı aktarımı, kesme günü (kanal duraklatma + tam
