@@ -73,4 +73,17 @@ export default Object.freeze({
   'layout.twoFactor.messageOne': 'Rolünüz için iki adımlı giriş zorunlu. Kurmak için son gün.',
   'layout.twoFactor.setUp': 'Şimdi kur (2 dakika)',
   'layout.twoFactor.later': 'Sonra',
+  // Süreli destek erişimi (modül 71).
+  'layout.support.viewing': 'FlexAI desteği olarak bakıyorsunuz: {hotel}. Değişiklik yapılamaz, baktığınız her şey otelin kaydına yazılır.',
+  'layout.support.minutesLeft': '{count} dakika kaldı',
+  'layout.support.minutesLeftOne': '1 dakika kaldı',
+  'layout.support.role': 'FlexAI desteği',
+  'layout.support.noDownload': 'Destek oturumunda dosya indirilemez',
+  'layout.support.backToPlatform': 'Platforma dön',
+  'layout.support.finish': 'Desteği bitir',
+  'layout.support.pending': 'FlexAI destek ekibi panelinizi görmek istiyor ({name}).',
+  'layout.support.review': 'İsteğe bak',
+  'layout.support.active': 'FlexAI desteği saat {time} olana kadar panelinize bakabilir ({name}).',
+  'layout.support.see': 'Nelere bakıldı?',
+  'layout.support.end': 'Erişimi kes',
 });

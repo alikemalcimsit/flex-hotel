@@ -10,7 +10,7 @@ globalThis.sessionStorage = {
   removeItem: (key) => { delete store[key]; },
 };
 const { usePlatformAuthStore } = await import('../store/platformAuth.js');
-const { platformApi, platformLogin, platformPut } = await import('./platformApi.js');
+const { platformApi, platformLogin, platformLoginCode, platformPut } = await import('./platformApi.js');
 
 const realFetch = globalThis.fetch;
 const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
@@ -57,12 +57,35 @@ describe('platform API istemcisi', () => {
 
   it('giriş başarılıysa oturumu yazar, başarısızsa yazmaz', async () => {
     globalThis.fetch = async () => reply(200, { success: true, data: { accessToken: 'yeni', expiresInSeconds: 14400, user: { email: 'x@y.z' } } });
-    assert.deepEqual(await platformLogin('x@y.z', 'gizli'), { email: 'x@y.z' });
+    assert.equal(await platformLogin('x@y.z', 'gizli'), null);
     assert.equal(usePlatformAuthStore.getState().accessToken, 'yeni');
+    assert.equal(usePlatformAuthStore.getState().user.email, 'x@y.z');
     usePlatformAuthStore.getState().logout();
     globalThis.fetch = async () => reply(401, { success: false, error: 'E-posta ya da şifre hatalı' });
     await assert.rejects(platformLogin('x@y.z', 'yanlış'), /hatalı/);
     assert.equal(usePlatformAuthStore.getState().accessToken, null);
+  });
+
+  it('iki adımlı giriş açıksa oturum ancak kod doğrulanınca yazılır (modül 71)', async () => {
+    globalThis.fetch = async () => reply(200, { success: true, data: { twoFactorRequired: true, challengeToken: 'soru' } });
+    assert.equal(await platformLogin('x@y.z', 'gizli'), 'soru');
+    assert.equal(usePlatformAuthStore.getState().accessToken, null);
+    let sent;
+    globalThis.fetch = async (_url, options) => {
+      sent = JSON.parse(options.body);
+      return reply(200, { success: true, data: { accessToken: 'kodlu', expiresInSeconds: 14400, user: { email: 'x@y.z' } } });
+    };
+    await platformLoginCode('soru', '123456');
+    assert.deepEqual(sent, { challengeToken: 'soru', code: '123456' });
+    assert.equal(usePlatformAuthStore.getState().accessToken, 'kodlu');
+  });
+
+  it('sunucu "önce kurun" derse kurulum ekranı açılır, oturum kapanmaz', async () => {
+    usePlatformAuthStore.getState().setSession({ accessToken: 'jeton', expiresInSeconds: 14400, user: { email: 'x@y.z' } });
+    globalThis.fetch = async () => reply(403, { success: false, error: 'Önce kurun', code: 'TWO_FACTOR_SETUP_REQUIRED' });
+    await assert.rejects(platformApi('/platform/hotels'), { code: 'TWO_FACTOR_SETUP_REQUIRED' });
+    assert.equal(usePlatformAuthStore.getState().accessToken, 'jeton');
+    assert.equal(usePlatformAuthStore.getState().user.twoFactor.setupRequired, true);
   });
 });
 

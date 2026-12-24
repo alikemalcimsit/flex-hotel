@@ -1,6 +1,7 @@
 import { ASSET_A4_LABELS_PER_SHEET, ASSET_IMPORT_COLUMNS, MAX_ASSET_IMPORT_ROWS, fromCents, normalizeHeader, toCents } from '@hotelos/hotel-contracts';
 import { getCurrentLocale } from '../i18n/current.js';
 import { tNow } from '../i18n/translate.js';
+import { assertDownloadAllowed } from './downloadGate.js';
 import { escapeHtml } from './posPrint.js';
 import { qrSvg } from './qr.js';
 
@@ -329,6 +330,7 @@ const DEPRECIATION_EXPORT_COLUMNS = Object.freeze(['code', 'asset', 'category', 
  * @param {any} table `GET /assets/depreciation` yanıtı
  */
 export async function exportDepreciationExcel(table) {
+  assertDownloadAllowed();
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const labels = DEPRECIATION_EXPORT_COLUMNS.map((column) => tNow(`assets.depExport.${column}`));
   const bold = (value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' });

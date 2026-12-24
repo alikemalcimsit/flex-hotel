@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
+import { useIsSupportSession } from '../lib/supportAccess.js';
 import { AlertBell } from './AlertBell.jsx';
 import { HotelSwitcher } from './HotelSwitcher.jsx';
 import { useT } from '../i18n/index.jsx';
@@ -70,6 +71,7 @@ export const Topbar = forwardRef(function Topbar(
   const { pathname } = useLocation();
   const location = findLocation(pathname);
   const fullscreen = useFullscreen();
+  const isSupport = useIsSupportSession();
 
   const t = useT();
   const nav = useNavText();
@@ -130,7 +132,8 @@ export const Topbar = forwardRef(function Topbar(
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <HotelSwitcher />
         <ApprovalCounter approvals={approvals} />
-        <AlertBell />
+        {/* Zil kişiye özeldir; destek oturumunun zili yok. */}
+        {!isSupport && <AlertBell />}
         {fullscreen.isSupported && (
           <button
             type="button"

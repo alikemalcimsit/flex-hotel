@@ -46,6 +46,7 @@ import {
   RESERVATIONS_CHANGED_EVENTS,
   STAFF_ALERT_EVENTS,
 } from '@hotelos/core';
+import { SECURITY_EVENT_GROUPS, SECURITY_EVENT_NAMES } from '@hotelos/hotel-contracts';
 import { onActivity } from './activity-stream.js';
 import { eventBus } from './events.js';
 
@@ -207,6 +208,11 @@ export const CHANNEL_MANAGER_CHANNEL = 'channel-manager.changed';
 /** Uzun işler (modül 69): ilerleme çubukları bununla tazelenir (`jobId`). */
 export const JOBS_CHANNEL = 'jobs.changed';
 
+/** Destek erişimi (modül 71): istek, onay, kapanış — panel şeridi ve Ayarlar › Güvenlik kartı. */
+export const SUPPORT_ACCESS_CHANNEL = 'support-access.changed';
+/** Güvenlik olayları ekranı (modül 71). */
+export const SECURITY_CHANNEL = 'security.changed';
+
 /**
  * Aktivite akışı kanalı (modül 10). Olaydan değil aktivite satırından beslenir
  * (bkz. `registerActivityBridge`); yalnızca akış ekranı açık paneller abone olur.
@@ -265,6 +271,8 @@ const CHANNEL_EVENTS = Object.freeze({
   [PROMOTION_CHANNEL]: PROMOTION_EVENTS,
   [CHANNEL_MANAGER_CHANNEL]: CHANNEL_MANAGER_EVENTS,
   [JOBS_CHANNEL]: ['job.changed'],
+  [SUPPORT_ACCESS_CHANNEL]: SECURITY_EVENT_GROUPS.SUPPORT,
+  [SECURITY_CHANNEL]: SECURITY_EVENT_NAMES,
 });
 
 /** @param {string} hotelId */

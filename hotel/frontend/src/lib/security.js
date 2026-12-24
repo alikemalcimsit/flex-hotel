@@ -7,6 +7,7 @@ export const securityKeys = Object.freeze({
   own: ['auth', 'security'],
   ownSessions: ['auth', 'sessions'],
   policy: ['security', 'policy'],
+  events: ['security', 'events'],
   userSessions: (id) => ['users', 'sessions', id],
 });
 

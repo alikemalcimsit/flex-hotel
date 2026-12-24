@@ -112,4 +112,18 @@ export default Object.freeze({
   'layout.twoFactor.messageOne': 'Two-step sign-in is required for your role. Today is the last day to set it up.',
   'layout.twoFactor.setUp': 'Set it up now (2 minutes)',
   'layout.twoFactor.later': 'Later',
+  // Time-limited support access (module 71).
+  'layout.alertKind.SECURITY': 'Security',
+  'layout.support.viewing': 'You are viewing {hotel} as FlexAI support. You can\'t change anything, and everything you open is logged for the hotel.',
+  'layout.support.minutesLeft': '{count} minutes left',
+  'layout.support.minutesLeftOne': '1 minute left',
+  'layout.support.role': 'FlexAI support',
+  'layout.support.noDownload': 'Files can\'t be downloaded in a support session',
+  'layout.support.backToPlatform': 'Back to the platform',
+  'layout.support.finish': 'End support',
+  'layout.support.pending': 'The FlexAI support team asks to view your panel ({name}).',
+  'layout.support.review': 'Review the request',
+  'layout.support.active': 'FlexAI support can view your panel until {time} ({name}).',
+  'layout.support.see': 'What did they look at?',
+  'layout.support.end': 'End access',
 });

@@ -4935,14 +4935,15 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] Socket kimliği: realtime el sıkışmasında JWT doğrulaması (bugünkü "istemcinin söylediği e-posta" sınırı kapanır), otel ve izin odaları token'dan
 - [x] Hassas işlemde yeniden doğrulama: kullanıcı/rol değişikliği, izin matrisi, zincir erişimi, güvenlik kuralı, API anahtarı ve webhook sırrı (61)
 - [ ] Toplu dışa aktarımda yeniden doğrulama (KVKK parçasındaki `DATA_EXPORT` onayıyla birlikte)
-- [ ] Platform hesabı: FlexAI ekibi için ayrı giriş alanı; otel verisine **süreli destek erişimi** — otel ADMIN'i onaylar, salt okuma, 2 saat, her istek denetim kaydında; 72 ve 79 bunu kullanır
+- [x] Platform hesabı: FlexAI ekibi için ayrı giriş alanı + zorunlu iki adımlı giriş; otel verisine **süreli destek erişimi** — otel ADMIN'i onaylar, salt okuma, 2 saat, her istek denetim kaydında; 72 ve 79 bunu kullanır
 - [ ] KVKK teknik altyapı: kişisel veri envanteri (tablo, alan, amaç, saklama süresi), süresi dolanı silen imha işi + tutanak, veri sahibi başvurusu (erişim / silme) iş akışı; toplu kişisel veri dışa aktarımı onay türü `DATA_EXPORT` (dört göz)
-- [ ] Güvenlik olayları: giriş, 2FA, yetki değişikliği, dışa aktarım ayrı akış; anormal desen (mesai dışı toplu misafir listesi indirme, çok sayıda başarısız giriş) → `staff.alert.raised`
+- [x] Güvenlik olayları: giriş, 2FA, yetki değişikliği, dışa aktarım ayrı akış; anormal desen (mesai dışı toplu misafir listesi indirme, çok sayıda başarısız giriş) → `staff.alert.raised`
 - [ ] Bağımsız sızma testi + bulguların kapanışı; bağımlılık taraması derleme hattında
 - [x] Ekran: Güvenlik ayarları (`/ayarlar/guvenlik`), Hesabım ve oturumlarım (`/hesabim`), kişinin güvenlik penceresi
-- [ ] Ekran: güvenlik olayları, KVKK başvuruları
+- [x] Ekran: güvenlik olayları (`/ayarlar/guvenlik-olaylari`), destek erişimi kartı, platform Hesabım (`/platform/hesabim`)
+- [ ] Ekran: KVKK başvuruları
 - [x] Olaylar: `security.login.failed`, `security.session.revoked`, `security.two_factor.changed`, `security.policy.updated`, `security.password.reset`
-- [ ] Olay: `security.access.granted` (destek erişimi)
+- [x] Olaylar: `security.access.requested / granted / closed`, `security.login.succeeded`, `security.permission.changed`, `security.data.exported`, `security.data.bulk_read`
 
 > **📌 Modül 71, 1. parça — giriş güvenliği (23 Aralık 2026, Ahmet).** Kalan parçalar: 2) destek erişimi, platform hesabına 2FA, güvenlik olayları ve uyarılar; 3) KVKK altyapısı ve SSO; ardından bağımsız sızma testi.
 >
@@ -4953,6 +4954,16 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > - **Yönetici hesabına yalnız yönetici dokunur** (`assertMayManage`): `users.manage` verilmiş başka rol, yöneticinin şifresini ya da iki adımlı girişini sıfırlayamaz.
 > - **Şifremi unuttum** (`modules/auth/password-reset.js`): yanıt hesabın varlığını söylemez ve postayı beklemez; belirteç adresin `#` parçasında gider, yalnız özeti saklanır; e-posta ya da şifre değişince eski bağlantı ölür; kod sayacı bilerek sıfırlanmaz. Posta platform hesabından çıkar: `PLATFORM_SMTP_URL`, `PLATFORM_MAIL_FROM` ve canlıda `PANEL_URL` yoksa ekran "e-posta gönderimi kapalı" der.
 > - **Tek yönetici kapıda kalırsa:** `hotel/backend/scripts/reset-two-factor.mjs <e-posta>`.
+
+> **📌 Modül 71, 2. parça — destek erişimi ve güvenlik olayları (24 Aralık 2026, Ahmet).** Kalan: 3) KVKK altyapısı ve SSO; ardından bağımsız sızma testi.
+>
+> - **Destek erişimi** (`SupportAccess`): platform kullanıcısı sebeple ister (24 saatte düşer), otel yöneticisi şifresini yeniden girip onaylar, 2 saat o anda başlar. Kişi başına otelde tek açık kayıt (kısmi benzersiz index). Süre dolması yazılmaz, bitiş anından okunur (`supportAccessState`).
+> - **Destek oturumu** (`lib/support-session.js`): token `support` kimliği taşır, yenileme anahtarı yoktur, her istekte erişimin sürdüğü denetlenir (5 sn önbellek; kapatmada anında düşer). Canlı akışa (socket) bağlanamaz.
+> - **Kapı** (`modules/security/support-gate.js`): izin listesinden bağımsız çalışır. Yalnız GET; dosya uçları kapalı; kimlik no / IBAN / doğum tarihi maskeli; her istek veri verilmeden ÖNCE `SupportAccessLog`'a yazılır, yazılamazsa istek düşer.
+> - **⚠️ Yeni indirme ucu yazarken:** toplu veri taşıyorsa `export-routes.js`'e, tek kaydın dosyasıysa `support-gate.js` `CLOSED_ROUTES`'a eklenir; unutulursa `support-gate.test.js` kırılır. Ekrandaki veriden tarayıcıda Excel yazan işlev `assertDownloadAllowed()` ile başlar (`frontend/src/lib/downloadGate.js`; bunu test yakalamaz). **Yeni görüntüleme izni** `.view` ile biterse desteğe kendiliğinden açılır; gizli kalacaksa `SUPPORT_HIDDEN_PERMISSIONS`'a yazılır. Kimlik / banka alanı yeni bir adla dönüyorsa kapının maske listesine eklenir.
+> - **Güvenlik olayları** olay günlüğünden okunur (kısmi index `EventLog_security_idx`); ayrı kopya yoktur. Yeni `security.*` olayı `contracts/security-events.js`'te bir gruba ve `frontend/src/lib/securityEvents.js`'te bir cümleye girmek zorundadır (testli).
+> - **Uyarılar** (`StaffAlert` türü `SECURITY`, izin `users.manage`): hesap kilidi, 10 dakikada 5 farklı hesapta hata, mesai dışı (22–07) toplu dosya, bir saatte 2.000 (mesai dışında 500) farklı misafir kartı. Misafir kartı sayacı süreç içidir.
+> - **Platform hesabı:** iki adımlı giriş süresiz zorunlu; kurmayan 403 `TWO_FACTOR_SETUP_REQUIRED` alır, ekran kurulumu açar. Şifre ya da kurulum değişince eski token'lar düşer, otele açılmış destek oturumu da (`lib/platform-stamp.js`). Telefonunu kaybeden: `create-platform-user.mjs <e-posta> --reset-2fa`.
 
 ### 72. Gözlem, yayın ve paketleme — Ali Kemal
 **Gün sonu:** Bir hata müşteri fark etmeden ekibe düşüyor; herkese açık durum sayfası var; yeni bir özellik önce tek otelde, sonra yüzde yüzde, sonra herkese açılıyor; her yayında kullanıcı "yenilikler"i görüyor. Her modül katalogda; bir otele istenen modüller ya da hazır bir paket verilebiliyor, lisansı olmayan modül o otelde görünmüyor ve çalışmıyor.

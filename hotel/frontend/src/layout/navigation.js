@@ -679,6 +679,8 @@ export const NAV_SECTIONS = Object.freeze([
           { label: 'Roller & İzinler', to: '/ayarlar/roller', icon: 'lock', permission: PERMISSIONS.ROLES_MANAGE },
           // Güvenlik (modül 71): iki adımlı giriş zorunluluğu, kimler kurmadı, en kısa şifre.
           { label: 'Güvenlik', to: '/ayarlar/guvenlik', icon: 'key', permission: PERMISSIONS.USERS_VIEW },
+          // Kim girdi, kimin yetkisi değişti, ne indirildi, destek ne yaptı (modül 71).
+          { label: 'Güvenlik olayları', to: '/ayarlar/guvenlik-olaylari', icon: 'eye', permission: PERMISSIONS.AUDIT_VIEW },
           { label: 'AI asistanı', to: '/ayarlar/ai', icon: 'bot', permission: PERMISSIONS.SETTINGS_VIEW },
           { label: 'Mesaj kanalları', to: '/ayarlar/mesaj-kanallari', icon: 'message', permission: PERMISSIONS.SETTINGS_VIEW },
           // Paketim (modül 72): lisans özeti, salt okunur. Çekirdek (`settings`) modülüne ait: lisans ekranı hiç gizlenmez.
@@ -699,6 +701,9 @@ export const NAV_SECTIONS = Object.freeze([
 ]);
 
 export { ROLE_LABELS };
+
+/** Yalnız otel personelinin işi olan sayfalar: destek oturumunda sunucu da kapatır (`support-gate.js`). */
+const STAFF_ONLY_PATHS = Object.freeze(['/gorevler']);
 
 /**
  * Bu menü yolu otelin lisansında var mı? `modules` yoksa (`null` / `undefined`: oturum henüz bilmiyor) hepsi görünür;
@@ -737,9 +742,11 @@ function allowedFor(role, granted, modules) {
  * @param {readonly string[]} [granted]
  * @param {string | null | undefined} [vertical] tesisin türü (`HOTEL`, `DORMITORY`); bilinmiyorsa otel sayılır
  * @param {readonly string[] | null | undefined} [modules] otelin açık modülleri (verilmezse oturumdaki)
+ * @param {{ isSupport?: boolean }} [options] destek oturumu (modül 71): personelin iş listesi görünmez
  */
-export function visibleSections(role, granted, vertical = 'HOTEL', modules = undefined) {
-  const allowed = allowedFor(role, granted, currentModules(modules));
+export function visibleSections(role, granted, vertical = 'HOTEL', modules = undefined, { isSupport = false } = {}) {
+  const permitted = allowedFor(role, granted, currentModules(modules));
+  const allowed = (entry) => permitted(entry) && !(isSupport && STAFF_ONLY_PATHS.includes(entry.to));
   return NAV_SECTIONS.filter((section) => !section.verticals || section.verticals.includes(vertical ?? 'HOTEL')).map((section) => ({
     ...section,
     items: section.items

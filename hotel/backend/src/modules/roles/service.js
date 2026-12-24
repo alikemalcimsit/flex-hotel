@@ -119,7 +119,7 @@ function toAuditShape(grants) {
 export async function setMatrix(hotelId, { grants }) {
   const before = await getMatrix(hotelId);
 
-  await writeWithEvents(async (tx) => {
+  await writeWithEvents(async (tx, stage) => {
     await tx.rolePermission.deleteMany({ where: { hotelId } });
 
     const rows = [];
@@ -143,6 +143,7 @@ export async function setMatrix(hotelId, { grants }) {
       before: toAuditShape(before.grants),
       after: toAuditShape(grants),
     });
+    await stage('security.permission.changed', { hotelId, change: 'MATRIX_CHANGED', userId: null, role: null, previousRole: null });
   });
 
   cache.invalidatePrefix(`roles:${hotelId}:`);

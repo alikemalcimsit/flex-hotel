@@ -64,10 +64,11 @@ export function budgetBar(spent, budget) {
   return { ratio, tone: ratio >= 1 ? 'bg-sec-strong' : ratio >= 0.8 ? 'bg-warning' : 'bg-success', exhausted: ratio >= 1 };
 }
 
-/** Kişinin manuel görev kapsamı (menü, rozet, ekran). */
+/** Kişinin manuel görev kapsamı (menü, rozet, ekran). Destek oturumunda boştur: görevler otel personelinindir (modül 71). */
 export function useManualTaskScope() {
   const permissions = useAuthStore((state) => state.permissions);
-  return manualTaskScope(permissions ?? []);
+  const isSupport = useAuthStore((state) => state.support !== null);
+  return manualTaskScope(isSupport ? [] : (permissions ?? []));
 }
 
 /**

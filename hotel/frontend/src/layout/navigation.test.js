@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { PERMISSION_VALUES, navOwner } from '@hotelos/hotel-contracts';
+import { PERMISSION_VALUES, SUPPORT_PERMISSIONS, navOwner } from '@hotelos/hotel-contracts';
 import { hasModuleKey } from '../lib/licensedModules.js';
 import { NAV_SECTIONS, childrenOf, findLocation, visibleSections } from './navigation.js';
 
@@ -88,6 +88,14 @@ describe('Paketim ve platform (modül 72)', () => {
   });
 });
 
+
+describe('destek oturumunun menüsü (modül 71)', () => {
+  it('personelin iş listesi görünmez, öteki sayfalar aynı kalır', () => {
+    const paths = (options) => visibleSections('ADMIN', SUPPORT_PERMISSIONS, 'HOTEL', null, options).flatMap((section) => section.items.map((item) => item.to));
+    assert.ok(paths().includes('/gorevler'));
+    assert.deepEqual(paths({ isSupport: true }), paths().filter((path) => path !== '/gorevler'));
+  });
+});
 
 describe('findLocation — konum satırı', () => {
   it('iç içe yollarda en özel madde seçilir (/ik/benim → İzinlerim, /ik/izinler → İK › İzinler)', () => {

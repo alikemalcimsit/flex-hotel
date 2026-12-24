@@ -8,9 +8,10 @@ import { daysLeftView } from '../../lib/licenseView.js';
 import { platformApi } from '../../lib/platformApi.js';
 import { LicenseStateBadge } from './LicenseStateBadge.jsx';
 import { SubscriptionEditor } from './SubscriptionEditor.jsx';
+import { SupportCard } from './SupportCard.jsx';
 import { UsageCard } from './UsageCard.jsx';
 
-/** Otel ayrıntısı (`/platform/oteller/:id`): abonelik düzenleyici, etkin modül önizlemesi, kullanım. */
+/** Otel ayrıntısı (`/platform/oteller/:id`): destek erişimi, abonelik düzenleyici, etkin modül önizlemesi, kullanım. */
 export function HotelDetailPage() {
   const t = useT();
   const { id } = useParams();
@@ -72,6 +73,7 @@ export function HotelDetailPage() {
         {license.legacy && <Alert tone="info" className="mt-5">{t('platform.hotel.legacyNote')}</Alert>}
       </Card>
 
+      <SupportCard hotelId={id} />
       <SubscriptionEditor key={`${id}:${subscription?.updatedAt ?? 'none'}`} hotelId={id} detail={detailQuery.data} packages={packagesQuery.data} catalog={catalogQuery.data} />
       <UsageCard hotelId={id} />
     </div>

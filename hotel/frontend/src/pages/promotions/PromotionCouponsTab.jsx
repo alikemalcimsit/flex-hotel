@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { tNow } from '../../i18n/translate.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
+import { assertDownloadAllowed } from '../../lib/downloadGate.js';
 import { formatDate } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { promotionKeys } from '../../lib/promotions.js';
@@ -32,6 +33,7 @@ const usesText = (maxUses) =>
  * @param {string} fileName
  */
 async function downloadCoupons(data, fileName) {
+  assertDownloadAllowed();
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = [tNow('promotions.coupons.xlsxCode'), tNow('promotions.coupons.xlsxUses'), tNow('promotions.coupons.xlsxUsed'), tNow('promotions.coupons.xlsxStatus')].map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' }));
   const rows = data.items.map((item) => [

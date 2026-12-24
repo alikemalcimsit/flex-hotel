@@ -393,7 +393,33 @@ Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), s
 
 Kişi zincirde birkaç otelde çalışıyorsa oteller arasında **en sıkı kural** geçerlidir. Demo otellerde ve sunucuda `SETTINGS_SECRET_KEY` tanımlı değilken zorunluluk işlemez; ekran bunu söyler.
 
-**Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği ve kural değişikliği Aktivite → Olaylar'a düşer; kim neyi değiştirdi Denetim kaydında kalır.
+**Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği ve kural değişikliği **Güvenlik olayları** sekmesine düşer; kim neyi değiştirdi Denetim kaydında kalır.
+
+#### FlexAI destek erişimi
+
+Bir sorunu bizim de görmemiz gerekirse destek ekibi panelinize **ancak siz onaylarsanız** girer.
+
+1. Destek ekibi sebebini yazarak istek açar. Yöneticinin ziline uyarı düşer, panelin üstünde sarı şerit çıkar.
+2. **Ayarlar → Güvenlik**'te sebebi okur, **Onayla** ya da **Reddet** dersiniz. Şifrenizi son 10 dakikada yazmadıysanız onayda yeniden sorulur.
+3. Onayladığınız anda **2 saat** başlar. Bu sürede panelin üstünde kırmızı şerit durur; **Erişimi kes** ile istediğiniz an bitirirsiniz.
+4. **Nelere bakıldı?** düğmesi, desteğin hangi bölüme kaç kez baktığını ve her isteği tek tek gösterir. Erişim bittikten sonra da görünür.
+
+Destek **yalnız bakar**: hiçbir şeyi değiştiremez, dosya indiremez. Maaş ve özlük, klinik, kimlik bildirimi (KBS), denetim kaydı ve zincirin öteki otelleri kapalıdır; kimlik no, IBAN ve doğum tarihi gizli görünür. Cevaplamadığınız istek 24 saat sonra düşer.
+
+**Örnek:** Gece kapanışında bir folyonun bakiyesi tutmuyor. Destek "Dünkü kapanışta 214 numaralı odanın folyosuna bakacağız" diye istek açar. Yönetici onaylar, on dakika sonra "Nelere bakıldı?" listesinde Folyo ve Gün kapanışı satırlarını görür, işi bitince erişimi keser.
+
+### Güvenlik olayları (`/ayarlar/guvenlik-olaylari`)
+
+Kim ne zaman hangi cihazdan girdi, kimin yetkisi değişti, hangi dosya indirildi, destek ne yaptı: hepsi tek listede, en yenisi üstte. **Tür** süzgeci: Girişler ve şifreler, İki adımlı giriş, Yetki değişiklikleri, Dosya ve toplu veri, FlexAI desteği. Cihaz ve adres bilgisi 90 gün sonra silinir, olayın kendisi kalır.
+
+Şu dört durumda kullanıcı yöneten kişilerin **ziline** de uyarı düşer:
+
+| Uyarı | Ne zaman | Ne yapmalı |
+|---|---|---|
+| Hesap bekletiliyor | Bir hesapta art arda 5 hatalı deneme | Kişiye sorun; kendisi değilse şifresini değiştirin, kendisiyse Kullanıcılar'dan kilidi açın |
+| Birçok hesapta hatalı giriş | 10 dakikada 5 farklı hesap | Biri hesapları tek tek deniyor olabilir; iki adımlı girişi kurmayanlardan kurmalarını isteyin |
+| Mesai dışında dosya indirildi | 22.00 ile 07.00 arası (otelin saati) bordro, e-Defter, muhasebe aktarımı gibi toplu bir dosya | Beklediğiniz bir iş değilse kişiyle konuşun, gerekirse oturumlarını kapatın |
+| Çok sayıda misafir kartı açıldı | Bir saatte 2.000 farklı kart, mesai dışında 500 | Aynısı |
 
 ### AI asistanı (`/ayarlar/ai`)
 
@@ -677,13 +703,15 @@ Kendi kendine kayıt yoktur. Kullanıcı yalnız sunucuda betikle açılır:
 1. Sunucuda `hotel/backend` klasörüne girin.
 2. Şifreyi ortam değişkeniyle verin (komut satırına yazmayın; kabuk geçmişine düşer) ve betiği çalıştırın: `PLATFORM_USER_PASSWORD=... node --env-file-if-exists=../../.env scripts/create-platform-user.mjs ekip@flexai.example "Ad Soyad"` (örnekteki şifre alanını kendi güvenli şifrenizle doldurun; bu kılavuzda şifre yazılmaz). Değişken verilmezse betik şifreyi ekrana basmadan iki kez sorar.
 3. Şifre en az 12 karakter olmalıdır. Veritabanına yalnız bcrypt özeti yazılır.
-4. Şifre unutulursa aynı betik `--reset` ile yeniden çalıştırılır.
+4. Şifre unutulursa aynı betik `--reset` ile yeniden çalıştırılır. Telefonunu **ve** yedek kodlarını kaybeden kişi için `--reset-2fa` kullanılır; kişi bir sonraki girişinde iki adımlı girişi yeniden kurar.
 5. Girişte arka arkaya 5 yanlış şifre hesabı kilitler (1, 2, 4... dakika, en çok 60); IP başına dakikada 5 deneme sınırı da vardır.
 
 ### Giriş ve oturum
-- Adres: `/platform/giris`. E-posta ve şifre girilir.
+- Adres: `/platform/giris`. E-posta ve şifre girilir, ardından telefondaki **6 haneli kod** sorulur.
+- **İki adımlı giriş platform hesabında zorunludur**, süre tanınmaz ve kapatılamaz: kurmamış kişi girişten sonra yalnız kurulum ekranını görür. Yedek kodlarınızı saklamadan ekran kapanmaz. (Sunucuda `SETTINGS_SECRET_KEY` yoksa kurulum yapılamaz; bu sunucudan otellere destek girişi de yapılamaz.)
+- **Hesabım** (`/platform/hesabim`): telefon değiştirme, yeni yedek kod, şifre değiştirme. Şifre ya da telefon değişince öteki cihazlardaki platform oturumları kapanır.
 - Oturum **4 saat** sürer ve yenilenmez; token yalnız o sekmede tutulur (sekme kapanınca biter). Süre dolunca ya da bir istek 401 dönerse sayfa giriş ekranına döner ve "oturumunuz sona erdi" notu çıkar; giriş yapınca kaldığınız sayfaya dönersiniz.
-- Üst çubukta Oteller, Paketler, Demo talepleri, Katalog, Sistem sağlığı bağlantıları, dil seçici (TR / EN) ve Çıkış vardır.
+- Üst çubukta Oteller, Paketler, Demo talepleri, Katalog, Sistem sağlığı, Hesabım bağlantıları, dil seçici (TR / EN) ve Çıkış vardır.
 
 ### Oteller (`/platform/oteller`)
 Tüm otellerin listesi. Üstte **arama** (otel adı ya da kodu) ve **durum süzgeci** (Hepsi, Deneme, Aktif, Askıda, İptal, Sınırsız eski kayıt) bulunur. Sütunlar: Otel (ad + kod), Paket, Durum rozeti, Bitiş (tarih + kalan gün), Açık modül sayısı (çekirdek dahil) ve Son kullanım (oda, etkin kullanıcı, AI harcaması, SMS, WhatsApp; düz rakamlar). Liste 30'ar kayıt gelir; altındaki "Daha fazla göster" sonrakini yükler. Otelin adına tıklayınca ayrıntı açılır.
@@ -696,6 +724,8 @@ Yukarıdan aşağı:
 4. **Etkin modül önizlemesi:** bu ayarla otelin göreceği modüllerin tam listesi (çekirdek gri, diğerleri yeşil rozet).
 5. **Kullanım:** son 6 ayın tablosu (ay, oda, etkin kullanıcı, AI harcaması, SMS, WhatsApp, hesaplanma zamanı) ve **Yeniden hesapla** düğmesi: bulunan ayı hemen yeniden ölçer (normalde 6 saatte bir otomatik ölçülür). Para birimi ya da fiyat yoktur.
 6. **Kaydet:** altındaki not, her kaydın denetim kaydına (kim, ne zaman, önce / sonra) yazıldığını hatırlatır.
+
+**Destek erişimi** kartı (Mevcut durum'un hemen altında): otelin panelini görmek için sebebi yazıp **İstek gönder** dersiniz. Otel yöneticisi onaylayınca kart kendiliğinden yenilenir ve **Paneli aç** çıkar; panel aynı sekmede, üstünde siyah bir şeritle açılır. Şeritte otelin adı, kalan dakika, **Platforma dön** (erişim açık kalır) ve **Desteği bitir** vardır. Aynı otelde aynı anda tek açık isteğiniz olabilir. Sebebi otelin anlayacağı dille yazın: yönetici onu okuyup karar verir. Aynı tarayıcıda açık bir otel oturumunuz varsa o etkilenmez.
 
 **Onay penceresi.** Şu kayıtlar önce otelin neyi kaybedeceğini listeleyen bir onay ister: oteli **Askıya almak ya da İptal etmek** (otel çekirdek dışındaki tüm modülleri kaybeder; liste hepsini sayar) ve şu an tam lisanslı bir otelden (etkin, deneme ya da eski kayıt) **modül çıkarmak**. Pencerede "Modüllerin verisi silinmez" yazar; "Yine de kaydet" ile devam edilir. Modül eklemek ya da zaten askıdaki oteli düzenlemek onay istemez.
 
@@ -809,7 +839,7 @@ Kurulum bitince sonuç ekranında oluşan oda / tip / sezon sayısı, (varsa) il
 | Zincir → Kullanıcılar | `/zincir/kullanicilar` | Zincir kullanıcılarını yönet | Aynı + hedef otelde kullanıcıları yönet (yönetici rolü için o otelde yönetici) |
 | Aktörler | `/aktorler` | Aktör panelini görüntüle | Aktörleri aç / kapat (varsayılan yalnızca Yönetici) |
 | Ayarlar → Paketim | `/ayarlar/paketim` | Ayarları görüntüle (yönetici Ayarlar sekmesinde, müdür / muhasebe ayrı menü maddesinde) | — (salt okunur) |
-| Platform (FlexAI ekibi) | `/platform/giris`, `/platform/oteller`, `/platform/paketler`, `/platform/katalog` | Ayrı platform kullanıcısı (otel hesabı geçmez) | Aynı kullanıcı |
+| Platform (FlexAI ekibi) | `/platform/giris`, `/platform/oteller`, `/platform/paketler`, `/platform/katalog`, `/platform/hesabim` | Ayrı platform kullanıcısı (otel hesabı geçmez) | Aynı kullanıcı; otelin paneli yalnız otelin onayıyla, 2 saat, salt okunur |
 | Ayarlar (tüm sekmeler) | `/ayarlar/...` | Menü yalnızca Yönetici; API: ayarları görüntüle | Ayarları yönet; Kullanıcılar: kullanıcıları yönet; Roller: rolleri yönet |
 | Raporlar → Gelir, Tasarımcı, Kayıtlı | `/raporlar/gelir`, `/raporlar/tasarim`, `/raporlar/kayitli` | Gelir raporlarını görüntüle (+ kaynağın kendi izni) | Kaydet / paylaş: rapor asistanına soru sor |
 | Raporlar → Rapor asistanı | `/raporlar/asistan` | Rapor asistanına soru sor | Aynı |

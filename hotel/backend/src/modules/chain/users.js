@@ -130,7 +130,7 @@ export async function setMembership(actor, userId, hotelId, { role: nextRole }) 
   if (!hotelById.has(hotelId)) throw new ValidationError('Otel bu zincirde değil', { field: 'hotelId' });
   const actorAccess = await accessIn(actor, hotelId);
 
-  const result = await writeWithEvents(async (tx) => {
+  const result = await writeWithEvents(async (tx, stage) => {
     // Aynı kişinin erişimleri sıraya girsin: sınır ve "önceki rol" kontrolü yarışmasın.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`user-hotels:${userId}`}, 0))`;
     const target = await findChainUser(tx, userId, hotelIds);
@@ -153,9 +153,11 @@ export async function setMembership(actor, userId, hotelId, { role: nextRole }) 
       if (total >= CHAIN_MAX_MEMBERSHIPS_PER_USER) throw new ConflictError(`Bir kişiye en fazla ${CHAIN_MAX_MEMBERSHIPS_PER_USER} otel erişimi verilir`, 'MEMBERSHIP_LIMIT');
       await tx.userHotel.create({ data: { userId, hotelId, role: nextRole, createdBy: actor.email } });
       await recordAudit(tx, { hotelId, entity: 'UserHotel', entityId: userId, action: 'CREATE', after: { userId, email: target.email, role: nextRole } });
+      await stage('security.permission.changed', { hotelId, change: 'HOTEL_ACCESS_GRANTED', userId, role: nextRole, previousRole: null });
     } else {
       await tx.userHotel.update({ where: { id: current.id }, data: { role: nextRole, updatedBy: actor.email } });
       await recordAudit(tx, { hotelId, entity: 'UserHotel', entityId: userId, action: 'UPDATE', before: { role: current.role }, after: { role: nextRole } });
+      await stage('security.permission.changed', { hotelId, change: 'HOTEL_ACCESS_CHANGED', userId, role: nextRole, previousRole: current.role });
     }
     return { changed: true };
   });
@@ -175,7 +177,7 @@ export async function removeMembership(actor, userId, hotelId) {
   if (!hotelById.has(hotelId)) throw new ValidationError('Otel bu zincirde değil', { field: 'hotelId' });
   const actorAccess = await accessIn(actor, hotelId);
 
-  await writeWithEvents(async (tx) => {
+  await writeWithEvents(async (tx, stage) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`user-hotels:${userId}`}, 0))`;
     const target = await findChainUser(tx, userId, hotelIds);
     const current = await tx.userHotel.findFirst({ where: { userId, hotelId } });
@@ -193,6 +195,7 @@ export async function removeMembership(actor, userId, hotelId) {
     if (blocked) throw new ForbiddenError(blocked);
     await tx.userHotel.delete({ where: { id: current.id } });
     await recordAudit(tx, { hotelId, entity: 'UserHotel', entityId: userId, action: 'DELETE', before: { userId, email: target.email, role: current.role } });
+    await stage('security.permission.changed', { hotelId, change: 'HOTEL_ACCESS_REMOVED', userId, role: null, previousRole: current.role });
   });
   invalidateMembership(userId, hotelId);
   return getChainUser(actor, userId);

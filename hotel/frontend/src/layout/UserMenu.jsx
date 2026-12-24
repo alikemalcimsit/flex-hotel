@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
+import { useIsSupportSession } from '../lib/supportAccess.js';
 import { initialsFor } from './initials.js';
 import { UserPreferences } from './UserPreferences.jsx';
 
@@ -19,6 +20,7 @@ import { UserPreferences } from './UserPreferences.jsx';
 export function UserMenu({ name, email, roleLabel, onLogout }) {
   const [isOpen, setIsOpen] = useState(false);
   const t = useT();
+  const isSupport = useIsSupportSession();
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
   const firstItemRef = useRef(null);
@@ -91,19 +93,22 @@ export function UserMenu({ name, email, roleLabel, onLogout }) {
               </p>
             )}
           </div>
-          <UserPreferences />
+          {!isSupport && <UserPreferences />}
           <div id={menuId} role="menu" aria-labelledby={buttonId} className="pt-1.5">
-            <Link
-              ref={firstItemRef}
-              to="/hesabim"
-              role="menuitem"
-              onClick={() => setIsOpen(false)}
-              className="flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none"
-            >
-              <Icon name="lock" className="size-[18px]" />
-              {t('auth.account.menu')}
-            </Link>
+            {!isSupport && (
+              <Link
+                ref={firstItemRef}
+                to="/hesabim"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none"
+              >
+                <Icon name="lock" className="size-[18px]" />
+                {t('auth.account.menu')}
+              </Link>
+            )}
             <button
+              ref={isSupport ? firstItemRef : undefined}
               type="button"
               role="menuitem"
               onClick={() => {
@@ -113,7 +118,7 @@ export function UserMenu({ name, email, roleLabel, onLogout }) {
               className="flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm font-semibold text-sec-strong transition-colors duration-150 hover:bg-danger-soft focus:bg-danger-soft focus:outline-none"
             >
               <Icon name="logout" className="size-[18px]" />
-              {t('auth.logout')}
+              {t(isSupport ? 'layout.support.backToPlatform' : 'auth.logout')}
             </button>
           </div>
         </div>

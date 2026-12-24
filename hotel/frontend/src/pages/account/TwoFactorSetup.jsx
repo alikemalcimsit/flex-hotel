@@ -9,28 +9,35 @@ import { groupSecret } from '../../lib/security.js';
 import { validateWith } from '../../lib/validate.js';
 import { RecoveryCodes } from './RecoveryCodes.jsx';
 
+const startOwnSetup = () => apiPost('/auth/two-factor/setup', {});
+const confirmOwnSetup = (code) => apiPost('/auth/two-factor/confirm', { code });
+
 /**
  * İki adımlı girişin kurulumu: uygulamayı indir → QR kodu okut → koddaki 6 haneyi yaz → yedek kodları sakla. Hesabım
  * sayfasında ve zorunlu kurulum ekranında aynı bileşen çalışır.
  *
  * QR kod tarayıcıda çizilir: gizli anahtar hiçbir dış servise gitmez.
  *
- * @param {{ onDone: () => void, onCancel?: () => void, isFinishing?: boolean }} props `onDone`: kodlar saklandı
+ * @param {{
+ *   onDone: () => void, onCancel?: () => void, isFinishing?: boolean, intro?: React.ReactNode,
+ *   startSetup?: () => Promise<{ secret: string, uri: string }>, confirmSetup?: (code: string) => Promise<{ recoveryCodes: string[] }>,
+ * }} props `onDone`: kodlar saklandı; `startSetup` / `confirmSetup`: platform hesabı kendi uçlarını verir;
+ *   `intro`: başlatma düğmesinin üstünde duran alan (platformda şifre)
  */
-export function TwoFactorSetup({ onDone, onCancel, isFinishing = false }) {
+export function TwoFactorSetup({ onDone, onCancel, isFinishing = false, intro = null, startSetup = startOwnSetup, confirmSetup = confirmOwnSetup }) {
   const t = useT();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
   const start = useMutation({
-    mutationFn: () => apiPost('/auth/two-factor/setup', {}),
+    mutationFn: () => startSetup(),
     onSuccess: () => {
       setCode('');
       setError('');
     },
   });
   const confirm = useMutation({
-    mutationFn: (value) => apiPost('/auth/two-factor/confirm', { code: value }),
+    mutationFn: (value) => confirmSetup(value),
     onError: (confirmError) => {
       setCode('');
       setError(confirmError.fields?.code ?? confirmError.message);
@@ -55,7 +62,13 @@ export function TwoFactorSetup({ onDone, onCancel, isFinishing = false }) {
 
   if (!setup) {
     return (
-      <div className="flex flex-col gap-5">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          start.mutate();
+        }}
+        className="flex flex-col gap-5"
+      >
         <ol className="flex flex-col gap-4">
           {['app', 'scan', 'code'].map((step, index) => (
             <li key={step} className="flex items-start gap-3.5 text-sm">
@@ -66,18 +79,19 @@ export function TwoFactorSetup({ onDone, onCancel, isFinishing = false }) {
             </li>
           ))}
         </ol>
-        {start.isError && <Alert tone="danger">{start.error.message}</Alert>}
+        {intro}
+        {start.isError && <Alert tone="danger">{start.error.fields?.password ?? start.error.message}</Alert>}
         <div className="flex flex-wrap gap-3">
-          <Button icon="lock" disabled={start.isPending} onClick={() => start.mutate()}>
+          <Button type="submit" icon="lock" disabled={start.isPending}>
             {start.isPending ? t('auth.setup.starting') : t('auth.setup.start')}
           </Button>
           {onCancel && (
-            <Button variant="outline" onClick={onCancel} disabled={start.isPending}>
+            <Button type="button" variant="outline" onClick={onCancel} disabled={start.isPending}>
               {t('common.cancel')}
             </Button>
           )}
         </div>
-      </div>
+      </form>
     );
   }
 
@@ -119,11 +133,11 @@ export function TwoFactorSetup({ onDone, onCancel, isFinishing = false }) {
           <Button type="submit" icon="check" disabled={confirm.isPending}>
             {confirm.isPending ? t('auth.setup.confirming') : t('auth.setup.confirm')}
           </Button>
-          <Button variant="outline" icon="refresh" disabled={start.isPending || confirm.isPending} onClick={() => start.mutate()}>
+          <Button type="button" variant="outline" icon="refresh" disabled={start.isPending || confirm.isPending} onClick={() => start.mutate()}>
             {t('auth.setup.newQr')}
           </Button>
           {onCancel && (
-            <Button variant="ghost" onClick={onCancel} disabled={confirm.isPending}>
+            <Button type="button" variant="ghost" onClick={onCancel} disabled={confirm.isPending}>
               {t('common.cancel')}
             </Button>
           )}

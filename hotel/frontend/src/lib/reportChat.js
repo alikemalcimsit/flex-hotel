@@ -1,5 +1,6 @@
 import { getIntlLocale } from '../i18n/current.js';
 import { tNow } from '../i18n/translate.js';
+import { assertDownloadAllowed } from './downloadGate.js';
 import { formatDate, formatMoney, formatPercent } from './format.js';
 
 /**
@@ -172,6 +173,7 @@ export function fileSlug(title) {
  * @param {{ title: string, periodLabel?: string | null, dataset: any }} input
  */
 export async function downloadReportExcel(input) {
+  assertDownloadAllowed();
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   await writeXlsxFile(excelRows(input), {
     sheet: tNow('reportChat.excelSheet'),

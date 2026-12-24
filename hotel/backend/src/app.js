@@ -113,6 +113,8 @@ import { roleRoutes } from './modules/roles/routes.js';
 import { tokenIdentity } from './lib/sessions.js';
 import { resolveEffectivePermissions } from './modules/roles/service.js';
 import { registerTwoFactorGate } from './modules/security/gate.js';
+import { registerSupportGate } from './modules/security/support-gate.js';
+import { registerDataWatch } from './modules/security/data-watch.js';
 import { securityRoutes } from './modules/security/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { guestRequestRoutes } from './modules/guest-requests/routes.js';
@@ -339,7 +341,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
       // dışındaki otelin rolü erişimden okunur. Oturum kapatılınca / rol değişince hemen etkili (önbellekli, değişiklikte silinir).
       const identity = await tokenIdentity(payload);
       if (!identity) return;
-      request.auth = { ...identity, permissions: identity.limited ? [] : await resolveEffectivePermissions(identity.hotelId, identity.role) };
+      request.auth = { ...identity, permissions: identity.limited ? [] : (identity.permissions ?? (await resolveEffectivePermissions(identity.hotelId, identity.role))) };
       context.actor = identity.email;
     } catch (error) {
       // Kimlik okunamadı (veritabanı yoğun / kapalı): korumalı uç 401 değil bu hatayı verir; panel oturumu bitti sanmasın.
@@ -349,6 +351,10 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
 
   // İki adımlı giriş kurulum kapısı (modül 71): sınırlı token yalnız giriş / hesap uçlarını açar.
   registerTwoFactorGate(app);
+  // Destek oturumu (modül 71): yalnız okur, her isteği otelin göreceği kayda yazılır, kişisel alanlar maskelenir.
+  registerSupportGate(app);
+  // Toplu veri dosyası ve toplu misafir kartı okuma: güvenlik olayı, mesai dışında zil uyarısı (modül 71).
+  registerDataWatch(app);
   // Lisans kapısı (modül 72): kimlik çözüldükten sonra; lisanssız modülün ucu 403 MODULE_NOT_LICENSED.
   registerLicenseGate(app);
   // Demo oteli (modül 105): süre + dış bağlantı kilidi + kota. Lisans kapısı gibi KİMLİKTEN SONRA ve HİÇBİR ROTADAN ÖNCE kaydedilir:

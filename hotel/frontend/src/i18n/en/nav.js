@@ -227,6 +227,7 @@ export default Object.freeze({
   'nav./ayarlar/kullanicilar': 'Users',
   'nav./ayarlar/roller': 'Roles & permissions',
   'nav./ayarlar/guvenlik': 'Security',
+  'nav./ayarlar/guvenlik-olaylari': 'Security events',
   'nav./ayarlar/ai': 'AI assistant',
   'nav./ayarlar/mesaj-kanallari': 'Messaging channels',
 });

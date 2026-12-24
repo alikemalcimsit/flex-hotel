@@ -9,6 +9,7 @@ import { roleForHotel } from '../../lib/memberships.js';
 import { closeSessions, hashRefreshToken } from '../../lib/sessions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { DemoExpiredError, demoStateOf } from '../demo/guard.js';
+import { raiseLoginAlerts } from '../security/login-watch.js';
 import { assertPasswordLength, evaluateTwoFactor, rulesFor } from '../security/policy.js';
 import { twoFactorDetail, verifySecondFactor } from '../security/two-factor.js';
 
@@ -51,14 +52,16 @@ function newRefreshTokenValue() {
 }
 
 /**
- * Hatalı denemeyi kaydeder. Beklenmez: yanıt süresi "bu e-posta kayıtlı" bilgisini sızdırmasın.
- * @param {{ id: string, hotelId: string }} user @param {'PASSWORD' | 'TWO_FACTOR'} step @param {{ failures: number, lockedUntil: Date | null }} attempt
+ * Hatalı denemeyi kaydeder; hesap kilitlendiyse ya da hesaplar tek tek deneniyorsa yöneticinin ziline düşer. Beklenmez: yanıt
+ * süresi "bu e-posta kayıtlı" bilgisini sızdırmasın.
+ * @param {{ id: string, name: string, hotelId: string }} user @param {'PASSWORD' | 'TWO_FACTOR'} step @param {{ failures: number, lockedUntil: Date | null }} attempt
  * @param {{ error: Function }} logger
  */
 function recordFailure(user, step, attempt, logger) {
-  writeWithEvents((_tx, stage) =>
-    stage('security.login.failed', { hotelId: user.hotelId, userId: user.id, step, failures: attempt.failures, locked: attempt.lockedUntil !== null }),
-  ).catch((error) => logger.error({ err: error }, 'Hatalı giriş kaydedilemedi'));
+  writeWithEvents(async (tx, stage) => {
+    await stage('security.login.failed', { hotelId: user.hotelId, userId: user.id, step, failures: attempt.failures, locked: attempt.lockedUntil !== null });
+    await raiseLoginAlerts(tx, stage, user, attempt);
+  }).catch((error) => logger.error({ err: error }, 'Hatalı giriş kaydedilemedi'));
 }
 
 /**
@@ -195,7 +198,7 @@ async function addRefreshToken(tx, { sessionId, userId, hotelId, expiresAt }) {
  * @param {Client} client
  */
 export async function openLoginSession(user, client) {
-  return writeWithEvents(async (tx) => {
+  return writeWithEvents(async (tx, stage) => {
     const now = new Date();
     const expiresAt = newExpiry();
     const session = await tx.userSession.create({
@@ -203,6 +206,7 @@ export async function openLoginSession(user, client) {
     });
     const token = await addRefreshToken(tx, { sessionId: session.id, userId: user.id, hotelId: user.hotelId, expiresAt });
     const twoFactor = await evaluateTwoFactor(tx, user, now);
+    await stage('security.login.succeeded', { hotelId: user.hotelId, userId: user.id, sessionId: session.id, twoFactor: twoFactor.enabled });
     return { user, hotelId: user.hotelId, role: user.role, sessionId: session.id, token, twoFactor };
   });
 }

@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatDateTime } from '../../lib/format.js';
+import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { reservationKeys } from '../../lib/reservations.js';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -18,6 +19,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 export function GroupsPage() {
   const t = useT();
   const navigate = useNavigate();
+  const canCreate = useCan()(PERMISSIONS.RESERVATIONS_MANAGE);
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -72,7 +74,7 @@ export function GroupsPage() {
       <PageHeader
         title={t('reservations.groups.title')}
         description={t('reservations.groups.description')}
-        actions={<Button icon="plus" onClick={() => navigate('/rezervasyonlar/yeni')}>{t('reservations.groups.newGroup')}</Button>}
+        actions={canCreate && <Button icon="plus" onClick={() => navigate('/rezervasyonlar/yeni')}>{t('reservations.groups.newGroup')}</Button>}
       />
       <Input
         name="search"

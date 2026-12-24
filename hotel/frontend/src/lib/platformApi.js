@@ -38,6 +38,7 @@ export async function platformApi(path, options = {}) {
     usePlatformAuthStore.getState().logout();
     throw new ApiError(body?.error ?? 'Platform oturumu sona erdi, lütfen tekrar giriş yapın.', { code: 'UNAUTHORIZED', status: 401 });
   }
+  if (body?.code === 'TWO_FACTOR_SETUP_REQUIRED') usePlatformAuthStore.getState().requireTwoFactorSetup();
   if (!response.ok || !body?.success) {
     throw new ApiError(body?.error ?? `Beklenmeyen cevap (HTTP ${response.status})`, {
       code: body?.code,
@@ -50,27 +51,46 @@ export async function platformApi(path, options = {}) {
 }
 
 /**
- * Platform girişi: token henüz yok, bu yüzden `platformApi`'den ayrı. Başarıda oturumu yazar.
- * @param {string} email @param {string} password
+ * Giriş adımı: token henüz yok, bu yüzden `platformApi`'den ayrı.
+ * @param {string} path @param {object} input
  */
-export async function platformLogin(email, password) {
+async function loginStep(path, input) {
   let response;
   try {
-    response = await fetch(`${API_URL}/platform/auth/login`, {
+    response = await fetch(`${API_URL}${path}`, {
       method: 'POST',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(input),
     });
   } catch {
     throw new ApiError('Sunucuya ulaşılamıyor. Backend çalışıyor mu?', { code: 'NETWORK' });
   }
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.success) {
-    throw new ApiError(body?.error ?? `Giriş başarısız (HTTP ${response.status})`, { code: body?.code, fields: body?.fields, status: response.status });
+    throw new ApiError(body?.error ?? `Giriş başarısız (HTTP ${response.status})`, { code: body?.code, fields: body?.fields, details: body?.details, status: response.status });
   }
-  if (!usePlatformAuthStore.getState().setSession(body.data)) throw new ApiError('Giriş yanıtı geçersiz.', { code: 'BAD_RESPONSE' });
-  return body.data.user;
+  return body.data;
+}
+
+function startSession(login) {
+  if (!usePlatformAuthStore.getState().setSession(login)) throw new ApiError('Giriş yanıtı geçersiz.', { code: 'BAD_RESPONSE' });
+}
+
+/**
+ * Platform girişinin ilk adımı. İki adımlı giriş açıksa oturum yazılmaz, `challengeToken` döner (modül 71).
+ * @param {string} email @param {string} password @returns {Promise<string | null>} ikinci adımın belirteci ya da `null` (oturum açıldı)
+ */
+export async function platformLogin(email, password) {
+  const data = await loginStep('/platform/auth/login', { email, password });
+  if (data.twoFactorRequired) return data.challengeToken;
+  startSession(data);
+  return null;
+}
+
+/** İkinci adım: telefondaki kod ya da yedek kod. @param {string} challengeToken @param {string} code */
+export async function platformLoginCode(challengeToken, code) {
+  startSession(await loginStep('/platform/auth/login/two-factor', { challengeToken, code }));
 }
 
 /** @param {string} path @param {unknown} body */

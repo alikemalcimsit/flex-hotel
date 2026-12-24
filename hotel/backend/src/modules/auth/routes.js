@@ -19,7 +19,7 @@ import { UnauthorizedError } from '../../lib/errors.js';
 import { resolveJwtSecret } from '../../lib/http-security.js';
 import { requireAuth } from '../../lib/permissions.js';
 import { TWO_FACTOR_SETUP_LIMIT, requireRecentAuth } from '../../lib/sessions.js';
-import { getLicense } from '../licensing/service.js';
+import { getLicense, licenseSummary } from '../licensing/service.js';
 import { resolveEffectivePermissions } from '../roles/service.js';
 import * as sessions from '../security/sessions.js';
 import * as twoFactor from '../security/two-factor.js';
@@ -64,11 +64,6 @@ const REFRESH_RATE_LIMIT = { rateLimit: { max: Number(process.env.AUTH_REFRESH_R
 const CHALLENGE_TTL = '5m';
 const CHALLENGE_AUDIENCE = 'login-challenge';
 const CHALLENGE_SECRET_CONTEXT = 'hotelos:login-challenge:v1';
-
-/** Oturum yanıtındaki kısa lisans özeti (ayrıntı `GET /license/me`). */
-function licenseSummary({ legacy, state, package: pkg, endsAt, daysLeft }) {
-  return { legacy, state, packageName: pkg?.name ?? null, endsAt, daysLeft };
-}
 
 export async function authRoutes(app) {
   await app.register(jwt, {

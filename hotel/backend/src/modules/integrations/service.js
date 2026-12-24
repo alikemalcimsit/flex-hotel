@@ -218,7 +218,7 @@ async function failPendingDeliveries(tx, subscriptionIds, reason) {
 export async function createApiKey(hotelId, clientId, input) {
   const generated = generateApiKey();
   const now = new Date();
-  const row = await writeWithEvents(async (tx) => {
+  const row = await writeWithEvents(async (tx, stage) => {
     await lockedClient(tx, hotelId, clientId);
     const active = await tx.apiKey.count({ where: { hotelId, clientId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } });
     if (active >= MAX_ACTIVE_API_KEYS_PER_CLIENT) {
@@ -238,6 +238,7 @@ export async function createApiKey(hotelId, clientId, input) {
       select: KEY_SELECT,
     });
     await recordAudit(tx, { hotelId, entity: 'ApiKey', entityId: created.id, action: 'CREATE', after: keyDto(created, now) });
+    await stage('security.permission.changed', { hotelId, change: 'API_KEY_CREATED', userId: null, role: null, previousRole: null });
     return created;
   });
   return { key: keyDto(row, now), token: generated.token };
@@ -249,13 +250,14 @@ export async function createApiKey(hotelId, clientId, input) {
  */
 export async function revokeApiKey(hotelId, clientId, keyId) {
   const now = new Date();
-  const row = await writeWithEvents(async (tx) => {
+  const row = await writeWithEvents(async (tx, stage) => {
     await lockedClient(tx, hotelId, clientId);
     const current = await tx.apiKey.findFirst({ where: { id: keyId, hotelId, clientId }, select: KEY_SELECT });
     if (!current) throw new NotFoundError('Anahtar bulunamadı');
     if (current.revokedAt) throw new ConflictError('Anahtar zaten iptal edilmiş', 'ALREADY_REVOKED');
     const updated = await tx.apiKey.update({ where: { id: keyId }, data: { revokedAt: now, revokedBy: currentActor() }, select: KEY_SELECT });
     await recordAudit(tx, { hotelId, entity: 'ApiKey', entityId: keyId, action: 'UPDATE', before: keyDto(current, now), after: keyDto(updated, now) });
+    await stage('security.permission.changed', { hotelId, change: 'API_KEY_REVOKED', userId: null, role: null, previousRole: null });
     return updated;
   });
   invalidateApiKeys([row.prefix]);

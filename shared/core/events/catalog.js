@@ -564,6 +564,7 @@ export const EVENT_CATALOG = Object.freeze({
       'TIMESHARE',
       'CLINIC',
       'LICENSE',
+      'SECURITY',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1232,6 +1233,40 @@ export const EVENT_CATALOG = Object.freeze({
   /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). */
   'security.password.reset': hotelScoped.extend({ userId: z.string().uuid(), step: z.enum(['REQUESTED', 'COMPLETED']) }),
   'security.policy.updated': hotelScoped.extend({ twoFactorRoles: z.array(z.string()) }),
+  /** Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). */
+  'security.login.succeeded': hotelScoped.extend({ userId: z.string().uuid(), sessionId: z.string().uuid(), twoFactor: z.boolean() }),
+  /** Yetki değişikliği: kullanıcı açıldı / kapatıldı, rolü ya da rolün izinleri değişti, zincirde otel erişimi, API anahtarı. */
+  'security.permission.changed': hotelScoped.extend({
+    change: z.enum([
+      'USER_CREATED', 'ROLE_CHANGED', 'DEACTIVATED', 'ACTIVATED', 'MATRIX_CHANGED',
+      'HOTEL_ACCESS_GRANTED', 'HOTEL_ACCESS_CHANGED', 'HOTEL_ACCESS_REMOVED', 'API_KEY_CREATED', 'API_KEY_REVOKED',
+    ]),
+    userId: z.string().uuid().nullable(),
+    role: z.string().nullable(),
+    previousRole: z.string().nullable(),
+  }),
+  /** Toplu veri taşıyan dosya indirildi (bordro, muhasebe, belge). */
+  'security.data.exported': hotelScoped.extend({
+    userId: z.string().uuid(),
+    kind: z.enum(['PAYROLL', 'EMPLOYEE_DOCUMENT', 'ACCOUNTING', 'LEDGER_BOOKS', 'AGENCY_BONUS', 'COUPONS']),
+    offHours: z.boolean(),
+  }),
+  /** Bir kişi kısa sürede olağandışı sayıda misafir kartı açtı. */
+  'security.data.bulk_read': hotelScoped.extend({
+    userId: z.string().uuid(),
+    guests: z.number().int().positive(),
+    windowMinutes: z.number().int().positive(),
+    offHours: z.boolean(),
+  }),
+  /** Süreli destek erişimi (FlexAI ekibi): istendi → onaylandı → kapandı. Süre dolması ayrıca olay üretmez. */
+  'security.access.requested': hotelScoped.extend({ accessId: z.string().uuid(), supportName: z.string().min(1) }),
+  'security.access.granted': hotelScoped.extend({ accessId: z.string().uuid(), supportName: z.string().min(1), expiresAt: z.string().datetime() }),
+  'security.access.closed': hotelScoped.extend({
+    accessId: z.string().uuid(),
+    supportName: z.string().min(1),
+    outcome: z.enum(['DENIED', 'CANCELLED', 'ENDED']),
+    by: z.enum(['HOTEL', 'SUPPORT']),
+  }),
   /** İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). */
   'setup.completed': hotelScoped.extend({
     sessionId: z.string().uuid(),

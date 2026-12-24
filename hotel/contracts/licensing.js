@@ -1,7 +1,7 @@
 import { z } from './locale.js';
 import { EMAIL_PATTERN } from './fields.js';
 import { MODULE_KEYS } from './modules.js';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from './users.js';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, passwordField } from './users.js';
 
 /**
  * Paket, lisans ve kullanım ölçümü sözleşmeleri (modül 72). Bu dosya tarayıcıda da çalışır.
@@ -140,3 +140,19 @@ export const platformLoginSchema = z.object({
 });
 
 export const PLATFORM_PASSWORD_MIN_LENGTH = Math.max(MIN_PASSWORD_LENGTH, 12);
+
+const platformCurrentPassword = z.string({ error: 'Şifrenizi yazın' }).min(1, 'Şifrenizi yazın').max(MAX_PASSWORD_LENGTH, `Şifre en fazla ${MAX_PASSWORD_LENGTH} karakter`);
+
+/** Platform hesabının kendi şifresini değiştirmesi (modül 71). */
+export const platformPasswordSchema = z
+  .object({
+    currentPassword: platformCurrentPassword,
+    newPassword: passwordField.refine((value) => value.length >= PLATFORM_PASSWORD_MIN_LENGTH, { message: `Şifre en az ${PLATFORM_PASSWORD_MIN_LENGTH} karakter olmalı` }),
+  })
+  .superRefine((value, ctx) => {
+    if (value.currentPassword === value.newPassword) ctx.addIssue({ code: 'custom', path: ['newPassword'], message: 'Yeni şifre eskisiyle aynı olamaz' });
+  });
+
+/** İki adımlı giriş kurulumu: ilk kurulumda şifre sorulmaz (kişi az önce girdi), telefon değiştirirken sorulur. */
+export const platformTwoFactorSetupSchema = z.object({ password: platformCurrentPassword.optional() });
+export const platformReauthSchema = z.object({ password: platformCurrentPassword });

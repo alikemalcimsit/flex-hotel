@@ -273,6 +273,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Kullanıcılar | `/ayarlar/kullanicilar` | Kullanıcıları görüntüle |
 | ↳ Roller & İzinler | `/ayarlar/roller` | Rolleri ve izinleri yönet |
 | ↳ Güvenlik | `/ayarlar/guvenlik` | Kullanıcıları görüntüle |
+| ↳ Güvenlik olayları | `/ayarlar/guvenlik-olaylari` | Denetim kaydını görüntüle |
 | ↳ AI asistanı | `/ayarlar/ai` | Ayarları görüntüle |
 | ↳ Mesaj kanalları | `/ayarlar/mesaj-kanallari` | Ayarları görüntüle |
 | ↳ Paketim | `/ayarlar/paketim` | Ayarları görüntüle |
@@ -903,7 +904,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 240 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 247 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1409,6 +1410,13 @@ Sistem 240 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `security.two_factor.changed` |  |
 | `security.password.reset` | Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
 | `security.policy.updated` |  |
+| `security.login.succeeded` | Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). |
+| `security.permission.changed` | Yetki değişikliği: kullanıcı açıldı / kapatıldı, rolü ya da rolün izinleri değişti, zincirde otel erişimi, API anahtarı. |
+| `security.data.exported` | Toplu veri taşıyan dosya indirildi (bordro, muhasebe, belge). |
+| `security.data.bulk_read` | Bir kişi kısa sürede olağandışı sayıda misafir kartı açtı. |
+| `security.access.requested` | Süreli destek erişimi (FlexAI ekibi): istendi → onaylandı → kapandı. Süre dolması ayrıca olay üretmez. |
+| `security.access.granted` |  |
+| `security.access.closed` |  |
 
 ### settings.*
 
@@ -1901,7 +1909,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 340 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 344 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2233,6 +2241,10 @@ Veritabanında 340 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `HotelSubscription` | 13 | Otelin aboneliği (modül 72). KURAL: satırı olmayan otel her modülü görür (legacy); canlıdaki oteller migration ile `FULL` pakete bağlandı. Etkin modüller = çekirdek + paket + ek − çıkarılan (çekirdek çıkarılamaz). |
 | `HotelUsage` | 9 | Otel başına aylık kullanım ölçümü (modül 72): paket fiyatının girdisi. Günlük iş içinde bulunan ay yeniden hesaplanır. |
 | `PlatformUser` | 10 | FlexAI ekibinin ayrı giriş alanı (modül 72 / 71): otel kullanıcılarından (`User`) tamamen ayrı tablo, ayrı token. Kendi kendine kayıt yok; `scripts/create-platform-user.mjs` ile açılır. |
+| `PlatformTwoFactor` | 8 | Platform hesabının iki adımlı girişi (modül 71); alanlar `UserTwoFactor` ile aynı. |
+| `PlatformRecoveryCode` | 5 |  |
+| `SupportAccess` | 13 | Süreli destek erişimi (modül 71): FlexAI ekibi otelin paneline yalnız otelin yöneticisi onaylarsa, 2 saatliğine ve salt okuma girer. Süre dolması yazılmaz, `expiresAt`'ten okunur. |
+| `SupportAccessLog` | 7 | Destek oturumunun her isteği (modül 71). Arama metni gibi kişisel veri taşıyabilen sorgu dizesi yazılmaz. |
 | `PlatformAudit` | 7 | Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı). |
 | `SetupSession` | 9 |  |
 | `DemoRequest` | 25 |  |
@@ -2322,7 +2334,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | kısmi (9/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
-| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (7/15) |
+| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (11/16) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |

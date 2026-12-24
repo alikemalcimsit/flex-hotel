@@ -6,6 +6,7 @@ import { membershipRole } from './memberships.js';
 import { markAuthGuard } from './permissions.js';
 import { createReadCache } from './read-cache.js';
 import { sqlTimestamp } from './sql-time.js';
+import { supportIdentity } from './support-session.js';
 
 /**
  * Oturum denetimi (modül 71).
@@ -57,12 +58,14 @@ function openSession(sessionId) {
 /**
  * Doğrulanmış erişim token'ından kimlik. Ana otelde rol kişinin kaydından, başka otelde (zincir) o oteldeki erişimden okunur;
  * ikisi de token'dan değil veritabanından. Oturumsuz token (modülden önce verilmiş, en çok 15 dakika yaşar) rolünü
- * taşımaya devam eder ama hassas işlem yapamaz (`requireRecentAuth`).
+ * taşımaya devam eder ama hassas işlem yapamaz (`requireRecentAuth`). Destek token'ı (`support`) kullanıcı oturumu değildir:
+ * kimliğini otelin onayladığı erişimden alır ve izinlerini kendi taşır (`support-session.js`).
  *
- * @param {{ userId: string, email: string, hotelId: string, homeHotelId?: string, role: string, sid?: string, lim?: string }} payload
- * @returns {Promise<{ userId: string, email: string, hotelId: string, homeHotelId: string, sessionId: string | null, role: string, limited: boolean } | null>}
+ * @param {{ userId: string, email: string, hotelId: string, homeHotelId?: string, role: string, sid?: string, lim?: string, support?: string }} payload
+ * @returns {Promise<{ userId: string, email: string, hotelId: string, homeHotelId: string, sessionId: string | null, role: string, limited: boolean, permissions?: string[], support?: { accessId: string } } | null>}
  */
 export async function tokenIdentity(payload) {
+  if (payload.support) return supportIdentity(/** @type {any} */ (payload));
   let homeHotelId = payload.homeHotelId ?? payload.hotelId;
   let homeRole = payload.role;
   if (payload.sid) {
@@ -205,11 +208,12 @@ export async function purgeLoginRecords(now = new Date()) {
   const resets = await inBatches(() => prismaUnfiltered.$executeRaw`
     DELETE FROM "PasswordReset" WHERE "id" IN (
       SELECT "id" FROM "PasswordReset" WHERE "expiresAt" < ${throttleCut} LIMIT ${PURGE_BATCH})`);
-  const { count: setups } = await prismaUnfiltered.userTwoFactor.updateMany({
-    where: { pendingAt: { lt: new Date(now.getTime() - DAY_MS) } },
-    data: { pendingSecret: null, pendingAt: null },
-  });
-  return { tokens, sessions, throttles, resets, setups };
+  const abandoned = { where: { pendingAt: { lt: new Date(now.getTime() - DAY_MS) } }, data: { pendingSecret: null, pendingAt: null } };
+  const [{ count: userSetups }, { count: platformSetups }] = await Promise.all([
+    prismaUnfiltered.userTwoFactor.updateMany(abandoned),
+    prismaUnfiltered.platformTwoFactor.updateMany(abandoned),
+  ]);
+  return { tokens, sessions, throttles, resets, setups: userSetups + platformSetups };
 }
 
 /** Testler için. */

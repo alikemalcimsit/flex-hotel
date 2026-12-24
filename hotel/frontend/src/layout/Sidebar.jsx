@@ -41,7 +41,8 @@ export const Sidebar = forwardRef(function Sidebar(
   firstLinkRef,
 ) {
   const modules = useAuthStore((state) => state.modules);
-  const sections = visibleSections(role, permissions, hotel?.vertical, modules);
+  const isSupport = useAuthStore((state) => state.support !== null);
+  const sections = visibleSections(role, permissions, hotel?.vertical, modules, { isSupport });
   const t = useT();
   const nav = useNavText();
   const badgeFor = (item) => (item.badge ? badges[item.badge] ?? null : null);

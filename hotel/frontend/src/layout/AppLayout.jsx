@@ -14,6 +14,7 @@ import { ROLE_LABELS } from './navigation.js';
 import { OfflineBanner } from './OfflineBanner.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
+import { SupportAccessBanner, SupportViewerBanner } from './SupportBanners.jsx';
 import { TwoFactorBanner } from './TwoFactorBanner.jsx';
 import { useMediaQuery } from './useMediaQuery.js';
 
@@ -38,6 +39,7 @@ export function AppLayout() {
   const permissions = useAuthStore((s) => s.permissions);
   const logout = useAuthStore((s) => s.logout);
   const sessionHotel = useAuthStore((s) => s.hotel);
+  const isSupport = useAuthStore((s) => s.support !== null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -109,8 +111,9 @@ export function AppLayout() {
   }, [isDrawerOpen, closeMobileNav]);
 
   function handleLogout() {
+    // Destek oturumunda çıkış platform sayfasına götürür (tam sayfa); giriş ekranına gidilmez.
     logout();
-    navigate('/login');
+    if (!isSupport) navigate('/login');
   }
 
   return (
@@ -158,7 +161,7 @@ export function AppLayout() {
         <Topbar
           ref={menuButtonRef}
           user={user}
-          roleLabel={user?.role ? t(`layout.role.${user.role}`, ROLE_LABELS[user.role]) : undefined}
+          roleLabel={isSupport ? t('layout.support.role') : user?.role ? t(`layout.role.${user.role}`, ROLE_LABELS[user.role]) : undefined}
           approvals={approvals}
           isSidebarCollapsed={isSidebarCollapsed}
           isMobileNavOpen={isDrawerOpen}
@@ -167,6 +170,8 @@ export function AppLayout() {
           onLogout={handleLogout}
         />
         <OfflineBanner />
+        <SupportViewerBanner />
+        <SupportAccessBanner />
         <TwoFactorBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 px-5 py-7 outline-none sm:px-8 sm:py-8 xl:px-10 print:!p-0">
           <div className="mx-auto w-full max-w-[100rem]">

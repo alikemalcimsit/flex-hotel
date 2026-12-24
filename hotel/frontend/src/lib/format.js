@@ -104,6 +104,15 @@ export function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? '—' : dateTimeFormatter().format(date);
 }
 
+const timeFormatter = () => cached('date', 'time', { hour: '2-digit', minute: '2-digit' });
+
+/** Yalnız saat ("14:05"; tarayıcının saat diliminde). @param {string | Date | null | undefined} value ISO zaman */
+export function formatTime(value) {
+  if (!value) return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : timeFormatter().format(date);
+}
+
 /**
  * @param {string | Date | null | undefined} value ISO tarih
  */

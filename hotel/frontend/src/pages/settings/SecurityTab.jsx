@@ -11,6 +11,7 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { countText, securityKeys } from '../../lib/security.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { SupportAccessCard } from './SupportAccessCard.jsx';
 
 const formOf = (policy) => ({
   twoFactorRoles: policy.twoFactorRoles,
@@ -75,6 +76,9 @@ export function SecurityTab() {
           {t(`settings.security.exempt.${exempt}.text`)}
         </Alert>
       )}
+
+      {/* En üstte: onay bekleyen istek ve açık erişim ilk görülen şey olsun (üst şerit ve zil buraya getirir). */}
+      <SupportAccessCard />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         <Card title={t('settings.security.twoFactorTitle')} description={t('settings.security.twoFactorDescription')}>

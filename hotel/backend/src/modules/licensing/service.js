@@ -114,6 +114,11 @@ export function getLicense(hotelId) {
   return cache.getOrSet(cacheKey(hotelId), () => loadLicense(hotelId), LICENSE_CACHE_TTL_SECONDS * 1000);
 }
 
+/** Oturum yanıtındaki kısa lisans özeti (ayrıntı `GET /license/me`). @param {Awaited<ReturnType<typeof getLicense>>} license */
+export function licenseSummary({ legacy, state, package: pkg, endsAt, daysLeft }) {
+  return { legacy, state, packageName: pkg?.name ?? null, endsAt, daysLeft };
+}
+
 /**
  * @param {string} hotelId
  * @returns {Promise<string[]>}

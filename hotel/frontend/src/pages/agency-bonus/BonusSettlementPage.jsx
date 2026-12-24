@@ -12,6 +12,7 @@ import { tNow } from '../../i18n/translate.js';
 import { SETTLEMENT_STATUS_TONES, agencyBonusKeys, formatQuantity, formatScore, useAgencyBonusLive, useBonusSettlement } from '../../lib/agencyBonus.js';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { useChannelTime } from '../../lib/channelManager.js';
+import { assertDownloadAllowed } from '../../lib/downloadGate.js';
 import { formatDate, formatMoney, formatPercent } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { useHotelToday } from '../../lib/useHotel.js';
@@ -35,6 +36,7 @@ const LINE_SORTS = Object.freeze([
  * @param {{ items: any[], currency: string }} data
  */
 async function downloadLines(bonus, data) {
+  assertDownloadAllowed();
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = [
     tNow('agencyBonus.settlement.xlsxCode'),

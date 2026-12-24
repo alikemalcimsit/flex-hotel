@@ -18,10 +18,11 @@ export function useSnapshotOwner() {
   return userId && hotelId ? { userId, hotelId } : null;
 }
 
-/** Bu kullanıcı çevrimdışı ön büroyu kullanabilir mi (izin + lisans + tarayıcı desteği). */
+/** Bu kullanıcı çevrimdışı ön büroyu kullanabilir mi (izin + lisans + tarayıcı desteği). Destek oturumunda kopya alınmaz. */
 export function useOfflineDeskAvailable() {
   const can = useCan();
-  return Boolean(offlineSnapshots) && can(PERMISSIONS.STAYS_VIEW) && isPathLicensed('/on-buro', getLicensedModules());
+  const isSupport = useAuthStore((state) => state.support !== null);
+  return Boolean(offlineSnapshots) && !isSupport && can(PERMISSIONS.STAYS_VIEW) && isPathLicensed('/on-buro', getLicensedModules());
 }
 
 /**

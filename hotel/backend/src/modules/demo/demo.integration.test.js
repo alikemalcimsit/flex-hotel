@@ -415,8 +415,15 @@ describe('self-servis demo (modül 105, entegrasyon)', { skip }, () => {
     it('süre bitiminden 30 gün sonra kişisel veri anonimleşir; otel kapanır', async () => {
       const { input, request } = await provision();
       const now = new Date(request.expiresAt.getTime() + 31 * DAY);
+      const { id: platformUserId } = await db.platformUser.findFirst({ where: { email: PLATFORM.email } });
+      await db.supportAccess.create({
+        data: { hotelId: request.hotelId, platformUserId, supportName: 'Ekip', reason: 'Örnek sebep', status: 'ENDED', requestExpiresAt: now, decidedBy: input.email, closedAt: now, log: { create: { method: 'GET', path: '/rooms' } } },
+      });
+      await db.staffAlert.create({ data: { hotelId: request.hotelId, kind: 'SECURITY', permission: 'users.manage', title: `${input.name}: art arda 5 hatalı giriş` } });
       const result = await lifecycle.sweepDemos({ now });
       assert.equal(result.purged, 1);
+      assert.equal(await db.supportAccess.count({ where: { hotelId: request.hotelId } }), 0, 'onaylayanın e-postası kalmaz');
+      assert.equal(await db.staffAlert.count({ where: { hotelId: request.hotelId, kind: 'SECURITY' } }), 0, 'uyarıdaki ad kalmaz');
 
       const row = await db.demoRequest.findFirst({ where: { id: request.id } });
       assert.deepEqual({ status: row.status, name: row.name, email: row.email, ip: row.ip }, { status: 'PURGED', name: 'silindi', email: 'silindi', ip: null });

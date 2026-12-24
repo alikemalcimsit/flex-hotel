@@ -75,7 +75,7 @@ export async function createUser(hotelId, { email, name, role, password, isActiv
   assertPasswordLength(await hotelMinPasswordLength(prisma, hotelId), password);
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-  return writeWithEvents(async (tx) => {
+  return writeWithEvents(async (tx, stage) => {
     let created;
     try {
       created = await tx.user.create({ data: { hotelId, email, name, role, isActive, passwordHash } });
@@ -84,6 +84,7 @@ export async function createUser(hotelId, { email, name, role, password, isActiv
     }
     const dto = toUserDto(created);
     await recordAudit(tx, { hotelId, entity: 'User', entityId: created.id, action: 'CREATE', after: dto });
+    await stage('security.permission.changed', { hotelId, change: 'USER_CREATED', userId: created.id, role, previousRole: null });
     return dto;
   });
 }
@@ -167,6 +168,8 @@ export async function updateUser(hotelId, id, { email, name, role, isActive, exp
     const beforeDto = toUserDto(before);
     const afterDto = toUserDto(after);
     await recordAudit(tx, { hotelId, entity: 'User', entityId: id, action: 'UPDATE', before: beforeDto, after: afterDto });
+    if (before.role !== role) await stage('security.permission.changed', { hotelId, change: 'ROLE_CHANGED', userId: id, role, previousRole: before.role });
+    if (before.isActive !== isActive) await stage('security.permission.changed', { hotelId, change: isActive ? 'ACTIVATED' : 'DEACTIVATED', userId: id, role, previousRole: null });
     return { user: afterDto, roleChanged: before.role !== role };
   });
 }

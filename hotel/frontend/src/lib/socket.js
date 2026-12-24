@@ -31,8 +31,11 @@ function sessionKey({ user, hotel, security }) {
   return [user.id, hotel?.id, security?.sessionId, security?.twoFactor?.setupRequired ? 'setup' : 'panel'].join(':');
 }
 
+/** Destek oturumu (modül 71) canlı akışa bağlanamaz: sunucu yalnız kayda geçen istekleri açar, ekranlar aralıklı yenilenir. */
+const isSupportSession = () => useAuthStore.getState().support !== null;
+
 export const socket = io(apiOrigin, {
-  autoConnect: true,
+  autoConnect: !isSupportSession(),
   reconnection: true,
   reconnectionDelay: 1000,
   reconnectionDelayMax: 10_000,
@@ -136,6 +139,10 @@ export const SURVEY_CHANNEL = 'surveys.changed';
 export const SPA_CHANNEL = 'spa.changed';
 /** Uzun işler (modül 69): ilerleme çubukları (`jobId`). */
 export const JOBS_CHANNEL = 'jobs.changed';
+/** Süreli destek erişimi (modül 71): istek, onay, kapanış. */
+export const SUPPORT_ACCESS_CHANNEL = 'support-access.changed';
+/** Güvenlik olayları (modül 71): giriş, yetki, dosya indirme. */
+export const SECURITY_CHANNEL = 'security.changed';
 
 /**
  * Kanal aboneliği sayacı. Aynı kanalı birden fazla bileşen dinleyebilir

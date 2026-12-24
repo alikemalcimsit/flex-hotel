@@ -35,6 +35,7 @@ const PlatformHotelDetailPage = lazy(() => import('./pages/platform/HotelDetailP
 const PlatformPackagesPage = lazy(() => import('./pages/platform/PackagesPage.jsx').then((m) => ({ default: m.PackagesPage })));
 const PlatformDemoPage = lazy(() => import('./pages/platform/DemoRequestsPage.jsx').then((m) => ({ default: m.DemoRequestsPage })));
 const PlatformCatalogPage = lazy(() => import('./pages/platform/CatalogPage.jsx').then((m) => ({ default: m.CatalogPage })));
+const PlatformAccountPage = lazy(() => import('./pages/platform/AccountPage.jsx').then((m) => ({ default: m.AccountPage })));
 const PlatformSystemHealthPage = lazy(() => import('./pages/platform/SystemHealthPage.jsx').then((m) => ({ default: m.SystemHealthPage })));
 const MyPackagePage = lazy(() => import('./pages/settings/MyPackagePage.jsx').then((m) => ({ default: m.MyPackagePage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage.jsx').then((m) => ({ default: m.SettingsPage })));
@@ -51,6 +52,8 @@ const RolePermissionsTab = lazy(() =>
   import('./pages/settings/RolePermissionsTab.jsx').then((m) => ({ default: m.RolePermissionsTab })),
 );
 const SecurityTab = lazy(() => import('./pages/settings/SecurityTab.jsx').then((m) => ({ default: m.SecurityTab })));
+const SettingsFormGate = lazy(() => import('./pages/settings/SettingsFormGate.jsx').then((m) => ({ default: m.SettingsFormGate })));
+const SecurityEventsTab = lazy(() => import('./pages/settings/SecurityEventsTab.jsx').then((m) => ({ default: m.SecurityEventsTab })));
 const MyAccountPage = lazy(() => import('./pages/account/MyAccountPage.jsx').then((m) => ({ default: m.MyAccountPage })));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx').then((m) => ({ default: m.ResetPasswordPage })));
@@ -496,6 +499,7 @@ export default function App() {
             <Route path="demo" element={<PlatformDemoPage />} />
             <Route path="katalog" element={<PlatformCatalogPage />} />
             <Route path="sistem" element={<PlatformSystemHealthPage />} />
+            <Route path="hesabim" element={<PlatformAccountPage />} />
           </Route>
           <Route
             path="/"
@@ -1946,14 +1950,16 @@ export default function App() {
               }
             >
               <Route index element={<Navigate to="/ayarlar/otel" replace />} />
-              <Route path="otel" element={<HotelInfoTab />} />
-              <Route path="oda-tipleri" element={<RoomTypesTab />} />
-              <Route path="vergiler" element={<TaxesTab />} />
-              <Route path="sezonlar" element={<SeasonsTab />} />
-              <Route path="fiyat-planlari" element={<RatePlansTab />} />
-              <Route path="paketler" element={<PackagesTab />} />
-              <Route path="dinamik-fiyat" element={<YieldSettingsTab />} />
-              <Route path="genel" element={<GeneralTab />} />
+              <Route element={<SettingsFormGate />}>
+                <Route path="otel" element={<HotelInfoTab />} />
+                <Route path="oda-tipleri" element={<RoomTypesTab />} />
+                <Route path="vergiler" element={<TaxesTab />} />
+                <Route path="sezonlar" element={<SeasonsTab />} />
+                <Route path="fiyat-planlari" element={<RatePlansTab />} />
+                <Route path="paketler" element={<PackagesTab />} />
+                <Route path="dinamik-fiyat" element={<YieldSettingsTab />} />
+                <Route path="genel" element={<GeneralTab />} />
+              </Route>
               <Route
                 path="kullanicilar"
                 element={
@@ -1975,6 +1981,14 @@ export default function App() {
                 element={
                   <RequirePermission permission={PERMISSIONS.USERS_VIEW}>
                     <SecurityTab />
+                  </RequirePermission>
+                }
+              />
+              <Route
+                path="guvenlik-olaylari"
+                element={
+                  <RequirePermission permission={PERMISSIONS.AUDIT_VIEW}>
+                    <SecurityEventsTab />
                   </RequirePermission>
                 }
               />

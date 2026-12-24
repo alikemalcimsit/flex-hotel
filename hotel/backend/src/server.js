@@ -106,7 +106,8 @@ async function socketIdentity(token) {
     return null;
   }
   const identity = await tokenIdentity(payload);
-  if (!identity || identity.limited) return null;
+  // Destek oturumu da bağlanamaz: canlı akış, isteklerin yazıldığı kayda düşmez.
+  if (!identity || identity.limited || identity.support) return null;
   // Süresi dolmuş demo oteli canlı akışa bağlanamaz (bağlantı sırasında kontrol; açık bağlantı yeniden bağlanınca düşer).
   if ((await demoStateOf(payload.hotelId)).expired) return null;
   const { hotelId, userId, sessionId, role } = identity;

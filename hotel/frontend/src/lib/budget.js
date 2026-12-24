@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { BUDGET_MONTH_LABELS, BUDGET_MONTHS } from '@hotelos/hotel-contracts';
 import { tNow } from '../i18n/translate.js';
 import { api, withQuery } from './api.js';
+import { assertDownloadAllowed } from './downloadGate.js';
 import { cellText, parseCell } from './moneyInput.js';
 import { BUDGET_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
@@ -85,6 +86,7 @@ export const TEMPLATE_HEADER = Object.freeze(['Kod', 'Kalem', ...BUDGET_MONTH_LA
  * @param {{ year: number, items: Array<{ item: string, label: string, unit: string, kind: string }>, lines: Map<string, Array<string | null>> }} input
  */
 export async function downloadBudgetTemplate({ year, items, lines }) {
+  assertDownloadAllowed();
   const { default: writeXlsxFile } = await import('write-excel-file/browser');
   const header = TEMPLATE_HEADER.map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' }));
   const rows = items.map((item) => [

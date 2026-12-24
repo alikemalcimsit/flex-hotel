@@ -47,6 +47,15 @@ export const usePlatformAuthStore = create((set, get) => ({
     return false;
   },
 
+  /** Sunucu "önce iki adımlı girişi kurun" dedi (modül 71): `PlatformGuard` kurulum ekranını açar. */
+  requireTwoFactorSetup: () => {
+    const { accessToken, expiresAt, user } = get();
+    if (!accessToken) return;
+    const next = { accessToken, expiresAt, user: { ...user, twoFactor: { enabled: false, setupRequired: true } } };
+    writePlatformSession(getStorage(), next);
+    set(next);
+  },
+
   logout: () => {
     clearPlatformSession(getStorage());
     set({ ...EMPTY });

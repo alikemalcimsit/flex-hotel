@@ -11,6 +11,7 @@ const NAV = [
   { to: '/platform/demo', key: 'platform.nav.demo' },
   { to: '/platform/katalog', key: 'platform.nav.catalog' },
   { to: '/platform/sistem', key: 'platform.nav.health' },
+  { to: '/platform/hesabim', key: 'platform.nav.account' },
 ];
 
 /** Dil seçici (platform girişi ve kabuk); tercih yalnız bu cihazda. */
@@ -56,7 +57,7 @@ export function PlatformLayout() {
             <span className="font-brand text-lg font-bold text-ink">
               <span className="text-sec">Flex</span>AI <span className="font-medium text-ink-muted">{t('platform.brand')}</span>
             </span>
-            <nav aria-label={t('platform.nav.label')} className="flex gap-1">
+            <nav aria-label={t('platform.nav.label')} className="flex flex-wrap gap-1">
               {NAV.map((item) => (
                 <NavLink
                   key={item.to}

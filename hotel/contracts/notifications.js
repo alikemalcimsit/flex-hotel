@@ -618,6 +618,7 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'TIMESHARE',
   'CLINIC',
   'LICENSE',
+  'SECURITY',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -659,6 +660,7 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   TIMESHARE: 'Devremülk (vadesi geçmiş aidat, yönetim onayı bekleyen takas)',
   CLINIC: 'Klinik (kendiliğinden gelmedi işaretlenen randevular)',
   LICENSE: 'Paket ve lisans (deneme / abonelik bitiyor, askıya alındı)',
+  SECURITY: 'Güvenlik (destek erişimi isteği, şüpheli giriş, toplu veri indirme)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

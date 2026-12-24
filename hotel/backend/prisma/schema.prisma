@@ -295,6 +295,8 @@ enum StaffAlertKind {
   CLINIC
   /// Modül 72: deneme / abonelik bitiyor, bitti ya da askıya alındı (ayar yöneticisine).
   LICENSE
+  /// Modül 71: destek erişimi isteği, şüpheli giriş, toplu veri indirme (kullanıcı yöneticisine).
+  SECURITY
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -833,6 +835,7 @@ model Hotel {
   refreshTokens          RefreshToken[]
   userSessions           UserSession[]
   securityPolicy         HotelSecurityPolicy?
+  supportAccess          SupportAccess[]
   rolePermissions        RolePermission[]
   aiSettings             AiSettings?
   messagingChannels      MessagingChannel[]
@@ -11902,6 +11905,89 @@ model PlatformUser {
   lockedUntil  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  twoFactor     PlatformTwoFactor?
+  recoveryCodes PlatformRecoveryCode[]
+  supportAccess SupportAccess[]
+}
+
+/// Platform hesabının iki adımlı girişi (modül 71); alanlar `UserTwoFactor` ile aynı.
+model PlatformTwoFactor {
+  platformUserId String    @id
+  secret         String?
+  enabledAt      DateTime?
+  lastUsedStep   Int?
+  pendingSecret  String?
+  pendingAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+}
+
+model PlatformRecoveryCode {
+  id             String    @id @default(uuid())
+  platformUserId String
+  codeHash       String
+  usedAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+
+  @@unique([platformUserId, codeHash])
+}
+
+enum SupportAccessStatus {
+  REQUESTED
+  APPROVED
+  DENIED
+  CANCELLED
+  ENDED
+}
+
+/// Süreli destek erişimi (modül 71): FlexAI ekibi otelin paneline yalnız otelin yöneticisi onaylarsa, 2 saatliğine ve salt
+/// okuma girer. Süre dolması yazılmaz, `expiresAt`'ten okunur.
+model SupportAccess {
+  id               String              @id @default(uuid())
+  hotelId          String
+  platformUserId   String
+  /// Erişim sonradan da kime ait olduğu görülsün diye istek anındaki ad.
+  supportName      String
+  reason           String
+  status           SupportAccessStatus @default(REQUESTED)
+  requestedAt      DateTime            @default(now())
+  /// Cevaplanmayan istek bu anda düşer.
+  requestExpiresAt DateTime
+  /// Onaylayan ya da reddeden otel yöneticisinin e-postası.
+  decidedBy        String?
+  decidedAt        DateTime?
+  expiresAt        DateTime?
+  endedBy          String?
+  /// Reddedildi, vazgeçildi, bitirildi ya da süresi dolmuş kayıt kapatıldı. Açık kayıt kişi + otel başına tektir (kısmi index).
+  closedAt         DateTime?
+
+  hotel        Hotel              @relation(fields: [hotelId], references: [id])
+  platformUser PlatformUser       @relation(fields: [platformUserId], references: [id])
+  log          SupportAccessLog[]
+
+  @@index([hotelId, requestedAt, id])
+}
+
+/// Destek oturumunun her isteği (modül 71). Arama metni gibi kişisel veri taşıyabilen sorgu dizesi yazılmaz.
+model SupportAccessLog {
+  id       String   @id @default(uuid())
+  accessId String
+  at       DateTime @default(now())
+  method   String
+  path     String
+  /// Ucun sahibi modül (katalog anahtarı); ekranda modül adı gösterilir.
+  module   String?
+  /// Kapıdan geçmedi (değiştirme, dosya indirme, desteğe kapalı alan).
+  blocked  Boolean  @default(false)
+
+  access SupportAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+
+  @@index([accessId, at, id])
 }
 
 /// Platform yazma işlemlerinin denetim izi (paket / abonelik / kullanım yeniden hesabı).
