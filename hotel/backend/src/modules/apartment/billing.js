@@ -91,7 +91,7 @@ async function billPeriod(tx, stage, { hotelId, lease, stay, period, ended, isFi
     if (balance < 0) throw new ConflictError(`Dönem folyosunda fazla ödeme var (${(-balance).toFixed(2)}); iade edin ya da sonraki aya mahsup için folyodan elle aktarın.`, 'LEASE_PERIOD_OVERPAID');
     if (balance > 0) {
       transferred = balance.toFixed(2);
-      await transferFolioToLedgerInTx(tx, stage, { hotelId, folioId, ledgerAccountId: lease.ledgerAccountId, amount: transferred, sourceKey: `APT_RENT:${lease.id}:${period.period}`, note: `Kira dönemi ${period.period} — kiracı carisine` });
+      await transferFolioToLedgerInTx(tx, stage, { hotelId, folioId, ledgerAccountId: lease.ledgerAccountId, amount: transferred, sourceKey: `APT_RENT:${lease.id}:${period.period}`, note: `Kira dönemi ${period.period} — kiracı carisine`, receivedBy: 'system:apartment' });
     }
     await closeFolioLocked(tx, stage, { hotelId, folioId, actorLabel: APARTMENT_SYSTEM_ACTOR });
   }

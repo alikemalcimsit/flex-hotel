@@ -26,6 +26,12 @@ async function lastBuyer(client, hotelId, where) {
   return row?.buyer && typeof row.buyer === 'object' && row.buyer.type ? /** @type {InvoiceBuyer} */ (row.buyer) : null;
 }
 
+/** Alıcıyı kuran misafir alanları; adresler öncelik sırasıyla. */
+export const BUYER_GUEST_SELECT = Object.freeze({
+  id: true, firstName: true, lastName: true, nationality: true, idType: true, idNumber: true, email: true, phone: true,
+  addresses: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+});
+
 /** Ad soyadı ayır: son sözcük soyad. @param {string} name */
 function splitName(name) {
   const parts = name.trim().split(/\s+/);
@@ -87,12 +93,39 @@ const countryName = (code) => {
 };
 
 /**
- * Misafir → alıcı. Önceki faturası varsa onun alıcısı (adres, uyruk dahil); yoksa kimlik belgesinden:
- * T.C. kimliği → kişi, pasaport ya da yabancı uyruk → yabancı uyruklu kişi.
- * @param {any} guest @param {InvoiceBuyer | null} last
+ * Misafirin kayıtlı adresi → alıcı (107, paket C). Adreste şirket ünvanı varsa fatura şirkete (Türkiye'de vergi
+ * no / dairesiyle, yurt dışında yabancı şirket olarak), yoksa kişinin kendisine o adresle.
+ * @param {any} guest @param {any} address `GuestAddress`
+ * @returns {InvoiceBuyer}
+ */
+export function buyerWithAddress(guest, address) {
+  const abroad = address.country !== 'TR';
+  // Belgede ilçe zorunlu; yurt dışı adresinde ilçe yoksa şehir yazılır.
+  const place = { street: address.street, district: address.district ?? (abroad ? address.city : null), city: address.city, postalCode: address.postalCode ?? null, country: countryName(address.country) };
+  if (!address.companyName) return { ...buyerFromGuest({ ...guest, addresses: [] }, null), ...place };
+  return {
+    type: abroad ? 'FOREIGN_COMPANY' : 'COMPANY',
+    name: address.companyName,
+    taxOffice: address.taxOffice ?? null,
+    taxNumber: abroad ? null : (address.taxNumber ?? null),
+    ...(abroad ? { foreignTaxId: address.taxNumber ?? null } : {}),
+    ...place,
+    email: guest.email ?? null,
+    phone: guest.phone ?? null,
+    alias: null,
+  };
+}
+
+/**
+ * Misafir → alıcı. Kartında "Fatura" adresi varsa o; yoksa önceki faturasının alıcısı (adres, uyruk dahil); o da yoksa
+ * kimlik belgesinden (T.C. kimliği → kişi, pasaport ya da yabancı uyruk → yabancı uyruklu kişi) ve ilk sıradaki adresle.
+ * @param {any} guest `addresses` öncelik sırasıyla @param {InvoiceBuyer | null} last
  * @returns {InvoiceBuyer}
  */
 export function buyerFromGuest(guest, last) {
+  const addresses = guest.addresses ?? [];
+  const chosen = addresses.find((row) => row.kind === 'BILLING') ?? (last ? null : addresses[0]);
+  if (chosen) return buyerWithAddress(guest, chosen);
   if (last) return { ...last, email: last.email ?? guest.email ?? null, phone: last.phone ?? guest.phone ?? null };
   const nationality = guest.nationality ? String(guest.nationality).toUpperCase().slice(0, 2) : null;
   const foreign = guest.idType === 'PASSPORT' || (nationality !== null && nationality !== 'TR');
@@ -121,6 +154,12 @@ function buyerFromEventClient(client) {
     return { type: 'PERSON', ...splitName(client.name), taxNumber: client.taxNumber?.length === 11 ? client.taxNumber : null, street: client.address ?? null, district: null, city: null, country: 'Türkiye', email: client.email ?? null, phone: client.phone ?? null };
   }
   return { type: 'COMPANY', name: client.name, taxNumber: client.taxNumber ?? null, taxOffice: client.taxOffice ?? null, street: client.address ?? null, district: null, city: null, country: 'Türkiye', email: client.email ?? null, phone: client.phone ?? null };
+}
+
+/** Ne carisi ne misafir kartı olan müşteri hesabı → alıcı (yalnız adı ve iletişimi bilinir). @param {any} account @returns {InvoiceBuyer} */
+export function buyerFromHouseAccount(account) {
+  const contact = { taxNumber: null, street: null, district: null, city: null, postalCode: null, country: 'Türkiye', email: account.email ?? null, phone: account.phone ?? null, alias: null };
+  return account.kind === 'PERSON' ? { type: 'PERSON', ...splitName(account.name), ...contact } : { type: 'COMPANY', name: account.name, taxOffice: null, ...contact };
 }
 
 /**
@@ -159,8 +198,9 @@ export async function folioSource(client, hotelId, folioId) {
       reservationId: true,
       guestId: true,
       closedAt: true,
-      guest: { select: { id: true, firstName: true, lastName: true, nationality: true, idType: true, idNumber: true, email: true, phone: true } },
+      guest: { select: BUYER_GUEST_SELECT },
       reservation: { select: { confirmationCode: true, agencyId: true, room: { select: { number: true } } } },
+      houseAccount: { select: { kind: true, name: true, email: true, phone: true, ledgerAccountId: true } },
     },
   });
   if (!folio) throw new NotFoundError('Folyo bulunamadı');
@@ -188,7 +228,8 @@ export async function folioSource(client, hotelId, folioId) {
 
 /**
  * Folyonun varsayılan alıcısı: bakiyesi "Acente / cari" ya da voucher ile bir cariye aktarıldıysa o cari
- * (en büyük aktarım), değilse misafir.
+ * (en büyük aktarım), değilse misafir. Müşteri hesabında: bağlı carisi, yoksa bağlı misafir kartı, o da yoksa hesabın adı
+ * (vergi numarası ve adres kesimden önce elle tamamlanır).
  * @param {any} client @param {string} hotelId @param {any} folio
  * @returns {Promise<{ buyer: InvoiceBuyer, ledgerAccountId: string | null, guestId: string | null }>}
  */
@@ -202,11 +243,13 @@ export async function folioDefaultBuyer(client, hotelId, folio) {
   if (transfer && !accountId && folio.reservation?.agencyId) {
     accountId = (await client.ledgerAccount.findFirst({ where: { hotelId, agencyId: folio.reservation.agencyId }, select: { id: true } }))?.id ?? null;
   }
+  accountId ??= folio.houseAccount?.ledgerAccountId ?? null;
   if (accountId) {
     const account = await client.ledgerAccount.findFirst({ where: { id: accountId, hotelId }, select: { id: true, type: true, name: true, taxNumber: true, taxOffice: true, address: true, email: true, phone: true } });
     if (account) return { buyer: buyerFromAccount(account, await lastBuyer(client, hotelId, { ledgerAccountId: account.id })), ledgerAccountId: account.id, guestId: null };
   }
   const guest = folio.guest;
+  if (!guest) return { buyer: buyerFromHouseAccount(folio.houseAccount), ledgerAccountId: null, guestId: null };
   return { buyer: buyerFromGuest(guest, await lastBuyer(client, hotelId, { guestId: guest.id })), ledgerAccountId: null, guestId: guest.id };
 }
 

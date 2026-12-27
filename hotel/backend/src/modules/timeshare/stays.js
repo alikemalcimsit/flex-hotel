@@ -37,6 +37,8 @@ export async function openTimeshareStay(hotelId, { guestId, room, checkIn, check
     requestId: randomUUID(),
     roomId: room.id,
     manualTotal: '0',
+    // Malik kendi hakkını kullanır: "ücretsiz oda" değildir.
+    marketSegment: 'OTHER',
     priceNote: priceNote.slice(0, 200),
   });
   const result = await createReservation(hotelId, reservationInput, { canOverridePrice: true, approvalAllowed: false, assignReason: reason, onCreated });

@@ -94,7 +94,7 @@ export async function downloadBudgetTemplate({ year, items, lines }) {
     { value: item.unit === 'PCT' ? `${item.label} (%)` : item.label, type: String },
     ...Array.from({ length: BUDGET_MONTHS }, (_, index) => {
       const value = lines.get(item.item)?.[index];
-      return value === null || value === undefined ? null : { value: Number(value), type: Number, format: item.unit === 'PCT' ? '0.0' : '#,##0.00' };
+      return value === null || value === undefined ? null : { value: Number(value), type: Number, format: { PCT: '0.0', COUNT: '#,##0' }[item.unit] ?? '#,##0.00' };
     }),
   ]);
   await writeXlsxFile([header, ...rows], {

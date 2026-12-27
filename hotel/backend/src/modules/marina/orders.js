@@ -200,7 +200,7 @@ export async function actOnOrder(hotelId, orderId, input, { canManage }) {
         if (order.folioItemId) {
           const contract = await tx.marinaContract.findFirst({ where: { id: order.contractId, hotelId }, select: { reservationId: true } });
           await lockReservations(tx, hotelId, [contract.reservationId]);
-          await reverseItems(tx, stage, { hotelId, itemIds: [order.folioItemId], reason: `Kara hizmeti iptal: ${input.reason}`, serviceDate: today });
+          await reverseItems(tx, stage, { hotelId, itemIds: [order.folioItemId], withSplits: true, reason: `Kara hizmeti iptal: ${input.reason}`, serviceDate: today });
         }
       }
       await tx.marinaServiceOrder.update({ where: { id: order.id }, data: { status: 'CANCELLED', cancelledAt: new Date(), cancelledBy: actor, cancelReason: input.reason } });

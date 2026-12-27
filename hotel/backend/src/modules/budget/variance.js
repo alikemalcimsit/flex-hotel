@@ -19,7 +19,7 @@ import { getAiSettingsCached } from '../concierge/settings.js';
 import { readOnly } from '../reports/queries.js';
 import { computeRevenueReport } from '../reports/service.js';
 import { getHotelSettings } from '../settings/service.js';
-import { loadCollections, loadOtherRevenue } from './queries.js';
+import { loadCollections, loadGuestNights, loadOtherRevenue } from './queries.js';
 import {
   periodActual,
   periodMonths,
@@ -89,6 +89,7 @@ function loadSystemActuals(hotelId, year, businessDate) {
       readOnly(async (tx) => ({
         revenue: await loadOtherRevenue(tx, hotelId, { year, businessDate, currency }),
         collections: await loadCollections(tx, hotelId, { year, businessDate }),
+        guests: await loadGuestNights(tx, hotelId, { year, businessDate }),
       })),
     ]);
     for (const bucket of report.buckets) {
@@ -101,6 +102,7 @@ function loadSystemActuals(hotelId, year, businessDate) {
     }
     for (const row of other.revenue) put(row.item, row.month, String(row.amount));
     for (const row of other.collections) put('COLLECTIONS', row.month, String(row.amount));
+    for (const row of other.guests) put('GUESTS', row.month, row.guests);
     return { byItem, sellable, sold };
   });
 }
@@ -116,6 +118,19 @@ async function loadBasis(hotelId, year) {
     select: { id: true, version: true, status: true, updatedAt: true },
   });
   return versions.find((row) => row.status === 'APPROVED') ?? versions.find((row) => row.status === 'DRAFT') ?? null;
+}
+
+/**
+ * Yılın aylık hedefleri (günlük durumdaki bütçe kartı): onaylı bütçe, yoksa taslak, o da yoksa `null`.
+ * @param {string} hotelId
+ * @param {number} year
+ * @returns {Promise<{ basis: { year: number, version: number, status: string }, plans: Map<string, Array<string | null>> } | null>}
+ */
+export async function getMonthlyPlan(hotelId, year) {
+  const basis = await loadBasis(hotelId, year);
+  if (!basis) return null;
+  const rows = await prisma.budgetLine.findMany({ where: { hotelId, budgetId: basis.id, item: { in: [...SYSTEM_BY_CODE.keys()] } }, select: { item: true, month: true, amount: true } });
+  return { basis: { year, version: basis.version, status: basis.status }, plans: linesByItem(rows) };
 }
 
 /**
@@ -175,7 +190,7 @@ export async function getVarianceReport(hotelId, { year, month, scope }, { now =
         complete = result.complete || (plan === null && actual === null);
       }
       const variance = varianceOf({ kind: item.kind, unit: item.unit, plan, actual });
-      const show = (value) => (value === null || value === undefined ? null : item.unit === 'PCT' ? Number(value) : toMoneyString(toDecimal(value)));
+      const show = (value) => (value === null || value === undefined ? null : item.unit === 'PCT' ? Number(value) : item.unit === 'COUNT' ? toDecimal(value).round().toNumber() : toMoneyString(toDecimal(value)));
       return {
         item: item.item,
         kind: item.kind,

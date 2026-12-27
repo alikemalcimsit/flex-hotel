@@ -40,6 +40,8 @@ function MinibarSlip({ data, items, onDone }) {
   const [quantities, setQuantities] = useState(() => new Map());
   const [chargeTo, setChargeTo] = useState(data.inHouse ? 'IN_HOUSE' : data.late.length ? 'LATE' : 'NONE');
   const [lateId, setLateId] = useState(data.late[0]?.id ?? null);
+  /** Oda paylaşılıyorsa (paket C) kimin tükettiği seçilir; tek misafirde soru çıkmaz. */
+  const [stayId, setStayId] = useState(data.inHouse?.id ?? null);
   const [lossReason, setLossReason] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState({});
@@ -83,7 +85,7 @@ function MinibarSlip({ data, items, onDone }) {
       requestId,
       roomId: data.room.id,
       chargeTo,
-      reservationId: chargeTo === 'IN_HOUSE' ? data.inHouse?.id : chargeTo === 'LATE' ? lateId : null,
+      reservationId: chargeTo === 'IN_HOUSE' ? stayId : chargeTo === 'LATE' ? lateId : null,
       lines: selected.map((item) => ({ itemId: item.id, quantity: item.quantity })),
       lossReason: chargeTo === 'NONE' ? lossReason : null,
       note: note || null,
@@ -103,7 +105,7 @@ function MinibarSlip({ data, items, onDone }) {
       <RecentSlips recent={data.recent} />
       {serverError && <Alert tone={serverError.code === 'STAY_CHANGED' ? 'warning' : 'danger'} title={t('common.notSaved')}>{serverError.message}</Alert>}
 
-      <ChargeTarget data={data} chargeTo={chargeTo} onChargeTo={setChargeTo} lateId={lateId} onLateId={setLateId} disabled={busy} />
+      <ChargeTarget data={data} chargeTo={chargeTo} onChargeTo={setChargeTo} lateId={lateId} onLateId={setLateId} stayId={stayId} onStayId={setStayId} disabled={busy} />
       {chargeTo === 'NONE' && (
         <Input
           label={t('extras.minibar.lossReason')}
@@ -161,10 +163,11 @@ function MinibarSlip({ data, items, onDone }) {
  * Kime yazılacak: odadaki misafir, yeni ayrılan misafir (geç kalem) ya da kayıp.
  * @param {{ data: any, chargeTo: string, onChargeTo: (value: string) => void, lateId: string | null, onLateId: (id: string) => void, disabled: boolean }} props
  */
-function ChargeTarget({ data, chargeTo, onChargeTo, lateId, onLateId, disabled }) {
+function ChargeTarget({ data, chargeTo, onChargeTo, lateId, onLateId, stayId, onStayId, disabled }) {
   const t = useT();
+  const guests = data.inHouse ? [data.inHouse, ...(data.roommates ?? [])] : [];
   const options = [
-    ...(data.inHouse ? [{ value: 'IN_HOUSE', label: t('extras.minibar.targetInHouse', { guest: data.inHouse.guestName }) }] : []),
+    ...(data.inHouse ? [{ value: 'IN_HOUSE', label: guests.length > 1 ? t('extras.minibar.targetShared') : t('extras.minibar.targetInHouse', { guest: data.inHouse.guestName }) }] : []),
     ...(data.late.length ? [{ value: 'LATE', label: t('extras.minibar.targetLate') }] : []),
     { value: 'NONE', label: t('extras.minibar.targetNone') },
   ];
@@ -177,6 +180,18 @@ function ChargeTarget({ data, chargeTo, onChargeTo, lateId, onLateId, disabled }
           {option.label}
         </label>
       ))}
+      {chargeTo === 'IN_HOUSE' && guests.length > 1 && (
+        <div className="ml-7 flex flex-col gap-1.5" role="radiogroup" aria-label={t('extras.minibar.targetShared')}>
+          {guests.map((stay) => (
+            <label key={stay.id} className="flex min-h-9 items-center gap-2 text-sm">
+              <input type="radio" name="in-house-stay" checked={stayId === stay.id} onChange={() => onStayId(stay.id)} className="size-4 accent-[var(--color-ink)]" />
+              <span>
+                <span className="font-semibold">{stay.guestName}</span> · {stay.confirmationCode}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
       {chargeTo === 'LATE' && (
         <div className="ml-7 flex flex-col gap-1.5">
           {data.late.map((stay) => (

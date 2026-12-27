@@ -1,6 +1,7 @@
+import { isCountryCode } from './countries.js';
 import { checkInDoorKeysSchema } from './devices.js';
 import { z } from './locale.js';
-import { dateField, expectedUpdatedAt, paginationQuerySchema } from './fields.js';
+import { dateField, expectedUpdatedAt, paginationQuerySchema, queryBoolean } from './fields.js';
 import { MAX_PARTY_ADULTS, MAX_PARTY_CHILDREN, moneyInputField } from './reservations.js';
 
 /**
@@ -88,24 +89,7 @@ export const MAX_COMPANIONS = MAX_PARTY_ADULTS + MAX_PARTY_CHILDREN - 1;
 /** Doğum tarihi en fazla bu kadar yıl önce olabilir (yazım hatasını yakalamak için). */
 export const MAX_GUEST_AGE_YEARS = 120;
 
-/**
- * ISO 3166-1 alpha-2 ülke kodları (uyruk). Adları ekranda
- * `Intl.DisplayNames` ile Türkçe gösterilir; burada yalnızca kodlar.
- */
-export const COUNTRY_CODES = Object.freeze(
-  (
-    'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW ' +
-    'BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI ' +
-    'FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN ' +
-    'IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME ' +
-    'MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF ' +
-    'PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV ' +
-    'SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK ' +
-    'YE YT ZA ZM ZW'
-  ).split(' '),
-);
-
-const COUNTRY_SET = new Set(COUNTRY_CODES);
+export { COUNTRY_CODES } from './countries.js';
 
 /* ─────────────── Kimlik ─────────────── */
 
@@ -235,7 +219,7 @@ const nationalityField = z
   .string({ error: 'Uyruk zorunlu' })
   .trim()
   .toUpperCase()
-  .refine((value) => COUNTRY_SET.has(value), { message: 'Uyruk listeden seçilmeli' });
+  .refine((value) => isCountryCode(value), { message: 'Uyruk listeden seçilmeli' });
 
 /**
  * Doğum tarihi: geçmişte ve makul (120 yıldan eski değil). Gün hassasiyetli.
@@ -343,15 +327,14 @@ export const checkInCompanionSchema = z
   });
 
 /**
- * Misafir kartında kimlik (CRM düzenleme): hepsi boş ya da eksiksiz. Alanlar gönderilmezse dokunulmaz; biri
- * gönderilirse üçü birden (tür, numara, uyruk) beklenir — yarım kimlik KBS'ye gidemez.
+ * Misafir kartında kimlik (CRM düzenleme): belge ya hiç yok ya eksiksiz (tür, numara, uyruk) — yarım belge KBS'ye
+ * gidemez. Uyruk tek başına yazılabilir: belgesi görülmemiş misafirin ülkesi de bilinir. Gönderilmeyen alana dokunulmaz.
  */
 export const optionalIdentityShape = identityShape;
 /** @param {any} value @param {import('zod').RefinementCtx} ctx */
 export function refineOptionalIdentity(value, ctx) {
-  const touched = ['idType', 'idNumber', 'nationality'].some((key) => value[key] !== undefined);
-  if (!touched) return;
-  refineIdentity(value, ctx, false);
+  if (!value.idType && !value.idNumber) return;
+  refineIdentity(value, ctx, true);
 }
 
 export const depositSchema = z
@@ -482,6 +465,27 @@ export const inHouseQuerySchema = paginationQuerySchema.extend({
 
 export const stayParamSchema = z.object({
   reservationId: z.string().uuid({ message: 'Geçersiz rezervasyon' }),
+});
+
+/* ─────────────── Konaklama belgesi (paket B) ─────────────── */
+
+/** Tek seferde yazdırılan en çok belge (grubun ya da günün gelişleri). */
+export const REGISTRATION_CARD_MAX = 60;
+
+/** `auto`: her misafirin belgesi kendi dilinde (kartındaki dil, yoksa uyruğundan). */
+export const REGISTRATION_CARD_LANGUAGES = Object.freeze(['auto', 'tr', 'en', 'de', 'ru']);
+
+/** `ids` virgülle ayrılır; aynı rezervasyon iki kez basılmaz. */
+export const registrationCardQuerySchema = z.object({
+  ids: z
+    .string({ error: 'Rezervasyon seçin' })
+    .transform((value) => [...new Set(value.split(',').map((id) => id.trim()).filter(Boolean))])
+    .refine((ids) => ids.length > 0, { message: 'Rezervasyon seçin' })
+    .refine((ids) => ids.length <= REGISTRATION_CARD_MAX, { message: `Tek seferde en fazla ${REGISTRATION_CARD_MAX} belge yazdırılır` })
+    .refine((ids) => ids.every((id) => z.string().uuid().safeParse(id).success), { message: 'Geçersiz rezervasyon' }),
+  lang: z.enum(REGISTRATION_CARD_LANGUAGES, { error: 'Geçersiz dil' }).default('auto'),
+  /** Oda ücreti yazılsın mı; acente ya da grup hesabı ödüyorsa istense de yazılmaz. */
+  showPrice: queryBoolean.default(true),
 });
 
 /* ─────────────── Ayarlar ─────────────── */

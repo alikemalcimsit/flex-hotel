@@ -1,38 +1,15 @@
-import { useMemo } from 'react';
-import { COUNTRY_CODES, ID_DOCUMENT_TYPES } from '@hotelos/hotel-contracts';
+import { ID_DOCUMENT_TYPES } from '@hotelos/hotel-contracts';
 import { Input, Select } from '@hotelos/ui';
 import { useI18n, useT } from '../../i18n/index.jsx';
-import { COUNTRY_OPTIONS } from '../../lib/front-desk.js';
+import { countryOptions } from '../../lib/countryNames.js';
 
 const NONE = '';
 
-/**
- * Uyruk seçenekleri etkin dilde (Türkçede `lib/front-desk.js`'teki hazır liste); Türkiye başta.
- * @param {string} locale
- */
-function countryOptions(locale) {
-  if (locale === 'tr') return COUNTRY_OPTIONS;
-  let names = null;
-  try {
-    names = new Intl.DisplayNames([locale], { type: 'region' });
-  } catch {
-    return COUNTRY_OPTIONS;
-  }
-  const label = (code) => {
-    try {
-      return `${names.of(code) ?? code} (${code})`;
-    } catch {
-      return `${code} (${code})`;
-    }
-  };
-  const rest = COUNTRY_CODES.filter((code) => code !== 'TR')
-    .map((code) => ({ value: code, label: label(code) }))
-    .sort((a, b) => a.label.localeCompare(b.label, locale));
-  return [{ value: 'TR', label: label('TR') }, ...rest];
-}
-
 /** Boş kimlik (form başlangıcı). */
 export const EMPTY_IDENTITY = Object.freeze({ idType: NONE, idNumber: '', nationality: NONE, birthDate: '' });
+
+/** Türk vatandaşının belgesi çoğunlukla kimlik kartı; yabancınınki pasaport. @param {string} nationality */
+const guessIdType = (nationality) => (nationality ? (nationality === 'TR' ? 'NATIONAL_ID' : 'PASSPORT') : NONE);
 
 /**
  * Sunucudan gelen kimliği form değerine çevirir (boşlar '' olur).
@@ -42,8 +19,7 @@ export const EMPTY_IDENTITY = Object.freeze({ idType: NONE, idNumber: '', nation
 export function toIdentityForm(identity, fallbackNationality = NONE) {
   const nationality = identity?.nationality ?? fallbackNationality ?? NONE;
   return {
-    // Türk vatandaşının belgesi çoğunlukla kimlik kartı; yabancınınki pasaport.
-    idType: identity?.idType ?? (nationality ? (nationality === 'TR' ? 'NATIONAL_ID' : 'PASSPORT') : NONE),
+    idType: identity?.idType ?? guessIdType(nationality),
     idNumber: identity?.idNumber ?? '',
     nationality,
     birthDate: identity?.birthDate ?? '',
@@ -78,15 +54,14 @@ export function identityBody(form) {
 export function IdentityFields({ value, onChange, errors = {}, prefix, disabled = false, optional = false, birthDateRequired = false }) {
   const t = useT();
   const { locale } = useI18n();
-  const countries = useMemo(() => countryOptions(locale), [locale]);
+  const countries = countryOptions(locale);
   const idTypes = ID_DOCUMENT_TYPES.map((type) => ({ value: type, label: t(`frontDesk.idType.${type}`) }));
   const choose = { value: NONE, label: t('frontDesk.identity.choose') };
   const set = (field) => (event) => {
     const next = { ...value, [field]: event.target.value };
-    // Uyruk seçilince belge türü boşsa tahmin edilir (değiştirilebilir).
-    if (field === 'nationality' && !value.idType && next.nationality) {
-      next.idType = next.nationality === 'TR' ? 'NATIONAL_ID' : 'PASSPORT';
-    }
+    // Belge türü boşsa uyruktan tahmin edilir (değiştirilebilir). Belge isteğe bağlıysa numara yazılınca: yalnız uyruğu
+    // değiştiren kişiden belge numarası istenmesin.
+    if (!value.idType && field === (optional ? 'idNumber' : 'nationality') && event.target.value) next.idType = guessIdType(next.nationality);
     onChange(next);
   };
   const error = (field) => errors[`${prefix}.${field}`];

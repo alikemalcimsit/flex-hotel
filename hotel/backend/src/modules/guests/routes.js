@@ -1,5 +1,6 @@
 import {
   guestCardUpdateSchema,
+  guestContactsUpdateSchema,
   guestListQuerySchema,
   guestNoteSchema,
   guestNoteUpdateSchema,
@@ -12,6 +13,7 @@ import {
 import { z } from 'zod';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
 import { withHotelContext } from '../../lib/tenant.js';
+import { updateGuestContacts } from './contacts.js';
 import * as service from './service.js';
 
 const idParam = z.object({ id: z.string().uuid() });
@@ -48,6 +50,11 @@ export async function guestRoutes(app) {
   /* ── Kart ── */
   app.get('/:id', { ...view, schema: { params: idParam } }, async (req) => ok(await service.getGuestCard(req.hotelId, req.params.id)));
   app.patch('/:id', { ...manage, schema: { params: idParam, body: guestCardUpdateSchema } }, async (req) => ok(await service.updateGuestCard(req.hotelId, req.params.id, req.body)));
+  /* ── İletişim, adresler, kontak kişi (107, paket C) ── */
+  app.put('/:id/contacts', { ...manage, schema: { params: idParam, body: guestContactsUpdateSchema } }, async (req) => {
+    await updateGuestContacts(req.hotelId, req.params.id, req.body);
+    return ok(await service.getGuestCard(req.hotelId, req.params.id));
+  });
   app.get('/:id/stays', { ...view, schema: { params: idParam, querystring: paginationQuerySchema } }, async (req) => ok(await service.getStayHistory(req.hotelId, req.params.id, req.query)));
   app.get('/:id/spend', { ...view, schema: { params: idParam } }, async (req) => ok(await service.getSpendHistory(req.hotelId, req.params.id)));
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BOARD_TYPES,
+  DEFAULT_GROUP_ROUTE_TYPES,
   MAX_GROUP_LINES,
   RESERVATION_CREATE_STATUSES,
   RESERVATION_MANUAL_SOURCES,
@@ -16,17 +17,20 @@ import { CouponField } from '../../components/CouponField.jsx';
 import { agencyIssueText, useAgencyLive } from '../../lib/agencies.js';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
-import { formatDate, formatMoney } from '../../lib/format.js';
+import { formatDate, formatMoney, isZeroAmount } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { couponBlocks, couponStatusText, usePromotionLive } from '../../lib/promotions.js';
 import { addDaysIso, newRequestId, reservationKeys } from '../../lib/reservations.js';
 import { downloadRoomingTemplate, readRoomingList } from '../../lib/roomingList.js';
 import { focusFirstInvalid } from '../../lib/focusFirstInvalid.js';
 import { useHotelContext, useHotelToday } from '../../lib/useHotel.js';
+import { EMPTY_STAY_PROFILE, newStayProfileBody } from '../../lib/stayProfile.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { GroupRouteTypes } from '../house-accounts/GroupAccountCard.jsx';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
-import { EMPTY_GUEST_DRAFT, GuestPicker } from './GuestPicker.jsx';
+import { EMPTY_GUEST_DRAFT, GuestPicker, guestDraftBody } from './GuestPicker.jsx';
+import { StayProfileFields } from './StayProfileFields.jsx';
 import { boardLong, sourceLabel } from './reservationTheme.js';
 
 const QUOTE_DEBOUNCE_MS = 250;
@@ -54,10 +58,13 @@ const validDay = (value) => DAY_PATTERN.test(value ?? '');
  *   onun yerine geçer. Acente satışında ve elle fiyatta indirim yoktur.
  * - **Tekrar gönderim:** form açılırken bir istek kimliği üretilir; çift tık
  *   ya da ağ tekrarı ikinci rezervasyon açmaz.
+ * - **Rezervasyon kartı (paket A):** pazar bölümü, VIP, ödeme şekli, voucher ve
+ *   tahmini saatler. Acente oda ücretini cariden ödüyorsa ödeme şekli hazır gelir.
  * - **Yer yoksa:** otelin politikasına göre ya reddedilir (misafiri bekleme
  *   listesine almak tek tıkla) ya da yönetici onayına gider.
  *
- * Adresten ön doldurma: `?giris=&cikis=&tip=&oda=` (oda planı), `?bekleme=` (bekleme listesi).
+ * Adresten ön doldurma: `?giris=&cikis=&tip=&oda=` (oda planı), `?bekleme=` (bekleme listesi), `?grup=` (var olan
+ * gruba oda ekleme, paket C: tarih, misafir, acente ve pazar bölümü gruptan gelir).
  */
 export function NewReservationTab() {
   const t = useT();
@@ -78,11 +85,12 @@ export function NewReservationTab() {
 
   const prefillRoomId = params.get('oda');
   const waitlistId = params.get('bekleme');
+  const groupId = params.get('grup');
 
   const [requestId, setRequestId] = useState(newRequestId);
   const [guest, setGuest] = useState({ mode: 'search', guest: null, draft: EMPTY_GUEST_DRAFT });
   const [forceNewGuest, setForceNewGuest] = useState(false);
-  const [mode, setMode] = useState('single');
+  const [mode, setMode] = useState(groupId ? 'group' : 'single');
   const [checkIn, setCheckIn] = useState(() => (validDay(params.get('giris')) ? params.get('giris') : today));
   const [checkOut, setCheckOut] = useState(() => (validDay(params.get('cikis')) ? params.get('cikis') : addDaysIso(validDay(params.get('giris')) ? params.get('giris') : today, 1)));
   // İş günü bağlamla sonradan gelebilir: geçmişte kalan varsayılan giriş işlem gününe ilerler (bağlantıdan gelen tarih korunur).
@@ -93,6 +101,8 @@ export function NewReservationTab() {
   }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
   const [single, setSingle] = useState({ roomTypeId: params.get('tip') ?? '', adults: '2', children: '0', boardType: '', packageId: '' });
   const [groupName, setGroupName] = useState('');
+  /** Grup ana hesabı (paket B): açıksa seçilen harcamalar bütün odalardan tek hesaba düşer. */
+  const [masterAccount, setMasterAccount] = useState({ enabled: false, routeTypes: [...DEFAULT_GROUP_ROUTE_TYPES] });
   const [lines, setLines] = useState(() => [newLine('')]);
   /** Rooming list (modül 30) yüklemesinin satır hataları. */
   const [roomingErrors, setRoomingErrors] = useState([]);
@@ -100,6 +110,9 @@ export function NewReservationTab() {
   const [source, setSource] = useState('UI');
   // Acente adına açılıyorsa (modül 29): fiyat kontrattan gelir, kaynak her zaman "Acente".
   const [agency, setAgency] = useState(null);
+  const [profile, setProfile] = useState(EMPTY_STAY_PROFILE);
+  /** Aynı voucher başka rezervasyonda: sunucunun mesajı. */
+  const [voucherConflict, setVoucherConflict] = useState(null);
   const [notes, setNotes] = useState('');
   const [manual, setManual] = useState({ enabled: false, total: '', note: '' });
   const [couponCode, setCouponCode] = useState(null);
@@ -112,8 +125,14 @@ export function NewReservationTab() {
   // Kontrat ya da stop-sale değişince açık formun fiyat önizlemesi de tazelenir.
   useAgencyLive();
   usePromotionLive();
-  const chooseAgency = (next) => {
+  const changeAgency = (next) => {
     setAgency(next);
+    setVoucherConflict(null);
+    // Oda ücretini cariden ödeyen acente seçilince ödeme şekli hazır gelir; acente kalkınca cari ödeme de kalkar.
+    setProfile((current) => ({ ...current, plannedPayment: next?.paysRoomOnAccount ? 'AGENCY' : current.plannedPayment === 'AGENCY' ? '' : current.plannedPayment }));
+  };
+  const chooseAgency = (next) => {
+    changeAgency(next);
     // Acente satışında kupon kullanılmaz (kontrat fiyatı nettir).
     if (next) {
       setSource('AGENCY');
@@ -122,7 +141,7 @@ export function NewReservationTab() {
   };
   const chooseSource = (value) => {
     setSource(value);
-    if (value !== 'AGENCY') setAgency(null);
+    if (value !== 'AGENCY') changeAgency(null);
   };
 
   // Bekleme listesinden çevriliyorsa kaydın bilgileriyle doldur.
@@ -134,13 +153,36 @@ export function NewReservationTab() {
   useEffect(() => {
     const entry = waitlistQuery.data;
     if (!entry) return;
-    setGuest({ mode: 'new', guest: null, draft: { firstName: entry.firstName, lastName: entry.lastName, phone: entry.phone ?? '', email: entry.email ?? '', nationality: '' } });
+    setGuest({ mode: 'new', guest: null, draft: { ...EMPTY_GUEST_DRAFT, firstName: entry.firstName, lastName: entry.lastName, phone: entry.phone ?? '', email: entry.email ?? '' } });
     setCheckIn(entry.checkIn);
     setCheckOut(entry.checkOut);
     setMode('single');
     setSingle({ roomTypeId: entry.roomType.id, adults: String(entry.adults), children: String(entry.children), boardType: entry.boardType, packageId: '' });
     if (entry.notes) setNotes(entry.notes);
   }, [waitlistQuery.data]);
+
+  // Var olan gruba oda ekleniyorsa grubun bilgileriyle doldur (bir kez: sonradan tazelenen veri yazılanı silmesin).
+  const groupQuery = useQuery({
+    queryKey: reservationKeys.group(groupId ?? ''),
+    queryFn: () => api(`/reservations/groups/${groupId}`),
+    enabled: Boolean(groupId),
+  });
+  const targetGroup = groupQuery.data;
+  const [groupLoaded, setGroupLoaded] = useState(false);
+  useEffect(() => {
+    if (!targetGroup || groupLoaded) return;
+    setGroupLoaded(true);
+    const defaults = targetGroup.addRooms;
+    if (!defaults) return;
+    setGuest({ mode: 'existing', guest: defaults.guest, draft: EMPTY_GUEST_DRAFT });
+    const from = defaults.checkIn > today ? defaults.checkIn : today;
+    setCheckIn(from);
+    setCheckOut(defaults.checkOut > from ? defaults.checkOut : addDaysIso(from, 1));
+    setLines([newLine(defaults.boardType)]);
+    setAgency(defaults.agency);
+    setSource(defaults.agency ? 'AGENCY' : RESERVATION_MANUAL_SOURCES.includes(defaults.source) && !['AGENCY', 'WALK_IN'].includes(defaults.source) ? defaults.source : 'UI');
+    setProfile((current) => ({ ...current, marketSegment: defaults.marketSegment ?? '', plannedPayment: defaults.plannedPayment ?? '' }));
+  }, [targetGroup, groupLoaded, today]);
 
   // Paketler (modül 28): yayındaki paketler seçicide; paket seçilince pansiyon ve
   // oda gece fiyatı paketten gelir. Acente / elle fiyatla birleşmez.
@@ -214,7 +256,7 @@ export function NewReservationTab() {
       guest.mode === 'existing' && guest.guest
         ? { guestId: guest.guest.id, guest: null }
         : guest.mode === 'new'
-          ? { guestId: null, guest: { ...guest.draft } }
+          ? { guestId: null, guest: guestDraftBody(guest.draft) }
           : { guestId: null, guest: null };
     const common = {
       ...guestPart,
@@ -228,12 +270,15 @@ export function NewReservationTab() {
       requestId,
       waitlistId: waitlistId ?? null,
       couponCode: activeCoupon,
+      ...newStayProfileBody(profile, { hasAgency: Boolean(agency) }),
       ...overrides,
     };
     if (mode === 'group') {
       return {
         ...common,
-        groupName,
+        groupId: groupId || null,
+        groupName: groupId ? null : groupName,
+        masterAccount: !groupId && masterAccount.enabled ? { routeTypes: masterAccount.routeTypes } : null,
         lines: lines.map((line) => ({
           roomTypeId: line.roomTypeId,
           adults: line.adults,
@@ -272,6 +317,12 @@ export function NewReservationTab() {
         return;
       }
       const code = result.reservation?.confirmationCode;
+      if (groupId) {
+        queryClient.invalidateQueries({ queryKey: reservationKeys.groups });
+        toastSuccess(t('reservations.new.roomsAdded', { count: lines.reduce((total, line) => total + (Number(line.quantity) || 0), 0), group: targetGroup?.name ?? '' }));
+        navigate(`/gruplar/${groupId}`);
+        return;
+      }
       toastSuccess(
         result.outcome === 'EXISTING'
           ? t('reservations.new.alreadyCreated', { code })
@@ -288,6 +339,10 @@ export function NewReservationTab() {
       }
       if (error.code === 'NO_AVAILABILITY') {
         setShortfall({ message: error.message, nights: error.details?.shortfall ?? [] });
+        return;
+      }
+      if (error.code === 'VOUCHER_IN_USE') {
+        setVoucherConflict(error.message);
         return;
       }
       if (error.fields && Object.keys(error.fields).length) {
@@ -315,6 +370,7 @@ export function NewReservationTab() {
     event?.preventDefault();
     setGuestMatch(null);
     setShortfall(null);
+    setVoucherConflict(null);
     const payload = buildPayload(overrides);
     const result = validateWith(mode === 'group' ? createGroupReservationSchema : createReservationSchema, payload);
     if (!result.ok) {
@@ -362,6 +418,8 @@ export function NewReservationTab() {
     setApproval(null);
     setShortfall(null);
     setGuestMatch(null);
+    setVoucherConflict(null);
+    setProfile(EMPTY_STAY_PROFILE);
     setNotes('');
     setManual({ enabled: false, total: '', note: '' });
     setAgency(null);
@@ -370,6 +428,7 @@ export function NewReservationTab() {
   }
 
   const busy = mutation.isPending;
+  const guestVipLevel = guest.mode === 'existing' ? (guest.guest?.standing?.vipLevel ?? null) : guest.mode === 'new' ? Number(guest.draft.vipLevel) || null : null;
   const typeName = (id) => roomTypes.find((type) => type.id === id)?.name ?? '';
 
   if (approval) {
@@ -398,6 +457,20 @@ export function NewReservationTab() {
         {waitlistId && (
           <Alert tone="info" title={t('reservations.new.fromWaitlistTitle')}>
             {waitlistQuery.isPending ? t('reservations.new.entryLoading') : waitlistQuery.isError ? waitlistQuery.error.message : t('reservations.new.fromWaitlistText')}
+          </Alert>
+        )}
+        {groupId && (
+          <Alert
+            tone={groupQuery.isError || (targetGroup && !targetGroup.addRooms) ? 'danger' : 'info'}
+            title={targetGroup ? t('reservations.new.toGroupTitle', { group: targetGroup.name }) : t('reservations.new.toGroupLoading')}
+          >
+            {groupQuery.isPending
+              ? t('reservations.new.entryLoading')
+              : groupQuery.isError
+                ? groupQuery.error.message
+                : targetGroup.addRooms
+                  ? t(targetGroup.masterAccount ? 'reservations.new.toGroupTextAccount' : 'reservations.new.toGroupText')
+                  : t('reservations.new.toGroupClosed')}
           </Alert>
         )}
         {prefillRoomId && (
@@ -435,29 +508,37 @@ export function NewReservationTab() {
 
         <Card>
           <Section title={t('reservations.detail.stayCard')} icon="calendar">
+            {!prefillRoomId && !groupId && (
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('reservations.new.typeLabel')}>
+                {[
+                  ['single', 'bed', t('reservations.new.typeSingle'), t('reservations.new.typeSingleHint')],
+                  ['group', 'users', t('reservations.new.typeGroup'), t('reservations.new.typeGroupHint')],
+                ].map(([value, icon, label, hint]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === value}
+                    onClick={() => setMode(value)}
+                    disabled={busy}
+                    className={`flex items-center gap-3 rounded-item border p-3 text-left transition-colors ${mode === value ? 'border-ink bg-canvas' : 'border-line hover:border-line-strong'}`}
+                  >
+                    <Icon name={icon} className={`size-5 shrink-0 ${mode === value ? 'text-ink' : 'text-ink-muted'}`} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-semibold text-ink">{label}</span>
+                      <span className="text-xs text-ink-muted">{hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap items-end gap-3">
               <Input label={t('reservations.form.checkIn')} name="checkIn" type="date" min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} error={errors.checkIn} disabled={busy} className="w-full sm:w-44" required />
               <Input label={t('reservations.form.checkOut')} name="checkOut" type="date" min={validDay(checkIn) ? addDaysIso(checkIn, 1) : today} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} error={errors.checkOut} disabled={busy} className="w-full sm:w-44" required />
               {stayValid && <Badge tone="neutral">{t('reservations.form.nights', { count: quoteData?.nights ?? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000) })}</Badge>}
-              {!prefillRoomId && (
-                <div className="ml-auto flex gap-1" role="group" aria-label={t('reservations.new.typeLabel')}>
-                  {[['single', t('reservations.new.typeSingle')], ['group', t('reservations.new.typeGroup')]].map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={mode === value}
-                      onClick={() => setMode(value)}
-                      disabled={busy}
-                      className={`rounded-full border px-3 py-1 text-sm font-semibold ${mode === value ? 'border-ink bg-ink text-white' : 'border-line-strong text-ink-soft'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select label={t('reservations.detail.fieldSource')} name="source" value={agency ? 'AGENCY' : source} onChange={(e) => chooseSource(e.target.value)} options={sourceOptions} disabled={busy} />
+              <Select label={t('reservations.detail.fieldSource')} name="source" value={agency ? 'AGENCY' : source} onChange={(e) => chooseSource(e.target.value)} options={sourceOptions} error={errors.source} disabled={busy} />
               {(source === 'AGENCY' || agency) && <AgencyPicker value={agency} onChange={chooseAgency} error={errors.agencyId} disabled={busy} required />}
             </div>
             {agency && (
@@ -465,6 +546,7 @@ export function NewReservationTab() {
                 {t('reservations.new.agencyPriceHint', { agency: agency.name })}
               </p>
             )}
+            {source === 'WALK_IN' && !agency && checkIn !== today && <p className="text-xs text-warning-ink">{t('stay.form.walkInToday')}</p>}
             {quoteData?.agency?.issue && (
               <Alert tone="danger" title={t('reservations.new.agencyBlocked')}>
                 {quoteData.agency.issue.message}
@@ -573,7 +655,17 @@ export function NewReservationTab() {
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <Input label={t('reservations.new.groupName')} name="groupName" placeholder={t('reservations.new.groupNamePlaceholder')} value={groupName} onChange={(e) => setGroupName(e.target.value)} error={errors.groupName} disabled={busy} className="w-full sm:w-96" />
+                {!groupId && (
+                  <>
+                    <Input label={t('reservations.new.groupName')} name="groupName" placeholder={t('reservations.new.groupNamePlaceholder')} value={groupName} onChange={(e) => setGroupName(e.target.value)} error={errors.groupName} disabled={busy} className="w-full sm:w-96" />
+                    <div className="flex flex-col gap-3 rounded-item border border-line p-3">
+                      <Checkbox label={t('houseAccount.group.formLabel')} hint={t('houseAccount.group.formHint')} checked={masterAccount.enabled} onChange={(e) => setMasterAccount((current) => ({ ...current, enabled: e.target.checked }))} disabled={busy} />
+                      {masterAccount.enabled && (
+                        <GroupRouteTypes values={masterAccount.routeTypes} onChange={(routeTypes) => setMasterAccount((current) => ({ ...current, routeTypes }))} disabled={busy} error={errors['masterAccount.routeTypes']} />
+                      )}
+                    </div>
+                  </>
+                )}
                 {lines.map((line, index) => {
                   const typeQuote = typeQuotes.find((type) => type.id === line.roomTypeId);
                   const lineQuote = agency ? quoteData?.lines?.[lines.filter((row) => row.roomTypeId).findIndex((row) => row.key === line.key)] : null;
@@ -705,6 +797,26 @@ export function NewReservationTab() {
         </Card>
 
         <Card>
+          <Section title={t('stay.form.title')} icon="clipboard">
+            <StayProfileFields
+              value={profile}
+              onChange={(next) => {
+                setProfile(next);
+                setVoucherConflict(null);
+              }}
+              errors={errors}
+              disabled={busy}
+              agency={agency}
+              source={source}
+              isGroup={mode === 'group'}
+              isFree={mode === 'single' && manual.enabled && isZeroAmount(manual.total)}
+              guestVipLevel={guestVipLevel}
+              allowAutomatic
+            />
+          </Section>
+        </Card>
+
+        <Card>
           <Section title={t('reservations.new.statusAndNote')} icon="fileText">
             <div className="flex flex-wrap gap-3">
               <Select label={t('reservations.list.colStatus')} name="status" value={status} onChange={(e) => setStatus(e.target.value)} options={statusOptions} disabled={busy} className="w-full sm:w-64" />
@@ -769,8 +881,17 @@ export function NewReservationTab() {
           </Alert>
         )}
 
-        <Button type="submit" icon="check" disabled={busy} className="w-full">
-          {busy ? t('reservations.new.submitting') : mode === 'group' ? t('reservations.new.submitGroup') : t('reservations.new.submit')}
+        {voucherConflict && (
+          <Alert tone="warning" title={t('stay.voucher.inUseTitle')}>
+            <p>{voucherConflict}</p>
+            <Button className="mt-3" size="sm" variant="outline" icon="check" disabled={busy} onClick={() => submit(null, { acceptDuplicateVoucher: true })}>
+              {t('stay.voucher.saveAnyway')}
+            </Button>
+          </Alert>
+        )}
+
+        <Button type="submit" icon="check" disabled={busy || (Boolean(groupId) && !targetGroup?.addRooms)} className="w-full">
+          {busy ? t('reservations.new.submitting') : groupId ? t('reservations.new.submitAddRooms') : mode === 'group' ? t('reservations.new.submitGroup') : t('reservations.new.submit')}
         </Button>
         {quoteData?.overbookingPolicy === 'APPROVAL' && (
           <p className="text-xs text-ink-muted">{t('reservations.new.approvalPolicyHint')}</p>

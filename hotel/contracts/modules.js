@@ -108,8 +108,8 @@ const CORE = [
   defineModule({
     key: 'folios', number: 15, includes: [17], name: 'Folyo, ödeme ve kasa', nameEn: 'Folios, payments and cash',
     description: 'Konaklama hesabı, tahsilat, iade, günlük kasa, döviz kurları.', core: true,
-    permissionGroups: ['folios', 'payments'], routePrefixes: ['/folios', '/payments', '/exchange-rates'],
-    navPaths: ['/folyolar', '/kasa'], actors: ['billing-worker'], subscribers: ['folios:', 'payments:'],
+    permissionGroups: ['folios', 'payments'], routePrefixes: ['/folios', '/house-accounts', '/payments', '/exchange-rates'],
+    navPaths: ['/folyolar', '/musteri-hesaplari', '/kasa'], actors: ['billing-worker'], subscribers: ['folios:', 'payments:'],
     eventPrefixes: ['folio', 'payment', 'exchange_rate'],
   }),
   defineModule({

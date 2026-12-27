@@ -12,7 +12,7 @@ import { Alert, Badge, Button, Checkbox, Input, Select, Spinner } from '@hotelos
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
-import { balanceTone, folioKeys } from '../../lib/folios.js';
+import { balanceTone, folioKeys, folioOwnerText } from '../../lib/folios.js';
 import { formatMoney } from '../../lib/format.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
@@ -22,12 +22,12 @@ const SEARCH_DEBOUNCE_MS = 300;
 const PICKER_PAGE_SIZE = 10;
 
 /**
- * Başka konaklamaların açık folyolarını arar (oda no, misafir, onay kodu,
- * şirket). Aktarma hedefi (tek) ya da birleştirme kaynakları (çok) için.
+ * Başka konaklamaların ve müşteri hesaplarının açık folyolarını arar (oda no, misafir, onay kodu,
+ * şirket, hesap no). Aktarma hedefi (tek) ya da birleştirme kaynakları (çok) için.
  *
  * @param {{ excludeIds: string[], multiple?: boolean, selected: string[], onChange: (ids: string[], rows: object[]) => void, disabled?: boolean }} props
  */
-function FolioPicker({ excludeIds, multiple = false, selected, onChange, disabled = false }) {
+export function FolioPicker({ excludeIds, multiple = false, selected, onChange, disabled = false }) {
   const t = useT();
   const [text, setText] = useState('');
   const [search, setSearch] = useState('');
@@ -72,6 +72,7 @@ function FolioPicker({ excludeIds, multiple = false, selected, onChange, disable
         <ul className="flex max-h-64 flex-col divide-y divide-line overflow-y-auto rounded-item border border-line">
           {rows.map((row) => {
             const checked = selected.includes(row.id);
+            const owner = folioOwnerText(row);
             return (
               <li key={row.id}>
                 <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface-muted">
@@ -84,8 +85,8 @@ function FolioPicker({ excludeIds, multiple = false, selected, onChange, disable
                     className="size-4 accent-[var(--color-ink)]"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="font-semibold">{row.stay.room?.number ?? '—'} · {row.stay.guest.name}</span>
-                    <span className="block text-xs text-ink-muted">{row.name} · {row.stay.confirmationCode}</span>
+                    <span className="font-semibold">{owner.place} · {owner.name}</span>
+                    <span className="block text-xs text-ink-muted">{[row.name, owner.code].filter(Boolean).join(' · ')}</span>
                   </span>
                   <Badge tone={balanceTone(row.balance)}>{formatMoney(row.balance, row.currency)}</Badge>
                 </label>
@@ -333,7 +334,7 @@ export function MergeDialog({ folio, onClose, onDone }) {
           <ul className="flex flex-col gap-1 text-sm text-ink-soft" aria-label={t('folio.merge.selected')}>
             {rows.map((row) => (
               <li key={row.id} className="flex justify-between gap-3">
-                <span>{row.stay.room?.number ?? '—'} · {row.stay.guest.name} — {row.name}</span>
+                <span>{folioOwnerText(row).place} · {folioOwnerText(row).name} — {row.name}</span>
                 <span className="tabular-nums">{formatMoney(row.balance, row.currency)}</span>
               </li>
             ))}
@@ -349,7 +350,7 @@ const PRIMARY = '';
 /**
  * Yönlendirme: hangi tipteki sistem kalemi hangi folyoya düşer. Seçenekler:
  * konaklamanın ilk açık folyosu (varsayılan), konaklamanın diğer açık
- * folyoları ve (varsa) birleştirmeyle gelen başka konaklamanın folyosu.
+ * folyoları ve (varsa) birleştirmeyle ya da grup ana hesabıyla gelen başka folyo.
  *
  * @param {{ reservationId: string, folios: object[], routes: Array<{ type: string, folio: object }>, onClose: () => void, onDone: () => void }} props
  */
@@ -364,7 +365,7 @@ export function RoutingDialog({ reservationId, folios, routes, onClose, onDone }
     ...folios.filter((row) => row.status === 'OPEN').map((row) => ({ value: row.id, label: row.name })),
     ...[...new Map(external.map((row) => [row.id, row])).values()].map((row) => ({
       value: row.id,
-      label: `${row.roomNumber ?? '—'} · ${row.guestName ?? ''} — ${row.name}`,
+      label: `${row.houseAccountId ? row.confirmationCode : (row.roomNumber ?? '—')} · ${row.guestName ?? ''} — ${row.name}`,
     })),
   ];
   const mutation = useMutation({

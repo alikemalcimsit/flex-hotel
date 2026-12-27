@@ -5,6 +5,7 @@ import {
   HOUSEKEEPING_CLEANING_TYPES,
   HOUSEKEEPING_DEFAULT_PRIORITY,
   HOUSEKEEPING_TASK_OPEN_STATUSES,
+  effectiveVipLevel,
   housekeepingInspectionError,
   housekeepingPriorityForRequest,
   housekeepingTaskTransitionError,
@@ -19,7 +20,7 @@ import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { currentStaff } from '../../lib/staff.js';
 import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
-import { buildFloorMap, buildStayoverPlan, isCleaningTask, summarizeTasks } from './rules.js';
+import { buildFloorMap, buildRoomDays, buildStayoverPlan, isCleaningTask, roomDayOf, summarizeTasks } from './rules.js';
 import { licensedHotels } from '../licensing/service.js';
 
 /**
@@ -65,10 +66,10 @@ function taskSnapshot(task) {
 
 /**
  * @param {object} row TASK_INCLUDE ile yüklenmiş satır
- * @param {{ businessDate?: Date, arrivalRoomIds?: Set<string> }} [context]
+ * @param {{ businessDate?: Date, dayByRoom?: Map<string, import('./rules.js').RoomDay> }} [context]
  */
 export function toTaskDto(row, context = {}) {
-  const { businessDate, arrivalRoomIds } = context;
+  const { businessDate, dayByRoom } = context;
   return {
     id: row.id,
     type: row.type,
@@ -98,8 +99,8 @@ export function toTaskDto(row, context = {}) {
     issue: row.issueNote ? { note: row.issueNote, at: row.issueReportedAt } : null,
     cancelReason: row.cancelReason ?? null,
     guestRequest: row.guestRequest ?? null,
-    /** Bugün bu odaya giriş var: temizlik öne alınmalı (atama temiz odayı seçer). */
-    arrivalToday: arrivalRoomIds ? arrivalRoomIds.has(row.roomId) : false,
+    /** Bugün bu odaya giriş / çıkış var mı, saat kaçta, VIP mi: temizlik sırası buna göre (atama temiz odayı seçer). */
+    ...roomDayOf(dayByRoom, row.roomId),
     /** Önceki günden devreden açık görev. */
     carriedOver: businessDate ? row.scheduledFor.getTime() < businessDate.getTime() : false,
     createdAt: row.createdAt,
@@ -133,28 +134,39 @@ function listWhere(hotelId, day, businessDate) {
   };
 }
 
+/** Kat hizmetlerinin konaklamadan gördüğü alanlar: ad, fiyat ve sorunlu işareti bu ekrana gitmez. */
+const ROOM_DAY_SELECT = Object.freeze({
+  roomId: true,
+  checkOut: true,
+  vipLevel: true,
+  expectedArrivalTime: true,
+  expectedDepartureTime: true,
+  guest: { select: { vipLevel: true } },
+});
+
 /**
- * Bugün girişi olan odalar: temizlik listesi "oda satışa dönecek" rozetini
- * bununla basar. Opsiyonlu (PENDING) rezervasyon da sayılır — oda atanmışsa
+ * Odaların bugünü: girişi / çıkışı olanlar, misafirin bildirdiği saat ve VIP seviyesi (paket A). Temizlik listesi
+ * "oda satışa dönecek" rozetini ve sırasını bununla basar. Opsiyonlu (PENDING) rezervasyon da sayılır — oda atanmışsa
  * akşama misafir bekleniyor demektir.
  *
  * @param {string} hotelId
  * @param {Date} businessDate
- * @param {string[]} roomIds
- * @returns {Promise<Set<string>>}
+ * @param {string[]} [roomIds] verilmezse bütün odalar (kat haritası)
  */
-async function arrivalRoomIdSet(hotelId, businessDate, roomIds) {
-  if (roomIds.length === 0) return new Set();
-  const rows = await prisma.reservation.findMany({
-    where: {
-      hotelId,
-      roomId: { in: roomIds },
-      status: { in: ['PENDING', 'CONFIRMED'] },
-      checkIn: dayWindow(businessDate),
-    },
-    select: { roomId: true },
+async function loadRoomDays(hotelId, businessDate, roomIds) {
+  if (roomIds?.length === 0) return new Map();
+  const today = dayWindow(businessDate);
+  const roomId = roomIds ? { in: roomIds } : { not: null };
+  const [arrivals, inHouse] = await Promise.all([
+    prisma.reservation.findMany({ where: { hotelId, roomId, status: { in: ['PENDING', 'CONFIRMED'] }, checkIn: today }, select: ROOM_DAY_SELECT }),
+    prisma.reservation.findMany({ where: { hotelId, roomId, status: 'CHECKED_IN' }, select: ROOM_DAY_SELECT }),
+  ]);
+  const vipLevel = (row) => effectiveVipLevel(row.guest.vipLevel, row.vipLevel);
+  return buildRoomDays({
+    arrivals: arrivals.map((row) => ({ roomId: row.roomId, time: row.expectedArrivalTime, vipLevel: vipLevel(row) })),
+    // Çıkış günü bugün ya da önce (saatli çıkış da gün bazında).
+    inHouse: inHouse.map((row) => ({ roomId: row.roomId, departsToday: row.checkOut < today.lt, time: row.expectedDepartureTime, vipLevel: vipLevel(row) })),
   });
-  return new Set(rows.map((row) => row.roomId));
 }
 
 const TASK_ORDER = Object.freeze([{ status: 'asc' }, { priority: 'asc' }, { room: { number: 'asc' } }]);
@@ -213,9 +225,9 @@ export async function listTasks(hotelId, query) {
 
   const { rows, total } = await findTasksInProgressFirst(where, toSkipTake(query));
 
-  const arrivals = await arrivalRoomIdSet(hotelId, businessDate, [...new Set(rows.map((row) => row.roomId))]);
+  const dayByRoom = await loadRoomDays(hotelId, businessDate, [...new Set(rows.map((row) => row.roomId))]);
   const page = buildPage(
-    rows.map((row) => toTaskDto(row, { businessDate, arrivalRoomIds: arrivals })),
+    rows.map((row) => toTaskDto(row, { businessDate, dayByRoom })),
     total,
     query,
   );
@@ -255,9 +267,8 @@ export async function taskSummary(hotelId, query = {}) {
  */
 export async function floorMap(hotelId) {
   const businessDate = await getBusinessDate(hotelId);
-  const today = dayWindow(businessDate);
 
-  const [rooms, openTasks, arrivals, departures, blocks] = await Promise.all([
+  const [rooms, openTasks, dayByRoom, blocks] = await Promise.all([
     prisma.room.findMany({
       where: { hotelId },
       select: { id: true, number: true, floor: true, occupancy: true, housekeepingStatus: true },
@@ -266,15 +277,7 @@ export async function floorMap(hotelId) {
       where: { hotelId, status: { in: [...HOUSEKEEPING_TASK_OPEN_STATUSES] } },
       include: { assignedTo: { select: USER_SELECT } },
     }),
-    prisma.reservation.findMany({
-      where: { hotelId, roomId: { not: null }, status: { in: ['PENDING', 'CONFIRMED'] }, checkIn: today },
-      select: { roomId: true },
-    }),
-    prisma.reservation.findMany({
-      // Çıkış günü bugün ya da önce (saatli çıkış da gün bazında).
-      where: { hotelId, status: 'CHECKED_IN', checkOut: { lt: today.lt } },
-      select: { roomId: true },
-    }),
+    loadRoomDays(hotelId, businessDate),
     prisma.roomBlock.findMany({
       where: {
         hotelId,
@@ -305,8 +308,7 @@ export async function floorMap(hotelId) {
     floors: buildFloorMap(
       rooms,
       openTaskByRoom,
-      new Set(arrivals.map((row) => row.roomId)),
-      new Set(departures.map((row) => row.roomId).filter(Boolean)),
+      dayByRoom,
       new Set(blocks.map((row) => row.roomId)),
     ),
   };

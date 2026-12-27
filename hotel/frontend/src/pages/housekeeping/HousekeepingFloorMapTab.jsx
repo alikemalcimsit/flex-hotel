@@ -10,6 +10,7 @@ import { api } from '../../lib/api.js';
 import { priorityLabel, taskStatusLabel, taskTypeLabel } from '../../lib/housekeeping.js';
 import { HOUSEKEEPING_CHANNEL, INVENTORY_CHANNEL } from '../../lib/socket.js';
 import { useLiveChannel } from '../../lib/useLiveChannel.js';
+import { RoomDayBadges } from './RoomDayBadges.jsx';
 
 const OFFLINE_REFRESH_MS = 60_000;
 
@@ -60,7 +61,13 @@ export function HousekeepingFloorMapTab() {
           <Icon name="logout" className="h-3.5 w-3.5" /> {t('housekeeping.map.departure')}
         </span>
         <span className="flex items-center gap-1 text-ink-muted">
+          <Icon name="star" className="h-3.5 w-3.5" /> {t('housekeeping.map.vip')}
+        </span>
+        <span className="flex items-center gap-1 text-ink-muted">
           <Icon name="alertTriangle" className="h-3.5 w-3.5" /> {t('housekeeping.map.fault')}
+        </span>
+        <span className="flex items-center gap-1 text-ink-muted">
+          <Icon name="sparkles" className="h-3.5 w-3.5" /> {t('housekeeping.map.task')}
         </span>
         <Badge tone={live.isLive ? 'success' : 'warning'} className="ml-auto">
           {live.isLive ? t('common.live') : t('common.notLive')}
@@ -87,6 +94,7 @@ export function HousekeepingFloorMapTab() {
                   <span className="flex w-full items-center justify-between text-[11px] font-semibold">
                     <span>{room.occupancy === 'OCCUPIED' ? t('housekeeping.map.occupied') : t('housekeeping.map.vacant')}</span>
                     <span className="flex items-center gap-0.5">
+                      {room.vipLevel && <Icon name="star" className="h-3 w-3" />}
                       {room.arrivalToday && <Icon name="arrowRight" className="h-3 w-3" />}
                       {room.departureToday && <Icon name="logout" className="h-3 w-3" />}
                       {(room.blocked || room.openTask?.issue) && <Icon name="alertTriangle" className="h-3 w-3" />}
@@ -125,8 +133,7 @@ function RoomDetailDialog({ room, onClose }) {
           <HousekeepingBadge status={room.housekeepingStatus} />
           <OccupancyBadge occupancy={room.occupancy} />
           {room.blocked && <Badge tone="danger">{t('housekeeping.map.blocked')}</Badge>}
-          {room.arrivalToday && <Badge tone="info">{t('housekeeping.tasks.arrivalToday')}</Badge>}
-          {room.departureToday && <Badge tone="warning">{t('housekeeping.map.departureToday')}</Badge>}
+          <RoomDayBadges day={room} />
         </div>
         {room.openTask ? (
           <div className="rounded-item bg-surface-muted p-3">

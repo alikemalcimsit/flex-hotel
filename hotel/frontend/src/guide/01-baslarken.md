@@ -226,7 +226,7 @@ Sol menü üç gruptan oluşur. Hangi maddelerin görüneceği rolünüze ve izi
 
 | Madde | Adres | Ne işe yarar |
 | --- | --- | --- |
-| Panel | `/` | Günlük durum: doluluk, gelecek / gidecek, oda durumu, gelir, 30 günlük tahmin, bekleyen işler. Gelir görme izni olmayan kişiye hızlı erişim kartları gösterilir. |
+| Panel | `/` | Günlük durum: doluluk, gelecek / gidecek, oda durumu, gelir, 30 günlük tahmin, bekleyen işler, **bütçeye göre** durum ve **satışa kapalı günler** (önümüzdeki 30 günde kontrat ya da kanalda satışı durdurulan tarihler, unutulmasın diye). Gelir görme izni olmayan kişiye hızlı erişim kartları gösterilir. |
 | Görevler | `/gorevler` | Aktörlerin yapamadığı ya da kapalı olduğu için personele düşen **manuel görevler**. Herkes kendi modülünün görevlerini görür; yan menüde açık görev sayısı rozet olur. |
 | Kılavuz | `/kilavuz` | Bu doküman. Herkese açık. |
 
@@ -242,7 +242,7 @@ Bu grup aslında "operasyon" grubudur; ön büro dışındaki departmanların ek
 | Misafirler | `/misafirler` | Misafir CRM: kart, tercih, geçmiş konaklamalar, notlar, etiketler, mükerrer birleştirme. |
 | Sadakat | `/sadakat` | Sadakat programı: **Üyeler** (`/sadakat/uyeler`; bir üyenin hesap sayfası `/sadakat/uyeler/:accountId` — bakiye, seviye, hareketler, düzeltme) ve **Ayarlar** (`/sadakat/ayarlar` — oran, puan değeri, sınırlar, süre, seviyeler) (`loyalty.view`). |
 | KBS | `/kbs` | Emniyet / Jandarma kimlik bildirimi: **Bildirimler** (`/kbs/bildirimler`; bir bildirimin ayrıntısı `/kbs/bildirimler/:notificationId` — tekrar gönder, elle bildirildi, iz), **Mutabakat** (`/kbs/mutabakat` — içeride olup bildirilmemiş kişi var mı) ve **Ayarlar** (`/kbs/ayarlar` — sağlayıcı, tesis kodu, kullanıcı, parola, zorunlu alanlar, bağlantıyı dene) (`kbs.view`). Gerçek servis henüz bağlı değil; yalnız test ortamı. |
-| Satış CRM | `/satis` | Fırsat panosu, arama günlüğü, teklifler. |
+| Satış CRM | `/satis` | Fırsat panosu, arama günlüğü, teklifler, kontak kişiler. |
 | Folyolar | `/folyolar` | Konaklama hesapları: kalemler, bölme / birleştirme, aktarma, kapatma. |
 | Kasa | `/kasa` | Günlük kasa (yöntem bazında tahsilat / iade) ve döviz kurları. |
 | Sanal POS | `/sanal-pos` | Online kartla ödeme: **İşlemler** (`/sanal-pos/linkler`; bir linkin ayrıntısı `/sanal-pos/linkler/:linkId` — kopyala, gönder, iptal, karta iade, iz) ve **Ayarlar** (`/sanal-pos/ayarlar` — sağlayıcı, ortam, anahtarlar, sunucunun dış adresi, link süresi, taksit, portal ve widget ödemesi, bağlantıyı dene) (`payment_gateway.view`). Misafirin ödeme sayfası `/misafir/o/:code`. iyzico bağlantısı sandbox'ta uçtan uca deneme bekliyor; bugün uçtan uca Test ortamı çalışır. |

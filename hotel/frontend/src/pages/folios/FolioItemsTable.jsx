@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { folioItemActionError } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, EmptyState, Spinner } from '@hotelos/ui';
 import { useT } from '../../i18n/index.jsx';
-import { amountClass, folioPath } from '../../lib/folios.js';
-import { formatDate, formatMoney, formatPercent } from '../../lib/format.js';
+import { amountClass, folioPath, taxLabel } from '../../lib/folios.js';
+import { formatDate, formatMoney } from '../../lib/format.js';
 import { itemSourceText, itemTypeText } from './labels.js';
 
 /**
@@ -23,9 +23,11 @@ import { itemSourceText, itemTypeText } from './labels.js';
  *   onToggle: (id: string) => void,
  *   onToggleAll: (ids: string[]) => void,
  *   onVoid?: (item: object) => void,
+ *   onSplit?: (item: object) => void,
+ *   emptyText?: string,
  * }} props
  */
-export function FolioItemsTable({ query, currency, selectable, selected, onToggle, onToggleAll, onVoid }) {
+export function FolioItemsTable({ query, currency, selectable, selected, onToggle, onToggleAll, onVoid, onSplit, emptyText }) {
   const t = useT();
   if (query.isPending) return <Spinner label={t('folio.items.loading')} className="py-10" />;
   if (query.isError) {
@@ -37,14 +39,14 @@ export function FolioItemsTable({ query, currency, selectable, selected, onToggl
   }
   const items = query.data.pages.flatMap((page) => page.items);
   if (items.length === 0) {
-    return <EmptyState icon="fileText" title={t('folio.items.emptyTitle')} description={t('folio.items.emptyDescription')} />;
+    return <EmptyState icon="fileText" title={t('folio.items.emptyTitle')} description={emptyText ?? t('folio.items.emptyDescription')} />;
   }
   const movable = items.filter((item) => !folioItemActionError(item, 'transfer')).map((item) => item.id);
   const allSelected = movable.length > 0 && movable.every((id) => selected.has(id));
 
   return (
     <div className="overflow-hidden rounded-card border border-line">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-line bg-surface-muted text-left text-[0.7rem] uppercase tracking-[0.08em] text-ink-muted">
             <tr>
@@ -65,13 +67,14 @@ export function FolioItemsTable({ query, currency, selectable, selected, onToggl
               <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-bold">{t('folio.items.quantityUnit')}</th>
               <th scope="col" className="whitespace-nowrap px-4 py-3 font-bold">{t('folio.items.tax')}</th>
               <th scope="col" className="whitespace-nowrap px-4 py-3 text-right font-bold">{t('folio.items.amount')}</th>
-              {onVoid && <th scope="col" className="px-4 py-3 text-right font-bold"><span className="sr-only">{t('folio.items.action')}</span></th>}
+              {(onVoid || onSplit) && <th scope="col" className="px-4 py-3 text-right font-bold"><span className="sr-only">{t('folio.items.action')}</span></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {items.map((item) => {
               const blocked = folioItemActionError(item, 'transfer');
               const voidBlocked = folioItemActionError(item, 'void');
+              const splitBlocked = folioItemActionError(item, 'split');
               return (
                 <tr key={item.id} className={item.voided || item.source === 'REVERSAL' ? 'bg-surface-muted/60 text-ink-muted' : ''}>
                   {selectable && (
@@ -92,6 +95,7 @@ export function FolioItemsTable({ query, currency, selectable, selected, onToggl
                     <span className={`block font-semibold ${item.voided ? 'line-through' : ''}`}>{item.description}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
                       <span>{itemTypeText(item.type)} · {itemSourceText(item.source)} · {item.postedBy}</span>
+                      {item.splitFromId && <Badge tone="info" dot={false}>{t('folio.items.splitPart')}</Badge>}
                       {item.voidPending && <Badge tone="warning">{t('folio.items.voidPending')}</Badge>}
                       {item.voided && <Badge tone="neutral">{item.voidedBy ? t('folio.items.voidedBy', { user: item.voidedBy }) : t('folio.items.voided')}</Badge>}
                     </span>
@@ -108,9 +112,11 @@ export function FolioItemsTable({ query, currency, selectable, selected, onToggl
                       <span className="mt-0.5 block text-xs text-ink-muted">
                         {t('folio.items.transferredFrom', {
                           folio:
-                            item.transferredFrom.reservationId !== item.reservationId && item.transferredFrom.roomNumber
-                              ? t('folio.items.folioInRoom', { name: item.transferredFrom.name, room: item.transferredFrom.roomNumber })
-                              : item.transferredFrom.name,
+                            item.transferredFrom.houseAccountId
+                              ? `${item.transferredFrom.confirmationCode} · ${item.transferredFrom.guestName}`
+                              : item.transferredFrom.reservationId !== item.reservationId && item.transferredFrom.roomNumber
+                                ? t('folio.items.folioInRoom', { name: item.transferredFrom.name, room: item.transferredFrom.roomNumber })
+                                : item.transferredFrom.name,
                           user: item.transferredBy,
                         })}
                       </span>
@@ -124,20 +130,23 @@ export function FolioItemsTable({ query, currency, selectable, selected, onToggl
                       ? '—'
                       : item.taxLines.map((tax) => (
                           <span key={`${tax.name}-${tax.rate}-${tax.included}`} className="block whitespace-nowrap">
-                            {tax.name} {formatPercent(tax.rate)} {tax.included ? t('folio.items.taxIncluded') : '+'} {formatMoney(tax.amount)}
+                            {taxLabel(tax)} {tax.included ? t('folio.items.taxIncluded') : '+'} {formatMoney(tax.amount)}
                           </span>
                         ))}
                   </td>
                   <td className={`whitespace-nowrap px-4 py-3 text-right align-top font-bold tabular-nums ${amountClass(item.total)}`}>
                     {formatMoney(item.total, currency)}
                   </td>
-                  {onVoid && (
+                  {(onVoid || onSplit) && (
                     <td className="px-4 py-3 text-right align-top">
-                      {!voidBlocked && (
-                        <Button size="sm" variant="dangerSoft" icon="close" onClick={() => onVoid(item)}>
-                          {t('folio.items.requestVoid')}
-                        </Button>
-                      )}
+                      <span className="flex flex-wrap justify-end gap-1.5">
+                        {onSplit && !splitBlocked && (
+                          <Button size="sm" variant="outline" icon="layers" onClick={() => onSplit(item)}>{t('folio.items.split')}</Button>
+                        )}
+                        {onVoid && !voidBlocked && (
+                          <Button size="sm" variant="dangerSoft" icon="close" onClick={() => onVoid(item)}>{t('folio.items.requestVoid')}</Button>
+                        )}
+                      </span>
                     </td>
                   )}
                 </tr>

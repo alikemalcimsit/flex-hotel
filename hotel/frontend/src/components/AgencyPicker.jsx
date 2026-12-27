@@ -59,7 +59,7 @@ export function AgencyPicker({ value, onChange, label, error, disabled = false, 
   const items = results.data?.items ?? [];
 
   function choose(agency) {
-    onChange({ id: agency.id, code: agency.code, name: agency.name });
+    onChange({ id: agency.id, code: agency.code, name: agency.name, paysRoomOnAccount: Boolean(agency.paysRoomOnAccount) });
     setText('');
     setQuery('');
     setOpen(false);

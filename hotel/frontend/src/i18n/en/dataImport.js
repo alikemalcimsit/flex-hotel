@@ -28,7 +28,7 @@ export default Object.freeze({
   'dataImport.fieldHint.GUESTS.nationality': 'Two-letter country code (TR, DE…)',
   'dataImport.fieldHint.GUESTS.idType': 'TC kimlik / Pasaport / Diğer (Turkish ID / passport / other)',
   'dataImport.fieldHint.GUESTS.birthDate': 'DD.MM.YYYY',
-  'dataImport.fieldHint.GUESTS.tags': 'Comma-separated (VIP, Loyal)',
+  'dataImport.fieldHint.GUESTS.tags': 'Comma-separated (Loyal, Corporate); "VIP" and "Problem" go to their own fields',
   'dataImport.fieldHint.RATE_PLANS.roomType': 'Room type code or name',
   'dataImport.fieldHint.RATE_PLANS.boardType': 'RO / BB / HB / FB / AI / UAI or its name',
   'dataImport.fieldHint.RATE_PLANS.startDate': 'DD.MM.YYYY',

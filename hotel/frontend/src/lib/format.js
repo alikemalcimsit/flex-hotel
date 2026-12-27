@@ -75,6 +75,14 @@ export function formatMoney(value, currency = '') {
 }
 
 /**
+ * Elle girilen ya da kayıtlı tutar sıfır mı? Boş alan sıfır sayılmaz. @param {string | null | undefined} value
+ */
+export function isZeroAmount(value) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  return text !== '' && Number(text) === 0;
+}
+
+/**
  * Oran gösterimi: "10" → "%10", "8.5" → "%8,5" (İngilizcede "8.5%")
  * @param {string | number | null | undefined} value
  */

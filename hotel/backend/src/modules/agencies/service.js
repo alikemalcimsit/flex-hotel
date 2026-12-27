@@ -65,6 +65,7 @@ const AGENCY_SELECT = Object.freeze({
   taxNumber: true,
   commissionPct: true,
   paymentTermDays: true,
+  paysRoomOnAccount: true,
   status: true,
   notes: true,
   createdBy: true,
@@ -108,6 +109,7 @@ function toAgencyDto(row) {
     taxNumber: row.taxNumber,
     commissionPct: money(row.commissionPct),
     paymentTermDays: row.paymentTermDays,
+    paysRoomOnAccount: row.paysRoomOnAccount,
     status: row.status,
     notes: row.notes,
     createdBy: row.createdBy,
@@ -129,6 +131,7 @@ function agencySnapshot(row) {
     taxNumber: row.taxNumber ?? null,
     commissionPct: money(row.commissionPct),
     paymentTermDays: row.paymentTermDays,
+    paysRoomOnAccount: row.paysRoomOnAccount,
     status: row.status,
     notes: row.notes ?? null,
   };
@@ -260,7 +263,8 @@ export async function searchAgencyOptions(hotelId, query) {
     where,
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
     take: AGENCY_OPTIONS_LIMIT,
-    select: { id: true, code: true, name: true, status: true },
+    // `paysRoomOnAccount`: formda ödeme şekli "Acente / cari" olarak gelir.
+    select: { id: true, code: true, name: true, status: true, paysRoomOnAccount: true },
   });
   return { items: rows };
 }
@@ -322,6 +326,7 @@ const agencyData = (input) => ({
   taxNumber: input.taxNumber ?? null,
   commissionPct: input.commissionPct,
   paymentTermDays: input.paymentTermDays,
+  paysRoomOnAccount: input.paysRoomOnAccount ?? false,
   notes: input.notes ?? null,
 });
 

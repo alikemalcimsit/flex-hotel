@@ -84,6 +84,7 @@ export default Object.freeze({
   'nav./kbs': 'ID reporting (KBS)',
   'nav./satis': 'Sales CRM',
   'nav./folyolar': 'Folios',
+  'nav./musteri-hesaplari': 'Customer accounts',
   'nav./kasa': 'Cash desk',
   'nav./kasa/gun': 'Daily cash',
   'nav./kasa/kurlar': 'Exchange rates',

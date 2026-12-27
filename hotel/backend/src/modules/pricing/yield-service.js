@@ -266,7 +266,7 @@ async function loadLastYearSold(hotelId, from, horizonDays) {
     FROM "ReservationNight" n
     JOIN "Reservation" r ON r."id" = n."reservationId"
     WHERE n."hotelId" = ${hotelId}
-      AND n."deletedAt" IS NULL AND r."deletedAt" IS NULL
+      AND n."deletedAt" IS NULL AND r."deletedAt" IS NULL AND NOT n."shared"
       AND n."date" >= ${start} AND n."date" < ${end}
     GROUP BY r."roomTypeId", n."date"`;
   const key = (row) => `${row.roomTypeId}|${isoDay(row.date)}`;

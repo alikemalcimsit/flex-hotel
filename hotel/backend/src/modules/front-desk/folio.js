@@ -1,4 +1,5 @@
 import { lockFolios } from '../../lib/locks.js';
+import { money } from '../folios/posting.js';
 import { folioBalance } from './rules.js';
 
 /**
@@ -21,6 +22,11 @@ import { folioBalance } from './rules.js';
  * - Denormalize `Folio.balance` kolonu listeler içindir; para-kritik yol (çıkış)
  *   kalemlerden yeniden hesaplar.
  *
+ * - Acentenin penceresi (`payerAgencyId`, paket A) misafirin hesabı değildir:
+ *   `folios` … `balance` onu saymaz, tutarı `agencyBalance`'ta ayrı döner.
+ * - `guestBalance`: yalnız misafirin kendi pencereleri (şirket gibi başka ödeyen
+ *   de hariç) — misafire ödeme linki ve portalda önerilen tutar.
+ *
  * Konaklamanın hiç folyosu yoksa sonuçta yer almaz: işlenmiş kalem de ödeme de
  * yoktur. Çıkış bu durumda ödeneceği yalnızca işlenecek tutarlardan hesaplar
  * (`amountDue`).
@@ -28,16 +34,18 @@ import { folioBalance } from './rules.js';
  * @param {import('@prisma/client').PrismaClient | import('@prisma/client').Prisma.TransactionClient} client
  * @param {string} hotelId
  * @param {string[]} reservationIds
- * @returns {Promise<Map<string, { folios: number, openFolios: number, charges: string, paid: string, balance: string }>>}
+ * @returns {Promise<Map<string, { folios: number, openFolios: number, charges: string, paid: string, balance: string, guestBalance: string, agencyBalance: string }>>}
  */
 export async function stayBalances(client, hotelId, reservationIds) {
   if (reservationIds.length === 0) return new Map();
   const rows = await client.$queryRaw`
     SELECT f."reservationId" AS "reservationId",
-           COUNT(*)::int AS "folios",
-           COUNT(*) FILTER (WHERE f."status" = 'OPEN')::int AS "openFolios",
-           COALESCE(SUM(c."total"), 0)::text AS "charges",
-           COALESCE(SUM(p."total"), 0)::text AS "paid"
+           COUNT(*) FILTER (WHERE f."payerAgencyId" IS NULL)::int AS "folios",
+           COUNT(*) FILTER (WHERE f."payerAgencyId" IS NULL AND f."status" = 'OPEN')::int AS "openFolios",
+           COALESCE(SUM(c."total") FILTER (WHERE f."payerAgencyId" IS NULL), 0)::text AS "charges",
+           COALESCE(SUM(p."total") FILTER (WHERE f."payerAgencyId" IS NULL), 0)::text AS "paid",
+           COALESCE(SUM(COALESCE(c."total", 0) - COALESCE(p."total", 0)) FILTER (WHERE f."payerAgencyId" IS NULL AND f."payerName" IS NULL), 0)::text AS "guestBalance",
+           COALESCE(SUM(COALESCE(c."total", 0) - COALESCE(p."total", 0)) FILTER (WHERE f."payerAgencyId" IS NOT NULL), 0)::text AS "agencyBalance"
     FROM "Folio" f
     LEFT JOIN LATERAL (
       SELECT SUM(i."total") AS "total"
@@ -57,9 +65,21 @@ export async function stayBalances(client, hotelId, reservationIds) {
   return new Map(
     rows.map((row) => [
       row.reservationId,
-      { folios: row.folios, openFolios: row.openFolios, charges: row.charges, paid: row.paid, balance: folioBalance(row) },
+      { folios: row.folios, openFolios: row.openFolios, charges: row.charges, paid: row.paid, balance: folioBalance(row), guestBalance: money(row.guestBalance), agencyBalance: money(row.agencyBalance) },
     ]),
   );
+}
+
+/**
+ * Misafire önerilecek ödeme (link, portal): kendi pencerelerinin borcu. Şirketin ya da acentenin penceresi misafirden
+ * istenmez. Folyo açılmadıysa konaklama tutarı; oda ücretini acente ödüyorsa istenecek bir şey yoktur.
+ *
+ * @param {{ guestBalance: string } | null} balance @param {{ totalPrice: unknown, plannedPayment: string | null }} reservation
+ * @returns {string | null}
+ */
+export function suggestedGuestAmount(balance, reservation) {
+  const amount = balance ? balance.guestBalance : reservation.plannedPayment === 'AGENCY' ? '0' : reservation.totalPrice;
+  return Number(amount) > 0 ? money(amount) : null;
 }
 
 /**

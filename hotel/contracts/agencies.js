@@ -262,6 +262,8 @@ const agencyShape = {
     .min(0, 'Vade negatif olamaz')
     .max(MAX_PAYMENT_TERM_DAYS, `Vade en fazla ${MAX_PAYMENT_TERM_DAYS} gün`)
     .default(0),
+  /** Oda ücretini acente öder: yeni rezervasyon "Acente / cari" ödemeyle açılır, çıkışta carisine yazılır. */
+  paysRoomOnAccount: z.boolean({ error: 'Geçersiz seçim' }).default(false),
   notes: optionalText(MAX_AGENCY_NOTES_LENGTH, 'Not'),
 };
 

@@ -126,24 +126,26 @@ export function loadSellable(tx, hotelId, from, to) {
 
 /**
  * Satılan geceler ve rezervasyondaki brüt gece fiyatı: gün × oda tipi ×
- * kaynak × para birimi. Satılan gece tanımı oda planı ve günlük durumla ortak
+ * kaynak × pazar bölümü × para birimi. Satılan gece tanımı oda planı ve günlük durumla ortak
  * (`soldNightSql`): iş günü ve sonrası eldeki, geçmiş gecede yalnızca
- * gerçekleşen konaklama (gelmeyen misafirin gecesi satılmış sayılmaz).
+ * gerçekleşen konaklama (gelmeyen misafirin gecesi satılmış sayılmaz). Paylaşılan oda (paket C) bir kez sayılır; oda
+ * arkadaşının tutarı gelire girer.
  *
  * @param {Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} from
  * @param {string} to
  * @param {string} businessDate "YYYY-AA-GG"
- * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, currency: string, sold: number, gross: Prisma.Decimal }>>}
+ * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, marketSegment: string, currency: string, sold: number, gross: Prisma.Decimal }>>}
  */
 export function loadNights(tx, hotelId, from, to, businessDate) {
   return tx.$queryRaw`
     SELECT to_char(n."date", 'YYYY-MM-DD') AS "day",
            r."roomTypeId" AS "roomTypeId",
            r."source"::text AS "source",
+           r."marketSegment"::text AS "marketSegment",
            r."currency" AS "currency",
-           COUNT(*)::int AS "sold",
+           (COUNT(*) FILTER (WHERE NOT n."shared"))::int AS "sold",
            SUM(n."amount") AS "gross"
     FROM "ReservationNight" n
     JOIN "Reservation" r ON r."id" = n."reservationId"
@@ -154,12 +156,12 @@ export function loadNights(tx, hotelId, from, to, businessDate) {
       AND n."deletedAt" IS NULL
       AND r."deletedAt" IS NULL
       AND ${soldNightSql(Prisma.sql`${businessDate}::timestamp`)}
-    GROUP BY 1, 2, 3, 4`;
+    GROUP BY 1, 2, 3, 4, 5`;
 }
 
 /**
  * Folyoya işlenen gelir (vergiler hariç), hizmet günü × oda tipi × kaynak ×
- * para birimi. Yalnızca iş gününden önceki günler (bugünün gecesi gece
+ * pazar bölümü × para birimi. Yalnızca iş gününden önceki günler (bugünün gecesi gece
  * çalışmasında işlenir).
  *
  * Sınıflar (iptal kaydı asıl kalemin kaynağıyla sınıflanır, iptal edildiği
@@ -175,13 +177,14 @@ export function loadNights(tx, hotelId, from, to, businessDate) {
  * @param {string} from
  * @param {string} to
  * @param {string} businessDate
- * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, currency: string, room: Prisma.Decimal | null, discounts: Prisma.Decimal | null, fees: Prisma.Decimal | null, cancellations: Prisma.Decimal | null }>>}
+ * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, marketSegment: string, currency: string, room: Prisma.Decimal | null, discounts: Prisma.Decimal | null, fees: Prisma.Decimal | null, cancellations: Prisma.Decimal | null }>>}
  */
 export function loadPosted(tx, hotelId, from, to, businessDate) {
   return tx.$queryRaw`
     SELECT to_char(i."serviceDate", 'YYYY-MM-DD') AS "day",
            r."roomTypeId" AS "roomTypeId",
            r."source"::text AS "source",
+           r."marketSegment"::text AS "marketSegment",
            r."currency" AS "currency",
            SUM(i."netAmount") FILTER (WHERE c.cls = 'ROOM') AS "room",
            SUM(i."netAmount") FILTER (WHERE c.cls = 'ROOM' AND i."type" = 'DISCOUNT') AS "discounts",
@@ -205,7 +208,7 @@ export function loadPosted(tx, hotelId, from, to, businessDate) {
       AND i."serviceDate" < ${businessDate}::date
       AND i."deletedAt" IS NULL
       AND c.cls IS NOT NULL
-    GROUP BY 1, 2, 3, 4`;
+    GROUP BY 1, 2, 3, 4, 5`;
 }
 
 /**
@@ -262,16 +265,16 @@ export async function loadStatDays(tx, hotelId, from, to) {
 }
 
 /**
- * Özet satırları (gün × oda tipi × kaynak × para birimi).
+ * Özet satırları (gün × oda tipi × kaynak × pazar bölümü × para birimi).
  * @param {Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} from
  * @param {string} to
- * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, currency: string, sold: number, room: Prisma.Decimal, discounts: Prisma.Decimal, fees: Prisma.Decimal, cancellations: Prisma.Decimal }>>}
+ * @returns {Promise<Array<{ day: string, roomTypeId: string, source: string, marketSegment: string, currency: string, sold: number, room: Prisma.Decimal, discounts: Prisma.Decimal, fees: Prisma.Decimal, cancellations: Prisma.Decimal }>>}
  */
 export function loadStats(tx, hotelId, from, to) {
   return tx.$queryRaw`
-    SELECT to_char("day", 'YYYY-MM-DD') AS "day", "roomTypeId", "source"::text AS "source", "currency", "sold",
+    SELECT to_char("day", 'YYYY-MM-DD') AS "day", "roomTypeId", "source"::text AS "source", "marketSegment"::text AS "marketSegment", "currency", "sold",
            "roomRevenue" AS "room", "discounts", "fees", "cancellations"
     FROM "RevenueDayStat"
     WHERE "hotelId" = ${hotelId} AND "day" >= ${from}::date AND "day" <= ${to}::date`;

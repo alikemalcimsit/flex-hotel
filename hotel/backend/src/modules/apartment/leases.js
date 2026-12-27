@@ -53,6 +53,7 @@ export async function createLease(hotelId, input, { canSetRent = false } = {}) {
     requestId: input.requestId,
     roomId: room.id,
     manualTotal: total,
+    marketSegment: 'LONG_STAY',
     priceNote: `Aylık kira ${money(Number(input.monthlyRent))} (kısmi ay orantılı)`.slice(0, 200),
   });
   const actor = currentActor();

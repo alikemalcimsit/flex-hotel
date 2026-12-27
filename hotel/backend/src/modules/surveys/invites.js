@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { runWithContext, toIsoDay } from '@hotelos/core';
-import { addSurveyDays, guestPortalLanguageFor, midStaySurveyDue, postStaySurveyDue, SURVEY_SEND_GRACE_DAYS } from '@hotelos/hotel-contracts';
+import { addSurveyDays, guestPortalLanguageOf, midStaySurveyDue, postStaySurveyDue, SURVEY_SEND_GRACE_DAYS } from '@hotelos/hotel-contracts';
 import { writeWithEvents } from '../../lib/write.js';
 import { enqueueTriggerNotifications, ensureTriggerTemplates, triggerReachability } from '../notifications/service.js';
 import { ensureSurvey } from './design.js';
@@ -30,7 +30,7 @@ const DAY_MS = 86_400_000;
 /**
  * Daveti açar ve bildirimi kuyruğa koyar; hiçbir kanala satır açılmazsa davet silinir (sonraki turda yeniden).
  * @param {string} hotelId @param {{ id: string }} survey @param {'POST_STAY' | 'MID_STAY'} kind
- * @param {{ id: string, guestId: string, guest: { nationality: string | null } }} reservation
+ * @param {{ id: string, guestId: string, guest: { nationality: string | null, language: string | null } }} reservation
  * @param {{ baseUrl: string, linkValidDays: number, now: Date }} options
  * @returns {Promise<boolean>} gönderildi mi
  */
@@ -46,7 +46,7 @@ async function inviteOne(hotelId, survey, kind, reservation, { baseUrl, linkVali
           reservationId: reservation.id,
           guestId: reservation.guestId,
           nonce: randomBytes(24).toString('base64url'),
-          language: guestPortalLanguageFor(reservation.guest?.nationality),
+          language: guestPortalLanguageOf(reservation.guest),
           sentAt: now,
           expiresAt: new Date(now.getTime() + linkValidDays * DAY_MS),
         },
@@ -109,7 +109,7 @@ async function sendKind(hotelId, kind, settings, clock, baseUrl, invitedGuests, 
       },
       orderBy: [{ [field]: 'asc' }, { id: 'asc' }],
       take: BATCH,
-      select: { id: true, guestId: true, checkIn: true, checkOut: true, checkedInAt: true, checkedOutAt: true, guest: { select: { email: true, phone: true, nationality: true } } },
+      select: { id: true, guestId: true, checkIn: true, checkOut: true, checkedInAt: true, checkedOutAt: true, guest: { select: { email: true, phone: true, nationality: true, language: true } } },
     });
     if (!batch.length) return sent;
     const last = batch[batch.length - 1];

@@ -274,7 +274,7 @@ export function loadAgencyStays(client, hotelId, { from, to, roomTypeIds, agency
       checkIn: { lt: to },
       ...(roomTypeIds ? { roomTypeId: { in: roomTypeIds } } : {}),
     },
-    select: { agencyId: true, roomTypeId: true, checkIn: true, checkOut: true },
+    select: { agencyId: true, roomTypeId: true, checkIn: true, checkOut: true, shareId: true },
   });
 }
 

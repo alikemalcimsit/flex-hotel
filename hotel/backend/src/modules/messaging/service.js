@@ -213,12 +213,16 @@ async function matchGuest(tx, hotelId, { channel, externalId }, phoneCountryCode
     // `Guest_hotelId_email_lower_idx` ile birebir aynı (büyük/küçük harf
     // duyarsız eşitlik index'siz tabloyu baştan sona tarıyordu).
     const [row] = await tx.$queryRaw`
-      SELECT "id" FROM "Guest"
-      WHERE "hotelId" = ${hotelId}
-        AND "email" IS NOT NULL
-        AND "deletedAt" IS NULL
-        AND lower("email") = ${email}
-      ORDER BY "updatedAt" DESC
+      SELECT "id" FROM (
+        SELECT "id", "updatedAt", 0 AS "extra" FROM "Guest"
+        WHERE "hotelId" = ${hotelId}
+          AND "email" IS NOT NULL
+          AND "deletedAt" IS NULL
+          AND lower("email") = ${email}
+        UNION ALL
+        SELECT g."id", g."updatedAt", 1 FROM "GuestContact" c JOIN "Guest" g ON g."id" = c."guestId" AND g."deletedAt" IS NULL
+        WHERE c."hotelId" = ${hotelId} AND c."kind" = 'EMAIL' AND c."matchKey" = ${email}) matched
+      ORDER BY "extra", "updatedAt" DESC
       LIMIT 1`;
     return row ? { id: row.id } : null;
   }
@@ -228,12 +232,16 @@ async function matchGuest(tx, hotelId, { channel, externalId }, phoneCountryCode
     // İfade `Guest_phone_match_idx` ile birebir aynı olmalı (sayı sabit yazılır,
     // parametre olursa dizin kullanılmaz). Aday az: son rakamları aynı kartlar.
     const candidates = await tx.$queryRaw`
-      SELECT "id", "phone" FROM "Guest"
-      WHERE "hotelId" = ${hotelId}
-        AND "phone" IS NOT NULL
-        AND "deletedAt" IS NULL
-        AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key}
-      ORDER BY "updatedAt" DESC
+      SELECT "id", "phone" FROM (
+        SELECT "id", "phone", "updatedAt", 0 AS "extra" FROM "Guest"
+        WHERE "hotelId" = ${hotelId}
+          AND "phone" IS NOT NULL
+          AND "deletedAt" IS NULL
+          AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key}
+        UNION ALL
+        SELECT g."id", c."value", g."updatedAt", 1 FROM "GuestContact" c JOIN "Guest" g ON g."id" = c."guestId" AND g."deletedAt" IS NULL
+        WHERE c."hotelId" = ${hotelId} AND c."kind" = 'PHONE' AND c."matchKey" = ${key}) matched
+      ORDER BY "extra", "updatedAt" DESC
       LIMIT ${PHONE_MATCH_CANDIDATES}`;
     let best = null;
     let bestScore = 0;

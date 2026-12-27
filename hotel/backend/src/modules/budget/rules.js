@@ -148,7 +148,7 @@ export function periodTargets({ occupancy, adr, sellable, period }) {
  *
  * @param {{
  *   kind: 'REVENUE' | 'KPI' | 'EXPENSE' | 'CASH',
- *   unit: 'MONEY' | 'PCT',
+ *   unit: 'MONEY' | 'PCT' | 'COUNT',
  *   plan: import('@hotelos/core').Decimal | number | null,
  *   actual: import('@hotelos/core').Decimal | number | null,
  * }} input
@@ -161,10 +161,12 @@ export function varianceOf({ kind, unit, plan, actual }) {
     const difference = Math.round((Number(actual) - Number(plan)) * 10) / 10;
     return { difference: String(difference), differencePct: null, tone: varianceTone(kind, difference) };
   }
-  const planned = toDecimal(plan);
-  const difference = toDecimal(actual).minus(planned);
+  // Kişi sayısı tam sayıdır: orantılı plan (ay içi) kişiye yuvarlanır.
+  const whole = (value) => (unit === 'COUNT' ? toDecimal(value).round() : toDecimal(value));
+  const planned = whole(plan);
+  const difference = whole(actual).minus(planned);
   const differencePct = planned.isZero() ? null : Math.round(difference.dividedBy(planned.abs()).times(1000).toNumber()) / 10;
-  return { difference: toMoneyString(difference), differencePct, tone: varianceTone(kind, difference.toNumber()) };
+  return { difference: unit === 'COUNT' ? difference.toFixed(0) : toMoneyString(difference), differencePct, tone: varianceTone(kind, difference.toNumber()) };
 }
 
 /**

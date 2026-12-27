@@ -58,6 +58,7 @@ describe('manifest', () => {
       'invoice.cancelled',
       'invoice.issued',
       'night.audit.closed',
+      'payment.paid_out',
       'payment.received',
       'payment.refunded',
       'payment.voided',

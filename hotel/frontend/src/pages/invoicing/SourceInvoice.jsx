@@ -6,14 +6,16 @@ import { api, apiPost, withQuery } from '../../lib/api.js';
 import { EDOC_STATE_TONES, INVOICE_STATUS_TONES, invoiceKeys, useInvoicesLive } from '../../lib/invoicing.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError } from '../../store/toast.js';
+import { InvoiceAddressChoice } from './InvoiceAddressChoice.jsx';
 
 /**
  * Folyo / etkinlik ekranındaki fatura kutusu (modül 16 / 49): geçerli faturası (taslak ya da kesilmiş) varsa ona
  * bağlantı ve durumu; yoksa yetkiliye "Fatura taslağı aç". Fatura izni olmayana görünmez.
  *
- * @param {{ kind: 'folio' | 'event', id: string }} props
+ * @param {{ kind: 'folio' | 'event', id: string, chooseAddress?: boolean }} props
+ *   `chooseAddress`: çıkışta taslağın adresi misafirin kayıtlı adreslerinden seçilir (paket C)
  */
-export function SourceInvoice({ kind, id }) {
+export function SourceInvoice({ kind, id, chooseAddress = false }) {
   const t = useT();
   useInvoicesLive();
   const can = useCan();
@@ -41,6 +43,7 @@ export function SourceInvoice({ kind, id }) {
         </Link>
         <Badge tone={INVOICE_STATUS_TONES[active.status]}>{t(`invoices.status.${active.status}`)}</Badge>
         {active.edocState && <Badge tone={EDOC_STATE_TONES[active.edocState]}>{t(`invoices.edocState.${active.edocState}`)}</Badge>}
+        {chooseAddress && canIssue && active.status === 'DRAFT' && <InvoiceAddressChoice invoiceId={active.id} />}
       </div>
     );
   }

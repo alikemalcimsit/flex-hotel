@@ -91,6 +91,8 @@ const GuestRequestsPage = lazy(() =>
   import('./pages/requests/GuestRequestsPage.jsx').then((m) => ({ default: m.GuestRequestsPage })),
 );
 const FoliosPage = lazy(() => import('./pages/folios/FoliosPage.jsx').then((m) => ({ default: m.FoliosPage })));
+const HouseAccountsPage = lazy(() => import('./pages/house-accounts/HouseAccountsPage.jsx').then((m) => ({ default: m.HouseAccountsPage })));
+const HouseAccountPage = lazy(() => import('./pages/house-accounts/HouseAccountPage.jsx').then((m) => ({ default: m.HouseAccountPage })));
 const StayFolioPage = lazy(() => import('./pages/folios/StayFolioPage.jsx').then((m) => ({ default: m.StayFolioPage })));
 const CashPage = lazy(() => import('./pages/cash/CashPage.jsx').then((m) => ({ default: m.CashPage })));
 const CashIndex = lazy(() => import('./pages/cash/CashPage.jsx').then((m) => ({ default: m.CashIndex })));
@@ -143,6 +145,7 @@ const AgencyBonusTab = lazy(() => import('./pages/agencies/AgencyBonusTab.jsx').
 const GroupsPage = lazy(() => import('./pages/reservations/GroupsPage.jsx').then((m) => ({ default: m.GroupsPage })));
 const GroupFilePage = lazy(() => import('./pages/reservations/GroupFilePage.jsx').then((m) => ({ default: m.GroupFilePage })));
 const SalesBoardPage = lazy(() => import('./pages/sales/SalesBoardPage.jsx').then((m) => ({ default: m.SalesBoardPage })));
+const ContactPersonsPage = lazy(() => import('./pages/sales/ContactPersonsPage.jsx').then((m) => ({ default: m.ContactPersonsPage })));
 const SalesLeadPage = lazy(() => import('./pages/sales/SalesLeadPage.jsx').then((m) => ({ default: m.SalesLeadPage })));
 const AgencyBonusLayout = lazy(() => import('./pages/agency-bonus/AgencyBonusLayout.jsx').then((m) => ({ default: m.AgencyBonusLayout })));
 const BonusRulesTab = lazy(() => import('./pages/agency-bonus/BonusRulesTab.jsx').then((m) => ({ default: m.BonusRulesTab })));
@@ -701,6 +704,14 @@ export default function App() {
               }
             />
             <Route
+              path="satis/kontak-kisiler"
+              element={
+                <RequirePermission permission={PERMISSIONS.SALES_VIEW}>
+                  <ContactPersonsPage />
+                </RequirePermission>
+              }
+            />
+            <Route
               path="satis/:leadId"
               element={
                 <RequirePermission permission={PERMISSIONS.SALES_VIEW}>
@@ -768,6 +779,22 @@ export default function App() {
               element={
                 <RequirePermission permission={PERMISSIONS.FOLIO_VIEW}>
                   <StayFolioPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="musteri-hesaplari"
+              element={
+                <RequirePermission permission={PERMISSIONS.FOLIO_VIEW}>
+                  <HouseAccountsPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="musteri-hesaplari/:accountId"
+              element={
+                <RequirePermission permission={PERMISSIONS.FOLIO_VIEW}>
+                  <HouseAccountPage />
                 </RequirePermission>
               }
             />

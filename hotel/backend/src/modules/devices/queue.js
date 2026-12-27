@@ -11,7 +11,8 @@ import {
 } from '@hotelos/hotel-contracts';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { writeWithEvents } from '../../lib/write.js';
-import { deviceOptions, extensionOf, keyValidity, languageFor, stayDeviceState, STATE_ACTIONS } from './rules.js';
+import { lockWithSharers } from '../rooms/share.js';
+import { deviceOptions, extensionOf, isRoommateKey, keyValidity, languageFor, stayDeviceState, STATE_ACTIONS } from './rules.js';
 import { logDevice, prisma } from './shared.js';
 import { signalQueued } from './signals.js';
 
@@ -23,6 +24,9 @@ import { signalQueued } from './signals.js';
  *   kodlanıp hemen iptal edilmesin).
  * - **Oda değişikliği** (içerideyken) → cihaz taşımayı biliyorsa taşı, bilmiyorsa eski odayı kapat + yeni odayı aç.
  * - **Çıkış geri alma** → kart (misafire yeni kart verilir) ve hat yeniden açılır.
+ * - **Oda paylaşımı** (paket C) → kart ve hat odanındır: ikinci misafire kopya kart verilir (yeni kart arkadaşınınkini
+ *   geçersiz kılardı), hat ikinci kez açılmaz; biri çıkınca ya da ayrı odaya taşınınca arkadaşının kartı ve hattı kalır,
+ *   odayı son çıkan kapatır.
  *
  * Girişi engellemez: komut sıraya girer, gönderim ayrı. Komut anahtarı olayın kimliğinden: aynı olay iki kez gelse de ikinci
  * komut açılmaz. Konaklama satırı kilitlenir (aynı konaklamanın olayları birbirinin durumunu okusun).
@@ -79,6 +83,7 @@ async function loadStay(tx, hotelId, reservationId) {
     where: { id: reservationId, hotelId },
     select: {
       id: true,
+      hotelId: true,
       status: true,
       confirmationCode: true,
       checkIn: true,
@@ -185,7 +190,8 @@ async function withStay(hotelId, reservationId, status, work) {
   /** @type {any[]} */
   const created = [];
   const message = await writeWithEvents(async (tx, stage) => {
-    await tx.$executeRaw`SELECT "id" FROM "Reservation" WHERE "id" = ${reservationId} FOR UPDATE`;
+    // Oda arkadaşlarıyla birlikte: aynı anda giren iki misafirin ikisine birden "yeni kart" gitmesin.
+    await lockWithSharers(tx, hotelId, reservationId);
     const stay = await loadStay(tx, hotelId, reservationId);
     if (stay.status !== status) return `Konaklama artık bu durumda değil (${stay.status})`;
     for (const device of devices) {
@@ -196,6 +202,48 @@ async function withStay(hotelId, reservationId, status, work) {
   });
   signalQueued(created.map(({ device }) => device));
   return { posted: created.length > 0, message };
+}
+
+/* ═══════════════ Oda paylaşımı ═══════════════ */
+
+/** Odada girişi yapılmış başka misafir var mı? @param {any} tx @param {any} stay @param {string} roomNumber */
+const usedByOthers = async (tx, stay, roomNumber) =>
+  (await tx.reservation.count({ where: { hotelId: stay.hotelId, status: 'CHECKED_IN', id: { not: stay.id }, room: { number: roomNumber } } })) > 0;
+
+/**
+ * Oda bu cihazda açık mı (kimin adına açıldığına bakmadan)? Son "durum" komutu odayı açtıysa ve sonra başka odaya taşınmadıysa.
+ * @param {any} client @param {any} device @param {string} roomNumber
+ */
+export async function roomIsOpen(client, device, roomNumber) {
+  const actions = STATE_ACTIONS[device.category];
+  const mine = { hotelId: device.hotelId, deviceId: device.id, status: { not: 'CANCELLED' } };
+  const last = await client.deviceCommand.findFirst({ where: { ...mine, roomNumber, action: { in: Object.values(actions) } }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { action: true, createdAt: true } });
+  if (!last || last.action === actions.close) return false;
+  return (await client.deviceCommand.count({ where: { ...mine, previousRoomNumber: roomNumber, action: actions.move, createdAt: { gt: last.createdAt } } })) === 0;
+}
+
+/** Odayı bu misafir için açar; arkadaşı içerideyse ve oda zaten açıksa kopya kart (hatta iş yok). @param {Parameters<typeof enqueueOpen>[0]} input */
+async function openRoom(input) {
+  const { tx, stage, stay, device, key, roomNumber, keyCount, encoderCode } = input;
+  if (!(await usedByOthers(tx, stay, roomNumber)) || !(await roomIsOpen(tx, device, roomNumber))) return enqueueOpen(input);
+  if (device.category !== 'LOCK') return null;
+  return enqueueCommand(tx, stage, {
+    hotelId: device.hotelId,
+    device,
+    reservationId: stay.id,
+    action: 'DUPLICATE_KEY',
+    payload: { ...lockPayload(stay, device, { roomNumber, keyCount, encoderCode }), roommate: true },
+    roomNumber,
+    key,
+    requestedBy: ACTOR,
+    note: 'Oda arkadaşına kopya kart: odadaki kartlar geçerli kalır',
+  });
+}
+
+/** Misafirin (içerideyken) taşındığı önceki oda; hiç taşınmadıysa null. @param {any} tx @param {any} stay */
+async function previousRoomOf(tx, stay) {
+  const segment = await tx.roomStaySegment.findFirst({ where: { hotelId: stay.hotelId, reservationId: stay.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select: { room: { select: { number: true } } } });
+  return segment?.room?.number ?? null;
 }
 
 /** @param {any} envelope */
@@ -216,29 +264,35 @@ export function onCheckedIn(payload, envelope) {
     if (device.category === 'LOCK') {
       const count = payload.doorKeys ? payload.doorKeys.count : deviceOptions(device.options).defaultKeyCount;
       if (count <= 0) return [];
-      return [await enqueueOpen({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber, keyCount: count, encoderCode: payload.doorKeys?.encoderCode ?? null })];
+      return [await openRoom({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber, keyCount: count, encoderCode: payload.doorKeys?.encoderCode ?? null })];
     }
-    return [await enqueueOpen({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber })];
+    return [await openRoom({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber })];
   });
 }
 
 /**
  * Kapanış (çıkış, giriş geri alma): gitmemiş açma iptal; gitmemiş taşıma iptal edilip eski oda kapatılır; aksi hâlde kapat.
+ * Oda arkadaşı hâlâ içerideyse oda açık kalır; odayı son çıkan kapatır (kartı arkadaşının adına açılmış olsa da).
  * @param {{ tx: any, stage: Function, stay: any, device: any, commands: any[], envelope: any, note: string }} ctx
  */
 async function closeStay({ tx, stage, stay, device, commands, envelope, note }) {
   const actions = STATE_ACTIONS[device.category];
   const { activeRoom, last } = stayDeviceState(commands, device.category);
-  if (!activeRoom || !last) return [];
-  if (last.status === 'PENDING' && last.action === actions.open) {
-    await cancelPendingCommand(tx, stage, last, `${note}; cihaza gitmeden iptal edildi`, ACTOR);
+  let roomNumber = activeRoom ?? stay.room?.number ?? null;
+  if (!roomNumber) return [];
+  let open = Boolean(activeRoom);
+  const pending = open && last.status === 'PENDING';
+  const roommateKey = isRoommateKey(last);
+  const cancel = (reason) => cancelPendingCommand(tx, stage, last, `${note}; ${reason}`, ACTOR);
+
+  if (await usedByOthers(tx, stay, roomNumber)) {
+    if (pending && roommateKey) await cancel('cihaza gitmeden iptal edildi');
     return [];
   }
-  let roomNumber = activeRoom;
-  if (last.status === 'PENDING' && last.action === actions.move && (await cancelPendingCommand(tx, stage, last, `${note}; taşıma yapılmadan iptal edildi`, ACTOR))) {
-    roomNumber = last.previousRoomNumber ?? activeRoom;
-  }
-  return [await enqueueClose({ tx, stage, stay, device, key: keyOf(envelope, device, 'close'), roomNumber, encoderCode: last.payload?.encoderCode ?? null, note })];
+  if (pending && (last.action === actions.open || roommateKey)) open = !(await cancel('cihaza gitmeden iptal edildi'));
+  else if (pending && last.action === actions.move && (await cancel('taşıma yapılmadan iptal edildi'))) roomNumber = last.previousRoomNumber ?? roomNumber;
+  if (!open && !(await roomIsOpen(tx, device, roomNumber))) return [];
+  return [await enqueueClose({ tx, stage, stay, device, key: keyOf(envelope, device, 'close'), roomNumber, encoderCode: last?.payload?.encoderCode ?? null, note })];
 }
 
 /** Çıkış. @param {{ hotelId: string, reservationId: string }} payload @param {any} envelope */
@@ -257,10 +311,12 @@ export function onCheckOutReverted(payload, envelope) {
     const actions = STATE_ACTIONS[device.category];
     const { activeRoom, last, lastOpen } = stayDeviceState(commands, device.category);
     const roomNumber = stay.room?.number;
-    if (!roomNumber || !last || activeRoom) return [];
+    if (!roomNumber || !last) return [];
+    // Oda arkadaşı (paket C) sonradan çıkıp odayı kapatmış olabilir: misafirin eski kartı artık geçmez.
+    if (activeRoom && (await roomIsOpen(tx, device, activeRoom))) return [];
     if (last.status === 'PENDING' && last.action === actions.close && (await cancelPendingCommand(tx, stage, last, 'Çıkış geri alındı; cihaza gitmeden iptal edildi', ACTOR))) return [];
     const keyCount = typeof lastOpen?.payload?.keyCount === 'number' ? lastOpen.payload.keyCount : undefined;
-    return [await enqueueOpen({ tx, stage, stay, device, key: keyOf(envelope, device, 'reopen'), roomNumber, keyCount, encoderCode: lastOpen?.payload?.encoderCode ?? null, note: device.category === 'LOCK' ? 'Çıkış geri alındı: misafire yeni kart verin' : 'Çıkış geri alındı' })];
+    return [await openRoom({ tx, stage, stay, device, key: keyOf(envelope, device, 'reopen'), roomNumber, keyCount, encoderCode: lastOpen?.payload?.encoderCode ?? null, note: device.category === 'LOCK' ? 'Çıkış geri alındı: misafire yeni kart verin' : 'Çıkış geri alındı' })];
   });
 }
 
@@ -273,9 +329,14 @@ export function onRoomAssigned(payload, envelope) {
     const actions = STATE_ACTIONS[device.category];
     const roomNumber = stay.room?.number;
     const { activeRoom, last, lastOpen } = stayDeviceState(commands, device.category);
-    if (!roomNumber || !activeRoom || !last || activeRoom === roomNumber) return [];
+    const oldRoom = activeRoom ?? (await previousRoomOf(tx, stay));
+    if (!roomNumber || !oldRoom || oldRoom === roomNumber) return [];
     const keyCount = typeof lastOpen?.payload?.keyCount === 'number' ? lastOpen.payload.keyCount : undefined;
     const encoderCode = lastOpen?.payload?.encoderCode ?? null;
+    const oldRoomUsed = await usedByOthers(tx, stay, oldRoom);
+    if (!activeRoom || oldRoomUsed || isRoommateKey(last) || (await usedByOthers(tx, stay, roomNumber))) {
+      return moveSharedRoom({ tx, stage, stay, device, envelope, activeRoom, last, oldRoom, oldRoomUsed, roomNumber, keyCount, encoderCode });
+    }
     // Cihaza gitmemiş açma: iptal edip yeni oda için aç.
     if (last.status === 'PENDING' && last.action === actions.open && (await cancelPendingCommand(tx, stage, last, `Oda değişti (${activeRoom} → ${roomNumber}); cihaza gitmeden iptal edildi`, ACTOR))) {
       return [await enqueueOpen({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber, keyCount, encoderCode, note: `Oda değişti (${activeRoom} → ${roomNumber})` })];
@@ -302,6 +363,29 @@ export function onRoomAssigned(payload, envelope) {
       await enqueueOpen({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber, keyCount, encoderCode, note: device.category === 'LOCK' ? `Oda değişti: misafire ${roomNumber} için yeni kart verin` : `Oda değişti (${activeRoom} → ${roomNumber})` }),
     ];
   });
+}
+
+/**
+ * Oda paylaşan (ya da paylaşımdan ayrılan) misafir taşındı. "Taşı" komutu kullanılmaz: eski odada kalan arkadaşın kartını
+ * geçersiz kılar. Eski odada kimse kalmadıysa kapatılır, yeni oda açılır (arkadaşı açtıysa kopya kart).
+ * @param {any} ctx
+ */
+async function moveSharedRoom({ tx, stage, stay, device, envelope, activeRoom, last, oldRoom, oldRoomUsed, roomNumber, keyCount, encoderCode }) {
+  const isLock = device.category === 'LOCK';
+  const oldRoomOpen = await roomIsOpen(tx, device, oldRoom);
+  // Bu misafir adına açılmış bir şey yoksa ve oda da kapalıysa (kart verilmemiş, cihaz sonradan eklenmiş) yapılacak iş yok.
+  if (!activeRoom && !oldRoomOpen) return [];
+  const note = `Oda değişti (${oldRoom} → ${roomNumber})`;
+  let closeOld = oldRoomOpen && !oldRoomUsed;
+  const pendingOpen = activeRoom && last.status === 'PENDING' && (isRoommateKey(last) || (last.action === STATE_ACTIONS[device.category].open && !oldRoomUsed));
+  if (pendingOpen && (await cancelPendingCommand(tx, stage, last, `${note}; cihaza gitmeden iptal edildi`, ACTOR))) closeOld = !oldRoomUsed && (await roomIsOpen(tx, device, oldRoom));
+  const rows = [];
+  if (closeOld) rows.push(await enqueueClose({ tx, stage, stay, device, key: keyOf(envelope, device, 'close'), roomNumber: oldRoom, encoderCode, note }));
+  // Kartı olmayan misafire kart açılmaz; oda telefonu ise odayla gelir.
+  if (activeRoom || !isLock) {
+    rows.push(await openRoom({ tx, stage, stay, device, key: keyOf(envelope, device, 'open'), roomNumber, keyCount, encoderCode, note: isLock ? `Oda değişti: misafire ${roomNumber} için yeni kart verin` : note }));
+  }
+  return rows;
 }
 
 /* ═══════════════ Personel işlemleri (içerideki misafir) ═══════════════ */

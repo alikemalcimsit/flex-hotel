@@ -14,7 +14,7 @@ import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { secretKeyConfigured } from '../../lib/secret-box.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { closeLinkedTask } from './dispatcher.js';
-import { cancelPendingCommand, enqueueCommand } from './queue.js';
+import { cancelPendingCommand, enqueueCommand, roomIsOpen } from './queue.js';
 import { deviceOptions, stayDeviceState } from './rules.js';
 import { COMMAND_INCLUDE, commandView, deviceView, logDevice, openSecrets, prisma, providerView, sealSecrets, secretKeysOf } from './shared.js';
 import { signalQueued } from './signals.js';
@@ -314,18 +314,22 @@ export async function onManualTaskUpdated(payload) {
  * @param {string} hotelId @param {string} reservationId
  */
 export async function reservationDevices(hotelId, reservationId) {
-  const [devices, commands] = await Promise.all([
+  const [stay, devices, commands] = await Promise.all([
+    prisma.reservation.findFirst({ where: { id: reservationId, hotelId }, select: { status: true, room: { select: { number: true } } } }),
     prisma.device.findMany({ where: { hotelId, isEnabled: true, deletedAt: null, category: { in: ['LOCK', 'PBX'] } }, include: DEVICE_INCLUDE }),
     prisma.deviceCommand.findMany({ where: { hotelId, reservationId }, include: COMMAND_INCLUDE, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
   ]);
-  const part = (category) => {
+  const part = async (category) => {
     const device = devices.find((row) => row.category === category);
     if (!device) return null;
     const mine = commands.filter((row) => row.deviceId === device.id);
     const state = stayDeviceState(mine, category);
-    return { device: deviceView(device), activeRoom: state.activeRoom, lastStatus: state.last?.status ?? null };
+    // Oda paylaşımı (paket C): hat arkadaşının adına açılmış olabilir; çıkan misafirin kartı arkadaşı kalsa da bitmiştir.
+    let activeRoom = stay?.status === 'CHECKED_IN' ? state.activeRoom : null;
+    if (!activeRoom && category === 'PBX' && stay?.status === 'CHECKED_IN' && stay.room && (await roomIsOpen(prisma, device, stay.room.number))) activeRoom = stay.room.number;
+    return { device: deviceView(device), activeRoom, lastStatus: state.last?.status ?? null };
   };
-  return { lock: part('LOCK'), pbx: part('PBX'), commands: commands.reverse().slice(0, 50).map(commandView) };
+  return { lock: await part('LOCK'), pbx: await part('PBX'), commands: commands.reverse().slice(0, 50).map(commandView) };
 }
 
 /** Giriş formu: açık kilit varsa kart sayısı ve kodlayıcı seçenekleri. @param {string} hotelId */

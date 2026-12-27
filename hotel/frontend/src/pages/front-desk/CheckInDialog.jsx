@@ -4,6 +4,7 @@ import { DEPOSIT_METHODS, checkInSchema } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Checkbox, Icon, Input, Select, Spinner } from '@hotelos/ui';
 import { IdReadBadge, IdScanDialog } from '../../components/IdScanDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { AlertCountBadge, StandingBadges } from '../../components/StandingBadges.jsx';
 import { useI18n, useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { READINESS, frontDeskKeys } from '../../lib/front-desk.js';
@@ -15,11 +16,14 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { reservationKeys } from '../../lib/reservations.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
+import { StayAttentionStep, noticesFor } from '../reservations/StayAttention.jsx';
 import { partyLabel } from '../reservations/reservationTheme.js';
 import { EMPTY_IDENTITY, IdentityFields, identityBody, toIdentityForm } from './IdentityFields.jsx';
 import { DoorKeyFields } from './DoorKeyFields.jsx';
 import { KbsIdentityFields } from './KbsIdentityFields.jsx';
+import { RegistrationCardDialog } from './RegistrationCardDialog.jsx';
 import { RoomChoice } from './RoomChoice.jsx';
+import { RoommateNotice } from './RoommateNotice.jsx';
 
 const NOT_READY = new Set(['DIRTY', 'CLEANING']);
 /** Formda kalan (yeniden gönderilebilir) hatalar; diğerleri de form içinde gösterilir. */
@@ -39,9 +43,12 @@ const liveRead = (identity, read) => (read && stillFromDocument(identityBody(ide
  * içindir. Sunucu "ücret değişti", "oda hazır değil" gibi bir sebeple durursa form
  * kapanmaz: önizleme tazelenir, personel gördükten sonra yeniden onaylar.
  *
- * @param {{ reservationId: string, onClose: () => void, onDone?: (reservation: object) => void }} props
+ * Girişte okunması istenen uyarılar ve sorunlu misafir işareti (paket A) formdan önce gösterilir; `problemRead`
+ * işaretin az önce rezervasyon kartında okunduğunu söyler.
+ *
+ * @param {{ reservationId: string, onClose: () => void, onDone?: (reservation: object) => void, problemRead?: boolean }} props
  */
-export function CheckInDialog({ reservationId, onClose, onDone }) {
+export function CheckInDialog({ reservationId, onClose, onDone, problemRead = false }) {
   const t = useT();
   const { locale } = useI18n();
   const queryClient = useQueryClient();
@@ -64,6 +71,7 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
   });
   const data = preview.data;
 
+  const [printing, setPrinting] = useState(false);
   const [guest, setGuest] = useState(EMPTY_IDENTITY);
   // KBS ek alanları (modül 58): cinsiyet, anne / baba adı, doğum yeri; boş bırakılan kayıtlı değeri değiştirmez.
   const [guestExtras, setGuestExtras] = useState(EMPTY_KBS_EXTRAS);
@@ -84,6 +92,7 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
   const [scanFor, setScanFor] = useState(null);
   const [guestRead, setGuestRead] = useState(null);
   const [guestName, setGuestName] = useState(null);
+  const [noticesRead, setNoticesRead] = useState(false);
 
   // Form önizleme ilk geldiğinde doldurulur; sonraki tazelemeler yazılanı silmez.
   const initialized = useRef(false);
@@ -154,6 +163,11 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
         <Alert tone="warning" title={t('frontDesk.checkIn.blocked')}>{data.blocker}</Alert>
       </Modal>
     );
+  }
+
+  const notices = noticesFor(data.attention, 'CHECK_IN', { problemRead });
+  if (notices.any && !noticesRead) {
+    return <StayAttentionStep title={title} guestName={reservation.guest.name} notices={notices} onContinue={() => setNoticesRead(true)} onClose={onClose} />;
   }
 
   const targetRoom = pickedRoom
@@ -249,6 +263,7 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
       onClose={busy ? () => {} : onClose}
       footer={
         <>
+          <Button variant="ghost" icon="fileText" onClick={() => setPrinting(true)} disabled={busy} className="sm:mr-auto">{t('frontDesk.card.button')}</Button>
           <Button variant="outline" onClick={onClose} disabled={busy}>{t('common.cancel')}</Button>
           <Button type="submit" form="check-in-form" icon="key" disabled={busy || roomBlocked}>
             {busy ? t('frontDesk.checkIn.busy') : earlyFee && !waiveEarlyFee ? t('frontDesk.checkIn.submitWithFee', { amount: formatMoney(earlyFee, currency) }) : t('frontDesk.checkIn.submit')}
@@ -265,6 +280,8 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
             <p className="font-bold text-ink">
               {guestName ? `${guestName.firstName} ${guestName.lastName}` : reservation.guest.name}
               {guestName && <span className="ml-2 text-xs font-normal text-ink-muted line-through">{reservation.guest.name}</span>}
+              <StandingBadges standing={reservation.standing} className="ml-2" />{' '}
+              <AlertCountBadge count={reservation.alertCount} />
             </p>
             <p className="text-xs text-ink-muted">
               {formatDate(reservation.checkIn)} → {formatDate(reservation.checkOut)} · {t('frontDesk.checkIn.nights', { count: reservation.nights })} · {reservation.roomType.name} ·{' '}
@@ -274,6 +291,18 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
             {reservation.notes && <p className="mt-1 text-xs text-ink-soft">{t('frontDesk.checkIn.note', { notes: reservation.notes })}</p>}
           </div>
         </div>
+
+        {reservation.plannedPayment === 'CARD' && <Alert tone="info" title={t('stay.checkIn.cardTitle')}>{t('stay.checkIn.cardBody')}</Alert>}
+        {reservation.agency && (reservation.plannedPayment === 'AGENCY' || reservation.voucherNo) && (
+          <Alert tone="info" title={reservation.plannedPayment === 'AGENCY' ? t('stay.checkIn.agencyTitle', { agency: reservation.agency.name }) : reservation.agency.name}>
+            {[
+              reservation.plannedPayment === 'AGENCY' ? t('stay.checkIn.agencyBody') : null,
+              reservation.voucherNo ? t('stay.checkIn.voucher', { voucher: reservation.voucherNo }) : t('stay.checkIn.noVoucher'),
+            ].filter(Boolean).join(' ')}
+          </Alert>
+        )}
+
+        <RoommateNotice roommates={data.roommates} stage="CHECK_IN" />
 
         {onlineCheckin && (
           <Alert tone={onlineCheckin.status === 'APPROVED' ? 'info' : 'warning'} title={t('frontDesk.checkIn.onlineTitle')}>
@@ -519,6 +548,7 @@ export function CheckInDialog({ reservationId, onClose, onDone }) {
           onClose={() => setScanFor(null)}
         />
       )}
+      {printing && <RegistrationCardDialog ids={[reservationId]} onClose={() => setPrinting(false)} />}
     </Modal>
   );
 }

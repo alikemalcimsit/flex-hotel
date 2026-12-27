@@ -6,7 +6,7 @@ import {
   PREFERENCE_CONFIDENCE_LABELS,
   PREFERENCE_SOURCE_LABELS,
 } from '@hotelos/hotel-contracts';
-import { api, apiDelete, apiPatch, apiPost, withQuery } from './api.js';
+import { api, apiDelete, apiPatch, apiPost, apiPut, withQuery } from './api.js';
 import { toastError } from '../store/toast.js';
 import { tNow } from '../i18n/translate.js';
 
@@ -84,6 +84,12 @@ export function useCardActions(id) {
     updateNote: useMutation(run(({ noteId, body }) => apiPatch(`/guests/${id}/notes/${noteId}`, body))),
     deleteNote: useMutation(run((noteId) => apiDelete(`/guests/${id}/notes/${noteId}`))),
   };
+}
+
+/** İletişim, adresler ve kontak kişi (paket C): hata penceredeki alanlarda gösterilir, ayrıca bildirim çıkmaz. @param {string} id */
+export function useSaveGuestContacts(id) {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: (body) => apiPut(`/guests/${id}/contacts`, body), onSuccess: invalidate });
 }
 
 export function useMergeGuests() {

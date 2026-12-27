@@ -186,6 +186,8 @@ export async function ensureAccount(hotelId, { patientId, planId = null, label =
     requestId: randomUUID(),
     notes: `Klinik hasta hesabı — ${patient.fileNo}${label ? ` · ${label}` : ''} (konaklama değildir; folyo / ödeme / fatura içindir)`.slice(0, 1000),
     manualTotal: '0',
+    // Konaklama değil hasta hesabı: "ücretsiz oda" sayılmaz.
+    marketSegment: 'OTHER',
     priceNote: 'Klinik hasta hesabı',
   });
   const actor = currentActor();

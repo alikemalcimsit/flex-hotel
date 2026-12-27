@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { guestImportRowSchema, internationalPhone } from '@hotelos/hotel-contracts';
+import { currentActor } from '@hotelos/core';
+import { LEGACY_VIP_LEVEL, guestImportRowSchema, internationalPhone, splitStandingTags } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { PHONE_MATCH_DIGITS, normalizeEmail, phoneMatchKey, phoneMatchScore } from '../messaging/rules.js';
 import { storablePhone } from '../reservations/guests.js';
@@ -103,6 +104,8 @@ export async function writeGuests(tx, hotelId, rows) {
  * @param {string} hotelId @param {any} row
  */
 export function guestRowData(hotelId, row) {
+  // Eski listelerde VIP ve sorunlu etiket olarak gelir: kendi alanlarına yazılır (dosyada sebep yoktur; kartta tamamlanır).
+  const standing = splitStandingTags(row.tags);
   return {
     hotelId,
     firstName: row.firstName,
@@ -114,6 +117,8 @@ export function guestRowData(hotelId, row) {
     idNumber: row.idNumber,
     birthDate: row.birthDate ? new Date(`${row.birthDate}T00:00:00.000Z`) : null,
     notes: row.notes,
-    tags: row.tags,
+    tags: standing.tags,
+    vipLevel: standing.vip ? LEGACY_VIP_LEVEL : null,
+    ...(standing.problem ? { problemAt: new Date(), problemBy: currentActor() } : {}),
   };
 }

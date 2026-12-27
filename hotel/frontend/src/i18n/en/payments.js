@@ -8,6 +8,7 @@ export default Object.freeze({
   'payments.kind.PAYMENT': 'Payment',
   'payments.kind.REFUND': 'Refund',
   'payments.kind.REVERSAL': 'Reversal',
+  'payments.kind.PAID_OUT': 'Paid out for guest',
   'payments.source.DESK': 'Front desk',
   'payments.source.ADVANCE': 'Advance payment',
   'payments.source.CHECK_IN_DEPOSIT': 'Check-in deposit',

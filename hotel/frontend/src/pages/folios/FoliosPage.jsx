@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FOLIO_LIST_VIEWS, FOLIO_LIST_VIEW_LABELS, RESERVATION_COUNT_CAP } from '@hotelos/hotel-contracts';
+import { FOLIO_LIST_VIEWS, FOLIO_LIST_VIEW_LABELS, RESERVATION_COUNT_CAP, folioPath } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Input } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
-import { FOLIO_STATUS_TONES, balanceTone, folioKeys, folioPath } from '../../lib/folios.js';
+import { FOLIO_STATUS_TONES, balanceTone, folioKeys, folioOwnerText } from '../../lib/folios.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { FOLIOS_CHANNEL } from '../../lib/socket.js';
@@ -92,17 +92,17 @@ export function FoliosPage() {
     {
       key: 'room',
       header: t('folio.list.room'),
-      render: (row) => <span className="font-bold tabular-nums">{row.stay.room?.number ?? '—'}</span>,
+      render: (row) => <span className="font-bold tabular-nums">{row.account ? '—' : folioOwnerText(row).place}</span>,
     },
     {
       key: 'guest',
       header: t('folio.list.guest'),
       render: (row) => (
         <span className="flex flex-col">
-          <Link to={folioPath(row.stay.id, row.id)} className="font-semibold text-info-ink underline-offset-2 hover:underline">
-            {row.stay.guest.name}
+          <Link to={folioPath(row)} className="font-semibold text-info-ink underline-offset-2 hover:underline">
+            {folioOwnerText(row).name}
           </Link>
-          <span className="font-mono text-xs text-ink-muted">{row.stay.confirmationCode}</span>
+          <span className="font-mono text-xs text-ink-muted">{row.account?.code ?? row.stay.confirmationCode}</span>
         </span>
       ),
     },
@@ -121,7 +121,7 @@ export function FoliosPage() {
       header: t('folio.list.stay'),
       render: (row) => (
         <span className="whitespace-nowrap text-xs">
-          {formatDate(row.stay.checkIn)} – {formatDate(row.stay.checkOut)}
+          {row.stay ? `${formatDate(row.stay.checkIn)} – ${formatDate(row.stay.checkOut)}` : t('folio.list.houseAccount')}
         </span>
       ),
     },

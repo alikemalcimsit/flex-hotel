@@ -84,7 +84,7 @@ export function reportAgentSystemPrompt({ hotelName, today, currency }) {
     'Reports you can run (tool run_report):',
     '- OCCUPANCY: sold vs sellable rooms and occupancy % per period, with last year (same weekday, 364 days earlier).',
     '- REVENUE: room revenue (taxes excluded), ADR (revenue / sold room), RevPAR (revenue / sellable room), occupancy, with last year.',
-    '- REVENUE_BY_ROOM_TYPE / REVENUE_BY_SOURCE: the period total split by room type / booking source (share %, ADR, last year).',
+    '- REVENUE_BY_ROOM_TYPE / REVENUE_BY_SOURCE / REVENUE_BY_SEGMENT: the period total split by room type / booking source / market segment (walk-in, individual, corporate, tour, group, complimentary…) (share %, ADR, last year).',
     '- FORECAST: next 1-30 days from today: on-the-books and forecast occupancy and revenue, critical days.',
     '- BUDGET_VARIANCE: budget plan vs actual for a month (MONTH) or year to date (YTD): revenue, expense, GOP, biggest variances.',
     'Past days are actual stays and posted revenue; today and later are reservations on the books.',

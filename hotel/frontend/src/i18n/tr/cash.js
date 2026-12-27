@@ -28,6 +28,7 @@ export default Object.freeze({
   'cash.day.count': 'Adet',
   'cash.day.received': 'Tahsilat',
   'cash.day.refunded': 'İade',
+  'cash.day.paidOut': 'Misafir adına',
   'cash.day.voided': 'İptal',
   'cash.day.net': 'Net',
   'cash.day.total': 'Toplam',

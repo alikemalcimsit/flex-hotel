@@ -10,6 +10,8 @@ Her ekran aynı düzende anlatılır: **nerede bulunur**, **ne yapar**, **ekrand
 
 **Folyo**, bir konaklamanın hesabıdır: oda ücretleri, restoran, minibar, çamaşır, spa gibi **kalemler** (borç) ve **ödemeler** (alacak) buraya yazılır. Her konaklamanın en az bir folyosu vardır; buna **1. pencere** (ana folyo) denir. Hesabı ayırmak gerekirse (misafir odayı kendi öder, şirket yemeği öder) folyo **bölünür** ve 2., 3.… pencereler açılır (en fazla 8). Her pencerenin ayrı **ödeyeni** olabilir ("Ödeyen" alanı: şirket ya da acente adı — faturanın alıcı varsayılanı).
 
+Otelde **kalmayan** birinin de folyosu olur: spa üyesi, her öğlen yemeğe gelen firma ya da bir grubun ortak hesabı. Bunlara **müşteri hesabı** denir (aşağıda ayrı bölüm).
+
 ### Bakiye formülü
 
 ```
@@ -52,7 +54,7 @@ Folyonun otomatik tarafını yürüten aktördür. Yaptığı işlerin tam liste
 | Tetikleyici | Ne yapar | Nerede görünür | Aktör kapalıysa / hatada |
 | --- | --- | --- | --- |
 | Misafir giriş yaptı | Folyoyu açar; erken giriş ücreti varsa "Oda" vergisiyle kalem yazar; nakit / havale teminatı **ödeme** olarak işler | Konaklama folyosu, Kasa | "Folyo" modülünde manuel görev; personel folyo ekranından aynı işi yapar (aynı anahtar: sonradan ikinci kez yazılmaz) |
-| İş günü ilerledi (gün kapanışı) | İçerideki bütün konaklamaların o geceye kadar eksik gecelerini oda ücreti olarak işler | Folyolar listesindeki oda ücreti şeridi, folyo dökümü | Şeritte "eksik gece" sayısı artar; personel "Oda ücretlerini işle" düğmesiyle aynı işi yapar |
+| İş günü ilerledi (gün kapanışı) | İçerideki bütün konaklamaların o geceye kadar eksik gecelerini oda ücreti olarak, günü gelen **planlı hizmetleri** de kendi kalemiyle işler | Folyolar listesindeki oda ücreti şeridi, folyo dökümü | Şeritte "eksik gece" sayısı artar; personel "Oda ücretlerini işle" düğmesiyle aynı işi yapar |
 | Gün kapanışı başlatıldı | Kapanış öncesi tamamlanmış gecelerin ücretini önceden basar | Sihirbazın "Oda ücretleri" adımı | Kapanış kendisi de aynı işlemi yapar (kapanış adımı idempotent) |
 | Misafir çıkış yaptı | Kalan geceleri ve geç çıkış ücretini işler; bakiye sıfırsa folyoyu **kapatır**; kalırsa folyo yetkilisine zil | Folyo "Kapalı" rozeti; zil | Manuel görev; folyo açık kalır, personel kapatır |
 | Folyo kapandı | **Fatura taslağı** açar (alıcı: folyo cariye aktarıldıysa cari, değilse ödeyen / misafir) | Faturalar → Taslaklar | Faturalar → Faturalanacaklar listesinde bekler; personel oradan keser |
@@ -102,13 +104,17 @@ Yönetim → Aktörler ekranında aktörün açık / kapalı durumunu ve son iş
 | Başlık | Misafir, oda, giriş–çıkış, durum; "Rezervasyon" düğmesi |
 | Pencere sekmeleri | 1, 2, 3… Her pencerenin bakiyesi; saat simgesi "onay bekleyen iptal ya da ödeme var" demektir |
 | Yönlendirme satırı | Hangi kalem tipinin hangi pencereye düştüğü ("Restoran → 2. pencere"); "Yönlendirme" düğmesi |
-| Harcamalar / Ödenen / Bakiye | Seçili pencerenin toplamları |
+| Harcamalar / Ödenen / Bakiye | Seçili pencerenin toplamları. Misafir adına kasadan ödenen para varsa "Ödenen"in altında ayrıca yazar |
+| Türüne göre toplam | Oda, Restoran, Spa… ne kadar tuttu; pencerede birden çok tür varsa çıkar |
 | Vergi özeti | Pencerenin vergi dökümü (oran bazında) |
-| Döküm tablosu | Kalemler işlenme sırasıyla: hizmet günü, açıklama, kaynak, adet × birim, vergi, toplam. İptal edilmiş kalem **üstü çizili**, altında iptal kaydı; başka konaklamadan gelen ya da aktarılan kalemin kaynağı yazar; "iptal onayı bekliyor" rozeti; "daha fazla" ile devam |
-| Ödemeler | Tahsilat / iade / iptal kaydı satırları; durum (İşlendi, Onay bekliyor, Reddedildi); kaynak (Resepsiyon, Ön ödeme, Giriş teminatı); döviz × kur; "İptal iste". Online ödeme linkinden gelen ödeme "Sanal POS" yöntemiyle, alan "payment-gateway" olarak görünür (bkz. Sanal POS bölümü) |
+| Döküm tablosu | Kalemler işlenme sırasıyla: hizmet günü, açıklama, kaynak, adet × birim, vergi, toplam. İptal edilmiş kalem **üstü çizili**, altında iptal kaydı; başka konaklamadan gelen ya da aktarılan kalemin kaynağı yazar; bölünmüş kalemde "Bölünmüş" yazar; "iptal onayı bekliyor" rozeti; "daha fazla" ile devam |
+| Ödemeler | Tahsilat / iade / iptal kaydı satırları; durum (İşlendi, Onay bekliyor, Reddedildi); kaynak (Resepsiyon, Ön ödeme, Giriş teminatı); döviz × kur; "Düzelt / iptal". Online ödeme linkinden gelen ödeme "Sanal POS" yöntemiyle, alan "payment-gateway" olarak görünür (bkz. Sanal POS bölümü) |
 | Teminat şeridi | Girişte alınan nakit / havale teminatı ödeme olarak işlenmemişse "Teminatı işle"; kart provizyonu için "çıkışta kartla tahsil edin" hatırlatması |
 | Eksik oda ücreti uyarısı | Bu konaklamada işlenmemiş gece varsa sayı ve "işle" düğmesi |
-| Düğmeler | Ödeme al · İade · Harcama ekle · Aktar · Böl · Birleştir · Ödeyen · Yönlendirme · Kapat · Yeniden aç · "İptal edilenleri göster" anahtarı |
+| Üst düğmeler | Rezervasyon · **Geceleri peşin işle** · **Harcamaya kapat** (kapalıyken "Harcamaya aç") |
+| Folyo düğmeleri | Ödeme al · **Misafire para iadesi** · **Misafir adına ödeme** · Harcama ekle · Aktar · Yeni folyo · Birleştir · Ödeyen · Yönlendirme · **Ara hesap al** · Folyoyu kapat · Yeniden aç |
+| Döküm (TR) / Döküm (EN) | Hesap dökümünü PDF olarak açar; misafire yazdırıp verirsiniz. "Fatura yerine geçmez" yazar |
+| Kalem düğmeleri | **Böl** (tutarın bir payını ayırır) · **Düzelt / iptal** |
 
 "Bu konaklamanın folyosu yok" görürseniz: folyo misafir giriş yapınca açılır; gelmeden önce depozito ya da ücret işleyecekseniz "Folyo aç" ile şimdi açabilirsiniz.
 
@@ -150,13 +156,13 @@ Oda ücreti **personel tarafından yazılmaz**; gün kapandıkça folyo aktörü
 
 **Dikkat:** oda ücreti elle yazılamaz (tiplerde yoktur); gece gece sistemden gelir. Kapalı folyoya kalem düşmez — önce "Yeniden aç" (yetkili, gerekçeli).
 
-### Kalem iptali (void) ve onay
+### Kalemi düzelt / iptal et (void) ve onay
 
 Kalem **silinmez**; iptal, eksi tutarlı bir **ters kayıt**tır ve iptal günü tarihlidir (kapanmış günün geliri geriye dönük değişmez).
 
 **Adım adım:**
 
-1. Dökümde kalemin yanındaki "İptal iste" → **Hazır gerekçeler** çipi ya da serbest **Gerekçe**.
+1. Dökümde kalemin yanındaki **Düzelt / iptal** → **Hazır gerekçeler** çipi ya da serbest **Gerekçe**.
 2. Gönderince kalem "iptal onayı bekliyor" rozeti alır; istek Yönetim → Onaylar kuyruğuna düşer.
 3. **Başka bir yetkili** onaylar → ters kayıt onaylayan adına işlenir; asıl kalem üstü çizili olur, altında "İptal kaydı" görünür. Reddederse rozet kalkar, kalem olduğu gibi kalır.
 4. Siz kendi isteğinizi onaylayamazsınız; vazgeçmek için **reddedin**.
@@ -171,21 +177,90 @@ Kalem **silinmez**; iptal, eksi tutarlı bir **ters kayıt**tır ve iptal günü
 
 Minibar ve çamaşır fişleri de **silinmez, değişmez**: düzeltme yine folyodaki kalem iptaliyle yapılır.
 
-### Aktar, Böl, Birleştir, Yönlendirme, Ödeyen
+### Aktar, Yeni folyo, Birleştir, Yönlendirme, Ödeyen
 
 **Aktar (transfer):** dökümden kalemleri işaretleyin (iptal edilmiş, iptal kaydı ve onay bekleyen kalem seçilemez) → "Aktar" → hedef: aynı konaklamanın başka penceresi ya da **arama** ile başka konaklamanın açık folyosu (oda no, misafir, onay kodu, şirket). Kalem "doğduğu konaklama"yı hatırlar; hedef dökümde kaynağı yazar.
 
-**Böl (split):** yeni pencere açar; isteğe bağlı **Ödeyen** ve bu pencereye düşecek kalem tiplerinin yönlendirmesi seçilir. En fazla 8 pencere.
+**Yeni folyo (pencere bölme):** yeni pencere açar; isteğe bağlı **Ödeyen** ve bu pencereye düşecek kalem tiplerinin yönlendirmesi seçilir. En fazla 8 pencere.
 
-**Birleştir (merge) — grup hesabı:** "Birleştir" → çoklu arama ile kaynak folyoları seçin → hedef bu folyodur. Kaynakların **bütün kalem ve ödemeleri** hedefe taşınır; kaynak "Birleştirildi" durumuna geçer; kaynak konaklamada o pencereye düşen tipler artık hedefe yönlenir. **Geri alınmaz** — ayırmak için kalemler aktarılarak yeni pencere açılır. Uyarı kutusu "Grup hesabı" bunu söyler.
+**Birleştir (merge) — grup hesabı:** "Birleştir" → çoklu arama ile kaynak folyoları seçin → hedef bu folyodur. Kaynakların **bütün kalem ve ödemeleri** hedefe taşınır; kaynak "Birleştirildi" durumuna geçer; kaynak konaklamada o pencereye düşen tipler artık hedefe yönlenir. **Geri alınmaz** — ayırmak için kalemler aktarılarak yeni pencere açılır. Uyarı kutusu "Grup hesabı" bunu söyler. Grubun odalarını baştan tek hesapta toplayacaksanız birleştirme yerine **grup ana hesabı** açın (aşağıda "Müşteri hesapları"): geri alınabilir ve oda oda uğraştırmaz.
 
 **Yönlendirme:** konaklamanın tiplerini (Oda, Restoran, Minibar, Çamaşır, Spa, Diğer) pencerelere dağıtır; seçilmeyen tip "İlk açık folyo (varsayılan)"a düşer. Sistem kalemleri (gece, ücretler, restoran, minibar, çamaşır, spa) **bu tabloya uyar**; elle harcama seçili pencereye gider. Açık folyosu yoksa yeni pencere açılır.
 
 **Ödeyen:** pencerenin ödeyen adı (şirket / acente) — fatura alıcısının varsayılanı.
 
-**Örnek — şirket odayı öder, misafir ekstraları:** Oda 305, 2 gece 3.000 TL/gece, ABC A.Ş. ödeyecek. Girişte "Böl": 2. pencere, Ödeyen "ABC A.Ş.", yönlendirme **Oda → 2. pencere**; Restoran, Minibar, Spa 1. pencerede kalır. Geceler 2. pencereye yazılır (6.000,00); misafirin minibarı (180,00) ve restoranı (950,00) 1. pencereye. Çıkışta misafir 1.130,00 öder; 2. pencere "Acente / cari" yöntemiyle kapatılır (aşağıda). Çıkış ekranındaki ödenecek tutar misafir için 1.130,00'dır; 6.000 TL misafirin borcuna yazılmaz — ancak 2. pencere **bu konaklamanın** penceresi olduğu için kapanmamış bakiye çıkışı engeller; o yüzden "Acente / cari" ödemesi çıkıştan önce girilir ya da yetkili "bakiyeyle çıkış" yapar.
+**Örnek — şirket odayı öder, misafir ekstraları:** Oda 305, 2 gece 3.000 TL/gece, ABC A.Ş. ödeyecek. Girişte "Yeni folyo": 2. pencere, Ödeyen "ABC A.Ş.", yönlendirme **Oda → 2. pencere**; Restoran, Minibar, Spa 1. pencerede kalır. Geceler 2. pencereye yazılır (6.000,00); misafirin minibarı (180,00) ve restoranı (950,00) 1. pencereye. Çıkışta misafir 1.130,00 öder; 2. pencere "Acente / cari" yöntemiyle kapatılır (aşağıda). Çıkış ekranındaki ödenecek tutar misafir için 1.130,00'dır; 6.000 TL misafirin borcuna yazılmaz — ancak 2. pencere **bu konaklamanın** penceresi olduğu için kapanmamış bakiye çıkışı engeller; o yüzden "Acente / cari" ödemesi çıkıştan önce girilir ya da yetkili "bakiyeyle çıkış" yapar.
+
+### Tek kalemi böl (yüzde ya da tutar)
+
+"Yemeğin yarısını ben, yarısını arkadaşım ödeyecek" diyen misafir için. Dökümde kalemin yanındaki **Böl** → **Yüzde** ya da **Tutar** → ayrılan payın gideceği yer: başka bir açık folyo ya da **yeni folyo** (ödeyen adıyla).
+
+İki parçanın toplamı ve vergisi asıl kaleme kuruşu kuruşuna eşittir; gün ve gelir türü değişmez, yalnız ödeyen değişir. Fazladan bir satır daha girip eskisini iptal etmeniz gerekmez.
+
+**Örnek:** 1.920,00 TL'lik akşam yemeği, %50 → asıl folyoda 960,00, yeni açılan "Ödeyen: Can Er" folyosunda 960,00. Can kendi folyosunu kartla öder, kendi faturasını alır.
+
+**Dikkat:** iptal edilmiş, iptal onayı bekleyen ve eksi tutarlı kalem bölünmez.
+
+### Odayı harcamaya kapat
+
+Misafir hesabını akşamdan kapattı ya da acente yalnız odayı ödüyor: restoranın o odaya yazmaya devam etmesini istemezsiniz.
+
+1. Folyo sayfasının üstünde **Harcamaya kapat** → sebep (Hesabını kapattı, Misafir istedi, Yüksek bakiye, Yalnız oda ücreti karşılanıyor ya da kendi cümleniz) → **Kapat**.
+2. Sayfanın başında "Oda harcamaya kapalı" şeridi ve rezervasyondaki Folyo kartında aynı uyarı çıkar.
+3. Restoranda garson odayı aradığında satır kapalı gelir: "Harcamaya kapalı (Hesabını kapattı); peşin ödeme alın".
+4. Açmak için aynı yerden **Harcamaya aç**.
+
+| Kim | Kapalıyken ne olur |
+| --- | --- |
+| Restoran ve bar | Odaya yazamaz; garson peşin alır |
+| Oda servisi | Sipariş alınır, teslimde kapıda ödeme istenir; portalda misafire "kapıda öder" yazar |
+| Spa | Odaya yazamaz; ekran sebebini söyler, kasadan tahsil edilir |
+| Minibar, çamaşır | Tüketim çoktan olduğu için **yazılır**, ama ön büronun ziline düşer: "Harcamaya kapalı oda 212: minibar yazıldı". Misafirden ayrıca isteyin |
+| Gecelik oda ücreti, planlı hizmet, elle harcama | **Etkilenmez** |
+
+### Planlı hizmetler
+
+Otopark, bebek bakıcısı, yalnız salı ve perşembe verilen özel ders gibi günlere yayılan hizmeti her gün elle yazmayın; bir kez planlayın.
+
+**Nerede:** rezervasyon ayrıntısı → **Planlı hizmetler** kartı → **Hizmet ekle**. **Yetki:** "folyo işleme".
+
+1. **Hizmet** adı, türü (vergisi türden gelir) ve **günlük tutar**.
+2. **Hangi günler?** Her gün ya da seçtiğiniz hafta günleri; ilk ve son gün.
+3. Altta kaç güne denk geldiği ve toplamı yazar: "3 gün: Sal 29, Per 31, Sal 5. Toplam 1.350,00 TRY."
+
+Günü gelen hizmet gece oda ücretiyle birlikte folyoya işlenir. Karttaki gün rozetleri durumu gösterir: **İşlendi**, **İşlenecek**, **Planlı**. **Durdur** kalan günleri keser, işlenmiş günler folyoda kalır. Geçmiş güne plan yazılmaz; unuttuğunuz günü "Harcama ekle" ile girin. Misafir erken ayrılırsa kalmadığı günler işlenmez. Bir konaklamada en fazla 20 planlı hizmet olur.
+
+### Misafir adına ödeme (kasadan)
+
+Misafirin taksisini, çiçeğini ya da eczane alışverişini otel kasasından ödediniz: **Misafir adına ödeme** → ne için, tutar, fiş no → **Kasadan öde**.
+
+- Kasadaki nakit hemen düşer, aynı tutar misafirin hesabına borç yazılır. Misafir çıkışta öder.
+- Bu bir satış değildir: gelire ve faturaya **girmez**, dökümde ayrı satırda "Misafir adına ödenen" olarak görünür.
+- Büyük ödeme eşiğini aşarsa onaya gider. Yanlış girildiyse ödeme satırındaki **Düzelt / iptal** ile geri alınır.
+
+**Örnek:** taksi 250,00 TL. Kasa → Günlük kasa'da nakit satırının "Misafir adına" sütununda −250,00; folyoda bakiye 250,00 artar.
+
+### Çıkıştan önce fatura: ara hesap ve peşin geceler
+
+**Ara hesap al** — misafir uzun kalıyor, bugüne kadarkinin faturasını istiyor:
+
+1. Ödemeyi alın (bakiye sıfır olmalı).
+2. **Ara hesap al**. Folyo kapanır, faturası hemen kesilebilir; yerine yeni bir folyo açılır ve konaklama orada sürer.
+3. Çıkışta yalnız yeni folyo ödenir. Aynı harcama iki faturaya giremez.
+
+**Geceleri peşin işle** — misafir konaklamanın **tamamının** faturasını çıkıştan önce istiyor:
+
+1. **Geceleri peşin işle** → hangi geceye kadar. O gecelerin oda ücreti şimdi folyoya yazılır.
+2. Ödemeyi alın, ardından **Ara hesap al** ile kapatıp faturayı kesin.
+3. Peşin işlenen geceler gün kapanışında bir daha yazılmaz.
+
+Misafir sonra erken ayrılırsa kalmadığı geceler çıkışta eksi kalemle geri alınır; misafire iade edilir, fatura için iade faturası gerekir.
+
+**Örnek:** 7 gece × 4.540,00. İkinci gün "tamamının faturasını şimdi istiyorum" diyen misafir: peşin işle → 31.780,00 → ödeme → ara hesap → fatura. Sonraki günlerde yediği 1.400,00 TL'lik yemek yeni folyoya düşer, çıkışta ayrı faturalanır.
 
 ### Cariye devir (acente / şirket hesabı)
+
+**Kendiliğinden devir:** rezervasyonda ödeme şekli "Acente / cari" ise bölme ve ödeme girme işini siz yapmazsınız. Folyo açılırken **acentenin penceresi** de açılır, oda ücretleri oraya yazılır. Çıkışta bu pencere acentenin carisine geçer ve kapanır; misafirden yalnız kendi penceresindeki ekstralar istenir. Pencerenin altında "Acente öder; çıkışta carisine geçer" yazar. Aşağıdaki elle yol, şirketin ödemesine sonradan karar verilen konaklamalar içindir.
 
 Şirketin ya da acentenin sonradan ödeyeceği pencere, ödeme yöntemi **"Acente / cari"** ile kapatılır (referans: belge no, isteğe bağlı). Bu bir tahsilat satırıdır ama kasaya para girmez; acentenin **cari özeti**nde "cariye aktarılan" tutar ve vadesi gelen kısım (çıkış + vade günü) görünür. Acentenin gerçek ödemesi Ön muhasebe → Cariler'de düşülür. Fatura taslağının alıcısı bu durumda cari olur.
 
@@ -202,9 +277,48 @@ Minibar ve çamaşır fişleri de **silinmez, değişmez**: düzeltme yine folyo
 
 "Yeniden aç" yetkili ve gerekçeli; giriş / çıkış geri alınınca aktör de folyoyu yeniden açar.
 
+## Müşteri hesapları
+
+**Nerede:** Ön büro → **Müşteri hesapları** (`/musteri-hesaplari`). **Yetki:** görmek "folyo görüntüleme", açmak ve düzenlemek "folyo işleme".
+
+**Ne yapar:** otelde kalmadan harcama yapanın hesabını tutar. Restoran ve spa bu hesaba yazar, siz buradan tahsil eder, faturasını kesersiniz. Üç türü vardır:
+
+| Tür | Kime |
+| --- | --- |
+| Kişi | Spa üyesi, bungalovda kalmayan tekne sahibi, düzenli müdavim |
+| Firma | Her öğlen yemek yiyen şirket, ay sonu ödeyen komşu işyeri |
+| Grup ana hesabı | Bir grubun ortak ödediği harcamalar; grup dosyasından açılır |
+
+### Adım adım — yeni hesap
+
+1. **Hesap aç** → Kişi ya da Firma → ad, telefon, e-posta.
+2. İsterseniz **misafir kartına** (kişi) ya da **muhasebedeki carisine** (firma) bağlayın; faturadaki kimlik ve adres oradan gelir.
+3. Hesap `H-0001` gibi bir numara alır. Garson restoranda **Odaya / hesaba yaz → Müşteri hesabı** deyip adı ya da numarayı arar.
+4. Ödemeyi hesabın sayfasından alın: folyo ekranının aynısıdır (Ödeme al, Harcama ekle, Böl, Ara hesap al, Döküm).
+5. Her ay fatura kesecekseniz ay sonunda **Ara hesap al**: o ayın folyosu kapanır, yeni ay yeni folyoda başlar.
+
+**Listede:** Kullanımda / Borcu olan / Kapatılmış görünümleri, tür süzgeci, ad / hesap no / telefon araması ve açık bakiye.
+
+**Hesabı kapat:** restoran ve spa artık yazamaz; geçmiş silinmez, istediğinizde yeniden açılır. Bakiyesi olan hesap kapanmaz.
+
+**Örnek:** "Kaya Mimarlık Ltd." (H-0001). 27 Aralık öğle yemeği 960,00 TL "hesaba yaz" ile düşer. Ay sonunda bakiye 14.300,00; firma havale yapar → Ödeme al → Ara hesap al → tek fatura.
+
+### Grup ana hesabı
+
+Kongre firması odaları ve öğle yemeklerini ödüyor, minibar misafirin kendisinde: grubun **ana hesabını** açın.
+
+- **Yeni grupta:** rezervasyon formunda **Grup ana hesabı aç** kutusu → grubun ödeyecekleri (Oda, Restoran, Minibar, Çamaşırhane, Spa, Diğer).
+- **Var olan grupta:** Rezervasyonlar → Gruplar → grup dosyası → **Ana hesap aç**.
+
+Seçtiğiniz türler bütün odalardan tek hesaba düşer, kalanı odanın kendi folyosunda durur. Misafir çıkışta yalnız kendi harcamasını öder. Gruba sonradan eklenen oda da kendiliğinden bağlanır.
+
+**Harcamaları değiştir** bundan sonrası için geçerlidir; işlenmiş kalemler yerinde kalır (gerekirse folyo ekranından **Aktar**). **Yönlendirmeyi kaldır** odaları kendi hesabına döndürür, ana hesaptaki kalemlere dokunmaz.
+
+**Örnek:** "Aktif Turizm Kongresi", 40 oda × 2 gece × 2.500,00 = 200.000,00 ana hesaba. 40 misafirin 40 ayrı oda faturası yerine firmaya tek fatura; 112 numaradaki misafirin 340,00 TL minibarını misafir öder.
+
 ## Ödemeler
 
-**Nerede:** konaklama folyosunda "Ödeme al" / "İade"; rezervasyon ayrıntısında "Ön ödeme al" (gelmeden önce); çıkış penceresinde "Ödeme al"; giriş penceresinde teminat.
+**Nerede:** konaklama folyosunda "Ödeme al" / "Misafire para iadesi"; rezervasyon ayrıntısında "Ön ödeme al" (gelmeden önce); çıkış penceresinde "Ödeme al" ve fazla ödeme varsa "Misafire para iadesi"; giriş penceresinde teminat.
 
 **Yetki:** tahsilat, ön ödeme, teminatı işleme "ödeme alma" (resepsiyon, müdür, muhasebe); iade ve ödeme iptali istemek "iade" (aynı roller; onaylayamaz); karar "onay verme" ve isteyenden farklı biri.
 
@@ -246,15 +360,15 @@ Ayarlar → Genel parametreler → **Ödeme onayı** eşiği (0 = onay yok; vars
 
 **Örnek:** Misafir 200 EUR nakit öder; günün kuru 1 EUR = 36,50 TL. Folyoya 7.300,00 TL girer; ödeme satırı "200,00 EUR × 36,50" yazar ve kendi kurunu saklar — kur tablosu sonradan değişse ödeme değişmez. Kasa raporunda nakit EUR kendi para biriminde (200 EUR) sayılır. Kur 3 günden eskiyse ödeme alınamaz: önce Kasa → Döviz kurları'ndan günün kurunu girin (ya da TCMB'den çekin; aşağıda "TCMB'den otomatik kur").
 
-### İade
+### Misafire para iadesi
 
 İade **her zaman onaylıdır**. Sınır: folyonun işlenmiş net ödemesi − bekleyen iadeler (alınmamış para iade edilmez). Voucher iade edilmez. İadesi yapılmış paranın ödemesi sonradan iptal edilemez.
 
-**Adım adım:** "İade" → yöntem, tutar (sınır gösterilir), referans, gerekçe → Onay bekliyor → yetkili onaylar → eksi satır işlenir, kasa raporunda "İade" sütununa düşer.
+**Adım adım:** "Misafire para iadesi" (folyoda ya da çıkış penceresinde) → yöntem, tutar (sınır gösterilir), referans, gerekçe → Onay bekliyor → yetkili onaylar → eksi satır işlenir, kasa raporunda "İade" sütununa düşer.
 
 ### Ödeme iptali (hatalı giriş)
 
-Ödeme **silinmez**. Yanlış tutar / yanlış folyo için ödeme satırındaki "İptal iste" → gerekçe → onay → **İptal kaydı** (asıl satırın tersi) işlenir; kasa etkisi parayı alanın kasasına yazılır. Misafire geri verilen para iptal değil **iade**dir.
+Ödeme **silinmez**. Yanlış tutar / yanlış folyo için ödeme satırındaki "Düzelt / iptal" → gerekçe → onay → **İptal kaydı** (asıl satırın tersi) işlenir; kasa etkisi parayı alanın kasasına yazılır. Misafire geri verilen para iptal değil **iade**dir.
 
 ### Ön ödeme ve giriş teminatı
 
@@ -272,9 +386,9 @@ Ayarlar → Genel parametreler → **Ödeme onayı** eşiği (0 = onay yok; vars
 | --- | --- |
 | İş günü | Hangi günün kasası (varsayılan bugün; geçmiş gün seçilebilir) |
 | Yalnızca benim aldıklarım | Çekmece sahibi bazında süzgeç (iptal kaydı da asıl alanın kasasında) |
-| Toplam tablosu | Yöntem × döviz: Tahsilat / İade / İptal / **Net** |
+| Toplam tablosu | Yöntem × döviz: Tahsilat / İade / **Misafir adına** (kasadan misafir için ödenen; o gün varsa çıkar) / İptal / **Net** |
 | Onay bekleyenler | Henüz deftere girmemiş ödemeler (para çekmecede) |
-| Hareketler | Son işlenen önce; süzgeç: yöntem, tür (Tahsilat / İade / İptal kaydı), kaynak (Konaklama / Etkinlik / Restoran / Spa) |
+| Hareketler | Son işlenen önce; süzgeç: yöntem, tür (Tahsilat / İade / Misafir adına ödeme / İptal kaydı), kaynak (Konaklama / Etkinlik / Restoran / Spa) |
 
 Kasa canlıdır; yoğun saatte seyrek tazelenir.
 
@@ -832,6 +946,12 @@ Büyük tutar eşiği aşıldı; satır "Onay bekliyor". Onaylanana kadar bakiye
 **Misafir çıktı, sonra minibar fişi geldi; folyo kapalı.**
 Aktör yeni folyo açmaz; Görevler ekranına "Folyo" görevi düşer. Misafiri arayıp kartından tahsil (fiyatı folyoya yazmak için folyoyu yetkili yeniden açar, kalemi işler, ödemeyi alır, kapatır) ya da ikram kararı (görevi "gerek kalmadı" ile gerekçeli kapatın).
 
+**Misafir gelmeden faturasını istiyor / çıkıştan önce hepsini istiyor.**
+Geceleri peşin işle → ödeme → Ara hesap al → fatura. Aynı gece ikinci kez yazılmaz.
+
+**Restoran misafirin odasına yazamıyor.**
+Oda harcamaya kapatılmıştır; folyo sayfasının üstünde sebebi ve kapatanı yazar. **Harcamaya aç** ile açın ya da peşin alın.
+
 **Şirket ödeyecek; misafiri nasıl çıkarırım?**
 Şirket penceresini "Acente / cari" yöntemiyle kapatın (belge no) — kasaya para girmez, cari takibe düşer; sonra çıkış. Ya da yetkili "Bakiyeyle çıkış yap" + gerekçe.
 
@@ -855,8 +975,9 @@ Folyo kapanmamıştır (bakiye ya da bekleyen onay) ya da aktör kapalıdır. Fa
 - **Kur yazmaya çalışmak.** Form kur almaz; kur tablosundan gelir. Gün kuru girilmemişse önce Kasa → Döviz kurları.
 - **Kart numarasını referansa / nota yazmak.** Reddedilir (PCI). Slip / provizyon numarası yazın.
 - **Online ödeme linkiyle gelen parayı ayrıca "Ödeme al" ile girmek.** Sanal POS ödemesi folyoya kendiliğinden düşer; elle girilen ikinci kayıt bakiyeyi yanlış eksiye düşürür. Link "Ödeme sürüyor" ya da "folyoya yazılamadı" diyorsa bekleyin; iş kendisi yazar.
-- **İade yerine ödeme iptali (ya da tersi) istemek.** Misafire geri verilen para **iade**; yanlış girilen satır **iptal**. İadesi yapılmış ödeme iptal edilemez.
-- **Grup folyolarını birleştirip sonra ayırmaya çalışmak.** Birleştirme geri alınmaz; önce bölme / yönlendirmeyle planlayın.
+- **İade yerine ödeme iptali (ya da tersi) istemek.** Misafire geri verilen para **Misafire para iadesi**; yanlış girilen satır **Düzelt / iptal**. İadesi yapılmış ödeme iptal edilemez.
+- **Grup folyolarını birleştirip sonra ayırmaya çalışmak.** Birleştirme geri alınmaz; grubu baştan **ana hesapla** kurun.
+- **Misafirin taksisini "Harcama ekle" ile yazmak.** Kasadaki eksik para açıklanmaz, üstüne otelin satışı gibi faturaya girer. **Misafir adına ödeme** kullanın.
 - **Fatura kesilmiş folyoyu yeniden açmaya çalışmak.** Engellidir; önce fatura iptali (onaylı).
 - **Minibar fişini "düzeltmek" için yeni fiş kesmek.** Fiş değişmez; yanlış fişin kalemini folyodan iptal ettirin. Aynı odaya 24 saat içinde ikinci sayım uyarısını ciddiye alın.
 - **Çamaşırı teslim etmeden "Hazır"da bırakmak.** Ücret teslimde yazılır; misafir çıkarsa çıkış penceresi uyarır, ücret kaçar ya da geç kalem olur.

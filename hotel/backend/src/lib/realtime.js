@@ -37,6 +37,7 @@ import {
   HOUSEKEEPING_EVENTS,
   LOST_ITEM_EVENTS,
   FOLIO_EVENTS,
+  GUEST_CARD_EVENTS,
   LIVE_VIEW_EVENTS,
   PAYMENT_EVENTS,
   MANUAL_TASK_EVENTS,
@@ -225,7 +226,8 @@ export const ACTIVITY_CHANNEL = 'activity.changed';
  */
 const CHANNEL_EVENTS = Object.freeze({
   // Günlük durum bu kanalı dinler: tahminin eşikleri değişince açık ekranlar da yeniden işaretler.
-  [INVENTORY_CHANNEL]: [...LIVE_VIEW_EVENTS, ...FORECAST_EVENTS],
+  // Misafir işareti (VIP, sorunlu, sadık) oda planındaki barlarda görünür.
+  [INVENTORY_CHANNEL]: [...LIVE_VIEW_EVENTS, ...FORECAST_EVENTS, ...GUEST_CARD_EVENTS],
   [MESSAGING_CHANNEL]: MESSAGING_CHANGED_EVENTS,
   [REQUESTS_CHANNEL]: REQUESTS_CHANGED_EVENTS,
   [NOTIFICATIONS_CHANNEL]: NOTIFICATIONS_CHANGED_EVENTS,
@@ -389,6 +391,8 @@ export function registerRealtimeBridge(io, logger = console) {
         notificationId: payload.notificationId ?? null,
         approvalId: payload.approvalId ?? null,
         folioId: payload.folioId ?? null,
+        // Müşteri hesabı (paket B): hesap ekranı yalnız kendi folyosunun haberiyle tazelenir.
+        houseAccountId: payload.houseAccountId ?? null,
         waitlistId: payload.waitlistId ?? null,
         taskId: payload.taskId ?? null,
         // Kayıp eşya (modül 21): eşya ekranı yalnızca kendi eşyasının haberiyle tazelenir.

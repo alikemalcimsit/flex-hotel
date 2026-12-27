@@ -2,19 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
+  MARKET_SEGMENTS,
   RESERVATION_COUNT_CAP,
   RESERVATION_SOURCES,
   RESERVATION_STATUSES,
   RESERVATION_VIEWS,
 } from '@hotelos/hotel-contracts';
-import { Badge, Button, Input, Select } from '@hotelos/ui';
+import { Badge, Button, Icon, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
+import { SharersLine } from '../../components/SharersLine.jsx';
+import { AlertCountBadge, StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { reservationKeys } from '../../lib/reservations.js';
 import { RESERVATIONS_CHANNEL } from '../../lib/socket.js';
+import { segmentLabel } from '../../lib/stayProfile.js';
 import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
 import { RESERVATION_STATUS_TONES, partyLabel, sourceLabel, statusLabel } from './reservationTheme.js';
@@ -32,6 +36,8 @@ const PARAMS = Object.freeze({
   search: 'q',
   status: 'durum',
   source: 'kaynak',
+  segment: 'bolum',
+  vip: 'vip',
   roomTypeId: 'tip',
   from: 'baslangic',
   to: 'bitis',
@@ -53,6 +59,8 @@ function readFilters(params) {
     search: pick(PARAMS.search),
     status: pick(PARAMS.status, RESERVATION_STATUSES),
     source: pick(PARAMS.source, RESERVATION_SOURCES),
+    segment: pick(PARAMS.segment, MARKET_SEGMENTS),
+    vip: params.get(PARAMS.vip) === '1',
     roomTypeId: pick(PARAMS.roomTypeId),
     from: day(PARAMS.from),
     to: day(PARAMS.to),
@@ -73,6 +81,7 @@ export function ReservationListTab() {
   const t = useT();
   const statusOptions = [{ value: ALL, label: t('reservations.list.allStatuses') }, ...RESERVATION_STATUSES.map((value) => ({ value, label: statusLabel(value) }))];
   const sourceOptions = [{ value: ALL, label: t('reservations.list.allSources') }, ...RESERVATION_SOURCES.map((value) => ({ value, label: sourceLabel(value) }))];
+  const segmentOptions = [{ value: ALL, label: t('stay.list.allSegments') }, ...MARKET_SEGMENTS.map((value) => ({ value, label: segmentLabel(value) }))];
   const can = useCan();
   const canManage = can(PERMISSIONS.RESERVATIONS_MANAGE);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,6 +127,8 @@ export function ReservationListTab() {
           search: filters.search || undefined,
           status: filters.status || undefined,
           source: filters.source || undefined,
+          segment: filters.segment || undefined,
+          vip: filters.vip || undefined,
           roomTypeId: filters.roomTypeId || undefined,
           from: filters.from || undefined,
           to: filters.to || undefined,
@@ -129,7 +140,7 @@ export function ReservationListTab() {
     refetchInterval: isLive ? false : OFFLINE_REFRESH_MS,
   });
 
-  const filtersActive = [filters.search, filters.status, filters.source, filters.roomTypeId, filters.from, filters.to].some(Boolean);
+  const filtersActive = [filters.search, filters.status, filters.source, filters.segment, filters.vip, filters.roomTypeId, filters.from, filters.to].some(Boolean);
   const meta = query.data?.meta;
 
   const columns = [
@@ -146,9 +157,14 @@ export function ReservationListTab() {
       key: 'guest',
       header: t('reservations.list.colGuest'),
       render: (row) => (
-        <span className="flex flex-col">
-          <span className="font-semibold">{row.guest?.name ?? '—'}</span>
+        <span className="flex min-w-40 flex-col">
+          <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+            {row.guest?.name ?? '—'}
+            <StandingBadges standing={row.standing} />
+            <AlertCountBadge count={row.alertCount} />
+          </span>
           {row.group && <span className="text-xs text-ink-muted">{t('reservations.detail.groupName', { name: row.group.name })}</span>}
+          <SharersLine sharers={row.sharers} />
         </span>
       ),
     },
@@ -191,6 +207,7 @@ export function ReservationListTab() {
         <span className="block text-xs text-ink-muted">
           {sourceLabel(row.source)}
           {row.agency && <span className="block font-semibold text-ink-soft">{row.agency.name}</span>}
+          {row.voucherNo && <span className="block font-mono">{row.voucherNo}</span>}
         </span>
       ),
     },
@@ -253,6 +270,14 @@ export function ReservationListTab() {
           options={sourceOptions}
           className="w-full sm:w-44"
         />
+        <Select
+          label={t('stay.field.segment')}
+          name="bolum"
+          value={filters.segment}
+          onChange={(event) => updateParams({ [PARAMS.segment]: event.target.value })}
+          options={segmentOptions}
+          className="w-full sm:w-44"
+        />
         <Input
           label={t('reservations.list.from')}
           name="baslangic"
@@ -270,6 +295,17 @@ export function ReservationListTab() {
           onChange={(event) => updateParams({ [PARAMS.to]: event.target.value })}
           className="w-full sm:w-44"
         />
+        <button
+          type="button"
+          aria-pressed={filters.vip}
+          onClick={() => updateParams({ [PARAMS.vip]: filters.vip ? null : '1' })}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${
+            filters.vip ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-ink'
+          }`}
+        >
+          <Icon name="star" className="size-3.5" />
+          {t('stay.list.onlyVip')}
+        </button>
         {filtersActive && (
           <Button
             variant="ghost"
@@ -280,6 +316,8 @@ export function ReservationListTab() {
                 [PARAMS.search]: null,
                 [PARAMS.status]: null,
                 [PARAMS.source]: null,
+                [PARAMS.segment]: null,
+                [PARAMS.vip]: null,
                 [PARAMS.roomTypeId]: null,
                 [PARAMS.from]: null,
                 [PARAMS.to]: null,

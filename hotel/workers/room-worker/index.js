@@ -25,7 +25,7 @@ class RoomWorker extends BaseWorker {
   /**
    * @param {{
    *   autoAssignRoom: (hotelId: string, reservationId: string) => Promise<{ assigned: boolean, alreadyAssigned?: boolean, room?: { id: string, number: string }, reason?: string }>,
-   *   applySystemRoomState: (hotelId: string, roomId: string, state: { occupancy?: string, housekeepingStatus?: string }, reason: string) => Promise<unknown>,
+   *   applySystemRoomState: (hotelId: string, roomId: string, state: { occupancy?: string, housekeepingStatus?: string }, reason: string, options?: { departedReservationId?: string }) => Promise<{ stillOccupied?: boolean } | unknown>,
    * }} service
    * @param {object} deps BaseWorker bağımlılıkları
    */
@@ -89,19 +89,23 @@ class RoomWorker extends BaseWorker {
         /**
          * Misafir çıktı: oda boş **ve kirli**. Yalnızca "boş" yapmak, temizlenmemiş
          * odayı bir sonraki misafire hazır gösterirdi; housekeeping (modül 14)
-         * kirli odadan devralır.
+         * kirli odadan devralır. Oda paylaşılıyor ve arkadaşı hâlâ içerideyse
+         * oda dolu kalır.
          */
         'guest.checked_out': async (payload) => {
+          let result;
           try {
-            await service.applySystemRoomState(
+            result = await service.applySystemRoomState(
               payload.hotelId,
               payload.roomId,
               { occupancy: 'VACANT', housekeepingStatus: 'DIRTY' },
               'Misafir çıkış yaptı',
+              { departedReservationId: payload.reservationId },
             );
           } catch (error) {
             throw markBusinessErrorsFinal(error);
           }
+          if (result?.stillOccupied) return { message: 'Oda arkadaşı hâlâ içeride; oda dolu kaldı' };
           return { message: 'Oda boş ve kirli olarak işaretlendi' };
         },
 
@@ -110,16 +114,19 @@ class RoomWorker extends BaseWorker {
          * yine boş. Kat hizmeti durumuna dokunulmaz (oda girişten önce neyse o).
          */
         'guest.check_in_reverted': async (payload) => {
+          let result;
           try {
-            await service.applySystemRoomState(
+            result = await service.applySystemRoomState(
               payload.hotelId,
               payload.roomId,
               { occupancy: 'VACANT' },
               `Giriş geri alındı: ${payload.reason}`,
+              { departedReservationId: payload.reservationId },
             );
           } catch (error) {
             throw markBusinessErrorsFinal(error);
           }
+          if (result?.stillOccupied) return { message: 'Oda arkadaşı hâlâ içeride; oda dolu kaldı' };
           return { message: 'Oda yeniden boş olarak işaretlendi' };
         },
 

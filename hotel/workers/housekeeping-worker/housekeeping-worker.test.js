@@ -26,6 +26,7 @@ function makeHarness({ service = {}, isEnabled = async () => true } = {}) {
         calls.created.push({ hotelId, type: 'GUEST_REQUEST', ...input });
         return { created: true, task: { id: TASK } };
       },
+      roomStillOccupied: async () => false,
       cancelOpenCheckoutTasks: async (hotelId, roomId, reason) => {
         calls.cancelled.push({ hotelId, roomId, reason });
         return { cancelled: 1 };
@@ -51,6 +52,14 @@ function makeHarness({ service = {}, isEnabled = async () => true } = {}) {
 
   return { worker, calls };
 }
+
+describe('oda paylaşımı', () => {
+  it('oda arkadaşı içerideyken çıkış temizliği açılmaz', async () => {
+    const { worker, calls } = makeHarness({ service: { roomStillOccupied: async () => true, createCleaningTask: async () => { throw new Error('çağrılmamalı'); } } });
+    await worker.handle({ hotelId: HOTEL, roomId: ROOM, reservationId: REQUEST }, envelope('guest.checked_out'));
+    assert.match(calls.activity.at(-1).message, /çıkış temizliği açılmadı/);
+  });
+});
 
 describe('manifest', () => {
   it('dinlediği ve yayınladığı event\'leri beyan eder', () => {

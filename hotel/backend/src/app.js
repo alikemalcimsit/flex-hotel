@@ -78,6 +78,7 @@ import { manualTaskRoutes } from './modules/manual-tasks/routes.js';
 import { approvalCacheStats } from './modules/approvals/service.js';
 import { registerApprovalSubscribers, setApprovalSubscriberLogger } from './modules/approvals/subscribers.js';
 import { folioRoutes } from './modules/folios/routes.js';
+import { houseAccountRoutes } from './modules/house-accounts/routes.js';
 import { registerFolioSubscribers } from './modules/folios/subscribers.js';
 import { housekeepingRoutes } from './modules/housekeeping/routes.js';
 import { registerHousekeepingSubscribers } from './modules/housekeeping/subscribers.js';
@@ -461,6 +462,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(actorRoutes, { prefix: '/actors' });
   await app.register(dashboardRoutes, { prefix: '/dashboard' });
   await app.register(folioRoutes, { prefix: '/folios' });
+  await app.register(houseAccountRoutes, { prefix: '/house-accounts' });
   await app.register(paymentRoutes, { prefix: '/payments' });
   await app.register(exchangeRateRoutes, { prefix: '/exchange-rates' });
   await app.register(exchangeRateSettingsRoutes, { prefix: '/exchange-rates' });

@@ -7,6 +7,7 @@ import { PAYMENT_KIND_LABELS, PAYMENT_SOURCE_LABELS, PAYMENT_STATUS_LABELS } fro
 import { PERMISSIONS } from './permissions.js';
 import { REPORT_PERIOD_PRESETS } from './report-chat.js';
 import { RESERVATION_SOURCE_LABELS } from './reservations.js';
+import { MARKET_SEGMENT_LABELS, VIP_LEVEL_LABELS } from './stay-profile.js';
 
 /**
  * Rapor tasarımcısı (modül 26) sözleşmesi.
@@ -54,10 +55,14 @@ export const DESIGNER_COLUMNS = Object.freeze({
     text('confirmationCode', 'Onay kodu'),
     enumOf('status', 'Durum', RESERVATION_STATUS_LABELS),
     enumOf('source', 'Kaynak', RESERVATION_SOURCE_LABELS),
+    enumOf('marketSegment', 'Pazar bölümü', MARKET_SEGMENT_LABELS),
+    // Seviye bir ad, sayı değil: toplamı ya da ortalaması anlamsız olurdu.
+    enumOf('vipLevel', 'VIP seviyesi', VIP_LEVEL_LABELS),
     text('guestName', 'Misafir'),
     text('roomTypeName', 'Oda tipi'),
     text('roomNumber', 'Oda'),
     text('agencyName', 'Acente'),
+    text('voucherNo', 'Voucher no'),
     enumOf('boardType', 'Pansiyon', BOARD_TYPE_LABELS),
     date('checkIn', 'Giriş'),
     date('checkOut', 'Çıkış'),

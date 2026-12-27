@@ -16,6 +16,7 @@ import {
 import { NotFoundError } from '../../lib/errors.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { sqlTimestamp } from '../../lib/sql-time.js';
+import { CHARGE_BLOCK_SELECT } from '../folios/stay-extras.js';
 import { prepSlots } from './room-service-rules.js';
 import { checkBalance } from './rules.js';
 import { hotelContext, iso, loadPosSettings, money, prisma } from './shared.js';
@@ -69,7 +70,7 @@ const CARD_SELECT = Object.freeze({
   trayCollectedAt: true,
   updatedAt: true,
   outlet: { select: { name: true } },
-  reservation: { select: { status: true, room: { select: { number: true } } } },
+  reservation: { select: { status: true, ...CHARGE_BLOCK_SELECT, room: { select: { number: true } } } },
 });
 
 /**
@@ -92,6 +93,8 @@ function toCard(row, now) {
     /** Konaklama sipariş sonrası oda değiştirdiyse şimdiki oda (teslim oraya). */
     movedTo: active && currentRoom && currentRoom !== row.roomNumber ? currentRoom : null,
     stayActive: row.reservation?.status === 'CHECKED_IN',
+    /** Oda harcamaya kapalıysa sebebi: ücret kapıda alınır, odaya yazılamaz. */
+    chargesBlocked: active && row.reservation?.chargesBlockedAt ? row.reservation.chargesBlockedReason : null,
     guestName: row.guestName,
     covers: row.covers,
     note: row.note,

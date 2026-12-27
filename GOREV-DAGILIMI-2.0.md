@@ -30,6 +30,7 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 | 96 Dış muhasebe aktarımı | Bitti (Ali · 14 Ara 2026; kullanıcı öne aldı). Logo ve Mikro biçimi örnek dosya bekliyor; Luca / Netsis ilk aktarımda doğrulanacak |
 | 70 Kesintisiz çalışma | Sürüyor (Ali): sürekli yedek (aynı sunucu), aylık tatbikat, kurtarma kitabı, platformda Sistem sağlığı + alarm, tahliye listesi, çevrimdışı ön büro canlıda. Kalan: iki süreç (+ yedek sunucu) |
 | 71 Güvenlik ve kimlik | Sürüyor (Ahmet): 1. parça giriş güvenliği (2FA, oturumlar, hesap kilidi, yeniden doğrulama, şifremi unuttum) main'de. **Canlıya almadan önce** sunucuda `SETTINGS_SECRET_KEY` tanımlı olmalı; "Şifremi unuttum" için `PLATFORM_SMTP_URL` ve `PLATFORM_MAIL_FROM` doldurulmalı (23 Aralık'ta boştu); ortak demo yönetici hesabı 14 gün sonra kurulum ister (o otelde Ayarlar → Güvenlik'ten rolü kapatın). 2. parça (destek erişimi, platform hesabına 2FA, güvenlik olayları ve uyarılar) yazıldı, 24 Aralık. **Ali'ye:** bu parça canlıya çıkınca platform hesabına ilk girişte telefonla iki adımlı giriş kurulur (2 dk), açık platform oturumları bir kez düşer. Kalan: 3) KVKK + SSO |
+| 107 Otelci geri bildirimi | Bitti (Ahmet): A rezervasyon kartı ve misafir, B folyo ve çıkış, C kongre, satış ve panel. Açık kalan: vergi muafiyeti (mali müşavir cevabı bekleniyor) ve 71'in KVKK parçasıyla birleşince eklenecek alanlar |
 | 73, 74–95, 97–104 | Başlanmadı |
 
 ## Sıradaki işler
@@ -40,7 +41,8 @@ başlamadan önce okur. Ayrıntılı maddeler [GOREVLER.md](GOREVLER.md)'de, mim
 |---|---|---|---|
 | 1 | **69 kalanları** | Aşağıdaki liste | Ahmet · 11 Ara 2026 |
 | 2 | **71 Güvenlik ve kimlik** | 2FA, SSO, oturumlar, socket kimliği, destek erişimi, KVKK altyapısı. 72, 77–79, 94 ve 100 buna bağlı | Ahmet · 23 Ara 2026 (3 parça: giriş güvenliği → destek erişimi + güvenlik olayları → KVKK + SSO) |
-| 3 | **73 Mobil temel** | PWA kabuk, anlık bildirim, çevrimdışı kuyruk. 75 ve Ali'nin 76'sı buna bağlı | |
+| 3 | **107 Otelci geri bildirimi** | Bitti. **Ali'ye:** VIP seviyesi 80'den öne alındı, 80 başlarken 107'nin notunu okuyun; bir oda artık iki rezervasyona ait olabilir (`shareId`), oda sayan sorgular paylaşımı bir kez saymalı | Ahmet · 26 Ara 2026 |
+| 4 | **73 Mobil temel** | PWA kabuk, anlık bildirim, çevrimdışı kuyruk. 75 ve Ali'nin 76'sı buna bağlı | |
 
 **69** (`modules/migration` Ahmet'te): kontrat ve yeni acente kartı aktarımı, kesme günü (kanal duraklatma + tam
 senkron, delta), para birimi, ölçek ölçümü yapıldı (ayrıntı GOREVLER 69 durum notunda). Oda / oda tipi kurulum

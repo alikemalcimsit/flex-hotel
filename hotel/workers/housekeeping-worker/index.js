@@ -36,6 +36,7 @@ class HousekeepingWorker extends BaseWorker {
    *   createRequestTask: (hotelId: string, input: { requestId: string, roomId: string, priority: string }) => Promise<{ created: boolean, task: object | null }>,
    *   cancelOpenCheckoutTasks: (hotelId: string, roomId: string, reason: string) => Promise<{ cancelled: number }>,
    *   applySystemRoomState: (hotelId: string, roomId: string, state: { housekeepingStatus?: string }, reason: string) => Promise<unknown>,
+   *   roomStillOccupied: (hotelId: string, roomId: string, reservationId: string) => Promise<boolean>,
    *   completeGuestRequest: (hotelId: string, requestId: string, note: string) => Promise<unknown>,
    * }} service
    * @param {object} deps BaseWorker bağımlılıkları
@@ -44,10 +45,16 @@ class HousekeepingWorker extends BaseWorker {
     super(
       housekeepingWorkerManifest,
       {
-        /** Misafir çıktı: oda satışa dönecek, öncelikli çıkış temizliği açılır. */
+        /**
+         * Misafir çıktı: oda satışa dönecek, öncelikli çıkış temizliği açılır. Oda paylaşılıyor ve arkadaşı hâlâ
+         * içerideyse oda satışa dönmez: temizlik son çıkana kalır.
+         */
         'guest.checked_out': async (payload) => {
           let result;
           try {
+            if (await service.roomStillOccupied(payload.hotelId, payload.roomId, payload.reservationId)) {
+              return { message: 'Oda arkadaşı hâlâ içeride; çıkış temizliği açılmadı' };
+            }
             result = await service.createCleaningTask(payload.hotelId, {
               roomId: payload.roomId,
               type: 'CHECKOUT_CLEAN',

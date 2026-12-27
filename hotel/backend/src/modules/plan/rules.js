@@ -156,9 +156,26 @@ export function buildRoomSegments({ rooms, reservations, blocks, segments = [], 
   for (const row of byRoom.values()) {
     row.reservations.sort((a, b) => a.startIndex - b.startIndex);
     row.blocks.sort((a, b) => a.startIndex - b.startIndex);
+    assignLanes(row.reservations);
   }
 
   return byRoom;
+}
+
+/**
+ * Üst üste binen barlara alt satır verir (oda paylaşımı, paket C: iki misafir aynı gecelerde aynı odada). Paylaşım yoksa
+ * hepsi 0'dır.
+ * @param {Array<{ startIndex: number, span: number, lane?: number }>} bars başlangıç sırasıyla
+ */
+function assignLanes(bars) {
+  /** @type {number[]} her alt satırın dolu olduğu son gece */
+  const laneEnds = [];
+  for (const bar of bars) {
+    let lane = laneEnds.findIndex((end) => end <= bar.startIndex);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = bar.startIndex + bar.span;
+    bar.lane = lane;
+  }
 }
 
 /**
@@ -188,12 +205,14 @@ function countsNight(reservation, nightTime, businessTime) {
  * - `sold`: o geceyi satılmış sayan konaklama (dolu + oda bekleyen; bkz.
  *   `countsSoldNight`). Geçmiş gecelerde yalnızca gerçekleşen konaklama:
  *   çıkış yapan dahil (dünün doluluğu sonradan düşmez), gelmeyen hariç.
+ * - Oda paylaşımı (paket C): aynı odadaki rezervasyonlar gecede **bir** satılmış oda sayılır; giriş, çıkış ve konaklayan
+ *   sayıları rezervasyon sayısıdır.
  * - `sellable`: toplam oda − arızalı (hizmet dışı odalar satışta sayılır).
  * - `occupancyPct`: sold / sellable.
  *
  * @param {{
  *   totalRooms: number,
- *   reservations: Array<{ id: string, roomId: string | null, checkIn: Date | string, checkOut: Date | string, roomSince?: Date | string | null, status: string }>,
+ *   reservations: Array<{ id: string, roomId: string | null, checkIn: Date | string, checkOut: Date | string, roomSince?: Date | string | null, status: string, shareId?: string | null }>,
  *   blocks: Array<{ roomId: string, type?: string, startDate: Date | string, endDate?: Date | string | null }>,
  *   segments?: Array<{ reservationId: string, roomId: string, startDate: Date | string, endDate: Date | string }>,
  *   from: Date | string,
@@ -213,8 +232,10 @@ export function summarizeDays({ totalRooms, reservations, blocks, segments = [],
   const arrivalsDone = zeros();
   const departures = zeros();
   const departuresDone = zeros();
+  const staying = zeros();
   const sold = zeros();
   const unassigned = zeros();
+  const sharesSold = sets();
   const roomsTaken = sets();
   const outOfOrder = sets();
   const outOfService = sets();
@@ -263,6 +284,11 @@ export function summarizeDays({ totalRooms, reservations, blocks, segments = [],
       const time = nightTime(position);
       if (!countsNight(reservation, time, businessTime)) continue;
 
+      staying[position] += 1;
+      if (reservation.shareId) {
+        if (sharesSold[position].has(reservation.shareId)) continue;
+        sharesSold[position].add(reservation.shareId);
+      }
       sold[position] += 1;
       if (reservation.roomId && time >= openStart) {
         roomsTaken[position].add(reservation.roomId);
@@ -294,7 +320,7 @@ export function summarizeDays({ totalRooms, reservations, blocks, segments = [],
       arrivalsDone: arrivalsDone[position],
       departures: departures[position],
       departuresDone: departuresDone[position],
-      stayovers: Math.max(0, sold[position] - arrivals[position]),
+      stayovers: Math.max(0, staying[position] - arrivals[position]),
       sold: sold[position],
       occupied: sold[position] - unassigned[position],
       unassigned: unassigned[position],

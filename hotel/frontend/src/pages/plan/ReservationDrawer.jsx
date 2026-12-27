@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Button, Icon, Spinner } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { HousekeepingBadge, OccupancyBadge } from '../../components/RoomStateBadges.jsx';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { folioPath } from '../../lib/folios.js';
@@ -106,6 +107,7 @@ export function ReservationDrawer({ reservationId, canOperate, onClose, onChange
               </Badge>
             )}
             <Badge dot={false}>{detail.roomType.code}</Badge>
+            <StandingBadges standing={detail.standing} />
           </div>
 
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -153,6 +155,13 @@ export function ReservationDrawer({ reservationId, canOperate, onClose, onChange
               )}
             </Field>
           </dl>
+
+          {detail.sharers.length > 0 && (
+            <p className="flex items-center gap-2 text-sm text-ink-soft">
+              <Icon name="users" className="size-4 shrink-0" />
+              {t('stay.share.with', { names: detail.sharers.join(', ') })}
+            </p>
+          )}
 
           {detail.room && (
             <div className="flex flex-wrap items-center gap-2 rounded-panel border border-line bg-surface-muted px-4 py-3">

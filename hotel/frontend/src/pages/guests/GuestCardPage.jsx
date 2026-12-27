@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ID_DOCUMENT_TYPE_LABELS, SUGGESTED_GUEST_TAGS, guestCardUpdateSchema, maskIdNumber } from '@hotelos/hotel-contracts';
+import { ID_DOCUMENT_TYPE_LABELS, SUGGESTED_GUEST_TAGS, guestCardUpdateSchema, hasLoyalTag, maskIdNumber } from '@hotelos/hotel-contracts';
 import { Badge, Button, Icon, Input } from '@hotelos/ui';
 import { IdReadBadge, IdScanDialog } from '../../components/IdScanDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
-import { useT } from '../../i18n/index.jsx';
+import { useI18n, useT } from '../../i18n/index.jsx';
+import { countryName } from '../../lib/countryNames.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { contactText, useCardActions, useGuestCard } from '../../lib/crm.js';
@@ -23,6 +25,9 @@ import { NotesTab } from './NotesTab.jsx';
 import { StaysTab } from './StaysTab.jsx';
 import { SpendTab } from './SpendTab.jsx';
 import { MergeDialog } from './MergeDialog.jsx';
+import { GuestContactCard } from './GuestContactCard.jsx';
+import { GuestRecognitionCard } from './GuestRecognitionCard.jsx';
+import { RecognitionFields, recognitionBody, recognitionForm } from './RecognitionFields.jsx';
 import { LoyaltyGuestBox } from '../loyalty/LoyaltyGuestBox.jsx';
 
 const TABS = ['prefs', 'stays', 'spend', 'notes'];
@@ -30,6 +35,7 @@ const TABS = ['prefs', 'stays', 'spend', 'notes'];
 /** Misafir kartı (modül 22): özet, tercihler, geçmiş, harcama, notlar, birleştirme. */
 export function GuestCardPage() {
   const t = useT();
+  const { locale } = useI18n();
   const { id } = useParams();
   const can = useCan();
   const query = useGuestCard(id);
@@ -60,10 +66,11 @@ export function GuestCardPage() {
         }
       />
 
-      {/* Etiketler */}
+      {/* İşaretler (VIP, sorunlu, sadık) ve etiketler; "Sadık" etiketi varken aynı söz iki kez yazılmaz */}
       <div className="flex flex-wrap items-center gap-2">
+        <StandingBadges standing={guest.standing && { ...guest.standing, isLoyal: guest.standing.isLoyal && !hasLoyalTag(guest.tags) }} />
         {guest.tags.map((tag) => (
-          <Badge key={tag} tone={tag.toLowerCase() === 'vip' ? 'success' : tag.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>
+          <Badge key={tag} tone="neutral">
             {tag}
             {canManage && <button type="button" className="ml-1" onClick={() => toggleTag(tag)} aria-label={t('guests.card.removeTag', { tag })}><Icon name="close" className="size-3" /></button>}
           </Badge>
@@ -78,7 +85,7 @@ export function GuestCardPage() {
       {/* Kimlik (modül 59: belgeden okunduysa rozet) */}
       <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
         <Icon name="user" className="size-4 text-ink-muted" />
-        {guest.idType ? `${ID_DOCUMENT_TYPE_LABELS[guest.idType] ? t(`frontDesk.idType.${guest.idType}`) : guest.idType} · ${maskIdNumber(guest.idNumber) ?? '—'}${guest.nationality ? ` · ${guest.nationality}` : ''}${guest.birthDate ? ` · ${formatDate(guest.birthDate)}` : ''}` : t('guests.card.noIdentity')}
+        {guest.idType ? `${ID_DOCUMENT_TYPE_LABELS[guest.idType] ? t(`frontDesk.idType.${guest.idType}`) : guest.idType} · ${maskIdNumber(guest.idNumber) ?? '—'}${guest.nationality ? ` · ${countryName(guest.nationality, locale)}` : ''}${guest.birthDate ? ` · ${formatDate(guest.birthDate)}` : ''}` : `${t('guests.card.noIdentity')}${guest.nationality ? ` · ${countryName(guest.nationality, locale)}` : ''}`}
         <IdReadBadge read={guest.idRead} />
       </p>
 
@@ -89,14 +96,18 @@ export function GuestCardPage() {
         <SummaryTile label={t('guests.card.lastStay')} value={guest.summary.lastStay ? formatDate(guest.summary.lastStay.checkIn) : '—'} hint={guest.summary.lastStay?.confirmationCode ?? ''} icon="calendar" />
       </div>
 
+      <GuestRecognitionCard guest={guest} actions={actions} canManage={canManage} />
+
+      <GuestContactCard guest={guest} canManage={canManage} />
+
       {/* Sadakat (modül 56) */}
       {can(PERMISSIONS.LOYALTY_VIEW) && <LoyaltyGuestBox guestId={guest.id} />}
 
       {/* Sekmeler */}
-      <div className="inline-flex gap-1 rounded-control border border-line bg-surface p-1 shadow-soft">
+      <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-control border border-line bg-surface p-1 shadow-soft">
         {TABS.map((key) => (
           <button key={key} type="button" onClick={() => setTab(key)}
-            className={`rounded-item px-4 py-2 text-sm font-semibold transition-colors ${tab === key ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.04] hover:text-ink'}`}>
+            className={`shrink-0 whitespace-nowrap rounded-item px-4 py-2 text-sm font-semibold transition-colors ${tab === key ? 'bg-ink text-white' : 'text-ink-muted hover:bg-black/[0.04] hover:text-ink'}`}>
             {t(`guests.card.tab.${key}`)}
           </button>
         ))}
@@ -122,10 +133,12 @@ function EditCardModal({ guest, actions, onClose }) {
   const t = useT();
   const { today } = useHotelToday();
   const [form, setForm] = useState({ firstName: guest.firstName, lastName: guest.lastName, phone: guest.phone ?? '', email: guest.email ?? '' });
-  const initialIdentity = toIdentityForm({ idType: guest.idType, idNumber: guest.idNumber, nationality: guest.nationality, birthDate: guest.birthDate });
+  // Belgesi olmayan kartta tür tahmin edilmez: tahmin, yalnız uyruğu düzelten kişiden belge numarası isterdi.
+  const initialIdentity = { ...toIdentityForm({ idType: guest.idType, idNumber: guest.idNumber, nationality: guest.nationality, birthDate: guest.birthDate }), idType: guest.idType ?? '' };
   const [identity, setIdentity] = useState(initialIdentity);
   // KBS ek alanları (modül 58): boş bırakılan karttan silinir.
   const [extras, setExtras] = useState(() => kbsExtrasForm(guest));
+  const [recognition, setRecognition] = useState(() => recognitionForm(guest));
   const [read, setRead] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [errors, setErrors] = useState({});
@@ -141,6 +154,7 @@ function EditCardModal({ guest, actions, onClose }) {
       email: form.email,
       ...(identityChanged || documentRead ? identityBody(identity) : {}),
       ...kbsExtrasBody(extras),
+      ...recognitionBody(recognition),
       documentRead,
     };
     const result = validateWith(guestCardUpdateSchema, body);
@@ -173,6 +187,10 @@ function EditCardModal({ guest, actions, onClose }) {
           <Input label={t('guests.field.email')} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} error={error('email')} disabled={busy} />
         </div>
         <p className="-mt-2 text-xs text-ink-muted">{t('guests.edit.phoneHint')}</p>
+        <section className="flex flex-col gap-3" aria-labelledby="card-recognition">
+          <h3 id="card-recognition" className="text-sm font-bold text-ink">{t('stay.guest.recognition')}</h3>
+          <RecognitionFields value={recognition} onChange={setRecognition} errors={errors} prefix="card" disabled={busy} />
+        </section>
         <section className="flex flex-col gap-3" aria-labelledby="card-identity">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 id="card-identity" className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">

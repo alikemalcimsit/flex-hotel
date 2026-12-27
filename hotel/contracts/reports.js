@@ -32,7 +32,7 @@ export const REPORT_GROUPING_LABELS = Object.freeze({ DAY: 'Gün', WEEK: 'Hafta'
 /** Kırılımlar. */
 export const REPORT_BREAKDOWNS = Object.freeze(['ROOM_TYPE', 'SOURCE']);
 
-export const REPORT_BREAKDOWN_LABELS = Object.freeze({ ROOM_TYPE: 'Oda tipi', SOURCE: 'Rezervasyon kaynağı' });
+export const REPORT_BREAKDOWN_LABELS = Object.freeze({ ROOM_TYPE: 'Oda tipi', SOURCE: 'Rezervasyon kaynağı', MARKET_SEGMENT: 'Pazar bölümü' });
 
 /** Grafikte seçilen ölçü. */
 export const REPORT_METRICS = Object.freeze(['OCCUPANCY', 'ADR', 'REVPAR', 'ROOM_REVENUE']);
@@ -57,13 +57,14 @@ export const REPORT_EARLIEST_DAY = '2000-01-01';
  * MCP'nin parametrik rapor sorguları (`run_report_query`): serbest SQL yok,
  * yalnızca adı verilen, girdisi doğrulanan raporlar.
  */
-export const REPORT_QUERY_NAMES = Object.freeze(['occupancy_by_period', 'revenue_by_period', 'revenue_by_room_type', 'revenue_by_source']);
+export const REPORT_QUERY_NAMES = Object.freeze(['occupancy_by_period', 'revenue_by_period', 'revenue_by_room_type', 'revenue_by_source', 'revenue_by_segment']);
 
 export const REPORT_QUERY_DESCRIPTIONS = Object.freeze({
   occupancy_by_period: 'Dönem dönem doluluk: satılan / satılabilir oda, doluluk yüzdesi, geçen yılın aynı dönemi.',
   revenue_by_period: 'Dönem dönem oda geliri (vergiler hariç), ADR, RevPAR, ek ücretler, iptal geliri; geçen yılla.',
   revenue_by_room_type: 'Aralığın oda tipine göre satılan gecesi, oda geliri, ADR ve payı; geçen yılla.',
   revenue_by_source: 'Aralığın rezervasyon kaynağına göre satılan gecesi, oda geliri, ADR ve payı; geçen yılla.',
+  revenue_by_segment: 'Aralığın pazar bölümüne (münferit, walk-in, kurumsal, tur, grup, ücretsiz…) göre satılan gecesi, oda geliri, ADR ve payı; geçen yılla.',
 });
 
 /* ─────────────── Tarih yardımcıları ─────────────── */

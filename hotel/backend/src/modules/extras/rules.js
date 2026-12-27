@@ -77,20 +77,20 @@ export function repriceLines(requested, existing, catalog) {
  * gelmez; içerideki misafir "ayrılan" listesinde yer almaz.
  *
  * @param {{
- *   inHouse: { id: string } | null,
+ *   inHouse: Array<{ id: string }>,
  *   checkedOut: Array<{ id: string, at: Date }>,
  *   movedOut: Array<{ id: string, at: Date }>,
  *   now: Date,
  *   lateHours?: number,
  * }} input
- * @returns {{ inHouseId: string | null, lateIds: string[] }}
+ * @returns {{ inHouseIds: string[], lateIds: string[] }}
  */
 export function chargeableStays({ inHouse, checkedOut, movedOut, now, lateHours = MINIBAR_LATE_CHARGE_HOURS }) {
   const since = now.getTime() - lateHours * 60 * 60 * 1000;
   const late = [...checkedOut, ...movedOut]
-    .filter((stay) => stay.at.getTime() >= since && stay.id !== inHouse?.id)
+    .filter((stay) => stay.at.getTime() >= since && !inHouse.some((guest) => guest.id === stay.id))
     .sort((a, b) => b.at.getTime() - a.at.getTime());
-  return { inHouseId: inHouse?.id ?? null, lateIds: [...new Set(late.map((stay) => stay.id))] };
+  return { inHouseIds: inHouse.map((stay) => stay.id), lateIds: [...new Set(late.map((stay) => stay.id))] };
 }
 
 /**
@@ -98,14 +98,14 @@ export function chargeableStays({ inHouse, checkedOut, movedOut, now, lateHours 
  * (bu arada misafir çıktı, oda değişti) sebep: fiş yazılmaz, ekran tazelenir.
  *
  * @param {{ chargeTo: 'IN_HOUSE' | 'LATE' | 'NONE', reservationId?: string | null }} choice
- * @param {{ inHouseId: string | null, lateIds: string[] }} stays
+ * @param {{ inHouseIds: string[], lateIds: string[] }} stays
  * @returns {string | null}
  */
 export function chargeTargetError(choice, stays) {
   if (choice.chargeTo === 'NONE') return null;
   if (choice.chargeTo === 'IN_HOUSE') {
-    if (!stays.inHouseId) return 'Odada artık konaklayan misafir yok; odayı yeniden açın';
-    if (stays.inHouseId !== choice.reservationId) return 'Odadaki misafir değişmiş; odayı yeniden açın';
+    if (stays.inHouseIds.length === 0) return 'Odada artık konaklayan misafir yok; odayı yeniden açın';
+    if (!stays.inHouseIds.includes(choice.reservationId ?? '')) return 'Odadaki misafir değişmiş; odayı yeniden açın';
     return null;
   }
   if (!stays.lateIds.includes(choice.reservationId ?? '')) {

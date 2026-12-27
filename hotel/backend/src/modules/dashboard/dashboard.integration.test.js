@@ -408,6 +408,86 @@ describe('günlük durum ekranı (modül 13, entegrasyon)', { skip }, () => {
     assert.equal(data.today.revenue, '3636.36', '4000 / 1,10');
   });
 
+  /** Bugünün ayına (ve dün başka aydaysa ona) aynı hedefler; onaylı bütçe olarak. */
+  async function seedBudget(targets, status = 'APPROVED') {
+    const years = [...new Set([iso(0), iso(-1)].map((day) => Number(day.slice(0, 4))))];
+    for (const year of years) {
+      const budget = await db.budget.create({ data: { hotelId, year, version: 1, status, createdBy: 'test', ...(status === 'APPROVED' ? { approvedAt: new Date(), approvedBy: 'test' } : {}) } });
+      const lines = Object.entries(targets).flatMap(([item, amount]) => Array.from({ length: 12 }, (_, index) => ({ hotelId, budgetId: budget.id, item, month: index + 1, amount })));
+      await db.budgetLine.createMany({ data: lines });
+    }
+  }
+
+  it('bütçe kartı: dün gece ve bu gece kartlarla, ay toplamı sapma raporuyla aynı; fark hedefe göre', async () => {
+    const empty = (await get('/dashboard/budget')).json().data;
+    assert.deepEqual([empty.basis, empty.periods], [null, []], 'bütçe yokken kart boş');
+
+    await seedBudget({ OCCUPANCY: '50', ADR: '1000', GUESTS: '310' });
+    const response = await get('/dashboard/budget');
+    assert.equal(response.statusCode, 200, response.body);
+    const data = response.json().data;
+    const board = (await get('/dashboard/today')).json().data;
+    assert.equal(data.basis.status, 'APPROVED');
+    const metric = (period, key) => data.periods.find((entry) => entry.key === period).metrics.find((entry) => entry.key === key);
+    for (const [period, row] of [['TODAY', board.today], ['YESTERDAY', board.yesterday]]) {
+      assert.deepEqual(['OCCUPANCY', 'ADR', 'REVPAR', 'ROOM_REVENUE'].map((key) => metric(period, key).actual), [row.occupancyPct, row.adr, row.revpar, row.revenue]);
+    }
+    assert.deepEqual([metric('TODAY', 'OCCUPANCY').plan, metric('TODAY', 'OCCUPANCY').difference, metric('TODAY', 'OCCUPANCY').tone], [50, '-6', 'BAD']);
+    assert.equal(metric('TODAY', 'REVPAR').plan, '500.00', '%50 × 1000');
+    assert.equal(metric('TODAY', 'ROOM_REVENUE').plan, null, 'gelir hedefi girilmemiş');
+    assert.equal(metric('TODAY', 'GUESTS').actual, board.guests.guests, 'kişi sayısı misafir kartıyla aynı');
+    assert.equal(metric('YESTERDAY', 'GUESTS').actual, 4, 'R2 iki kişi, R3 ve R4 birer kişi; gelmeyen R8 sayılmaz');
+
+    const month = data.periods.find((entry) => entry.key === 'MONTH_TO_DATE');
+    const dayOfMonth = Number(iso(0).slice(8, 10));
+    assert.equal(Boolean(month), dayOfMonth > 1, 'ayın ilk gününde kapanmış gece yok');
+    if (month) {
+      const report = await (await import('../budget/variance.js')).getVarianceReport(hotelId, { year: Number(iso(0).slice(0, 4)), month: Number(iso(0).slice(5, 7)), scope: 'MONTH' });
+      const row = (item) => report.rows.find((entry) => entry.item === item);
+      for (const key of ['OCCUPANCY', 'ADR', 'GUESTS']) assert.deepEqual([metric('MONTH_TO_DATE', key).plan, metric('MONTH_TO_DATE', key).actual], [row(key).plan, row(key).actual], key);
+    }
+  });
+
+  it('bütçe kartı: taslak işaretli; bütçe izni olmayan göremez', async () => {
+    await seedBudget({ OCCUPANCY: '50' }, 'DRAFT');
+    assert.equal((await get('/dashboard/budget')).json().data.basis.status, 'DRAFT');
+    assert.equal((await get('/dashboard/budget', 'resepsiyon@test.local')).statusCode, 403);
+  });
+
+  it('satışa kapalı günler: yalnız satıştaki kontrat ve kanal, 30 gün içi; tek kanal ve hepsi kapalı uyarısı; otel sınırı', async () => {
+    const agency = await db.agency.create({ data: { hotelId, code: 'ATL', name: 'Atlas', createdBy: 'test' } });
+    const contract = (status) => db.contract.create({ data: { hotelId, agencyId: agency.id, name: status, startDate: at(-10), endDate: at(60), status, currency: 'TRY', createdBy: 'test', ...(status === 'ACTIVE' ? { activatedAt: new Date(), activatedBy: 'test' } : {}) } });
+    const [active, draft] = [await contract('ACTIVE'), await contract('DRAFT')];
+    const stop = (contractId, from, to, extra = {}) => db.contractStopSale.create({ data: { hotelId, contractId, startDate: at(from), endDate: at(to), createdBy: 'test', ...extra } });
+    await stop(active.id, 5, 6, { roomTypeId: roomType.id, reason: 'Kongre' });
+    await stop(active.id, 40, 41);
+    await stop(active.id, -5, -1);
+    await stop(draft.id, 5, 6);
+    const channel = (name, status = 'ACTIVE') => db.channel.create({ data: { hotelId, type: 'ICAL', name, status, provider: 'AIRBNB', activatedAt: new Date(), activatedBy: 'test', horizonDays: 90, createdBy: 'test', rooms: { create: { hotelId, roomTypeId: roomType.id } } } });
+    const [booking, airbnb, paused] = [await channel('Booking'), await channel('Airbnb'), await channel('Eski', 'PAUSED')];
+    const close = (channelId, from, to) => db.channelStopSale.create({ data: { hotelId, channelId, startDate: at(from), endDate: at(to), createdBy: 'test' } });
+    await close(booking.id, 2, 4);
+    await close(airbnb.id, 4, 4);
+    await close(paused.id, 0, 20);
+
+    const response = await get('/dashboard/closed-sales');
+    assert.equal(response.statusCode, 200, response.body);
+    const data = response.json().data;
+    assert.equal(data.total, 3);
+    assert.deepEqual(data.items.map((row) => [row.kind, row.name, row.startDate, row.endDate, row.allRoomTypes, row.roomTypes, row.reason]), [
+      ['CHANNEL', 'Booking', iso(2), iso(4), true, [], null],
+      ['CHANNEL', 'Airbnb', iso(4), iso(4), true, [], null],
+      ['AGENCY', 'Atlas', iso(5), iso(6), false, ['Standart'], 'Kongre'],
+    ]);
+    assert.deepEqual(data.notices.map((row) => [row.kind, row.channelName, row.from, row.to]), [
+      ['SINGLE_CHANNEL', 'Airbnb', iso(2), iso(3)],
+      ['ALL_CLOSED', null, iso(4), iso(4)],
+    ]);
+    const other = await (await import('./closed-sales.js')).getClosedSales(otherHotelId);
+    assert.deepEqual([other.total, other.items, other.notices], [0, [], []]);
+    assert.equal((await get('/dashboard/closed-sales', 'resepsiyon@test.local')).statusCode, 403);
+  });
+
   it('izinler: müdür ve muhasebe görür, resepsiyon görmez, oturumsuz 401', async () => {
     assert.equal((await app.inject({ method: 'GET', url: '/dashboard/today' })).statusCode, 401);
     assert.equal((await get('/dashboard/today', 'resepsiyon@test.local')).statusCode, 403);

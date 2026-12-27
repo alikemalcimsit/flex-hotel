@@ -5,6 +5,7 @@ import { checkOutSchema } from '@hotelos/hotel-contracts';
 import { Alert, Button, Checkbox, Icon, Spinner, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { MoneyText } from '../../components/MoneyText.jsx';
+import { AlertCountBadge, StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
 import { folioKeys, folioPath } from '../../lib/folios.js';
@@ -16,6 +17,10 @@ import { reservationKeys } from '../../lib/reservations.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 import { PaymentDialog } from '../folios/PaymentDialogs.jsx';
+import { StayAttentionStep, noticesFor } from '../reservations/StayAttention.jsx';
+import { CheckedOutStep } from './CheckedOutStep.jsx';
+import { RoommateNotice } from './RoommateNotice.jsx';
+import { StayRefund } from './StayRefund.jsx';
 
 /** Bu kodlarla dönen hata önizlemeyi tazeler (tutar, tarih ya da durum değişti). */
 const REFRESH_CODES = new Set(['STALE_WRITE', 'INVALID_STATUS', 'FEE_CHANGED', 'EARLY_DEPARTURE', 'BALANCE_DUE']);
@@ -36,10 +41,12 @@ function fillNodes(text, nodes) {
  * tutarlar (kalan geceler, geç çıkış — vergileriyle; modül 15), girişte alınan
  * teminat (iade hatırlatması). Bakiye kapanmamışsa çıkış olmaz; ödeme buradan
  * alınır (modül 17: konaklamanın ilk açık folyosuna; eşik üstüyse onaya gider,
- * onaylanana kadar ödenecekten düşmez), iade folyo ekranından (onaylı). Yetkili
+ * onaylanana kadar ödenecekten düşmez), misafirin alacağı buradan iade edilir (onaylı; paket B). Yetkili
  * kişi gerekçe yazarak bakiyeyle çıkış
  * yapabilir. Yönlendirmeyle başka folyoya (ör. grup hesabı) düşecek tutar
- * misafirin borcu değildir; ayrıca gösterilir.
+ * misafirin borcu değildir; ayrıca gösterilir. Oda ücretini acente ödüyorsa
+ * çıkışta carisine geçecek tutar yazar; çıkışta okunması istenen uyarılar formdan
+ * önce gösterilir (paket A). Çıkıştan sonra pencere kapanmaz: hesap dökümü yazdırılır, fatura kesilir (paket B).
  *
  * @param {{ reservationId: string, onClose: () => void, onDone?: (reservation: object) => void }} props
  */
@@ -50,7 +57,11 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
   const canOpenBalance = can(PERMISSIONS.STAYS_OPEN_BALANCE);
   const canViewFolio = can(PERMISSIONS.FOLIO_VIEW);
   const canReceive = can(PERMISSIONS.PAYMENT_RECEIVE);
+  const canRefund = can(PERMISSIONS.PAYMENT_REFUND);
   const [paying, setPaying] = useState(false);
+  const [refunding, setRefunding] = useState(false);
+  /** Çıkış yapıldı: `{ title, message }` */
+  const [finished, setFinished] = useState(null);
   const preview = useQuery({
     queryKey: frontDeskKeys.checkOut(reservationId),
     queryFn: () => api(`/front-desk/stays/${reservationId}/check-out`),
@@ -63,20 +74,21 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
   const [openBalanceReason, setOpenBalanceReason] = useState('');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState(null);
+  const [noticesRead, setNoticesRead] = useState(false);
 
   const mutation = useMutation({
     mutationFn: (body) => apiPost(`/front-desk/stays/${reservationId}/check-out`, body),
     onSuccess: (updated) => {
-      toastSuccess(
-        updated.room
-          ? t('frontDesk.checkOut.doneRoom', { name: updated.guest?.name ?? '', room: updated.room.number })
-          : t('frontDesk.checkOut.done', { name: updated.guest?.name ?? '' }),
-      );
+      const message = updated.room
+        ? t('frontDesk.checkOut.doneRoom', { name: updated.guest?.name ?? '', room: updated.room.number })
+        : t('frontDesk.checkOut.done', { name: updated.guest?.name ?? '' });
+      if (!canViewFolio) toastSuccess(message);
       queryClient.invalidateQueries({ queryKey: frontDeskKeys.all });
       queryClient.invalidateQueries({ queryKey: reservationKeys.all });
       queryClient.invalidateQueries({ queryKey: folioKeys.all });
       onDone?.(updated);
-      onClose();
+      if (canViewFolio) setFinished({ title: t('frontDesk.checkOut.doneTitle', { code: updated.confirmationCode }), message });
+      else onClose();
     },
     onError: (error) => {
       setServerError(error);
@@ -86,6 +98,7 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
   });
   const busy = mutation.isPending;
 
+  if (finished) return <CheckedOutStep reservationId={reservationId} title={finished.title} message={finished.message} onClose={onClose} />;
   if (preview.isPending) {
     return (
       <Modal open size="md" title={t('frontDesk.checkOut.title')} onClose={onClose}>
@@ -117,6 +130,11 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
     );
   }
 
+  const notices = noticesFor(data.attention, 'CHECK_OUT');
+  if (notices.any && !noticesRead) {
+    return <StayAttentionStep title={title} guestName={reservation.guest.name} notices={notices} onContinue={() => setNoticesRead(true)} onClose={onClose} />;
+  }
+
   const early = departure.kind === 'EARLY';
   const lateFee = lateCheckOut.applies ? lateCheckOut.fee : null;
   const appliedLateFee = lateFee && !waiveLateFee ? lateFee : null;
@@ -125,6 +143,8 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
   const balanceOpen = Number(due) !== 0;
   // Kira sözleşmesi (modül 64): artı bakiye çıkışı beklemez, aylık döngü kiracının carisine aktarır.
   const leaseCarries = Boolean(data.leaseCarriesBalance) && Number(due) > 0;
+  // İade onaya gönderildiyse ikincisi istenmesin; onaylanınca hesap kendiliğinden kapanır.
+  const refundPending = Number(due) < 0 && Number(data.pendingRefunds ?? 0) < 0;
   const pendingLines = pendingCharges.own.filter((line) => line.source !== 'LATE_CHECK_OUT' || appliedLateFee);
 
   function submit(event) {
@@ -169,6 +189,21 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
     );
   }
 
+  if (refunding) {
+    return (
+      <StayRefund
+        reservationId={reservation.id}
+        onClose={() => setRefunding(false)}
+        onDone={() => {
+          queryClient.invalidateQueries({ queryKey: folioKeys.all });
+          queryClient.invalidateQueries({ queryKey: cashKeys.all });
+          setServerError(null);
+          preview.refetch();
+        }}
+      />
+    );
+  }
+
   return (
     <Modal
       open
@@ -190,7 +225,11 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
             <Icon name="user" className="size-5" />
           </span>
           <div className="min-w-0 text-sm">
-            <p className="font-bold text-ink">{reservation.guest.name}</p>
+            <p className="flex flex-wrap items-center gap-2 font-bold text-ink">
+              {reservation.guest.name}
+              <StandingBadges standing={reservation.standing} />
+              <AlertCountBadge count={reservation.alertCount} />
+            </p>
             <p className="text-xs text-ink-muted">
               {t('frontDesk.checkOut.stayLine', { from: formatDate(reservation.checkIn), to: formatDate(departure.plannedCheckOut), nights: reservation.nights, time: reservation.checkedInTime ?? '—' })}
             </p>
@@ -267,6 +306,11 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
               <MoneyText value={String(due).replace('-', '')} currency={currency} />
             </dd>
           </dl>
+          {data.agencyTransfer && Number(data.agencyTransfer.amount) !== 0 && (
+            <p className="text-xs font-semibold text-info-ink">
+              {t('stay.checkOut.agencyTransfer', { amount: formatMoney(data.agencyTransfer.amount, currency), agency: data.agencyTransfer.agencyName ?? t('stay.checkOut.agencyFallback') })}
+            </p>
+          )}
           {pendingCharges.elsewhere.length > 0 && (
             <p className="text-xs text-ink-muted">
               {t('frontDesk.checkOut.elsewhere', {
@@ -294,20 +338,32 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
           {balanceOpen && !leaseCarries && (
             <Alert
               tone="danger"
-              title={Number(due) > 0 ? t('frontDesk.checkOut.balanceDueTitle') : t('frontDesk.checkOut.refundDueTitle')}
+              title={Number(due) > 0 ? t('frontDesk.checkOut.balanceDueTitle') : refundPending ? t('frontDesk.checkOut.refundPendingTitle') : t('frontDesk.checkOut.refundDueTitle')}
               action={
-                Number(due) > 0 && canReceive && !multiWindow && (
-                  <Button size="sm" icon="wallet" onClick={() => setPaying(true)} disabled={busy}>
-                    {t('frontDesk.checkOut.takePayment')}
-                  </Button>
-                )
+                Number(due) > 0
+                  ? canReceive && !multiWindow && (
+                      <Button size="sm" icon="wallet" onClick={() => setPaying(true)} disabled={busy}>
+                        {t('frontDesk.checkOut.takePayment')}
+                      </Button>
+                    )
+                  : refundPending
+                    ? <Button size="sm" variant="outline" icon="refresh" onClick={() => preview.refetch()} disabled={busy}>{t('common.refresh')}</Button>
+                    : canRefund && (
+                        <Button size="sm" icon="rotateCcw" onClick={() => setRefunding(true)} disabled={busy}>
+                          {t('frontDesk.checkOut.refundGuest')}
+                        </Button>
+                      )
               }
             >
               {Number(due) > 0
                 ? multiWindow
                   ? t('frontDesk.checkOut.balanceDueMulti', { count: folio.openFolios })
                   : t('frontDesk.checkOut.balanceDueBody')
-                : t('frontDesk.checkOut.refundDueBody')}
+                : refundPending
+                  ? t('frontDesk.checkOut.refundPendingBody', { amount: formatMoney(String(data.pendingRefunds).replace('-', ''), currency) })
+                  : canRefund
+                    ? t('frontDesk.checkOut.refundDueBody')
+                    : t('frontDesk.checkOut.refundDueNoPermission')}
             </Alert>
           )}
           {balanceOpen && !leaseCarries && canOpenBalance && (
@@ -334,6 +390,8 @@ export function CheckOutDialog({ reservationId, onClose, onDone }) {
             </div>
           )}
         </section>
+
+        <RoommateNotice roommates={data.roommates} stage="CHECK_OUT" />
 
         {data.openLaundry?.length > 0 && (
           <Alert tone="warning" title={t('frontDesk.checkOut.laundryTitle', { count: data.openLaundry.length })}>

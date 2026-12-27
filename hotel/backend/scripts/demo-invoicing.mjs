@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { demoVkn } from './demo-guest-contacts.mjs';
 
 /**
  * Demo fatura ve e-belge (modül 16 çekirdeği + 49; `demo-data.mjs` çağırır). Test ortamında (GİB'e hiçbir şey
@@ -114,17 +115,6 @@ function demoTckn(seed) {
   digits.push((((odd * 7 - even) % 10) + 10) % 10);
   digits.push(digits.reduce((sum, digit) => sum + digit, 0) % 10);
   return digits.join('');
-}
-
-/** Geçerli denetim haneli demo vergi no. @param {number} seed */
-function demoVkn(seed) {
-  const digits = [...String(100_000_000 + ((seed * 3_141_593) % 899_999_999)).slice(0, 9)].map(Number);
-  let total = 0;
-  for (let index = 0; index < 9; index += 1) {
-    const shifted = (digits[index] + 10 - (index + 1)) % 10;
-    total += shifted === 9 ? 9 : (shifted * 2 ** (10 - (index + 1))) % 9;
-  }
-  return [...digits, (10 - (total % 10)) % 10].join('');
 }
 
 /**

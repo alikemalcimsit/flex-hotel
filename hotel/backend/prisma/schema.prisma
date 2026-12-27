@@ -54,6 +54,8 @@ enum ReservationStatus {
 }
 
 enum ReservationSource {
+  /// Rezervasyonsuz, habersiz gelen (paket A): yalnız bugün giriş.
+  WALK_IN
   UI
   WEBCHAT
   WHATSAPP
@@ -118,6 +120,8 @@ enum FolioItemSource {
   PHONE
   /// Eski sistemden devir bakiyesi (modül 69): gelir değil; yevmiyede açılış hesabına.
   MIGRATION
+  /// Konaklamaya planlanan hizmet, günü gelince (paket B, `StayService`).
+  PLANNED_SERVICE
 }
 
 enum PaymentMethod {
@@ -129,11 +133,39 @@ enum PaymentMethod {
   VOUCHER
 }
 
+/// Pazar bölümü (paket A): konaklama satışın hangi bölümüne yazılır. Kaynaktan ayrı: kaynak "nereden geldi", bölüm "ne tür iş".
+enum MarketSegment {
+  INDIVIDUAL
+  WALK_IN
+  CORPORATE
+  TOUR
+  GROUP
+  CONGRESS
+  ONLINE
+  GOVERNMENT
+  LONG_STAY
+  /// Ücretsiz: konaklama tutarı sıfır.
+  COMPLIMENTARY
+  /// Otel kullanımı: konaklama tutarı sıfır.
+  HOUSE_USE
+  OTHER
+}
+
+/// Rezervasyon uyarısının ekrana çıktığı an (paket A).
+enum ReservationAlertStage {
+  RESERVATION
+  CHECK_IN
+  IN_HOUSE
+  CHECK_OUT
+}
+
 /// Ödeme satırının türü (modül 17): tahsilat (artı), iade (eksi), iptal kaydı (asıl satırın tersi).
 enum PaymentKind {
   PAYMENT
   REFUND
   REVERSAL
+  /// Misafir adına kasadan ödenen para (taksi, çiçek; paket B): kasadan çıkar, misafirin borcuna yazılır. Eksi tutar.
+  PAID_OUT
 }
 
 /// Onay bekleyen satır bakiyeye girmez; reddedilen ya da süresi dolan hiç işlenmez.
@@ -861,8 +893,11 @@ model Hotel {
   guests                 Guest[]
   guestPreferences       GuestPreference[]
   guestNotes             GuestNote[]
+  guestAddresses         GuestAddress[]
+  guestContacts          GuestContact[]
   reservations           Reservation[]
   reservationGuests      ReservationGuest[]
+  reservationAlerts      ReservationAlert[]
   ratePlans              RatePlan[]
   packages               Package[]
   allotments             Allotment[]
@@ -879,6 +914,8 @@ model Hotel {
   folios                 Folio[]
   folioItems             FolioItem[]
   folioRoutes            FolioRoute[]
+  houseAccounts          HouseAccount[]
+  stayServices           StayService[]
   roomChargeRuns         RoomChargeRun[]
   invoices               Invoice[]
   invoiceSettings        InvoiceSettings?
@@ -1908,6 +1945,22 @@ model Guest {
   notes       String?
   preferences Json            @default("{}")
   tags        String[]        @default([])
+  /// Geldiği ülke (ISO 3166-1); uyruktan farklı olabilir (paket A).
+  residenceCountry String?
+  /// Konuştuğu dil (ISO 639-1).
+  language    String?
+  /// Kalıcı VIP seviyesi: 1 (en üst) – 3 (kısıt). Yalnız bir konaklama için olanı `Reservation.vipLevel`.
+  vipLevel    Int?
+  /// Başka programlardaki üyelikler: [{ program, number }]. Otelin kendi programı: `LoyaltyAccount`.
+  memberships Json            @default("[]")
+  /// Sorunlu işareti: doluysa işaretli. Eski "Sorunlu" etiketinden gelen kayıtta sebep boştur.
+  problemAt     DateTime?
+  problemBy     String?
+  problemReason String?
+  /// Kontak kişi (paket C): şirketi adına görüşülen kişi; satış ekibinin listesinde.
+  isContactPerson Boolean     @default(false)
+  company       String?
+  jobTitle      String?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   deletedAt   DateTime?
@@ -1921,12 +1974,15 @@ model Guest {
   surveyResponses   SurveyResponse[]
   spaAppointments   SpaAppointment[]
   folios            Folio[]
+  houseAccounts     HouseAccount[]
   lostItems         LostItem[]
   notifications     Notification[]
   waitlistEntries   WaitlistEntry[]
   invoices          Invoice[]
   preferenceEntries GuestPreference[]
   noteEntries       GuestNote[]
+  addresses         GuestAddress[]
+  contacts          GuestContact[]
   leads             Lead[]
   loyaltyAccount    LoyaltyAccount?
   kbsNotifications  KbsNotification[]
@@ -1943,6 +1999,7 @@ model Guest {
   @@index([hotelId, idNumber])
   // Açık API değişiklik senkronu (modül 61).
   @@index([hotelId, updatedAt, id])
+  // Misafir türü süzgeci (VIP / sorunlu / kontak kişi): kısmi index'ler `Guest_hotelId_vip_idx`, `Guest_hotelId_problem_idx`, `Guest_hotelId_contactPerson_idx` migration'da.
   // Ada göre arama (trigram). E-posta eşleştirmesi için ifade index'i
   // `Guest_hotelId_email_lower_idx` (lower(email)) migration'da.
   @@index([firstName(ops: raw("gin_trgm_ops"))], map: "Guest_firstName_trgm_idx", type: Gin)
@@ -1974,6 +2031,66 @@ model GuestPreference {
 }
 
 /// Misafir notu (modül 22): tarihli, yazarlı; sabitlenen not kartın üstünde.
+enum GuestAddressKind {
+  HOME
+  WORK
+  BILLING
+  OTHER
+}
+
+/// Misafirin adresi (paket C): öncelik sırasıyla. Şirket ünvanı doluysa fatura o şirkete kesilir.
+model GuestAddress {
+  id          String           @id @default(uuid())
+  hotelId     String
+  guestId     String
+  kind        GuestAddressKind
+  /// Öncelik: 0 ilk önerilen.
+  position    Int
+  companyName String?
+  taxOffice   String?
+  taxNumber   String?
+  street      String
+  district    String?
+  city        String
+  postalCode  String?
+  /// ISO 3166-1 (TR, DE…); faturada ülkenin adı yazılır.
+  country     String
+  createdBy   String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, guestId, position])
+}
+
+enum GuestContactKind {
+  PHONE
+  EMAIL
+}
+
+/// Misafirin asıl telefonu / e-postası dışındakiler (paket C). Asıl olan `Guest.phone` / `Guest.email`'dedir.
+model GuestContact {
+  id        String           @id @default(uuid())
+  hotelId   String
+  guestId   String
+  kind      GuestContactKind
+  position  Int
+  value     String
+  /// Arama anahtarı: telefonda son rakamlar (`phoneMatchKey`), e-postada küçük harfli adres.
+  matchKey  String?
+  label     String?
+  createdBy String
+  createdAt DateTime         @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id])
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([guestId, kind, value])
+  @@index([hotelId, kind, matchKey])
+}
+
 model GuestNote {
   id        String    @id @default(uuid())
   hotelId   String
@@ -2065,6 +2182,27 @@ model Reservation {
   /// Bakiyesi kapanmadan yapılan çıkış: o anki açık tutar ve yetkilinin gerekçesi.
   checkoutOpenBalance Decimal?             @db.Decimal(12, 2)
   openBalanceReason   String?
+  /// Pazar bölümü (paket A). Verilmezse kaynaktan çıkarılır; ücretsiz bölümde tutar sıfırdır.
+  marketSegment       MarketSegment        @default(INDIVIDUAL)
+  /// Yalnız bu konaklama için VIP seviyesi (1–3); karttaki kalıcı seviye ayrıca durur.
+  vipLevel            Int?
+  /// Misafirin ödeme şekli. `AGENCY`: oda ücreti acente folyosuna işlenir, çıkışta acentenin carisine yazılır.
+  plannedPayment      PaymentMethod?
+  /// Acentenin voucher'ı (yazıldığı gibi) ve karşılaştırma biçimi (`normalizeVoucher`).
+  voucherNo           String?
+  voucherKey          String?
+  /// Acentenin kendi rezervasyon numarası.
+  agencyReservationNo String?
+  /// Tahmini giriş / çıkış saati ("SS:DD", otelin saati). Online check-in'de misafirin yazdığı saat de buraya düşer.
+  expectedArrivalTime   String?
+  expectedDepartureTime String?
+  /// Harcamaya kapalı (paket B): restoran, spa ve oda servisi bu konaklamanın hesabına yazamaz.
+  chargesBlockedAt     DateTime?
+  chargesBlockedBy     String?
+  chargesBlockedReason String?
+  /// Oda paylaşımı (paket C): aynı değeri taşıyan rezervasyonlar aynı odada kalır, hesapları ayrıdır.
+  /// Kısmi index `Reservation_shareId_idx` migration'da.
+  shareId              String?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   deletedAt           DateTime?
@@ -2122,6 +2260,10 @@ model Reservation {
   /// Klinikte (modül 68) bu rezervasyon bir hasta hesabıdır (odasız; yalnız folyo) ya da tedavi planının konaklamasıdır.
   clinicAccount          ClinicAccount?
   clinicStayPlans        ClinicPlan[]            @relation("ClinicPlanStay")
+  /// Seçilen anda ekrana çıkan uyarılar (paket A).
+  alerts                 ReservationAlert[]
+  /// Günü gelince folyoya işlenen planlı hizmetler (paket B).
+  stayServices           StayService[]
 
   // Müsaitlik sorgusunun sıcak yolu: "şu otelde, şu oda tipinde, şu tarihlerde
   // envanteri tüketen rezervasyonlar". Dolu bir otelde saniyede onlarca kez çalışır.
@@ -2141,6 +2283,13 @@ model Reservation {
   @@index([hotelId, createdAt, id])
   @@index([hotelId, status, checkIn, id])
   @@index([hotelId, groupId])
+  // Pazar bölümü süzgeci (paket A).
+  @@index([hotelId, marketSegment, checkIn, id])
+  // Aynı acentenin aynı voucher'ı ikinci kez kullanılıyor mu (paket A).
+  @@index([agencyId, voucherKey])
+  // Voucher / acente rezervasyon numarasıyla arama (trigram).
+  @@index([voucherKey(ops: raw("gin_trgm_ops"))], map: "Reservation_voucherKey_trgm_idx", type: Gin)
+  @@index([agencyReservationNo(ops: raw("gin_trgm_ops"))], map: "Reservation_agencyReservationNo_trgm_idx", type: Gin)
   // Paket silinirken kullanımı (modül 28; index migration 20261114090000_rate_plans_packages).
   @@index([packageId])
   // Ön büro (modül 6): gidecekler (içeride, çıkışı bugün ya da geçmiş) ve
@@ -2167,8 +2316,104 @@ model ReservationGroup {
 
   hotel        Hotel         @relation(fields: [hotelId], references: [id])
   reservations Reservation[]
+  /// Grubun ana hesabı (paket B): seçilen harcama türleri odaların folyosu yerine buraya düşer.
+  houseAccount HouseAccount?
 
   @@index([hotelId, createdAt])
+}
+
+/// Müşteri hesabı (paket B): otelde kalmayan ama otelden hizmet alan kişi ya da şirket; `GROUP` ise bir rezervasyon
+/// grubunun ana hesabı. Folyoları (dönemleri) konaklamanın folyosuyla aynı tabloda ve aynı kurallarla çalışır:
+/// harcama, ödeme, kapatma, fatura, kasa. Kapanan dönemden sonraki ilk harcama yeni folyo açar.
+model HouseAccount {
+  id              String           @id @default(uuid())
+  hotelId         String
+  /// Otelde tekil hesap numarası ("H-0007"); folyo listesinde ve belgelerde görünür.
+  code            String
+  number          Int
+  kind            HouseAccountKind @default(PERSON)
+  name            String
+  phone           String?
+  email           String?
+  note            String?
+  /// Bağlı misafir kartı (varsa harcaması kartın geçmişinde görünür).
+  guestId         String?
+  /// Bağlı cari: bakiye "Acente / cari" ile buraya aktarılır, fatura buna kesilir.
+  ledgerAccountId String?
+  groupId         String?          @unique
+  /// Grup hesabında odalardan toplanan harcama türleri.
+  routeTypes      FolioItemType[]
+  isActive        Boolean          @default(true)
+  createdBy       String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+
+  hotel         Hotel             @relation(fields: [hotelId], references: [id])
+  guest         Guest?            @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  ledgerAccount LedgerAccount?    @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+  group         ReservationGroup? @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  folios        Folio[]
+  posCharges    PosRoomCharge[]
+
+  @@unique([hotelId, code])
+  @@unique([hotelId, number])
+  @@index([hotelId, isActive, name])
+  @@index([guestId])
+  @@index([ledgerAccountId])
+}
+
+enum HouseAccountKind {
+  PERSON
+  COMPANY
+  GROUP
+}
+
+/// Konaklamaya planlanan hizmet (paket B): "salı, çarşamba, cuma çocuk bakımı". Günü gelince folyoya kendiliğinden işlenir
+/// (gece oda ücretiyle birlikte; çıkışta kalanlar). Aynı gün iki kez işlenmez (`service:<plan>:<gün>`).
+model StayService {
+  id            String        @id @default(uuid())
+  hotelId       String
+  reservationId String
+  type          FolioItemType
+  description   String
+  /// Birim tutar (vergi kuralı folyodaki elle harcamayla aynı).
+  amount        Decimal       @db.Decimal(12, 2)
+  quantity      Int           @default(1)
+  /// Haftanın günleri (1 pazartesi … 7 pazar); boşsa her gün.
+  weekdays      Int[]
+  fromDate      DateTime      @db.Date
+  toDate        DateTime      @db.Date
+  createdBy     String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  cancelledAt   DateTime?
+  cancelledBy   String?
+
+  hotel       Hotel       @relation(fields: [hotelId], references: [id])
+  reservation Reservation @relation(fields: [reservationId], references: [id])
+
+  @@index([reservationId, cancelledAt])
+}
+
+/// Rezervasyon uyarısı (paket A): seçilen anlarda (rezervasyon açılınca, girişte, konaklarken, çıkışta) ekrana çıkar.
+/// Kapatılan uyarı silinmez: kimin ne zaman kapattığı kalır.
+model ReservationAlert {
+  id            String                  @id @default(uuid())
+  hotelId       String
+  reservationId String
+  message       String
+  stages        ReservationAlertStage[]
+  createdBy     String
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  closedAt      DateTime?
+  closedBy      String?
+
+  hotel       Hotel       @relation(fields: [hotelId], references: [id])
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, reservationId, closedAt, createdAt])
 }
 
 /// Konaklamanın gece gece fiyatı (modül 4). Toplam fiyat bunların toplamıdır;
@@ -2187,6 +2432,8 @@ model ReservationNight {
   /// Bu geceye düşen promosyon indirimi (modül 31). `amount` indirimli tutardır;
   /// liste fiyatı `amount + discount`.
   discount      Decimal   @default(0) @db.Decimal(12, 2)
+  /// Oda paylaşımında (paket C) bu gece odayı başka rezervasyon sayıyor: satılan oda sayılarına girmez, tutarı girer.
+  shared        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
@@ -2260,6 +2507,8 @@ model RoomStaySegment {
   movedBy       String
   /// Taşıma sebebi ("klima arızası", "misafir talebi").
   reason        String?
+  /// Dilimin yazıldığı andaki oda paylaşımı (paket C).
+  shareId       String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   deletedAt     DateTime?
@@ -2779,13 +3028,18 @@ model GuestRequest {
 model Folio {
   id            String      @id @default(uuid())
   hotelId       String
-  reservationId String
-  /// Ödeyen misafir (varsayılan: rezervasyon sahibi).
-  guestId       String
-  /// Konaklamadaki sırası: 1 ana folyo; bölmeyle 2, 3... (en fazla `FOLIO_MAX_WINDOWS`).
+  /// Sahibi: ya bir konaklama ya da bir müşteri hesabı (paket B; ikisi birden ya da hiçbiri olmaz — kısıt).
+  reservationId String?
+  houseAccountId String?
+  /// Ödeyen misafir (varsayılan: rezervasyon sahibi). Müşteri hesabında yalnız hesap bir karta bağlıysa.
+  guestId       String?
+  /// Sahibindeki sırası: 1 ana folyo; bölmeyle 2, 3... (konaklamada en fazla `FOLIO_MAX_WINDOWS`).
   window        Int         @default(1)
   /// Ödeyen başkasıysa adı (şirket, acente). Boşsa misafir. Faturanın (16) alıcı varsayılanı.
   payerName     String?
+  /// Acente folyosu (paket A): oda ücretini acente öder; çıkışta kalan bakiye acentenin carisine yazılır,
+  /// misafirin borcuna sayılmaz. Konaklamada en fazla bir açık acente folyosu olur (kısmi tekil index, migration).
+  payerAgencyId String?
   status        FolioStatus @default(OPEN)
   /// Denormalize toplamlar: folyoya yazan her işlem folyo kilitliyken kalem ve
   /// ödemelerden yeniden hesaplar (`refreshFolioTotals`); listeler bunları okur.
@@ -2806,8 +3060,10 @@ model Folio {
   deletedAt     DateTime?
 
   hotel            Hotel        @relation(fields: [hotelId], references: [id])
-  reservation      Reservation  @relation(fields: [reservationId], references: [id])
-  guest            Guest        @relation(fields: [guestId], references: [id])
+  reservation      Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  houseAccount     HouseAccount? @relation(fields: [houseAccountId], references: [id], onDelete: Restrict)
+  guest            Guest?       @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  payerAgency      Agency?      @relation(fields: [payerAgencyId], references: [id], onDelete: Restrict)
   mergedInto       Folio?       @relation("FolioMerge", fields: [mergedIntoId], references: [id], onDelete: Restrict)
   mergedFrom       Folio[]      @relation("FolioMerge")
   items            FolioItem[]  @relation("FolioItems")
@@ -2816,14 +3072,16 @@ model Folio {
   invoices         Invoice[]
   payments         Payment[]
 
-  /// Konaklamada pencere numarası tekil.
+  /// Konaklamada (ve müşteri hesabında) pencere numarası tekil.
   @@unique([reservationId, window])
+  @@unique([houseAccountId, window])
   // Çıkışta konaklamanın bakiyesi (modül 6) ve konaklamanın folyoları.
   @@index([hotelId, reservationId])
   // Folyo listesi: açıklar (son hareket önce), kapananlar (son kapanan önce).
   @@index([hotelId, status, updatedAt, id])
   @@index([hotelId, status, closedAt, id])
   @@index([mergedIntoId])
+  @@index([payerAgencyId])
 }
 
 /// Folyo kalemi (modül 15). Satır: net + vergi = toplam; toplam = tutar × adet
@@ -2832,8 +3090,8 @@ model FolioItem {
   id                     String          @id @default(uuid())
   hotelId                String
   folioId                String
-  /// Kalemin doğduğu konaklama (aktarma / birleştirmede değişmez).
-  reservationId          String
+  /// Kalemin doğduğu konaklama (aktarma / birleştirmede değişmez). Müşteri hesabına doğrudan işlenen kalemde boş.
+  reservationId          String?
   type                   FolioItemType
   source                 FolioItemSource @default(MANUAL)
   description            String
@@ -2862,6 +3120,8 @@ model FolioItem {
   voidApprovalId         String?
   voidRequestedAt        DateTime?
   voidRequestedBy        String?
+  /// Bölünen kalemden ayrılan pay (paket B): payın alındığı asıl kalem. İkisinin toplamı bölmeden önceki tutardır.
+  splitFromId            String?
   /// Son aktarmanın kaynağı (tam iz denetim kaydında).
   transferredFromFolioId String?
   transferredAt          DateTime?
@@ -2872,7 +3132,9 @@ model FolioItem {
 
   hotel           Hotel       @relation(fields: [hotelId], references: [id])
   folio           Folio       @relation("FolioItems", fields: [folioId], references: [id])
-  reservation     Reservation @relation(fields: [reservationId], references: [id])
+  reservation     Reservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  splitFrom       FolioItem?  @relation("FolioItemSplit", fields: [splitFromId], references: [id], onDelete: Restrict)
+  splitParts      FolioItem[] @relation("FolioItemSplit")
   reversalOf      FolioItem?  @relation("FolioItemReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
   reversal        FolioItem?  @relation("FolioItemReversal")
   transferredFrom Folio?      @relation("FolioItemTransferredFrom", fields: [transferredFromFolioId], references: [id], onDelete: Restrict)
@@ -2884,6 +3146,7 @@ model FolioItem {
   @@index([reservationId, source, serviceDate])
   // Gelir raporu (modül 23): otelin işlenen geliri hizmet gününe göre.
   @@index([hotelId, serviceDate])
+  @@index([splitFromId])
 }
 
 /// Konaklamanın yönlendirmesi (modül 15): bu tipteki sistem kalemleri (oda
@@ -2933,8 +3196,8 @@ model Payment {
   id              String        @id @default(uuid())
   hotelId         String
   folioId         String
-  /// Ödemenin alındığı konaklama (folyo birleşse de değişmez; giriş teminatını bulmak için).
-  reservationId   String
+  /// Ödemenin alındığı konaklama (folyo birleşse de değişmez; giriş teminatını bulmak için). Müşteri hesabında boş.
+  reservationId   String?
   kind            PaymentKind   @default(PAYMENT)
   /// Onay bekleyen (eşik üstü ödeme, iade) bakiyeye girmez; reddedilen hiç işlenmez.
   status          PaymentStatus @default(POSTED)
@@ -2979,7 +3242,7 @@ model Payment {
 
   hotel         Hotel          @relation(fields: [hotelId], references: [id])
   folio         Folio          @relation(fields: [folioId], references: [id])
-  reservation   Reservation    @relation(fields: [reservationId], references: [id])
+  reservation   Reservation?   @relation(fields: [reservationId], references: [id], onDelete: Restrict)
   approval      Approval?      @relation(fields: [approvalId], references: [id])
   reversalOf    Payment?       @relation("PaymentReversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
   reversal      Payment?       @relation("PaymentReversal")
@@ -3570,7 +3833,7 @@ model LostItemNote {
 }
 
 /// Gelir raporunun kapanmış gün özeti (modül 23): gün × oda tipi × kaynak ×
-/// para birimi. Rapor bu tablodan okur; canlı sorgu yalnızca son günleri ve
+/// pazar bölümü × para birimi. Rapor bu tablodan okur; canlı sorgu yalnızca son günleri ve
 /// eldeki rezervasyonu tarar (geçmiş büyüdükçe rapor yavaşlamasın). Satırlar
 /// zamanlanmış işle yeniden hesaplanır (`modules/reports/stats.js`); kaynak
 /// veri (gece, folyo kalemi) değişmez — bu tablo yalnızca özetidir.
@@ -3581,6 +3844,7 @@ model RevenueDayStat {
   /// Oda tipi kimliği (ilişki yok: silinmiş oda tipinin geçmiş satışı da kalır).
   roomTypeId    String
   source        ReservationSource
+  marketSegment MarketSegment
   currency      String
   sold          Int
   roomRevenue   Decimal           @db.Decimal(14, 2)
@@ -3590,7 +3854,7 @@ model RevenueDayStat {
 
   hotel Hotel @relation(fields: [hotelId], references: [id])
 
-  @@unique([hotelId, day, roomTypeId, source, currency])
+  @@unique([hotelId, day, roomTypeId, source, marketSegment, currency], map: "RevenueDayStat_day_key")
 }
 
 /// Özeti hesaplanmış gün (satışı olmayan gün de işaretlenir). Rapor işaretli
@@ -3837,6 +4101,8 @@ model Agency {
   commissionPct   Decimal      @default(0) @db.Decimal(5, 2)
   /// Çıkış gününden sonra ödeme vadesi (gün).
   paymentTermDays Int          @default(0)
+  /// Oda ücretini acente öder (paket A): yeni rezervasyon "Acente / cari" ödemeyle açılır.
+  paysRoomOnAccount Boolean    @default(false)
   status          AgencyStatus @default(ACTIVE)
   notes           String?
   createdBy       String
@@ -3850,6 +4116,7 @@ model Agency {
   bonuses       AgencyBonus[]
   ledgerAccount LedgerAccount?
   allotments    Allotment[]
+  payerFolios   Folio[]
 
   // Kod otel içinde tekil. Ad tekilliği (büyük / küçük harf duyarsız) ve arama (trigram): migration.
   @@unique([hotelId, code])
@@ -5385,7 +5652,10 @@ model PosRoomCharge {
   id            String   @id @default(uuid())
   hotelId       String
   checkId       String
-  reservationId String
+  /// Odaya yazıldıysa konaklama, müşteri hesabına yazıldıysa hesap (paket B; tam biri dolu — kısıt).
+  reservationId String?
+  houseAccountId String?
+  /// Oda numarası ya da hesabın numarası ("H-0007").
   roomNumber    String
   guestName     String
   amount        Decimal  @db.Decimal(14, 2)
@@ -5397,13 +5667,15 @@ model PosRoomCharge {
   businessDate  DateTime @db.Date
   createdAt     DateTime @default(now())
 
-  check       PosCheck    @relation(fields: [checkId], references: [id], onDelete: Restrict)
-  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  check        PosCheck      @relation(fields: [checkId], references: [id], onDelete: Restrict)
+  reservation  Reservation?  @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  houseAccount HouseAccount? @relation(fields: [houseAccountId], references: [id], onDelete: Restrict)
 
   @@unique([hotelId, sourceKey])
   @@index([checkId])
   @@index([hotelId, businessDate])
   @@index([reservationId])
+  @@index([houseAccountId])
 }
 
 /// Oda servisi siparişi (modül 41): odaya teslim kaydı. Mutfağa düşünce (hemen, kabulde ya da zamanı gelince) bir
@@ -6395,6 +6667,7 @@ model LedgerAccount {
   endorsements      Instrument[]        @relation("InstrumentEndorsee")
   treasuryMovements TreasuryMovement[]
   payments          Payment[]
+  houseAccounts     HouseAccount[]
   journalLines      JournalLine[]
   leases            Lease[]
   timeshareOwners   TimeshareOwner[]
@@ -9744,6 +10017,7 @@ model DeviceCommand {
 
   @@unique([hotelId, idempotencyKey])
   @@index([deviceId, reservationId, createdAt])
+  @@index([deviceId, roomNumber, createdAt])
   @@index([hotelId, createdAt])
   @@index([reservationId, createdAt])
 }

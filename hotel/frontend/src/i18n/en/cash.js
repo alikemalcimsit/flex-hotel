@@ -28,6 +28,7 @@ export default Object.freeze({
   'cash.day.count': 'Count',
   'cash.day.received': 'Received',
   'cash.day.refunded': 'Refunded',
+  'cash.day.paidOut': 'Paid out',
   'cash.day.voided': 'Voided',
   'cash.day.net': 'Net',
   'cash.day.total': 'Total',

@@ -29,6 +29,7 @@ export default Object.freeze({
   'reports.measure': 'Measure',
   'reports.byRoomType': 'By room type',
   'reports.bySource': 'By booking source',
+  'reports.bySegment': 'By market segment',
   'reports.kpi.occupancy': 'Occupancy',
   'reports.kpi.roomNights': '{sold} / {sellable} room nights',
   'reports.kpi.adrHint': 'Room revenue / nights sold',

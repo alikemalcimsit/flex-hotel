@@ -66,7 +66,7 @@ export function DateChangeDialog({ change, onClose, onSaved }) {
 
   const inHouse = detail?.status === 'CHECKED_IN';
   // Elle fiyatlı rezervasyonda konaklama değişince "koru" yoktur; sunucuya sormadan söylenir.
-  const decisionRequired = serverDecision || detail?.priceMode === 'MANUAL';
+  const decisionRequired = serverDecision || (detail?.priceMode === 'MANUAL' && !detail.splitPrice);
   const effectiveMode = decisionRequired && priceMode === 'KEEP' ? null : priceMode;
 
   /** Sürüm damgası olmadan gövde: önizleme ve kayıt aynısını kullanır. */

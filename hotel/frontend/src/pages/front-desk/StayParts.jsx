@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Badge, Input } from '@hotelos/ui';
+import { SharersLine } from '../../components/SharersLine.jsx';
+import { AlertCountBadge, StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api } from '../../lib/api.js';
 import { balanceTone, frontDeskKeys } from '../../lib/front-desk.js';
@@ -53,18 +55,23 @@ export function StayFilters({ views, labels, value, onChange, counts = {}, searc
   );
 }
 
-/** Misafir hücresi: ad, onay kodu (detay bağlantısı), grup. */
+/** Misafir hücresi: ad, işaretler (VIP, sorunlu, sadık), açık uyarı, onay kodu (detay bağlantısı), grup. */
 export function GuestCell({ row }) {
   const t = useT();
   return (
-    <span className="flex flex-col gap-0.5">
-      <span className="font-semibold text-ink">{row.guest.name}</span>
+    <span className="flex min-w-40 flex-col gap-0.5">
+      <span className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+        {row.guest.name}
+        <StandingBadges standing={row.standing} />
+        <AlertCountBadge count={row.alertCount} />
+      </span>
       <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
         <Link to={`/rezervasyonlar/${row.id}`} className="font-mono font-bold text-info-ink underline-offset-2 hover:underline">
           {row.confirmationCode}
         </Link>
         {row.group && <span>{t('frontDesk.stay.group', { name: row.group.name })}</span>}
       </span>
+      <SharersLine sharers={row.sharers} />
     </span>
   );
 }

@@ -5,7 +5,7 @@ import {
   GUEST_PORTAL_LANGUAGES,
   GUEST_PORTAL_TEXT_KEYS,
   ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON,
-  guestPortalLanguageFor,
+  guestPortalLanguageOf,
   guestPortalText,
   maskIdNumber,
   onlineCheckinWindow,
@@ -18,6 +18,7 @@ import { PERMISSIONS } from '../../lib/permissions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { insertPortalRequest } from '../guest-requests/service.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
+import { applyGuestPlan } from '../reservations/guest-plan.js';
 import { getLink as getRoomServiceLink, issueLink as issueRoomServiceLink } from '../pos/room-service-guest.js';
 import { loadPosSettings } from '../pos/shared.js';
 import { getHotelSettings } from '../settings/service.js';
@@ -93,7 +94,7 @@ export async function portalOverview(token) {
   await touchPortalLink(link);
   return {
     hotel: { name: hotel.name, phone: hotel.phone ?? null, email: hotel.email ?? null, address: hotel.address ?? null, checkInTime: hotel.checkInTime, checkOutTime: hotel.checkOutTime, currency: hotel.currency, timezone: hotel.timezone },
-    language: guestPortalLanguageFor(reservation.guest?.nationality),
+    language: guestPortalLanguageOf(reservation.guest),
     welcome: Object.fromEntries(GUEST_PORTAL_LANGUAGES.map((language) => [language, guestPortalText(settings.texts, language, 'welcome', hotel)])),
     guestName: shortGuestName(reservation.guest),
     reservation: {
@@ -247,6 +248,7 @@ export async function submitCheckin(token, input) {
         before: current ? { status: current.status } : null,
         after: { status: 'SUBMITTED', reservation: reservation.confirmationCode, people: people.length, photos: allIds.length, submitCount: version, language: input.language },
       });
+      await applyGuestPlan(tx, stage, { hotelId, reservationId, arrivalTime: input.arrivalTime ?? null, paymentPreference: input.paymentPreference });
       await stage('online_checkin.changed', { hotelId, onlineCheckinId: id, reservationId, status: 'SUBMITTED', change: 'SUBMITTED' });
       await raiseStaffAlert(tx, stage, {
         hotelId,

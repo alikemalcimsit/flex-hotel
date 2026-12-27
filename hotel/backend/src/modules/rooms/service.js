@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { addDays, currentActor, rangesOverlapHalfOpen, toDecimal, toIsoDay, toUtcDayStart } from '@hotelos/core';
 import {
   housekeepingTransitionError,
+  peakParty,
   RESERVATION_STATUS_LABELS,
   ROOM_BLOCK_TYPE_LABELS,
 } from '@hotelos/hotel-contracts';
@@ -18,8 +19,9 @@ import {
   ValidationError,
 } from '../../lib/errors.js';
 import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
-import { lockReservations, lockRooms, lockRoomTypes } from '../../lib/locks.js';
+import { lockRooms, lockRoomTypes } from '../../lib/locks.js';
 import { assertVerticalPlacement } from './placement.js';
+import { assertSharersFit, liveSharers, lockWithSharers, settleShare, sharerName } from './share.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { sqlTimestamp } from '../../lib/sql-time.js';
@@ -314,7 +316,9 @@ export async function loadInventorySnapshot(client, hotelId, from, to, { roomTyp
       SELECT r."id", r."roomId", r."roomTypeId", r."checkIn", r."checkOut", r."roomSince",
              r."status"::text AS "status", r."adults", r."children",
              -- Allotment kullanımı (modül 30): acentenin rezervasyonları kotaya mahsup edilir.
-             r."agencyId"
+             r."agencyId",
+             -- Oda paylaşımı (paket C): aynı paylaşım bir oda sayılır, birbirinin odasını kapatmaz.
+             r."shareId"
       FROM "Reservation" r
       WHERE r."hotelId" = ${hotelId}
         AND r."deletedAt" IS NULL
@@ -343,7 +347,7 @@ export async function loadInventorySnapshot(client, hotelId, from, to, { roomTyp
         reservation: { status: { in: INVENTORY_CONSUMING_STATUSES }, deletedAt: null },
         ...(roomTypeIds ? { roomId: { in: roomIds } } : {}),
       },
-      select: { id: true, reservationId: true, roomId: true, startDate: true, endDate: true },
+      select: { id: true, reservationId: true, roomId: true, startDate: true, endDate: true, shareId: true },
     }),
   ]);
 
@@ -799,15 +803,30 @@ export async function setHousekeepingStatus(hotelId, id, { status, expectedUpdat
  *
  * Değişen her bilgi için ayrı `room.status.changed` event'i yayınlanır.
  *
+ * `departedReservationId` verilirse (misafir çıktı / girişi geri alındı) ve odada başka misafir kalıyorsa (oda paylaşımı,
+ * paket C) oda boşa düşmez: `stillOccupied` döner.
+ *
  * @param {string} hotelId
  * @param {string} roomId
  * @param {{ occupancy?: 'VACANT' | 'OCCUPIED', housekeepingStatus?: 'DIRTY' | 'CLEANING' | 'CLEAN' | 'INSPECTED' }} state
  * @param {string} reason Denetim izine yazılacak gerekçe
- * @returns {Promise<{ changed: string[] }>}
+ * @param {{ departedReservationId?: string }} [options]
+ * @returns {Promise<{ changed: string[], stillOccupied?: boolean }>}
  */
-export async function applySystemRoomState(hotelId, roomId, state, reason) {
-  return writeWithEvents((tx, stage) => applySystemRoomStateInTransaction(tx, stage, hotelId, roomId, state, reason));
+export async function applySystemRoomState(hotelId, roomId, state, reason, { departedReservationId } = {}) {
+  return writeWithEvents(async (tx, stage) => {
+    if (departedReservationId && (await hasOtherOccupant(tx, hotelId, roomId, departedReservationId))) return { changed: [], stillOccupied: true };
+    return applySystemRoomStateInTransaction(tx, stage, hotelId, roomId, state, reason);
+  });
 }
+
+/** Odada bu rezervasyondan başka, girişi yapılmış misafir var mı? @param {any} client @param {string} hotelId @param {string} roomId @param {string} reservationId */
+async function hasOtherOccupant(client, hotelId, roomId, reservationId) {
+  return (await client.reservation.count({ where: { hotelId, roomId, status: 'CHECKED_IN', id: { not: reservationId } } })) > 0;
+}
+
+/** Çıkış temizliği açılsın mı: çıkan misafirin oda arkadaşı hâlâ içerideyse açılmaz. @param {string} hotelId @param {string} roomId @param {string} reservationId */
+export const roomStillOccupied = (hotelId, roomId, reservationId) => hasOtherOccupant(prisma, hotelId, roomId, reservationId);
 
 /**
  * `applySystemRoomState`'in çağıranın transaction'ındaki hâli (göçte içerideki konaklama: oda, konaklamayla aynı
@@ -1279,16 +1298,15 @@ function inHouseStayFrom(reservation, businessDate) {
 /**
  * Rezervasyonu kilitleyip yükler. Odası değişecek her işlem bununla başlar
  * (kilit sırası: rezervasyon → oda tipi → oda); aynı misafiri aynı anda
- * taşıyan ikinci işlem birincinin sonucunu görerek karar verir.
+ * taşıyan ikinci işlem birincinin sonucunu görerek karar verir. Oda
+ * arkadaşları (paket C) birlikte kilitlenir: odaları birlikte değişir.
  *
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} reservationId
  */
 async function lockAssignableReservation(tx, hotelId, reservationId) {
-  if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) {
-    throw new NotFoundError('Rezervasyon bulunamadı');
-  }
+  await lockWithSharers(tx, hotelId, reservationId);
   return loadAssignableReservation(tx, hotelId, reservationId);
 }
 
@@ -1373,7 +1391,11 @@ async function rankAssignableRooms(client, hotelId, reservation, businessDate, {
     roomTypeId: includeOtherTypes ? undefined : reservation.roomTypeId,
     ...stay,
     excludeReservationId: reservation.id,
+    shareId: reservation.shareId,
   });
+  // Oda arkadaşlarıyla birlikte yerleşir: kapasite hepsine bakılarak aranır.
+  const sharers = await liveSharers(client, hotelId, reservation);
+  const party = sharers.length ? peakParty([reservation, ...sharers]) : reservation;
 
   // Oda her gecesi boş olduğu için yerleştirmenin envanter etkisi tipteki her
   // oda için aynıdır; tip başına bir kez hesaplanır.
@@ -1405,7 +1427,7 @@ async function rankAssignableRooms(client, hotelId, reservation, businessDate, {
   // boş sayar (konaklama bitti) ama oda fiziksel olarak dolu — girişte "önceki misafir içeride" engeline takılırdı.
   const stillOccupied = arrivalIsToday
     ? new Set(
-        (await client.reservation.findMany({ where: { hotelId, status: 'CHECKED_IN', roomId: { not: null }, id: { not: reservation.id } }, select: { roomId: true } })).map((row) => row.roomId),
+        (await client.reservation.findMany({ where: { hotelId, status: 'CHECKED_IN', roomId: { not: null }, id: { notIn: [reservation.id, ...sharers.map((row) => row.id)] } }, select: { roomId: true } })).map((row) => row.roomId),
       )
     : new Set();
 
@@ -1415,7 +1437,7 @@ async function rankAssignableRooms(client, hotelId, reservation, businessDate, {
     if (!type) continue;
     if (stillOccupied.has(room.id)) continue;
     const kind = assignmentKind(reservedType, type);
-    if (kind !== 'SAME' && !fitsCapacity(reservation, type)) continue;
+    if (kind !== 'SAME' && !fitsCapacity(party, type)) continue;
     if (wouldOverbook(room)) continue;
     eligible.push({ ...room, kind, type });
   }
@@ -1468,6 +1490,7 @@ export async function getAssignableRooms(hotelId, reservationId, { includeOtherT
         status: true,
         adults: true,
         children: true,
+        shareId: true,
       },
     }),
     getBusinessDate(hotelId),
@@ -1515,6 +1538,8 @@ async function assertRoomUsableForStay(tx, hotelId, { room, reservation, actionL
       'CAPACITY_EXCEEDED',
     );
   }
+  const sharers = await liveSharers(tx, hotelId, reservation);
+  if (sharers.length) assertSharersFit([reservation, ...sharers], room.roomType, `${room.number} numaralı oda`);
 
   // Misafir içerideyse yalnızca kalan geceler önemli: geçmiş gecelerde hedef
   // odada kim kaldığı ya da odanın arızalı olup olmadığı taşımayı engellemez.
@@ -1537,10 +1562,13 @@ async function assertRoomUsableForStay(tx, hotelId, { room, reservation, actionL
     );
   }
 
+  // Oda arkadaşı (paket C) engel değildir: aynı odada kalacaklar.
+  const roommate = (row) => Boolean(reservation.shareId) && row.shareId === reservation.shareId;
   const occupiedBy =
     snapshot.reservations.find(
       (row) =>
         row.id !== reservation.id &&
+        !roommate(row) &&
         row.roomId === room.id &&
         consumesInventory(row) &&
         rangesOverlapHalfOpen({ start: openSliceStart(row), end: row.checkOut }, stayRange),
@@ -1548,6 +1576,7 @@ async function assertRoomUsableForStay(tx, hotelId, { room, reservation, actionL
     snapshot.segments.find(
       (segment) =>
         segment.reservationId !== reservation.id &&
+        !roommate(segment) &&
         segment.roomId === room.id &&
         rangesOverlapHalfOpen({ start: segment.startDate, end: segment.endDate }, stayRange),
     );
@@ -1560,9 +1589,14 @@ async function assertRoomUsableForStay(tx, hotelId, { room, reservation, actionL
 
   const placed = (row) => ({
     ...row,
+    // Paylaşımdan ayrılarak taşınan misafir kendi odasını sayar.
+    shareId: reservation.shareId ?? null,
     roomId: room.id,
     roomSince: toUtcDayStart(from) > toUtcDayStart(row.checkIn) ? new Date(toUtcDayStart(from)) : row.roomSince ?? null,
   });
+  // Oda arkadaşları da aynı işlemde bu odaya geçer (`placeSharers`): ayrı oda beklermiş gibi sayılırlarsa olmayan bir
+  // overbooking bulunur.
+  const withMates = (rows) => rows.map((row) => (row.id !== reservation.id && roommate(row) && consumesInventory(row) ? { ...row, roomId: room.id, roomSince: null } : row));
   await assertNoNewOverbooking(tx, hotelId, {
     roomTypeIds: [room.roomTypeId],
     from,
@@ -1570,9 +1604,11 @@ async function assertRoomUsableForStay(tx, hotelId, { room, reservation, actionL
     snapshot,
     apply: (base) => ({
       ...base,
-      reservations: base.reservations.some((row) => row.id === reservation.id)
-        ? base.reservations.map((row) => (row.id === reservation.id ? placed(row) : row))
-        : [...base.reservations, placed(reservation)],
+      reservations: withMates(
+        base.reservations.some((row) => row.id === reservation.id)
+          ? base.reservations.map((row) => (row.id === reservation.id ? placed(row) : row))
+          : [...base.reservations, placed(reservation)],
+      ),
     }),
     action: actionLabel,
   });
@@ -1616,7 +1652,9 @@ export async function assignRoom(
         );
       }
       assertAssignable(reservation, businessDate);
-      return assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy, reason });
+      const dto = await assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy, reason });
+      await placeSharers(tx, stage, hotelId, reservation, roomId, { businessDate, assignedBy, reason });
+      return dto;
     });
   } catch (error) {
     rethrowPrismaError(error);
@@ -1629,11 +1667,13 @@ export async function assignRoom(
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {(name: string, payload: object) => Promise<void>} stage
  * @param {string} hotelId
- * @param {Awaited<ReturnType<typeof loadAssignableReservation>>} reservation
+ * @param {Awaited<ReturnType<typeof loadAssignableReservation>>} locked
  * @param {string} roomId
- * @param {{ assignedBy: 'manual' | 'auto', reason: string | null }} options
+ * @param {{ assignedBy: 'manual' | 'auto', reason: string | null, separate?: boolean }} options `separate`: oda paylaşımından
+ *   ayrılarak (paket C); verilmezse oda arkadaşlarını taşımak çağıranın işidir (`placeSharers`)
  */
-async function assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy, reason }) {
+async function assignLockedReservation(tx, stage, hotelId, locked, roomId, { assignedBy, reason, separate = false }) {
+  const reservation = separate ? { ...locked, shareId: null } : locked;
   const reservationId = reservation.id;
   const room = await tx.room.findFirst({
     where: { id: roomId, hotelId },
@@ -1660,7 +1700,8 @@ async function assignLockedReservation(tx, stage, hotelId, reservation, roomId, 
   const previousRoomId = reservation.roomId;
   const previousRoomNumber = reservation.room?.number ?? null;
 
-  await tx.reservation.update({ where: { id: reservationId }, data: { roomId } });
+  await tx.reservation.update({ where: { id: reservationId }, data: { roomId, ...(separate ? { shareId: null } : {}) } });
+  if (separate) await settleShare(tx, hotelId, locked.shareId, reservationId);
 
   const after = await loadAssignableReservation(tx, hotelId, reservationId);
   const dto = toReservationSummaryDto(after);
@@ -1671,7 +1712,7 @@ async function assignLockedReservation(tx, stage, hotelId, reservation, roomId, 
     entityId: reservationId,
     action: 'UPDATE',
     before: { roomId: previousRoomId, roomNumber: previousRoomNumber },
-    after: { roomId, roomNumber: room.number, reason: reason || null },
+    after: { roomId, roomNumber: room.number, reason: reason || null, ...(separate ? { leftRoomShare: true } : {}) },
   });
 
   // Oda değiştirildiyse önce eskisinin bırakıldığı duyurulur; zincir
@@ -1711,7 +1752,36 @@ async function assignLockedReservation(tx, stage, hotelId, reservation, roomId, 
 export async function assignRoomInTransaction(tx, stage, hotelId, reservationId, roomId, { businessDate, assignedBy = 'manual', reason = null }) {
   const reservation = await loadAssignableReservation(tx, hotelId, reservationId);
   assertAssignable(reservation, businessDate);
-  return assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy, reason });
+  const dto = await assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy, reason });
+  await placeSharers(tx, stage, hotelId, reservation, roomId, { businessDate, assignedBy, reason });
+  return dto;
+}
+
+/**
+ * Oda arkadaşlarını (paket C) aynı odaya alır. İçerideki arkadaş ancak `moveInHouse` ile (personel "birlikte taşı" dedi)
+ * taşınır; yoksa yeni gelen onun odasına yerleşmelidir.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {string} hotelId
+ * @param {{ id: string, shareId?: string | null }} reservation yerleştirilen (kilitli)
+ * @param {string} roomId
+ * @param {{ businessDate: Date, assignedBy?: 'manual' | 'auto', reason?: string | null, moveInHouse?: boolean }} options
+ */
+async function placeSharers(tx, stage, hotelId, reservation, roomId, { businessDate, assignedBy = 'manual', reason = null, moveInHouse = false }) {
+  for (const sharer of await liveSharers(tx, hotelId, reservation)) {
+    if (sharer.roomId === roomId) continue;
+    const row = await loadAssignableReservation(tx, hotelId, sharer.id);
+    if (row.status !== 'CHECKED_IN') await assignLockedReservation(tx, stage, hotelId, row, roomId, { assignedBy, reason });
+    else if (moveInHouse) await moveInHouseGuest(tx, stage, hotelId, row, roomId, { businessDate, reason });
+    else {
+      throw new ConflictError(
+        `Oda arkadaşı ${sharerName(sharer)} ${row.room?.number ?? '—'} numaralı odada kalıyor; bu misafir de o odaya yerleşir. Ayrı oda için önce paylaşımdan ayırın.`,
+        'ROOMMATE_IN_HOUSE',
+        { roomId: row.roomId, roomNumber: row.room?.number ?? null },
+      );
+    }
+  }
 }
 
 /**
@@ -1783,23 +1853,31 @@ export async function unassignRoom(hotelId, reservationId) {
     if (toUtcDayStart(reservation.checkOut) <= businessDate.getTime()) {
       throw new ConflictError('Bu konaklamanın tarihleri geçmiş; oda kaydı değiştirilemez.', 'STAY_ENDED');
     }
+    // Oda arkadaşlarının (paket C) odası birlikte boşalır; biri içerideyse oda onundur.
+    const sharers = await liveSharers(tx, hotelId, reservation);
+    const inHouse = sharers.find((row) => row.status === 'CHECKED_IN');
+    if (inHouse) {
+      throw new ConflictError(`Oda arkadaşı ${sharerName(inHouse)} odada; oda kaldırılamaz. Bu misafiri ayırmak için rezervasyonunda paylaşımdan çıkarın.`, 'GUEST_IN_ROOM');
+    }
 
     await lockRooms(tx, hotelId, [reservation.roomId]);
 
     const roomNumber = reservation.room?.number ?? '';
     const previousRoomId = reservation.roomId;
 
-    await tx.reservation.update({ where: { id: reservationId }, data: { roomId: null } });
+    for (const id of [reservationId, ...sharers.filter((row) => row.roomId === previousRoomId).map((row) => row.id)]) {
+      await tx.reservation.update({ where: { id }, data: { roomId: null } });
 
-    await recordAudit(tx, {
-      hotelId,
-      entity: 'Reservation',
-      entityId: reservationId,
-      action: 'UPDATE',
-      before: { roomId: previousRoomId, roomNumber },
-      after: { roomId: null, roomNumber: null },
-    });
-    await stage('room.unassigned', { hotelId, reservationId, roomId: previousRoomId, roomNumber });
+      await recordAudit(tx, {
+        hotelId,
+        entity: 'Reservation',
+        entityId: id,
+        action: 'UPDATE',
+        before: { roomId: previousRoomId, roomNumber },
+        after: { roomId: null, roomNumber: null },
+      });
+      await stage('room.unassigned', { hotelId, reservationId: id, roomId: previousRoomId, roomNumber });
+    }
 
     const after = await loadAssignableReservation(tx, hotelId, reservationId);
     return toReservationSummaryDto(after);
@@ -1833,10 +1911,13 @@ export async function unassignRoom(hotelId, reservationId) {
  * @param {string} hotelId
  * @param {string} reservationId
  * @param {string} roomId
- * @param {{ reason?: string | null }} [options] taşıma sebebi (geçmişe ve denetim izine yazılır)
+ * Oda paylaşılıyorsa (paket C) personel karar verir: `TOGETHER` bütün oda arkadaşlarını, `SEPARATE` yalnız bu misafiri taşır
+ * (paylaşımdan ayrılır). Karar verilmemişse `SHARE_DECISION_REQUIRED` döner; ekran sorar.
+ *
+ * @param {{ reason?: string | null, shareMode?: 'TOGETHER' | 'SEPARATE' }} [options] `reason`: taşıma sebebi (geçmişe ve denetim izine yazılır)
  * @returns {Promise<{ mode: 'ASSIGNED' | 'MOVED' | 'IN_HOUSE_MOVED' | 'UNCHANGED', reservation: object, previousRoomNumber: string | null }>}
  */
-export async function changeRoom(hotelId, reservationId, roomId, { reason = null } = {}) {
+export async function changeRoom(hotelId, reservationId, roomId, { reason = null, shareMode } = {}) {
   const businessDate = await getBusinessDate(hotelId);
 
   try {
@@ -1844,128 +1925,146 @@ export async function changeRoom(hotelId, reservationId, roomId, { reason = null
       const reservation = await lockAssignableReservation(tx, hotelId, reservationId);
       const previousRoomNumber = reservation.room?.number ?? null;
       const mode = roomChangeMode(reservation);
-
-      if (mode !== 'IN_HOUSE_MOVED') {
-        assertAssignable(reservation, businessDate);
-        const unchanged = reservation.roomId === roomId;
-        const dto = await assignLockedReservation(tx, stage, hotelId, reservation, roomId, {
-          assignedBy: 'manual',
-          reason,
-        });
-        return { mode: unchanged ? 'UNCHANGED' : mode, reservation: dto, previousRoomNumber };
-      }
-
       if (reservation.roomId === roomId) {
         return { mode: 'UNCHANGED', reservation: toReservationSummaryDto(reservation), previousRoomNumber };
       }
-      if (toUtcDayStart(reservation.checkOut) <= businessDate.getTime()) {
-        throw new ConflictError('Bu konaklama sona ermiş; oda değişikliği yapılamaz.', 'STAY_ENDED');
+
+      const sharers = await liveSharers(tx, hotelId, reservation);
+      if (sharers.length && reservation.roomId && !shareMode) {
+        const names = sharers.map(sharerName);
+        throw new ConflictError(`${names.join(', ')} aynı odada kalıyor. Birlikte mi taşınsın, yalnız bu misafir mi?`, 'SHARE_DECISION_REQUIRED', { sharers: names });
       }
+      const separate = sharers.length > 0 && shareMode === 'SEPARATE';
 
-      const room = await tx.room.findFirst({
-        where: { id: roomId, hotelId },
-        include: { roomType: { select: { code: true, capacityAdults: true, capacityChildren: true } } },
-      });
-      if (!room) throw new NotFoundError('Oda bulunamadı');
-
-      await lockRoomTypes(tx, hotelId, [room.roomTypeId]);
-      await lockRooms(tx, hotelId, [roomId, reservation.roomId]);
-
-      // Kalan geceler: bugünden (ya da henüz başlamadıysa girişten) çıkışa.
-      const stayFrom = inHouseStayFrom(reservation, businessDate);
-
-      await assertRoomUsableForStay(tx, hotelId, {
-        room,
-        reservation,
-        stayFrom,
-        actionLabel: `Misafiri ${room.number} numaralı odaya taşımak`,
-      });
-      await assertVerticalPlacement(tx, hotelId, reservationId, room);
-
-      // Oda durumları kilit alındıktan sonra okunur: bu arada değişmiş olabilir.
-      const roomStateSelect = { id: true, number: true, occupancy: true, housekeepingStatus: true };
-      const [previousRoom, targetRoom] = await Promise.all([
-        reservation.roomId
-          ? tx.room.findFirst({ where: { id: reservation.roomId, hotelId }, select: roomStateSelect })
-          : null,
-        tx.room.findFirst({ where: { id: roomId, hotelId }, select: roomStateSelect }),
-      ]);
-
-      // Eski odadaki geceler kapanır. Aynı gün ikinci kez taşınan misafirin
-      // eski odada gecesi yoktur (boş aralık yazılmaz).
-      const previousStart = new Date(toUtcDayStart(openSliceStart(reservation)));
-      const segment =
-        previousRoom && stayFrom > previousStart
-          ? await tx.roomStaySegment.create({
-              data: {
-                hotelId,
-                reservationId,
-                roomId: previousRoom.id,
-                startDate: previousStart,
-                endDate: stayFrom,
-                movedBy: currentActor(),
-                reason: reason || null,
-              },
-            })
-          : null;
-
-      const roomSince = stayFrom > new Date(toUtcDayStart(reservation.checkIn)) ? stayFrom : null;
-      await tx.reservation.update({ where: { id: reservationId }, data: { roomId, roomSince } });
-
-      await recordAudit(tx, {
-        hotelId,
-        entity: 'Reservation',
-        entityId: reservationId,
-        action: 'UPDATE',
-        before: {
-          roomId: reservation.roomId,
-          roomNumber: previousRoom?.number ?? null,
-          roomSince: reservation.roomSince ? toIsoDay(reservation.roomSince) : null,
-        },
-        after: {
-          roomId,
-          roomNumber: room.number,
-          roomSince: roomSince ? toIsoDay(roomSince) : null,
-          segmentId: segment?.id ?? null,
-          reason: reason || null,
-        },
-      });
-
-      const stateReason =
-        `Misafir ${previousRoom?.number ?? '—'} → ${room.number} odasına taşındı` + (reason ? ` (${reason})` : '');
-      if (previousRoom) {
-        // Boşalan oda temizlik bekler: misafir eşyasıyla çıktı, oda kullanılmış.
-        await writeRoomState(
-          tx,
-          stage,
-          hotelId,
-          previousRoom,
-          { occupancy: 'VACANT', housekeepingStatus: 'DIRTY' },
-          stateReason,
-        );
-      }
-      await writeRoomState(tx, stage, hotelId, targetRoom, { occupancy: 'OCCUPIED' }, stateReason);
-
-      if (previousRoom) {
-        await stage('room.unassigned', {
-          hotelId,
-          reservationId,
-          roomId: previousRoom.id,
-          roomNumber: previousRoom.number,
-        });
-      }
-      await stage('room.assigned', { hotelId, reservationId, roomId, roomNumber: room.number, assignedBy: 'manual' });
-
-      const after = await loadAssignableReservation(tx, hotelId, reservationId);
-      return {
-        mode: 'IN_HOUSE_MOVED',
-        reservation: toReservationSummaryDto(after),
-        previousRoomNumber: previousRoom?.number ?? null,
-      };
+      if (mode !== 'IN_HOUSE_MOVED') assertAssignable(reservation, businessDate);
+      const dto =
+        mode === 'IN_HOUSE_MOVED'
+          ? await moveInHouseGuest(tx, stage, hotelId, reservation, roomId, { businessDate, reason, separate })
+          : await assignLockedReservation(tx, stage, hotelId, reservation, roomId, { assignedBy: 'manual', reason, separate });
+      if (!separate) await placeSharers(tx, stage, hotelId, reservation, roomId, { businessDate, reason, moveInHouse: true });
+      return { mode, reservation: dto, previousRoomNumber };
     });
   } catch (error) {
     rethrowPrismaError(error);
   }
+}
+
+/**
+ * İçerideki misafiri (kilitli) başka odaya taşır: eski geceler dilim olarak kapanır, oda durumları aynı transaction'da
+ * düzelir. Eski odada oda arkadaşı kalıyorsa (paket C) oda dolu kalır.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {string} hotelId
+ * @param {Awaited<ReturnType<typeof loadAssignableReservation>>} locked
+ * @param {string} roomId
+ * @param {{ businessDate: Date, reason: string | null, separate?: boolean }} options
+ */
+async function moveInHouseGuest(tx, stage, hotelId, locked, roomId, { businessDate, reason, separate = false }) {
+  const reservation = separate ? { ...locked, shareId: null } : locked;
+  const reservationId = reservation.id;
+  if (toUtcDayStart(reservation.checkOut) <= businessDate.getTime()) {
+    throw new ConflictError('Bu konaklama sona ermiş; oda değişikliği yapılamaz.', 'STAY_ENDED');
+  }
+
+  const room = await tx.room.findFirst({
+    where: { id: roomId, hotelId },
+    include: { roomType: { select: { code: true, capacityAdults: true, capacityChildren: true } } },
+  });
+  if (!room) throw new NotFoundError('Oda bulunamadı');
+
+  await lockRoomTypes(tx, hotelId, [room.roomTypeId]);
+  await lockRooms(tx, hotelId, [roomId, reservation.roomId]);
+
+  // Kalan geceler: bugünden (ya da henüz başlamadıysa girişten) çıkışa.
+  const stayFrom = inHouseStayFrom(reservation, businessDate);
+
+  await assertRoomUsableForStay(tx, hotelId, {
+    room,
+    reservation,
+    stayFrom,
+    actionLabel: `Misafiri ${room.number} numaralı odaya taşımak`,
+  });
+  await assertVerticalPlacement(tx, hotelId, reservationId, room);
+
+  // Oda durumları kilit alındıktan sonra okunur: bu arada değişmiş olabilir.
+  const roomStateSelect = { id: true, number: true, occupancy: true, housekeepingStatus: true };
+  const [previousRoom, targetRoom] = await Promise.all([
+    reservation.roomId
+      ? tx.room.findFirst({ where: { id: reservation.roomId, hotelId }, select: roomStateSelect })
+      : null,
+    tx.room.findFirst({ where: { id: roomId, hotelId }, select: roomStateSelect }),
+  ]);
+
+  // Eski odadaki geceler kapanır. Aynı gün ikinci kez taşınan misafirin
+  // eski odada gecesi yoktur (boş aralık yazılmaz).
+  const previousStart = new Date(toUtcDayStart(openSliceStart(reservation)));
+  const segment =
+    previousRoom && stayFrom > previousStart
+      ? await tx.roomStaySegment.create({
+          data: {
+            hotelId,
+            reservationId,
+            roomId: previousRoom.id,
+            startDate: previousStart,
+            endDate: stayFrom,
+            movedBy: currentActor(),
+            reason: reason || null,
+            shareId: locked.shareId,
+          },
+        })
+      : null;
+
+  const roomSince = stayFrom > new Date(toUtcDayStart(reservation.checkIn)) ? stayFrom : null;
+  await tx.reservation.update({ where: { id: reservationId }, data: { roomId, roomSince, ...(separate ? { shareId: null } : {}) } });
+  if (separate) await settleShare(tx, hotelId, locked.shareId, reservationId);
+
+  await recordAudit(tx, {
+    hotelId,
+    entity: 'Reservation',
+    entityId: reservationId,
+    action: 'UPDATE',
+    before: {
+      roomId: reservation.roomId,
+      roomNumber: previousRoom?.number ?? null,
+      roomSince: reservation.roomSince ? toIsoDay(reservation.roomSince) : null,
+    },
+    after: {
+      roomId,
+      roomNumber: room.number,
+      roomSince: roomSince ? toIsoDay(roomSince) : null,
+      segmentId: segment?.id ?? null,
+      reason: reason || null,
+      ...(separate ? { leftRoomShare: true } : {}),
+    },
+  });
+
+  const stateReason =
+    `Misafir ${previousRoom?.number ?? '—'} → ${room.number} odasına taşındı` + (reason ? ` (${reason})` : '');
+  if (previousRoom && !(await hasOtherOccupant(tx, hotelId, previousRoom.id, reservationId))) {
+    // Boşalan oda temizlik bekler: misafir eşyasıyla çıktı, oda kullanılmış.
+    await writeRoomState(
+      tx,
+      stage,
+      hotelId,
+      previousRoom,
+      { occupancy: 'VACANT', housekeepingStatus: 'DIRTY' },
+      stateReason,
+    );
+  }
+  await writeRoomState(tx, stage, hotelId, targetRoom, { occupancy: 'OCCUPIED' }, stateReason);
+
+  if (previousRoom) {
+    await stage('room.unassigned', {
+      hotelId,
+      reservationId,
+      roomId: previousRoom.id,
+      roomNumber: previousRoom.number,
+    });
+  }
+  await stage('room.assigned', { hotelId, reservationId, roomId, roomNumber: room.number, assignedBy: 'manual' });
+
+  return toReservationSummaryDto(await loadAssignableReservation(tx, hotelId, reservationId));
 }
 
 /**

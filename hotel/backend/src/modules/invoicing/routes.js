@@ -3,6 +3,7 @@ import {
   invoiceDraftBatchSchema,
   invoiceDraftCreateSchema,
   invoiceDraftUpdateSchema,
+  invoiceGuestAddressSchema,
   invoiceIssueBatchSchema,
   invoiceIssueSchema,
   invoiceListQuerySchema,
@@ -67,6 +68,9 @@ export async function invoiceRoutes(app) {
     if (req.body.lines) assertRequestPermission(req, PERMISSIONS.INVOICES_MANAGE, 'Satır düzenlemek için yetkiniz yok');
     return ok(await invoices.updateDraft(req.hotelId, req.params.invoiceId, req.body));
   });
+  app.post('/:invoiceId/guest-address', { ...draftEditors, schema: { params: invoiceParamSchema, body: invoiceGuestAddressSchema } }, async (req) =>
+    ok(await invoices.applyGuestAddress(req.hotelId, req.params.invoiceId, req.body)),
+  );
   app.delete('/:invoiceId', { ...draftEditors, schema: { params: invoiceParamSchema } }, async (req) => {
     await invoices.deleteDraft(req.hotelId, req.params.invoiceId);
     return ok({ deleted: true });

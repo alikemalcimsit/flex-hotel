@@ -144,7 +144,9 @@ describe('açık API ve webhook (entegrasyon)', { skip }, () => {
     const webhook = await newWebhook(client.id, ['reservation.created']);
     assert.match(webhook.secret, /^whsec_/);
     const detail = await call('GET', `/integrations/clients/${client.id}`, MANAGER);
-    const secretPart = created.token.split('_').pop();
+    // Sırrın kendisinde de "_" olabilir: ön ekten sonrası alınır, son "_"den sonrası değil (tek harf kalabiliyordu).
+    const secretPart = created.token.slice(`fhk_${created.key.prefix}_`.length);
+    assert.equal(secretPart.length, 43);
     for (const leak of [secretPart, webhook.secret, 'secretHash', 'secretSealed']) assert.ok(!detail.body.includes(leak), `ayrıntıda ${leak}`);
     const audit = JSON.stringify(await db.auditLog.findMany({ where: { hotelId } }));
     for (const leak of [secretPart, webhook.secret]) assert.ok(!audit.includes(leak), 'denetim kaydında sır');

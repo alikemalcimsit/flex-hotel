@@ -11,7 +11,10 @@ import {
   dayLabel,
   occupancyTone,
   remainingStay,
+  standingMarks,
 } from './planTheme.js';
+import { StandingMarks } from './StandingMarks.jsx';
+import { vipLabel } from '../../lib/stayProfile.js';
 import { canResize, dayIndexAt, ghostFor } from './dateDrag.js';
 
 /**
@@ -59,6 +62,14 @@ const MIN_CELL_PX = 54;
 /** Solda sabit duran oda sütununun genişliği. */
 const ROOM_COLUMN_PX = 188;
 
+/** Satır yüksekliği; oda paylaşılıyorsa (paket C) her misafir kendi şeridinde durur ve satır uzar. */
+const ROW_HEIGHT_PX = 48;
+const LANE_HEIGHT_PX = 28;
+const LANE_GAP_PX = 4;
+
+/** @param {number} lane @param {number} laneCount @returns {React.CSSProperties} */
+const laneStyle = (lane, laneCount) => (laneCount > 1 ? { alignSelf: 'start', height: LANE_HEIGHT_PX - LANE_GAP_PX, marginTop: LANE_GAP_PX + lane * LANE_HEIGHT_PX } : {});
+
 /** Taşınabilir durumlar: çıkış yapmış konaklama artık hareket ettirilemez. */
 const MOVABLE_STATUSES = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN']);
 
@@ -81,7 +92,7 @@ function rowHint({ dragging, room, stay, ghost }) {
   if (!dragging) return null;
   if (dragging.mode === 'RESIZE') return dragging.roomId === room.id ? 'valid' : 'invalid';
   if (dragging.roomId === room.id) return ghost ? 'valid' : null;
-  return conflictOnRow(room, stay, dragging.reservationId) ? 'invalid' : 'valid';
+  return conflictOnRow(room, stay, dragging.reservationId, dragging.shareId) ? 'invalid' : 'valid';
 }
 
 const HOUSEKEEPING_DOTS = Object.freeze({
@@ -288,6 +299,10 @@ const RoomRow = memo(function RoomRow({
   const t = useT();
   const stateLabel = roomStateLabel(t, room);
   const canDrop = canOperate || canEditDates;
+  const laneCount = 1 + Math.max(0, ...room.reservations.map((bar) => bar.lane));
+  const cellHeight = laneCount > 1 ? laneCount * LANE_HEIGHT_PX + LANE_GAP_PX : ROW_HEIGHT_PX;
+  const sharersOf = (bar) =>
+    bar.shareId ? room.reservations.filter((other) => other.shareId === bar.shareId && other.id !== bar.id).map((other) => other.guestName ?? other.confirmationCode) : [];
   return (
     <div
       style={{ display: 'grid', gridTemplateColumns: template }}
@@ -348,19 +363,20 @@ const RoomRow = memo(function RoomRow({
 
       {/* Zemin hücreleri: hafta sonu tonu, bugün çizgisi, boş satırda bırakma alanı */}
       {days.map((day, index) => {
-        const tone = `h-12 border-l border-line/60 ${day.isWeekend ? 'bg-info-soft/30' : ''} ${
+        const cell = { gridColumn: index + 2, gridRow: 1, height: cellHeight };
+        const tone = `border-l border-line/60 ${day.isWeekend ? 'bg-info-soft/30' : ''} ${
           day.isToday ? 'shadow-[inset_2px_0_0_var(--color-sec)]' : ''
         }`;
         // Rezervasyon çubukları ve arıza kayıtları hücrenin üstünde durur;
         // tıklama yalnızca gerçekten boş kalan yere düşer.
         if (!onCreateReservation || day.isPast) {
-          return <div key={day.date} style={{ gridColumn: index + 2, gridRow: 1 }} className={tone} />;
+          return <div key={day.date} style={cell} className={tone} />;
         }
         return (
           <button
             key={day.date}
             type="button"
-            style={{ gridColumn: index + 2, gridRow: 1 }}
+            style={cell}
             className={`${tone} cursor-cell transition-colors hover:bg-info-soft/60 focus-visible:bg-info-soft/60 focus-visible:outline-none`}
             aria-label={t('roomPlan.grid.createAria', { room: room.number, date: day.date })}
             title={t('roomPlan.grid.createTitle')}
@@ -406,6 +422,8 @@ const RoomRow = memo(function RoomRow({
           key={bar.key}
           bar={bar}
           room={room}
+          laneCount={laneCount}
+          sharers={sharersOf(bar)}
           dayCount={days.length}
           canOperate={canOperate}
           canEditDates={canEditDates}
@@ -420,7 +438,7 @@ const RoomRow = memo(function RoomRow({
   );
 });
 
-function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragging, isMatch, onDragStart, onDragEnd, onSelect }) {
+function ReservationBar({ bar, room, laneCount, sharers, dayCount, canOperate, canEditDates, isDragging, isMatch, onDragStart, onDragEnd, onSelect }) {
   const t = useT();
   const tone = RESERVATION_TONES[bar.status] ?? RESERVATION_TONES.CONFIRMED;
   // Kapanmış dilim (misafir buradan taşındı) geçmiştir; sürüklenemez.
@@ -436,6 +454,7 @@ function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragg
     guestName: bar.guestName,
     confirmationCode: bar.confirmationCode,
     roomNumber: room.number,
+    shareId: bar.shareId,
   };
   const summary = [
     `${bar.guestName ?? t('roomPlan.shared.guest')} · ${bar.confirmationCode} · ${t(tone.labelKey)}`,
@@ -445,6 +464,8 @@ function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragg
       nights: countText(t, 'roomPlan.shared.nights', bar.nights),
       guests: guestsText(t, bar.adults, bar.children),
     }),
+    standingMarks(bar.standing).map((mark) => (mark === 'VIP' ? vipLabel(bar.standing.vipLevel) : t(`stay.standing.${mark}`))).join(', ') || null,
+    sharers.length ? t('stay.share.with', { names: sharers.join(', ') }) : null,
     bar.movedIn ? t('roomPlan.grid.movedIn', { date: formatDate(bar.sliceFrom) }) : null,
     bar.movedOut
       ? t(bar.moveReason ? 'roomPlan.grid.movedOutReason' : 'roomPlan.grid.movedOut', {
@@ -480,7 +501,7 @@ function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragg
       }}
       onDragEnd={onDragEnd}
       onClick={() => onSelect(bar.id)}
-      style={{ gridColumn: `${bar.startIndex + 2} / span ${bar.span}`, gridRow: 1 }}
+      style={{ gridColumn: `${bar.startIndex + 2} / span ${bar.span}`, gridRow: 1, ...laneStyle(bar.lane, laneCount) }}
       title={summary}
       aria-label={summary.replaceAll('\n', ' · ')}
       className={`group relative z-20 m-1 flex h-8 items-center gap-1 self-center overflow-hidden rounded-item px-2 text-left text-xs font-semibold shadow-soft transition-all duration-150 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sec ${
@@ -495,6 +516,7 @@ function ReservationBar({ bar, room, dayCount, canOperate, canEditDates, isDragg
           ↳
         </span>
       )}
+      <StandingMarks standing={bar.standing} limit={bar.span > 1 ? undefined : 1} />
       <span className="truncate">{bar.guestName ?? bar.confirmationCode}</span>
       {bar.typeMismatch && (
         <span aria-hidden="true" className="shrink-0 opacity-80">

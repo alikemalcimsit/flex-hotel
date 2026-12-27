@@ -1,8 +1,11 @@
 import { addDays, toIsoDay } from '@hotelos/core';
 import {
   DASHBOARD_FAULT_LIST_LIMIT,
+  DASHBOARD_SPECIAL_STAY_DAYS,
+  DASHBOARD_SPECIAL_STAY_LIMIT,
   DASHBOARD_WEEK_DAYS,
   DASHBOARD_WEEK_MAX_OFFSET_DAYS,
+  FREE_MARKET_SEGMENTS,
 } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { getBusinessDate } from '../../lib/business-date.js';
@@ -11,6 +14,8 @@ import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { sqlTimestamp } from '../../lib/sql-time.js';
 import { getFrontDeskSummary } from '../front-desk/service.js';
+import { GUEST_STANDING_SELECT, guestStandingReader, vipStayCondition } from '../guests/standing.js';
+import { guestFullName } from '../reservations/guests.js';
 import { planDays, summarizeDays } from '../plan/rules.js';
 import { loadSummarySource } from '../plan/service.js';
 import { getAvailabilityCalendar } from '../rooms/service.js';
@@ -56,7 +61,7 @@ const cache = createReadCache({ ttlMs: CACHE_TTL_MS, maxEntries: CACHE_MAX_ENTRI
 
 /**
  * Pencerenin gece gelirleri (gün × para birimi). Sayılan gece kuralı oda
- * planınınkiyle aynıdır (`countsSoldNight` / SQL'i `soldNightSql`).
+ * planınınkiyle aynıdır (`countsSoldNight` / SQL'i `soldNightSql`); paylaşılan oda bir gece sayılır, tutarların hepsi girer.
  *
  * @param {string} hotelId
  * @param {{ from: Date, to: Date }} window
@@ -68,8 +73,8 @@ function loadNightRevenue(hotelId, { from, to }, businessDate) {
            r."currency" AS "currency",
            SUM(n."amount") AS "amount",
            SUM(n."amount") FILTER (WHERE r."status" = 'PENDING') AS "pendingAmount",
-           COUNT(*)::int AS "nights",
-           (COUNT(*) FILTER (WHERE r."status" = 'PENDING'))::int AS "pendingNights"
+           (COUNT(*) FILTER (WHERE NOT n."shared"))::int AS "nights",
+           (COUNT(*) FILTER (WHERE r."status" = 'PENDING' AND NOT n."shared"))::int AS "pendingNights"
     FROM "ReservationNight" n
     JOIN "Reservation" r ON r."id" = n."reservationId"
     WHERE n."hotelId" = ${hotelId}
@@ -209,6 +214,63 @@ async function loadOpenFaults(hotelId, businessDate) {
 }
 
 /**
+ * Genel müdürün her sabah sorduğu liste (paket A): önümüzdeki günlerde gelecek VIP misafirler ve ücretsiz odalar
+ * (complimentary, otel kullanımı); içeride olanların sayısı ayrıca. Klinik hasta hesabı konaklama değildir.
+ *
+ * @param {string} hotelId
+ * @param {Date} businessDate
+ */
+async function loadSpecialStays(hotelId, businessDate) {
+  const to = addDays(businessDate, DASHBOARD_SPECIAL_STAY_DAYS);
+  const vip = await vipStayCondition(prisma, hotelId);
+  const free = { marketSegment: { in: [...FREE_MARKET_SEGMENTS] } };
+  const upcoming = { hotelId, status: { in: ['PENDING', 'CONFIRMED'] }, checkIn: { gte: businessDate, lt: to }, clinicAccount: { is: null } };
+  const inHouse = { hotelId, status: 'CHECKED_IN' };
+  const [rows, upcomingVip, upcomingFree, inHouseVip, inHouseFree, standingOf] = await Promise.all([
+    prisma.reservation.findMany({
+      where: { ...upcoming, OR: [...vip.OR, free] },
+      orderBy: [{ checkIn: 'asc' }, { id: 'asc' }],
+      take: DASHBOARD_SPECIAL_STAY_LIMIT,
+      select: {
+        id: true,
+        confirmationCode: true,
+        checkIn: true,
+        checkOut: true,
+        vipLevel: true,
+        marketSegment: true,
+        expectedArrivalTime: true,
+        guest: { select: { firstName: true, lastName: true, ...GUEST_STANDING_SELECT } },
+        room: { select: { number: true } },
+        roomType: { select: { name: true } },
+      },
+    }),
+    prisma.reservation.count({ where: { ...upcoming, ...vip } }),
+    prisma.reservation.count({ where: { ...upcoming, ...free } }),
+    prisma.reservation.count({ where: { ...inHouse, ...vip } }),
+    prisma.reservation.count({ where: { ...inHouse, ...free } }),
+    guestStandingReader(hotelId),
+  ]);
+  return {
+    from: toIsoDay(businessDate),
+    to: toIsoDay(addDays(to, -1)),
+    upcoming: { vip: upcomingVip, free: upcomingFree },
+    inHouse: { vip: inHouseVip, free: inHouseFree },
+    items: rows.map((row) => ({
+      id: row.id,
+      confirmationCode: row.confirmationCode,
+      guestName: guestFullName(row.guest),
+      vipLevel: standingOf(row.guest, row.vipLevel).vipLevel,
+      freeSegment: FREE_MARKET_SEGMENTS.includes(row.marketSegment) ? row.marketSegment : null,
+      checkIn: toIsoDay(row.checkIn),
+      checkOut: toIsoDay(row.checkOut),
+      expectedArrivalTime: row.expectedArrivalTime,
+      roomNumber: row.room?.number ?? null,
+      roomTypeName: row.roomType.name,
+    })),
+  };
+}
+
+/**
  * Önbellek anahtarı: envanter (rezervasyon, oda durumu, arıza) ve
  * rezervasyon (giriş / çıkış) sürümleri ve iş günü.
  * @param {string} kind
@@ -241,7 +303,7 @@ export async function getDashboardToday(hotelId, { now = new Date() } = {}) {
     const tomorrow = addDays(businessDate, 1);
     // Dün gece (gerçekleşen) + bu gece: tek pencere, tek sorgu seti.
     const window = { from: yesterday, to: tomorrow };
-    const [hotel, taxes, source, frontDesk, rooms, revenueRows, faults, guests, lateArrivals, availability, thresholds] = await Promise.all([
+    const [hotel, taxes, source, frontDesk, rooms, revenueRows, faults, guests, lateArrivals, availability, thresholds, specialStays] = await Promise.all([
       getHotelSettings(hotelId),
       getActiveTaxes(hotelId),
       loadSummarySource(hotelId, window),
@@ -253,6 +315,7 @@ export async function getDashboardToday(hotelId, { now = new Date() } = {}) {
       countLateArrivals(hotelId, businessDate),
       getAvailabilityCalendar(hotelId, { from: businessDate, to: tomorrow }),
       getForecastSettings(hotelId),
+      loadSpecialStays(hotelId, businessDate),
     ]);
     const [lastNight, tonight] = summarizeDays({ ...source, from: yesterday, days: 2, businessDate });
     const revenue = revenueByDay(revenueRows, [lastNight.date, tonight.date], hotel.currency);
@@ -274,6 +337,7 @@ export async function getDashboardToday(hotelId, { now = new Date() } = {}) {
       rooms,
       roomTypes: roomTypeRows(availability.roomTypes, tonight.date),
       faults,
+      specialStays,
       generatedAt: new Date().toISOString(),
     };
   });

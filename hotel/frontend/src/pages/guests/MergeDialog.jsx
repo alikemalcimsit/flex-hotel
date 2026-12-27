@@ -67,6 +67,7 @@ export function MergeDialog({ open, onClose, target }) {
       ) : (
         <div className="space-y-4">
           <Alert tone="warning" title={t('guests.merge.irreversible')}>{t('guests.merge.irreversibleHint')}</Alert>
+          <p className="text-xs text-ink-muted">{t('stay.guest.mergeHint')}</p>
           <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full text-sm">
               <thead className="bg-canvas text-xs font-bold uppercase text-ink-muted">

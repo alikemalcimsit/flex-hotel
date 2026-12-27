@@ -324,7 +324,7 @@ export async function getCheck(hotelId, checkId) {
         take: DETAIL_LIMIT,
         select: { id: true, kind: true, status: true, method: true, amount: true, reference: true, receivedBy: true, receivedAt: true, approvalId: true, reversalOfId: true, voidedAt: true, voidReason: true, voidRequestedAt: true, shiftId: true },
       },
-      roomCharges: { orderBy: { chargedAt: 'desc' }, take: DETAIL_LIMIT, select: { id: true, reservationId: true, roomNumber: true, guestName: true, amount: true, eventId: true, chargedBy: true, chargedAt: true } },
+      roomCharges: { orderBy: { chargedAt: 'desc' }, take: DETAIL_LIMIT, select: { id: true, reservationId: true, houseAccountId: true, roomNumber: true, guestName: true, amount: true, eventId: true, chargedBy: true, chargedAt: true } },
     },
   });
   if (!row) throw new NotFoundError('Adisyon bulunamadı');
@@ -429,6 +429,8 @@ export async function getCheck(hotelId, checkId) {
     roomCharges: row.roomCharges.map((charge) => ({
       id: charge.id,
       reservationId: charge.reservationId,
+      /** Müşteri hesabına yazıldıysa hesabı; `roomNumber` o zaman hesap numarasıdır. */
+      houseAccountId: charge.houseAccountId,
       roomNumber: charge.roomNumber,
       guestName: charge.guestName,
       amount: money(charge.amount),

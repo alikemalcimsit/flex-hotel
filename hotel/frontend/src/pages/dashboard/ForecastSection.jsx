@@ -39,7 +39,7 @@ export function ForecastSection() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card
           title={t('dashboard.forecast.title', { days: data?.days ?? FORECAST_DAYS })}
           description={t('dashboard.forecast.description')}

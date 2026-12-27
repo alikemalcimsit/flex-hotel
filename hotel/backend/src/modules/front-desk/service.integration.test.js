@@ -636,7 +636,7 @@ describe('check-in / check-out (entegrasyon)', { skip }, () => {
       const stay = await book();
       await doCheckIn(stay.id, { guest: { ...TC_IDENTITY, documentRead: { mrz: tcCard(), via: 'STAFF_SCAN' } } });
       const guestId = stay.guest.id;
-      await as(() => crm.updateGuestCard(hotelId, guestId, contracts.guestCardUpdateSchema.parse({ tags: ['VIP'] })));
+      await as(() => crm.updateGuestCard(hotelId, guestId, contracts.guestCardUpdateSchema.parse({ tags: ['Balayı'], vipLevel: 2 })));
       assert.ok((await db.guest.findUnique({ where: { id: guestId } })).idReadAt, 'etiket değişikliği işareti silmez');
       await as(() => crm.updateGuestCard(hotelId, guestId, contracts.guestCardUpdateSchema.parse({ idType: 'NATIONAL_ID', idNumber: TC_OTHER, nationality: 'TR', birthDate: '1990-01-15' })));
       const edited = await db.guest.findUnique({ where: { id: guestId } });

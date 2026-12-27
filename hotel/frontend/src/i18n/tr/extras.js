@@ -179,4 +179,8 @@ export default Object.freeze({
   'extras.express.title': 'Ekspres çamaşır',
   'extras.express.description': 'Ekspres siparişte parçaların toplamına eklenen yüzde. Açık siparişler alındıkları andaki yüzdeyi korur.',
   'extras.express.label': 'Ekspres farkı (%)',
+
+  // Paylaşımlı oda (paket C)
+  'extras.minibar.targetShared': 'Odadaki misafir (seçin)',
+  'extras.laundryForm.owner': 'Çamaşır kimin?',
 });

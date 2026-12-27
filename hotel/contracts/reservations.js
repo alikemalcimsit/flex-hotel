@@ -2,7 +2,18 @@ import { z } from './locale.js';
 import { BOARD_TYPES, MAX_STAY_NIGHTS } from './constants.js';
 import { EMAIL_PATTERN, dateField, expectedUpdatedAt, paginationQuerySchema, queryBoolean } from './fields.js';
 import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
+import { groupAccountSchema } from './house-accounts.js';
 import { couponCodeField } from './promotions.js';
+import {
+  MARKET_SEGMENTS,
+  countryField,
+  guestLanguageField,
+  guestMembershipsField,
+  isFreeSegment,
+  refineAgencyFields,
+  stayProfileShape,
+  vipLevelField,
+} from './stay-profile.js';
 
 /**
  * Rezervasyon yönetimi sözleşmeleri (modül 4).
@@ -17,9 +28,10 @@ const DAY_MS = 86_400_000;
 /* ─────────────── Kaynak, durum, görünüm ─────────────── */
 
 /** Prisma `ReservationSource` ile birebir. */
-export const RESERVATION_SOURCES = Object.freeze(['UI', 'PHONE', 'EMAIL', 'AGENCY', 'WEBCHAT', 'WHATSAPP', 'WIDGET', 'OTA', 'API', 'MIGRATION']);
+export const RESERVATION_SOURCES = Object.freeze(['WALK_IN', 'UI', 'PHONE', 'EMAIL', 'AGENCY', 'WEBCHAT', 'WHATSAPP', 'WIDGET', 'OTA', 'API', 'MIGRATION']);
 
 export const RESERVATION_SOURCE_LABELS = Object.freeze({
+  WALK_IN: 'Walk-in (habersiz gelen)',
   UI: 'Resepsiyon (yüz yüze)',
   PHONE: 'Telefon',
   EMAIL: 'E-posta',
@@ -32,8 +44,11 @@ export const RESERVATION_SOURCE_LABELS = Object.freeze({
   MIGRATION: 'Eski sistemden göç',
 });
 
-/** Personelin elle açarken seçebildiği kaynaklar (kanal kaynakları aktörden gelir). */
-export const RESERVATION_MANUAL_SOURCES = Object.freeze(['UI', 'PHONE', 'EMAIL', 'AGENCY']);
+/**
+ * Personelin elle açarken seçebildiği kaynaklar (kanal kaynakları aktörden gelir). Walk-in yalnız
+ * bugün giriş içindir; ileri tarihe yüz yüze yapılan rezervasyon "Resepsiyon"dur (münferit).
+ */
+export const RESERVATION_MANUAL_SOURCES = Object.freeze(['WALK_IN', 'UI', 'PHONE', 'EMAIL', 'AGENCY']);
 
 /** Açılışta seçilebilen durumlar: kesin ya da opsiyonlu (misafir henüz kesinleştirmedi). */
 export const RESERVATION_CREATE_STATUSES = Object.freeze(['CONFIRMED', 'PENDING']);
@@ -251,7 +266,7 @@ export const moneyInputField = z.union([z.string(), z.number()], { error: 'Tutar
  * @param {{ checkIn?: Date, checkOut?: Date }} value
  * @param {import('zod').RefinementCtx} ctx
  */
-function refineStay(value, ctx) {
+export function refineStay(value, ctx) {
   if (!value.checkIn || !value.checkOut) return;
   if (value.checkOut <= value.checkIn) {
     ctx.addIssue({ code: 'custom', path: ['checkOut'], message: 'Çıkış tarihi girişten sonra olmalı' });
@@ -282,13 +297,13 @@ const guestFieldsSchema = z.object({
     .refine((value) => value === '' || EMAIL_PATTERN.test(value), { message: 'E-posta geçersiz' })
     .transform((value) => value || null)
     .nullish(),
-  nationality: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .refine((value) => value === '' || /^[A-Z]{2}$/.test(value), { message: 'Uyruk iki harfli ülke kodu olmalı (TR, DE)' })
-    .transform((value) => value || null)
-    .nullish(),
+  nationality: countryField('Uyruk'),
+  /** Geldiği ülke: uyruktan farklı olabilir (Almanya'dan gelen Türk). */
+  residenceCountry: countryField('Geldiği ülke'),
+  language: guestLanguageField,
+  /** Kalıcı VIP seviyesi; yalnız bu konaklama içinse rezervasyondaki `vipLevel`. */
+  vipLevel: vipLevelField,
+  memberships: guestMembershipsField.optional(),
 });
 
 export const guestInputSchema = guestFieldsSchema.refine((value) => value.phone || value.email, {
@@ -318,20 +333,23 @@ const lineShape = {
  * ya da hiçbiri olmaz. `forceNewGuest`: aynı telefon/e-postada farklı adlı bir
  * kart bulunduğunda personel "yine de yeni kart aç" dedi.
  */
-const guestChoiceShape = {
+export const guestChoiceShape = {
   guestId: uuid('Geçersiz misafir').nullish(),
   // İletişim zorunluluğu rezervasyon düzeyinde (`refineGuestChoice`): acente satışında iletişim acentededir.
   guest: guestFieldsSchema.nullish(),
   forceNewGuest: z.boolean().default(false),
 };
 
-/** @param {{ guestId?: string | null, guest?: object | null }} value @param {import('zod').RefinementCtx} ctx */
-function refineGuestChoice(value, ctx) {
+/**
+ * @param {{ guestId?: string | null, guest?: object | null }} value @param {import('zod').RefinementCtx} ctx
+ * @param {{ contactRequired?: boolean }} [options] `contactRequired: false`: iletişim başka yerde (oda arkadaşının rezervasyonunda)
+ */
+export function refineGuestChoice(value, ctx, { contactRequired = true } = {}) {
   if (Boolean(value.guestId) === Boolean(value.guest)) {
     ctx.addIssue({ code: 'custom', path: ['guestId'], message: 'Var olan bir misafir seçin ya da yeni misafir bilgisi girin' });
   }
   // Yeni misafire ulaşılabilmeli; acente satışında (voucher'da çoğu zaman yalnız ad olur) iletişim acentededir.
-  if (value.guest && !value.guest.phone && !value.guest.email && !value.agencyId) {
+  if (contactRequired && value.guest && !value.guest.phone && !value.guest.email && !value.agencyId) {
     ctx.addIssue({ code: 'custom', path: ['guest', 'phone'], message: 'Misafire ulaşmak için telefon ya da e-posta girin' });
   }
 }
@@ -375,6 +393,21 @@ function refinePackage(value, ctx) {
 /** Formdan boş gelen kupon "kupon yok" demektir. */
 const optionalCouponCode = z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? null : value), couponCodeField.nullish());
 
+/**
+ * Ücretsiz konaklamanın (complimentary, otel kullanımı) tutarı sıfırdır; sıfır fiyat elle girilir ve
+ * yetki ister. Böylece "ücretsiz oda" sayısı gerçekten ücretsiz odaları sayar.
+ * @param {{ marketSegment?: string | null, manualTotal?: string | null }} value
+ * @param {import('zod').RefinementCtx} ctx
+ */
+function refineFreeSegment(value, ctx) {
+  if (isFreeSegment(value.marketSegment) && !(value.manualTotal != null && Number(value.manualTotal) === 0)) {
+    ctx.addIssue({ code: 'custom', path: ['marketSegment'], message: 'Ücretsiz konaklamada fiyatı elle 0 girin' });
+  }
+}
+
+/** Aynı acentenin aynı voucher'ı başka rezervasyonda varsa personel "yine de aç" dedi. */
+const acceptDuplicateVoucher = z.boolean().default(false);
+
 /** Ortak açılış alanları. */
 const createCommonShape = {
   checkIn: dateField,
@@ -401,6 +434,9 @@ const createCommonShape = {
    * kupon dolmuşsa rezervasyon açılmaz; daha avantajlı değilse kupon kullanılmaz.
    */
   couponCode: optionalCouponCode,
+  /** Pazar bölümü, VIP, ödeme şekli, voucher, tahmini saatler (paket A). */
+  ...stayProfileShape,
+  acceptDuplicateVoucher,
 };
 
 /** Kaynak "Acente" ise hangi acente olduğu belli olmalı (raporlar ve cari buna dayanır). */
@@ -437,7 +473,9 @@ export const createReservationSchema = z
   .superRefine(refineGuestChoice)
   .superRefine(refineStay)
   .superRefine(refineAgencySource)
+  .superRefine(refineAgencyFields)
   .superRefine(refineManualPrice)
+  .superRefine(refineFreeSegment)
   .superRefine(refinePackage)
   .superRefine(refineCoupon);
 
@@ -456,11 +494,15 @@ export const createGroupReservationSchema = z
   .object({
     ...guestChoiceShape,
     ...createCommonShape,
+    /** Var olan gruba oda ekleniyorsa (107, paket C) o grup; ad ve ana hesap gruptan gelir. */
+    groupId: uuid('Geçersiz grup').nullish(),
     groupName: z
-      .string({ error: 'Grup adı zorunlu' })
+      .string({ error: 'Grup adı metin olmalı' })
       .trim()
-      .min(1, 'Grup adı zorunlu')
-      .max(MAX_GROUP_NAME_LENGTH, `Grup adı en fazla ${MAX_GROUP_NAME_LENGTH} karakter`),
+      .max(MAX_GROUP_NAME_LENGTH, `Grup adı en fazla ${MAX_GROUP_NAME_LENGTH} karakter`)
+      .nullish(),
+    /** Grup ana hesabı (paket B): seçilen harcamalar bütün odalardan bu hesaba düşer. */
+    masterAccount: groupAccountSchema.nullish(),
     lines: z
       .array(groupLineSchema, { error: 'Oda satırları geçersiz' })
       .min(1, 'En az bir oda satırı ekleyin')
@@ -469,8 +511,16 @@ export const createGroupReservationSchema = z
   .superRefine(refineGuestChoice)
   .superRefine(refineStay)
   .superRefine(refineAgencySource)
+  .superRefine(refineAgencyFields)
   .superRefine(refineCoupon)
   .superRefine((value, ctx) => {
+    if (!value.groupId && !value.groupName) ctx.addIssue({ code: 'custom', path: ['groupName'], message: 'Grup adı zorunlu' });
+    if (value.groupId && value.masterAccount) {
+      ctx.addIssue({ code: 'custom', path: ['masterAccount'], message: 'Ana hesap grubun sayfasından açılır; eklenen odalar kendiliğinden bağlanır' });
+    }
+    if (isFreeSegment(value.marketSegment)) {
+      ctx.addIssue({ code: 'custom', path: ['marketSegment'], message: 'Grupta elle fiyat yoktur; ücretsiz odayı ayrı rezervasyon olarak açın' });
+    }
     if (value.agencyId) {
       value.lines.forEach((line, index) => {
         if (line.packageId) {
@@ -481,7 +531,7 @@ export const createGroupReservationSchema = z
   })
   .superRefine((value, ctx) => {
     const rooms = value.lines.reduce((total, line) => total + line.quantity, 0);
-    if (rooms < 2) {
+    if (rooms < 2 && !value.groupId) {
       ctx.addIssue({ code: 'custom', path: ['lines'], message: 'Grup en az iki odadan oluşur; tek oda için normal rezervasyon açın' });
     }
     if (rooms > MAX_GROUP_ROOMS) {
@@ -540,6 +590,9 @@ const updateShape = {
       { error: 'İndirim kararı geçersiz' },
     )
     .optional(),
+  /** Pazar bölümü, VIP, ödeme şekli, voucher, tahmini saatler (paket A); acente koşulu sunucuda. */
+  ...stayProfileShape,
+  acceptDuplicateVoucher,
 };
 
 /**
@@ -639,6 +692,9 @@ export const reservationListQuerySchema = paginationQuerySchema.extend({
   groupId: uuid('Geçersiz grup').optional(),
   /** Acentenin rezervasyonları (modül 29). */
   agencyId: uuid('Geçersiz acente').optional(),
+  segment: z.enum(MARKET_SEGMENTS, { error: 'Geçersiz pazar bölümü' }).optional(),
+  /** Yalnız VIP konaklamalar (karttan ya da o konaklamaya özel). */
+  vip: queryBoolean.optional(),
   /** Bu aralıkta en az bir gecesi olan konaklamalar (her iki uç dahil). */
   from: dateField.optional(),
   to: dateField.optional(),

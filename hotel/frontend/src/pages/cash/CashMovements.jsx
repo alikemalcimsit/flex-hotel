@@ -4,7 +4,6 @@ import { ApproxMoney } from '../../components/MoneyText.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { getIntlLocale } from '../../i18n/current.js';
 import { eventPath } from '../../lib/banquet.js';
-import { folioPath } from '../../lib/folios.js';
 import { formatMoney } from '../../lib/format.js';
 import { checkPath } from '../../lib/pos.js';
 import { appointmentPath } from '../../lib/spa.js';
@@ -82,14 +81,16 @@ export function Movements({ query, currency }) {
                     ) : (
                       <>
                         {row.stay ? (
-                          <Link className="font-semibold text-info-ink underline-offset-2 hover:underline" to={folioPath(row.stay.id, row.folioId)}>
+                          <Link className="font-semibold text-info-ink underline-offset-2 hover:underline" to={row.folioLink}>
                             {t('cash.day.roomGuest', { room: row.stay.roomNumber ?? '—', guest: row.stay.guestName })}
                           </Link>
+                        ) : row.account ? (
+                          <Link className="font-semibold text-info-ink underline-offset-2 hover:underline" to={row.folioLink}>{row.account.name}</Link>
                         ) : (
                           '—'
                         )}
                         <span className="block text-xs text-ink-muted">
-                          {row.stay?.confirmationCode} · {row.folioName}
+                          {row.stay?.confirmationCode ?? row.account?.code} · {row.folioName}
                         </span>
                       </>
                     )}

@@ -107,7 +107,7 @@ export async function undoReading(hotelId, readingId, { reason }) {
     if (reading.folioItemId && reading.reservationId) {
       const item = await tx.folioItem.findFirst({ where: { id: reading.folioItemId, hotelId }, select: { folio: { select: { status: true } } } });
       if (item?.folio.status !== 'OPEN') throw new ConflictError('Kalemin folyosu kapanmış (dönem faturalandı); düzeltmeyi açık folyoya elle indirim / iade olarak yapın.', 'FOLIO_CLOSED');
-      await reverseItems(tx, stage, { hotelId, itemIds: [reading.folioItemId], reason: `Sayaç okuması geri alındı: ${reason}`, serviceDate: today });
+      await reverseItems(tx, stage, { hotelId, itemIds: [reading.folioItemId], withSplits: true, reason: `Sayaç okuması geri alındı: ${reason}`, serviceDate: today });
     }
     await tx.apartmentMeterReading.update({ where: { id: reading.id }, data: { undoneAt: new Date(), undoneBy: actor, undoReason: reason } });
     await recordAudit(tx, { hotelId, entity: 'ApartmentMeterReading', entityId: reading.id, action: 'UPDATE', after: { undone: true, reason } });

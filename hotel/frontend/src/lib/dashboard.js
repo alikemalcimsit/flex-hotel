@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, withQuery } from './api.js';
 import { frontDeskKeys } from './front-desk.js';
-import { INVENTORY_CHANNEL } from './socket.js';
+import { AGENCY_CHANNEL, BUDGET_CHANNEL, CHANNEL_MANAGER_CHANNEL, INVENTORY_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 import { getIntlLocale } from '../i18n/current.js';
 
@@ -18,6 +18,8 @@ export const dashboardKeys = Object.freeze({
   today: ['dashboard', 'today'],
   /** @param {string} from */
   week: (from) => ['dashboard', 'week', from],
+  budget: ['dashboard', 'budget'],
+  closedSales: ['dashboard', 'closed-sales'],
 });
 
 /** Haftalık grafikte bugünden önce gösterilen gün: dünü de görmek için. */
@@ -66,6 +68,19 @@ export function useDashboardWeek({ from }) {
     refetchInterval: FALLBACK_REFRESH_MS,
     placeholderData: keepPreviousData,
   });
+}
+
+/** Günün ve ayın bütçe karşılaştırması (107); bütçe değişince de tazelenir. @param {{ enabled: boolean }} options */
+export function useDashboardBudget({ enabled }) {
+  useLiveChannel(BUDGET_CHANNEL, { enabled, queryKeys: [dashboardKeys.budget] });
+  return useQuery({ queryKey: dashboardKeys.budget, queryFn: () => api('/dashboard/budget'), enabled, refetchInterval: FALLBACK_REFRESH_MS, placeholderData: keepPreviousData });
+}
+
+/** Satışa kapalı günler (107); acente ya da kanal stop-sale'i değişince tazelenir. */
+export function useClosedSales() {
+  useLiveChannel(AGENCY_CHANNEL, { queryKeys: [dashboardKeys.closedSales] });
+  useLiveChannel(CHANNEL_MANAGER_CHANNEL, { queryKeys: [dashboardKeys.closedSales] });
+  return useQuery({ queryKey: dashboardKeys.closedSales, queryFn: () => api('/dashboard/closed-sales'), refetchInterval: FALLBACK_REFRESH_MS, placeholderData: keepPreviousData });
 }
 
 /**

@@ -45,6 +45,8 @@ export function accountingHandlers(service) {
     'payment.received': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo tahsilatı işlendi'),
     /** İade işlendi: kasadan / bankadan çıkış ya da carinin alacağı. */
     'payment.refunded': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Folyo iadesi işlendi'),
+    /** Misafir adına kasadan ödeme: kasadan çıkış, misafirin borcu. */
+    'payment.paid_out': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.paymentId)), 'Misafir adına ödeme işlendi'),
     /** Hatalı ödeme iptal edildi: iptal kaydı ters hareketle düşer. */
     'payment.voided': async (payload) => said(await run(() => service.syncFolioPayment(payload.hotelId, payload.reversalId)), 'Ödeme iptali ters kayıtla düşüldü'),
     'banquet.payment.changed': async (payload) => {
@@ -145,6 +147,8 @@ class AccountingWorker extends BaseWorker {
         return 'Folyo tahsilatı muhasebeye işlenecek (kasa / banka ya da cari)';
       case 'payment.refunded':
         return 'Folyo iadesi muhasebeye işlenecek';
+      case 'payment.paid_out':
+        return 'Misafir adına kasadan ödeme muhasebeye işlenecek';
       case 'payment.voided':
         return 'Ödeme iptali muhasebeye ters kayıtla işlenecek';
       case 'banquet.payment.changed':

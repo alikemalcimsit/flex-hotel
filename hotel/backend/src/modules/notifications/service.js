@@ -9,7 +9,7 @@ import {
   NOTIFICATION_LANGUAGES,
   NOTIFICATION_RESENDABLE_STATUSES,
   NOTIFICATION_TRIGGERS,
-  notificationLanguageFor,
+  notificationLanguageOf,
   quietHoursRelease,
   renderTemplate,
   sanitizeSmsValue,
@@ -482,7 +482,7 @@ const RESERVATION_CONTEXT_SELECT = Object.freeze({
   confirmationCode: true,
   roomId: true,
   guest: {
-    select: { id: true, firstName: true, lastName: true, email: true, phone: true, nationality: true, preferences: true },
+    select: { id: true, firstName: true, lastName: true, email: true, phone: true, nationality: true, language: true, preferences: true },
   },
   roomType: { select: { name: true } },
   room: { select: { id: true, number: true } },
@@ -553,7 +553,7 @@ export async function enqueueTriggerNotifications(hotelId, trigger, { reservatio
     }),
   ]);
 
-  const language = notificationLanguageFor(reservation.guest.nationality);
+  const language = notificationLanguageOf(reservation.guest);
   const values = stayVariables({
     hotel,
     reservation,

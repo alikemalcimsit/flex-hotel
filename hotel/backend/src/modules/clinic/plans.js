@@ -463,6 +463,8 @@ export async function addTourism(hotelId, id, input) {
       source: 'UI',
       requestId: input.requestId,
       notes: `Sağlık turizmi · ${plan.code}${input.interpreterLanguage ? ` · tercüman: ${input.interpreterLanguage}` : ''}`.slice(0, 1000),
+      // Tedavi paketinin konaklaması 0 fiyatla da açılabilir; "ücretsiz oda" değildir.
+      marketSegment: 'OTHER',
       ...(manual ? { manualTotal: input.stay.manualTotal, priceNote: input.stay.priceNote } : {}),
     });
     const result = await createReservation(hotelId, reservation, {

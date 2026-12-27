@@ -1,6 +1,6 @@
 import { TAX_APPLIES_TO, TAX_APPLIES_TO_LABELS } from './constants.js';
 import { normalizeDecimalInput, normalizeDecimalString } from './decimal.js';
-import { paginationQuerySchema, queryBoolean } from './fields.js';
+import { isoDayField, paginationQuerySchema, queryBoolean } from './fields.js';
 import { z } from './locale.js';
 
 /**
@@ -76,6 +76,7 @@ export const FOLIO_ITEM_SOURCES = Object.freeze([
   'CLINIC',
   'PHONE',
   'MIGRATION',
+  'PLANNED_SERVICE',
 ]);
 
 export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
@@ -95,6 +96,7 @@ export const FOLIO_ITEM_SOURCE_LABELS = Object.freeze({
   CLINIC: 'Klinik (seans / muayene / transfer)',
   PHONE: 'Telefon konuşması (santral)',
   MIGRATION: 'Eski sistemden devir bakiyesi',
+  PLANNED_SERVICE: 'Planlı hizmet',
 });
 
 /**
@@ -291,6 +293,47 @@ export const mergeFoliosSchema = z.object({
   sourceFolioIds: idList({ min: 1, max: FOLIO_MERGE_MAX_SOURCES, label: 'folyo' }),
 });
 
+/** Bölünen payın yüzdesi: 1–99, en fazla 2 ondalık. */
+const sharePercentField = z.union([z.string(), z.number()], { error: 'Yüzde zorunlu' }).transform((value, ctx) => {
+  const text = normalizeDecimalInput(value);
+  const number = Number(text);
+  if (!/^\d+(\.\d{1,2})?$/.test(text) || number <= 0 || number >= 100) {
+    ctx.addIssue({ code: 'custom', message: 'Yüzde 0 ile 100 arasında olmalı' });
+    return z.NEVER;
+  }
+  return normalizeDecimalString(text);
+});
+
+/**
+ * Tek kalemi böl: payı yüzdeyle ya da tutarla (kalemin toplamı üzerinden) ayrılır ve seçilen folyoya geçer;
+ * `newFolio` yeni pencere açar. Hedef zorunludur: aynı folyoda iki satır bir şeyi değiştirmezdi.
+ */
+export const splitItemSchema = z
+  .object({
+    requestId: uuid('Geçersiz istek kimliği'),
+    share: z.discriminatedUnion(
+      'mode',
+      [z.object({ mode: z.literal('PERCENT'), percent: sharePercentField }), z.object({ mode: z.literal('AMOUNT'), amount: folioAmountField })],
+      { error: 'Yüzde ya da tutar seçin' },
+    ),
+    targetFolioId: uuid('Geçersiz hedef folyo').nullish(),
+    newFolio: z.boolean().default(false),
+    payerName: payerNameField,
+  })
+  .superRefine((value, ctx) => {
+    if (value.newFolio && value.targetFolioId) ctx.addIssue({ code: 'custom', path: ['targetFolioId'], message: 'Yeni folyo ya da var olan bir folyo seçin' });
+  });
+
+/** Peşin oda ücreti: gelecek geceleri bugünden folyoya işle (kesilecek fatura konaklamanın tamamını taşısın). */
+export const advanceRoomChargesSchema = z.object({ throughNight: isoDayField });
+
+/** Hesap dökümünün dili ve iptal edilen satırların görünürlüğü. */
+export const FOLIO_STATEMENT_LANGUAGES = Object.freeze(['tr', 'en']);
+export const folioStatementQuerySchema = z.object({
+  lang: z.enum(FOLIO_STATEMENT_LANGUAGES, { error: 'Geçersiz dil' }).default('tr'),
+  includeVoided: queryBoolean.default(false),
+});
+
 /** Konaklamanın yönlendirmeleri: tip → folyo (`null`: yönlendirme yok, ilk açık folyo). */
 export const folioRoutesSchema = z.object({
   routes: z
@@ -310,6 +353,9 @@ export const folioRoutesSchema = z.object({
 /** Folyo aç (konaklamanın hiç açık folyosu yoksa) / ödeyen adını düzelt. */
 export const openFolioSchema = z.object({ payerName: payerNameField });
 export const updateFolioSchema = z.object({ payerName: payerNameField });
+
+/** Kapat; `openNext` (ara hesap): konaklama sürerken bugüne kadarki hesap kapanır, sonrası yeni folyoya düşer. */
+export const closeFolioSchema = z.object({ openNext: z.boolean({ error: 'Geçersiz seçim' }).default(false) }).nullish();
 
 export const folioListQuerySchema = paginationQuerySchema.extend({
   view: z.enum(FOLIO_LIST_VIEWS, { error: 'Geçersiz görünüm' }).default('IN_HOUSE'),
@@ -339,8 +385,9 @@ export const folioStayParamSchema = z.object({ reservationId: uuid('Geçersiz ko
  *
  * @param {{ status: string }} folio
  * @param {'post' | 'transfer' | 'split' | 'merge' | 'route' | 'close' | 'reopen' | 'edit'} action
- * @param {{ balanceZero?: boolean, pendingVoids?: number, pendingPayments?: number, lastOpenOfInHouseStay?: boolean }} [context]
- *   `pendingVoids`: onay bekleyen kalem ve ödeme iptalleri; `pendingPayments`: onay bekleyen ödeme / iade
+ * @param {{ balanceZero?: boolean, pendingVoids?: number, pendingPayments?: number, lastOpenOfInHouseStay?: boolean, activeRoutes?: number }} [context]
+ *   `pendingVoids`: onay bekleyen kalem ve ödeme iptalleri; `pendingPayments`: onay bekleyen ödeme / iade;
+ *   `activeRoutes`: harcaması bu müşteri hesabına düşen, bitmemiş konaklama sayısı
  * @returns {string | null}
  */
 export function folioActionError(folio, action, context = {}) {
@@ -352,6 +399,7 @@ export function folioActionError(folio, action, context = {}) {
   if (action === 'close') {
     // Önce yapısal engel: ödeme alınsa da kapanmayacak folyo için "tahsil edin" demek yanıltır.
     if (context.lastOpenOfInHouseStay) return 'İçerideki misafirin son açık folyosu kapatılamaz; kalemler buraya düşer';
+    if (context.activeRoutes) return `${context.activeRoutes} odanın harcamaları bu hesaba düşüyor; konaklamalar bitince kapatın ya da ara hesap kesin`;
     if (context.pendingVoids) return 'Folyoda onay bekleyen iptal var; karar verilince kapatın';
     if (context.pendingPayments) return 'Folyoda onay bekleyen ödeme ya da iade var; karar verilince kapatın';
     if (context.balanceZero === false) return 'Bakiye sıfır değil; tahsilat ya da iade yapılmadan folyo kapanmaz';
@@ -360,16 +408,47 @@ export function folioActionError(folio, action, context = {}) {
 }
 
 /**
- * Kalemde iptal / aktarma yapılabilir mi?
- * @param {{ source: string, voidedAt?: unknown, voidPending?: boolean }} item
- * @param {'void' | 'transfer'} action
+ * Kalemde iptal / aktarma / bölme yapılabilir mi?
+ * @param {{ source: string, type?: string, voidedAt?: unknown, voidPending?: boolean }} item
+ * @param {'void' | 'transfer' | 'split'} action
  * @returns {string | null}
  */
 export function folioItemActionError(item, action) {
   if (item.source === 'REVERSAL') return 'İptal kaydı değiştirilemez';
   if (item.voidedAt) return 'Kalem iptal edilmiş';
-  if (item.voidPending) return action === 'void' ? 'Bu kalem için iptal onayı zaten bekliyor' : 'İptal onayı bekleyen kalem taşınamaz';
+  if (item.voidPending) {
+    if (action === 'void') return 'Bu kalem için iptal onayı zaten bekliyor';
+    return action === 'split' ? 'İptal onayı bekleyen kalem bölünemez' : 'İptal onayı bekleyen kalem taşınamaz';
+  }
+  if (action === 'split' && item.type === 'DISCOUNT') return 'İndirim bölünmez; diğer folyoya ayrı indirim işleyin';
   return null;
+}
+
+/** "123.45" → kuruş (tam sayı); ekran ile sunucu aynı yuvarlamayı yapsın. @param {string | number} value */
+const cents = (value) => Math.round(Number(value) * 100);
+
+/**
+ * Bölmede ayrılan payın toplamı. Yüzde kuruşa yuvarlanır; iki tarafta da en az bir kuruş kalmalı.
+ *
+ * @param {string} total kalemin toplamı
+ * @param {{ mode: 'PERCENT', percent: string } | { mode: 'AMOUNT', amount: string }} share
+ * @returns {{ part: string, rest: string, error: null } | { part: null, rest: null, error: string }}
+ */
+export function splitItemTotals(total, share) {
+  const whole = cents(total);
+  const part = share.mode === 'PERCENT' ? Math.round((whole * Number(share.percent)) / 100) : cents(share.amount);
+  if (part >= whole) return { part: null, rest: null, error: 'Ayrılan tutar kalemin toplamından küçük olmalı; tamamını taşımak için aktarın' };
+  if (part <= 0) return { part: null, rest: null, error: 'Kalem bu yüzdeyle bölünemeyecek kadar küçük' };
+  return { part: (part / 100).toFixed(2), rest: ((whole - part) / 100).toFixed(2), error: null };
+}
+
+/**
+ * Folyonun ekran adresi: konaklamanınki folyo ekranında, müşteri hesabınınki hesabın ekranında açılır.
+ * @param {{ id?: string | null, reservationId?: string | null, houseAccountId?: string | null }} folio
+ */
+export function folioPath(folio) {
+  const base = folio.reservationId ? `/folyolar/${folio.reservationId}` : `/musteri-hesaplari/${folio.houseAccountId}`;
+  return folio.id ? `${base}?folyo=${folio.id}` : base;
 }
 
 /**

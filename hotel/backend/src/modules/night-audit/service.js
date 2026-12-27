@@ -90,11 +90,15 @@ async function sumRoomRevenue(hotelId, businessDate) {
   return toMoneyString(row._sum.netAmount ?? 0);
 }
 
-/** Günün tahsilatı yöntem bazında (kasanın beklediği). */
+/**
+ * Günün tahsilatı yöntem bazında (kasanın beklediği). İptal edilen ödeme satırı
+ * kalır, eksi kaydı (REVERSAL) iptal günü yazılır: ikisi de sayılır ki aynı gün
+ * iptal edilen tahsilat sıfırlansın (yalnız eksisi sayılırsa beklenen açık verir).
+ */
 async function loadExpectedCash(hotelId, businessDate) {
   const rows = await prisma.payment.groupBy({
     by: ['method'],
-    where: { hotelId, status: 'POSTED', businessDate, deletedAt: null, voidedAt: null },
+    where: { hotelId, status: 'POSTED', businessDate, deletedAt: null },
     _sum: { folioAmount: true },
   });
   return rows.map((row) => ({ method: row.method, expected: toMoneyString(row._sum.folioAmount ?? 0) }));

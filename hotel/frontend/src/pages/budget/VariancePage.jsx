@@ -95,6 +95,9 @@ function basisNote(data, t) {
   return parts.join(' · ');
 }
 
+/** Adet: "1.240". @param {number} value */
+const countText = (value) => new Intl.NumberFormat(getIntlLocale(), { maximumFractionDigits: 0 }).format(value);
+
 /**
  * Hücre biçimleri (para, yüzde, işaretli fark).
  * @param {string} currency
@@ -104,11 +107,12 @@ function formatters(currency) {
   const signedMoney = (value) => (value === null ? '—' : `${sign(Number(value))}${formatMoney(Math.abs(Number(value)).toFixed(2), currency)}`);
   return {
     money,
-    show: (row, value) => (value === null ? '—' : row.unit === 'PCT' ? pctText(value) : money(value)),
+    show: (row, value) => (value === null ? '—' : row.unit === 'PCT' ? pctText(value) : row.unit === 'COUNT' ? countText(value) : money(value)),
     difference: (row) => {
       if (row.difference === null) return '—';
       const value = Number(row.difference);
       if (row.unit === 'PCT') return `${sign(value)}${tNow('budget.variance.points', { value: pctFormatter().format(Math.abs(value)) })}`;
+      if (row.unit === 'COUNT') return `${sign(value)}${countText(Math.abs(value))}`;
       return signedMoney(row.difference);
     },
     signedMoney,

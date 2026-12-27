@@ -76,10 +76,12 @@ export function RoomHeader({ data }) {
       </div>
       {inHouse ? (
         <div className="text-right text-sm">
-          <p className="font-semibold text-ink">{inHouse.guestName}</p>
-          <p className="text-xs text-ink-muted">
-            {t('extras.finder.inHouseLine', { code: inHouse.confirmationCode, date: formatDate(inHouse.checkOut) })}
-          </p>
+          {[inHouse, ...(data.roommates ?? [])].map((stay) => (
+            <div key={stay.id}>
+              <p className="font-semibold text-ink">{stay.guestName}</p>
+              <p className="text-xs text-ink-muted">{t('extras.finder.inHouseLine', { code: stay.confirmationCode, date: formatDate(stay.checkOut) })}</p>
+            </div>
+          ))}
         </div>
       ) : (
         <Badge tone="neutral">{t('extras.finder.noGuest')}</Badge>

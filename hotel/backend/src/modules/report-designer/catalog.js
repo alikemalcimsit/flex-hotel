@@ -19,6 +19,9 @@ const localDay = (column, timezone) => Prisma.sql`(${raw(column)} AT TIME ZONE '
 /** Kayıt anının otel ayı. @param {string} column @param {string} timezone */
 const localMonth = (column, timezone) => Prisma.sql`to_char(${raw(column)} AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}, 'YYYY-MM')`;
 const fixed = (sql) => () => raw(sql);
+/** Folyonun sahibi: misafir ya da müşteri hesabı (paket B). */
+const FOLIO_OWNER_NAME = `COALESCE(g."firstName" || ' ' || g."lastName", ha."name")`;
+const FOLIO_OWNER_CODE = 'COALESCE(r."confirmationCode", ha."code")';
 const voided = (alias) => fixed(`CASE WHEN ${alias}."voidedAt" IS NULL THEN 'ACTIVE' ELSE 'VOIDED' END`);
 
 /**
@@ -44,6 +47,10 @@ const SOURCES = {
       confirmationCode: fixed('r."confirmationCode"'),
       status: fixed('r."status"::text'),
       source: fixed('r."source"::text'),
+      marketSegment: fixed('r."marketSegment"::text'),
+      // Karttaki kalıcı seviye ile bu konaklamaya verilen seviyenin üstünü (1 en üst).
+      vipLevel: fixed('LEAST(g."vipLevel", r."vipLevel")::text'),
+      voucherNo: fixed('r."voucherNo"'),
       guestName: fixed(`(g."firstName" || ' ' || g."lastName")`),
       roomTypeName: fixed('rt."name"'),
       roomNumber: fixed('rm."number"'),
@@ -67,8 +74,9 @@ const SOURCES = {
   FOLIO_ITEMS: {
     from: `"FolioItem" fi
       JOIN "Folio" f ON f."id" = fi."folioId"
-      JOIN "Guest" g ON g."id" = f."guestId"
-      JOIN "Reservation" r ON r."id" = fi."reservationId"
+      LEFT JOIN "Guest" g ON g."id" = f."guestId"
+      LEFT JOIN "HouseAccount" ha ON ha."id" = f."houseAccountId"
+      LEFT JOIN "Reservation" r ON r."id" = fi."reservationId"
       LEFT JOIN "Room" rm ON rm."id" = r."roomId"`,
     hotelColumn: 'fi."hotelId"',
     where: 'fi."deletedAt" IS NULL',
@@ -83,8 +91,8 @@ const SOURCES = {
       taxAmount: fixed('fi."taxAmount"'),
       total: fixed('fi."total"'),
       state: voided('fi'),
-      guestName: fixed(`(g."firstName" || ' ' || g."lastName")`),
-      confirmationCode: fixed('r."confirmationCode"'),
+      guestName: fixed(FOLIO_OWNER_NAME),
+      confirmationCode: fixed(FOLIO_OWNER_CODE),
       roomNumber: fixed('rm."number"'),
       currency: fixed('f."currency"'),
       postedBy: fixed('fi."postedBy"'),
@@ -112,8 +120,9 @@ const SOURCES = {
   PAYMENTS: {
     from: `"Payment" p
       JOIN "Folio" f ON f."id" = p."folioId"
-      JOIN "Guest" g ON g."id" = f."guestId"
-      JOIN "Reservation" r ON r."id" = p."reservationId"`,
+      LEFT JOIN "Guest" g ON g."id" = f."guestId"
+      LEFT JOIN "HouseAccount" ha ON ha."id" = f."houseAccountId"
+      LEFT JOIN "Reservation" r ON r."id" = p."reservationId"`,
     hotelColumn: 'p."hotelId"',
     where: 'p."deletedAt" IS NULL',
     columns: {
@@ -127,8 +136,8 @@ const SOURCES = {
       currency: fixed('p."currency"'),
       folioAmount: fixed('p."folioAmount"'),
       state: voided('p'),
-      guestName: fixed(`(g."firstName" || ' ' || g."lastName")`),
-      confirmationCode: fixed('r."confirmationCode"'),
+      guestName: fixed(FOLIO_OWNER_NAME),
+      confirmationCode: fixed(FOLIO_OWNER_CODE),
       reference: fixed('p."reference"'),
       receivedBy: fixed('p."receivedBy"'),
     },

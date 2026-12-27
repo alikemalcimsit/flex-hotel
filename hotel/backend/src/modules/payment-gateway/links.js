@@ -3,7 +3,7 @@ import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { lockReservations } from '../../lib/locks.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { writeWithEvents } from '../../lib/write.js';
-import { stayBalances } from '../front-desk/folio.js';
+import { stayBalances, suggestedGuestAmount } from '../front-desk/folio.js';
 import { enqueueTriggerNotifications, ensureTriggerTemplates } from '../notifications/service.js';
 import { getHotelSettings } from '../settings/service.js';
 import { LINK_INCLUDE, linkView, loadGatewaySettings, logLinkEvent, money, newLinkCode, payPageUrl, prisma } from './shared.js';
@@ -26,13 +26,13 @@ export async function assertGatewayReady(hotelId) {
 }
 
 /**
- * Konaklamanın sanal POS özeti: önerilen tutar (açık bakiye; folyo yoksa konaklama tutarı), linkler.
+ * Konaklamanın sanal POS özeti: önerilen tutar (misafirin kendi bakiyesi; folyo yoksa konaklama tutarı), linkler.
  * @param {string} hotelId @param {string} reservationId
  */
 export async function reservationGateway(hotelId, reservationId) {
   const [settings, reservation] = await Promise.all([
     loadGatewaySettings(prisma, hotelId),
-    prisma.reservation.findFirst({ where: { id: reservationId, hotelId }, select: { id: true, status: true, currency: true, totalPrice: true, guest: { select: { email: true, phone: true } } } }),
+    prisma.reservation.findFirst({ where: { id: reservationId, hotelId }, select: { id: true, status: true, currency: true, totalPrice: true, plannedPayment: true, guest: { select: { email: true, phone: true } } } }),
   ]);
   if (!reservation) throw new NotFoundError('Rezervasyon bulunamadı');
   const [balances, links] = await Promise.all([
@@ -40,7 +40,7 @@ export async function reservationGateway(hotelId, reservationId) {
     prisma.paymentLink.findMany({ where: { hotelId, reservationId }, include: LINK_INCLUDE, orderBy: { createdAt: 'desc' }, take: 20 }),
   ]);
   const balance = balances.get(reservationId);
-  const suggested = balance ? (Number(balance.balance) > 0 ? money(balance.balance) : null) : money(reservation.totalPrice);
+  const suggested = suggestedGuestAmount(balance ?? null, reservation);
   return {
     program: { isEnabled: settings.isEnabled, provider: settings.provider, environment: settings.environment, linkTtlHours: settings.linkTtlHours },
     currency: reservation.currency,

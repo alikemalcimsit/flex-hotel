@@ -456,9 +456,9 @@ function PaymentsCard({ check, canVoid, onVoid }) {
         })}
         {check.roomCharges.map((charge) => (
           <li key={charge.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-            <Icon name="bed" className="size-4 text-ink-muted" />
+            <Icon name={charge.houseAccountId ? 'clipboard' : 'bed'} className="size-4 text-ink-muted" />
             <span className="font-semibold">
-              {t('pos.check.room', { room: charge.roomNumber })} · {charge.guestName}
+              {charge.houseAccountId ? charge.roomNumber : t('pos.check.room', { room: charge.roomNumber })} · {charge.guestName}
             </span>
             <span className="font-bold tabular-nums">{formatMoney(charge.amount, check.currency)}</span>
             <Badge tone={POSTING_TONES[charge.posting.status]}>{postingLabel(charge.posting.status)}</Badge>

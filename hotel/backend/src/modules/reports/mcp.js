@@ -91,13 +91,13 @@ const revenueView = (report) => ({
   periods: report.buckets,
 });
 
-/** @param {Awaited<ReturnType<typeof getRevenueReport>>} report @param {'roomType' | 'source'} key */
+/** @param {Awaited<ReturnType<typeof getRevenueReport>>} report @param {'roomType' | 'source' | 'marketSegment'} key */
 const breakdownView = (report, key) => ({
   from: report.from,
   to: report.to,
   businessDate: report.businessDate,
   currency: report.currency,
-  breakdown: key === 'roomType' ? REPORT_BREAKDOWN_LABELS.ROOM_TYPE : REPORT_BREAKDOWN_LABELS.SOURCE,
+  breakdown: { roomType: REPORT_BREAKDOWN_LABELS.ROOM_TYPE, source: REPORT_BREAKDOWN_LABELS.SOURCE, marketSegment: REPORT_BREAKDOWN_LABELS.MARKET_SEGMENT }[key],
   rows: report.breakdowns[key],
 });
 
@@ -161,6 +161,7 @@ export function createReportingMcpServer({ hotelId, actor = 'mcp:raporlama', log
           if (name === 'occupancy_by_period') return { report: name, ...occupancyView(result) };
           if (name === 'revenue_by_period') return { report: name, ...revenueView(result) };
           if (name === 'revenue_by_room_type') return { report: name, ...breakdownView(result, 'roomType') };
+          if (name === 'revenue_by_segment') return { report: name, ...breakdownView(result, 'marketSegment') };
           return { report: name, ...breakdownView(result, 'source') };
         },
       },

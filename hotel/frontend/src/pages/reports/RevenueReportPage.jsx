@@ -149,6 +149,7 @@ export function RevenueReportPage() {
               <div className="grid gap-6 xl:grid-cols-2">
                 <Breakdown title={t('reports.byRoomType')} rows={data.breakdowns.roomType} currency={data.currency} />
                 <Breakdown title={t('reports.bySource')} rows={data.breakdowns.source} currency={data.currency} />
+                <Breakdown title={t('reports.bySegment')} rows={data.breakdowns.marketSegment} currency={data.currency} />
               </div>
               <Definitions report={data} />
             </>

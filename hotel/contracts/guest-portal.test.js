@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   GUEST_PORTAL_DEFAULT_TEXTS,
   guestPortalLanguageFor,
+  guestPortalLanguageOf,
   guestPortalOpen,
   guestPortalSettingsSchema,
   guestPortalText,
@@ -18,6 +19,8 @@ const window = (res, context = {}) => onlineCheckinWindow(res, { today: '2026-11
 describe('misafir portalı kuralları', () => {
   it('dil: uyruğa göre; bilinmeyen Türkçe, diğerleri İngilizce', () => {
     assert.deepEqual(['TR', 'AZ', 'DE', 'at', 'RU', 'KZ', 'UA', 'GB', null].map(guestPortalLanguageFor), ['tr', 'tr', 'de', 'de', 'ru', 'ru', 'en', 'en', 'tr']);
+    // Karttaki dil uyruktan önce gelir; portalda olmayan dilde İngilizce.
+    assert.deepEqual([{ language: 'de', nationality: 'TR' }, { language: 'fr', nationality: 'TR' }, { language: null, nationality: 'RU' }, null].map((guest) => guestPortalLanguageOf(guest)), ['de', 'en', 'ru', 'tr']);
   });
 
   it('online check-in penceresi: açılış günü, kapalı ayar, iptal, giriş yapılmış, çıkış günü geçmiş', () => {

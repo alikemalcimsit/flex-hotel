@@ -175,6 +175,7 @@ export async function createEnrollment(hotelId, input, { canDiscount }) {
     requestId: input.requestId,
     roomId: bed.id,
     manualTotal: totalText,
+    marketSegment: 'LONG_STAY',
     priceNote: priceNote.slice(0, 200),
   });
 

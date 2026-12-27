@@ -203,6 +203,57 @@ describe('Donanım (entegrasyon)', { skip }, () => {
     assert.deepEqual((await commands({ reservationId: second.id })).map((row) => row.action), ['OPEN_LINE']);
   });
 
+  it('oda paylaşımı: ikinci misafire kopya kart, hat bir kez; biri çıkınca arkadaşının kartı ve hattı kalır, odayı son çıkan kapatır', async () => {
+    const share = await import('../reservations/share.js');
+    await addDevice();
+    await addDevice({ name: 'Santral', category: 'PBX', provider: 'TEST_PBX', encoders: [], extensionPattern: '2{room}' });
+    const pair = async (roomId, names) => {
+      const host = await book({ roomId, guest: { firstName: names[0], lastName: 'Ortak' } });
+      const body = contracts.createSharerSchema.parse({ guest: { firstName: names[1], lastName: 'Ortak' }, checkIn: day(0), checkOut: day(2), requestId: randomUUID(), expectedUpdatedAt: await version(host.id) });
+      const { reservation } = await as(DESK, () => share.addSharer(hotelId, host.id, body));
+      await checkIn(host.id, { doorKeys: { count: 1 }, acceptRoomNotReady: true });
+      await checkIn(reservation.id, { doorKeys: { count: 1 }, guest: { ...FOREIGN, idNumber: 'C02X00T48' } });
+      return [host.id, reservation.id];
+    };
+    const list = async (reservationId) => (await commands({ reservationId })).map((row) => `${row.action} ${row.previousRoomNumber ? `${row.previousRoomNumber}→` : ''}${row.roomNumber} ${row.status}`).sort();
+    const lines = async (reservationId) => {
+      const { lock, pbx } = (await call('GET', `/devices/reservations/${reservationId}`, DESK)).json().data;
+      return [lock.activeRoom, pbx.activeRoom];
+    };
+
+    const [anna, berta] = await pair(room[101].id, ['Anna', 'Berta']);
+    assert.deepEqual(await list(anna), ['ENCODE_KEY 101 PENDING', 'OPEN_LINE 101 PENDING']);
+    assert.deepEqual(await list(berta), ['DUPLICATE_KEY 101 PENDING'], 'yeni kart Anna\'nınkini geçersiz kılardı');
+    await dispatcher.dispatchCloudCommands();
+    assert.deepEqual(await lines(berta), ['101', '101']);
+
+    await checkOut(anna);
+    assert.equal((await list(anna)).length, 2, 'Berta içeride: iptal ve kapatma gitmez');
+    assert.deepEqual(await lines(anna), [null, null]);
+    assert.deepEqual(await lines(berta), ['101', '101']);
+    await checkOut(berta);
+    assert.deepEqual(await list(berta), ['CLOSE_LINE 101 PENDING', 'DUPLICATE_KEY 101 DONE', 'REVOKE_KEY 101 PENDING']);
+    await dispatcher.dispatchCloudCommands();
+
+    // Yalnız biri taşınır: kalanın kartı ve hattı durur, taşınana yeni odada kart ve hat açılır.
+    const [clara, doris] = await pair(room[102].id, ['Clara', 'Doris']);
+    await dispatcher.dispatchCloudCommands();
+    await as(DESK, () => rooms.changeRoom(hotelId, clara, room[103].id, { reason: 'Ayrı oda istedi', shareMode: 'SEPARATE' }));
+    assert.deepEqual(await list(clara), ['ENCODE_KEY 102 DONE', 'ENCODE_KEY 103 PENDING', 'OPEN_LINE 102 DONE', 'OPEN_LINE 103 PENDING']);
+    assert.deepEqual(await list(doris), ['DUPLICATE_KEY 102 DONE']);
+    await dispatcher.dispatchCloudCommands();
+    await checkOut(doris);
+    assert.deepEqual(await list(doris), ['CLOSE_LINE 102 PENDING', 'DUPLICATE_KEY 102 DONE', 'REVOKE_KEY 102 PENDING']);
+    await dispatcher.dispatchCloudCommands();
+
+    // Birlikte taşınırlar: eski oda bir kez kapanır, yeni odada biri yeni kart, öbürü kopya alır.
+    const [emma, frida] = await pair(room[102].id, ['Emma', 'Frida']);
+    await dispatcher.dispatchCloudCommands();
+    await as(DESK, () => rooms.changeRoom(hotelId, emma, room[101].id, { reason: 'Klima', shareMode: 'TOGETHER' }));
+    const moved = (await commands({ reservationId: { in: [emma, frida] }, status: 'PENDING' })).map((row) => `${row.action} ${row.roomNumber}`).sort();
+    assert.deepEqual(moved, ['CLOSE_LINE 102', 'DUPLICATE_KEY 101', 'ENCODE_KEY 101', 'OPEN_LINE 101', 'REVOKE_KEY 102']);
+  });
+
   it('köprü: anahtar bir kez, sahte köprü döngüsü komutu çalıştırır, köprü çevrim içi; iptal edilen köprü 401', async () => {
     const created = await call('POST', '/devices/bridges', MANAGER, { name: 'Resepsiyon PC' });
     assert.equal(created.statusCode, 201, created.body);

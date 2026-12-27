@@ -55,6 +55,7 @@ export async function planRoutes(app) {
       success: true,
       data: await changeRoom(request.hotelId, request.params.reservationId, request.body.roomId, {
         reason: request.body.reason,
+        shareMode: request.body.shareMode,
       }),
     }),
   );

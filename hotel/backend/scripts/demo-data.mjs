@@ -73,6 +73,10 @@ const { resetSurveyDemo, seedSurveyDemo } = await import('./demo-surveys.mjs');
 const { resetSpaDemo, seedSpaDemo } = await import('./demo-spa.mjs');
 const { resetAliDemo, seedAliDemo } = await import('./demo-ali.mjs');
 const { resetIntegrationDemo, seedIntegrationDemo } = await import('./demo-integrations.mjs');
+const { seedStayProfileDemo } = await import('./demo-stay-profile.mjs');
+const { seedGuestContactsDemo } = await import('./demo-guest-contacts.mjs');
+const { blockChargesDemo, resetCheckoutDemo, seedCheckoutDemo } = await import('./demo-checkout.mjs');
+const { seedRoomShareDemo } = await import('./demo-room-share.mjs');
 
 const HISTORY_DAYS = 400;
 const FUTURE_DAYS = 75;
@@ -135,6 +139,8 @@ if (process.argv.includes('--reset')) {
       await resetRoomServiceDemo(tx, hotelId, ACTOR, CODE_PREFIX);
       // Demo restoran (modül 39): odaya yazılanlar rezervasyona bağlı; rezervasyonlardan önce.
       await resetPosDemo(tx, hotelId, ACTOR);
+      // Demo müşteri hesapları, gruplar, planlı hizmetler (paket B): folyoları demo konaklamalara bağlı — onlardan önce.
+      await resetCheckoutDemo(tx, hotelId, ACTOR, CODE_PREFIX);
       // Demo prim kuralları (modül 35): demo acentelere bağlı bütün kurallar (personelin demo acenteye
       // açtığı da — acente silinecek). Hak ediş satırları rezervasyona bağlı: önce hak edişler (satırlar
       // onlarla gider), onların onay istekleri ve zil uyarıları, sonra kurallar.
@@ -170,6 +176,7 @@ if (process.argv.includes('--reset')) {
       await purge(`DELETE FROM "MinibarConsumptionLine" WHERE "consumptionId" IN (SELECT id FROM "MinibarConsumption" WHERE "reservationId" IN ${ids})`);
       await purge(`DELETE FROM "MinibarConsumption" WHERE "reservationId" IN ${ids}`);
       await purge(`DELETE FROM "RoomStaySegment" WHERE "reservationId" IN ${ids}`);
+      await purge(`DELETE FROM "ReservationAlert" WHERE "reservationId" IN ${ids}`);
       await purge(`DELETE FROM "ReservationGuest" WHERE "reservationId" IN ${ids}`);
       await purge(`DELETE FROM "FolioRoute" WHERE "reservationId" IN ${ids} OR "folioId" IN ${folios}`);
       await purge(`DELETE FROM "Invoice" WHERE "folioId" IN ${folios}`);
@@ -194,7 +201,8 @@ if (process.argv.includes('--reset')) {
         hotelId,
       );
       // Demo acenteler: başka rezervasyonu olmayanlar kontratlarıyla (fiyat ve stop-sale satırları kontratla gider) silinir.
-      const orphan = `(SELECT a."id" FROM "Agency" a WHERE a."hotelId" = $1 AND a."createdBy" = $2 AND NOT EXISTS (SELECT 1 FROM "Reservation" r WHERE r."agencyId" = a."id"))`;
+      const orphan = `(SELECT a."id" FROM "Agency" a WHERE a."hotelId" = $1 AND a."createdBy" = $2 AND NOT EXISTS (SELECT 1 FROM "Reservation" r WHERE r."agencyId" = a."id")
+        AND NOT EXISTS (SELECT 1 FROM "Folio" f WHERE f."payerAgencyId" = a."id"))`;
       await tx.$executeRawUnsafe(`DELETE FROM "Contract" WHERE "hotelId" = $1 AND "agencyId" IN ${orphan}`, hotelId, ACTOR);
       await tx.$executeRawUnsafe(`DELETE FROM "Agency" WHERE "id" IN ${orphan}`, hotelId, ACTOR);
       // Demo promosyonlar: başka rezervasyona düşmemişler kuponlarıyla (kupon promosyonla gider) silinir.
@@ -276,7 +284,7 @@ for (let index = 0; index < GUEST_COUNT; index += 1) {
     nationality,
     phone: `+90555${String(1000000 + index * 7).slice(0, 7)}`,
     email: `misafir${index + 1}@example.com`,
-    tags: ['demo', ...(rand() < 0.08 ? ['VIP'] : [])],
+    tags: rand() < 0.08 ? ['demo', 'Balayı'] : ['demo'],
   });
 }
 for (let from = 0; from < guestRows.length; from += CHUNK) await prisma.guest.createMany({ data: guestRows.slice(from, from + CHUNK) });
@@ -346,7 +354,7 @@ const CONTRACT_BOARDS = ['BB', 'HB', 'AI'];
 const agencyNightPrice = (seed, type, board, iso) => Math.round((Number(type.basePrice) * PRICE[monthOf(iso)] * BOARD_FACTOR[board] * seed.discount) / 10) * 10;
 
 const AGENCY_SEEDS = [
-  { code: 'ATLAS', taxNumber: '0710023451', taxOffice: 'Kavaklıdere', name: 'Atlas Tur Seyahat', contactName: 'Selin Aksoy', commissionPct: '12', paymentTermDays: 30, discount: 0.82, weight: 24, stopSales: [{ from: 30, to: 33, reason: 'Kongre haftası: kontenjan yok' }] },
+  { code: 'ATLAS', taxNumber: '0710023451', taxOffice: 'Kavaklıdere', name: 'Atlas Tur Seyahat', contactName: 'Selin Aksoy', commissionPct: '12', paymentTermDays: 30, discount: 0.82, weight: 24, stopSales: [{ from: 20, to: 22, reason: 'Kongre haftası: kontenjan yok' }] },
   { code: 'EGE', taxNumber: '3250044172', taxOffice: 'Karşıyaka', name: 'Ege Turizm ve Seyahat', contactName: 'Mert Yalçın', commissionPct: '10', paymentTermDays: 15, discount: 0.85, weight: 18, stopSales: [] },
   { code: 'AKDENIZ', taxNumber: '0120033893', taxOffice: 'Antalya Kurumlar', name: 'Akdeniz Tatil Acentesi', contactName: 'Gül Demirtaş', commissionPct: '15', paymentTermDays: 45, discount: 0.8, weight: 16, stopSales: [{ from: 52, to: 54, reason: 'Toplu etkinlik' }] },
   { code: 'ROTA', taxNumber: '7350061202', taxOffice: 'Beşiktaş', name: 'Rota Travel', contactName: 'Kaan Özbek', commissionPct: '8', paymentTermDays: 30, discount: 0.88, weight: 10, stopSales: [] },
@@ -730,6 +738,14 @@ await insertChunks('folio', folios);
 await insertChunks('folioItem', items);
 await insertChunks('payment', payments);
 
+// ── Misafir tanıma ve rezervasyon kartı alanları (paket A) ──
+const profileSummary = await seedStayProfileDemo({ prisma, hotelId, today, actor: ACTOR, codePrefix: CODE_PREFIX, seed: 20261227 + SEED_OFFSET });
+console.log(`Misafir tanıma: ${profileSummary.vip} VIP, ${profileSummary.loyal} sadık misafir, ${profileSummary.free} ücretsiz oda, ${profileSummary.agencyWindows} acente penceresi, ${profileSummary.alerts} uyarı`);
+
+// ── Misafirin adresleri ve kontak kişiler (paket C): faturalardan önce, demo faturaları kayıtlı adresi alsın ──
+const contactSummary = await seedGuestContactsDemo({ prisma, contracts, hotelId, today, actor: ACTOR, codePrefix: CODE_PREFIX });
+console.log(`Misafir iletişimi: ${contactSummary.contactPersons} kontak kişi, ${contactSummary.addresses} adres`);
+
 // Toplu yazım gelir özet tablosunu geçersiz kılar; rapor ilk istekte yeniden hesaplar.
 await prisma.$executeRawUnsafe('DELETE FROM "RevenueStatDay" WHERE "hotelId" = $1', hotelId);
 await prisma.$executeRawUnsafe('DELETE FROM "RevenueDayStat" WHERE "hotelId" = $1', hotelId);
@@ -759,6 +775,10 @@ for (const type of channelTypes) {
   });
   mappingByType.set(type.id, mapping.id);
 }
+// İki gece kanaldan satış kapalı: panelde "Satışa kapalı günler" hatırlatması görünür.
+await prisma.channelStopSale.create({
+  data: { hotelId, channelId: demoChannel.id, startDate: midnight(addDays(today, 12)), endDate: midnight(addDays(today, 13)), reason: 'Balo salonu etkinliği: odalar doğrudan satılacak', createdBy: ACTOR },
+});
 const otaUpcoming = await prisma.reservation.findMany({
   where: { hotelId, source: 'OTA', confirmationCode: { startsWith: CODE_PREFIX }, status: { in: ['CONFIRMED', 'PENDING'] }, checkIn: { gte: midnight(today) } },
   include: { guest: { select: { firstName: true, lastName: true } } },
@@ -943,6 +963,25 @@ try {
   console.error(`Oda servisi adımı tamamlanamadı: ${error.message}`);
 }
 
+// ── Folyo ve çıkış (paket B): müşteri hesapları, grup ana hesabı, planlı hizmetler, misafir adına ödeme ──
+try {
+  const checkout = await seedCheckoutDemo({ prisma, core, contracts, hotelId, today, actor: ACTOR, codePrefix: CODE_PREFIX, addDays });
+  console.log(
+    `Folyo ve çıkış: ${checkout.accounts} müşteri hesabı, ${checkout.groupRooms} odalık içerideki grup, ${checkout.congressRooms} odalık kongre, ` +
+      `${checkout.services} planlı hizmet, ${checkout.paidOuts} misafir adına ödeme${checkout.skipped.length ? ` (atlanan: ${checkout.skipped.join(', ')})` : ''}`,
+  );
+} catch (error) {
+  console.error(`Folyo ve çıkış adımı tamamlanamadı: ${error.message}`);
+}
+
+// ── Paylaşımlı oda (paket C): kongre katılımcıları, içeride paylaşan iki misafir, arkadaşı bugün gelecek misafir ──
+try {
+  const shared = await seedRoomShareDemo({ prisma, core, contracts, hotelId, today, actor: ACTOR, codePrefix: CODE_PREFIX });
+  console.log(`Paylaşımlı oda: kongrede ${shared.congress} oda, içeride ${shared.inHouse ?? '—'}, arkadaşı bugün gelecek ${shared.arriving ?? '—'}`);
+} catch (error) {
+  console.error(`Paylaşımlı oda adımı tamamlanamadı: ${error.message}`);
+}
+
 // ── Banket F&B (modül 43): reçeteler (restoran ürünlerine bağlı), set menüler, etkinlik menüleri, talepler ──
 let fnbSummary = null;
 try {
@@ -1026,6 +1065,8 @@ try {
 // Odaların anlık durumu: içeride kimse varsa dolu, boşların bir kısmı kirli.
 const inHouse = new Set(reservations.filter((entry) => entry.row.status === 'CHECKED_IN').map((entry) => entry.row.roomId));
 await prisma.room.updateMany({ where: { hotelId, id: { in: [...inHouse] } }, data: { occupancy: 'OCCUPIED' } });
+// Önceki demodan dolu kalan oda: silinen konaklama odayı boşaltmaz.
+await prisma.room.updateMany({ where: { hotelId, occupancy: 'OCCUPIED', reservations: { none: { status: 'CHECKED_IN' } } }, data: { occupancy: 'VACANT' } });
 const dirty = rooms.filter((room) => !inHouse.has(room.id) && rand() < 0.2).map((room) => room.id);
 await prisma.room.updateMany({ where: { id: { in: dirty } }, data: { housekeepingStatus: 'DIRTY' } });
 
@@ -1033,28 +1074,38 @@ await prisma.room.updateMany({ where: { id: { in: dirty } }, data: { housekeepin
 const year = Number(today.slice(0, 4));
 const asManager = (fn) => core.runWithContext({ correlationId: randomUUID(), actor: ACTOR }, fn);
 const monthsOf = (fn) => Array.from({ length: 12 }, (_, index) => String(Math.round(fn(index))));
-const daysIn = (index) => new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
+const daysIn = (index, of = year) => new Date(Date.UTC(of, index + 1, 0)).getUTCDate();
 const avgRate = rooms.reduce((sum, room) => sum + Number(room.roomType.basePrice), 0) / rooms.length;
-const plannedRoom = (index) => rooms.length * daysIn(index) * OCCUPANCY[index] * avgRate * PRICE[index] * 0.93;
+const plannedRoom = (index, of = year) => rooms.length * daysIn(index, of) * OCCUPANCY[index] * avgRate * PRICE[index] * 0.93;
 const SHARE = [0.3, 0.12, 0.1, 0.08, 0.07, 0.06, 0.05];
-const expenseOf = (index, month) => plannedRoom(month) * 1.3 * (SHARE[index] ?? 0.04) * 0.9;
-try {
-  let view = await asManager(() => budget.getBudgetYear(hotelId, year));
-  if (!view.draft && !view.approved) view = await asManager(() => budget.createBudget(hotelId, { year }));
+const expenseOf = (index, month, of = year) => plannedRoom(month, of) * 1.3 * (SHARE[index] ?? 0.04) * 0.9;
+/** Yılın onaylı bütçesi; kişi sayısı hedefi olmayan eski demo bütçesi revize edilir. @param {number} of */
+const approvedBudget = async (of) => {
+  let view = await asManager(() => budget.getBudgetYear(hotelId, of));
+  if (!view.draft && !view.approved) view = await asManager(() => budget.createBudget(hotelId, { year: of }));
+  const guestTarget = view.approved ? await prisma.budgetLine.count({ where: { hotelId, budgetId: view.approved.id, item: 'GUESTS' } }) : 0;
+  if (!view.draft && !guestTarget) view = await asManager(() => budget.reviseBudget(hotelId, of, { reason: 'Kişi sayısı hedefi eklendi' }));
   if (view.draft) {
     const lines = [
-      { item: 'ROOM_REVENUE', months: monthsOf((i) => plannedRoom(i)) },
-      { item: 'FNB_REVENUE', months: monthsOf((i) => plannedRoom(i) * 0.095) },
-      { item: 'MINIBAR_REVENUE', months: monthsOf((i) => plannedRoom(i) * 0.0065) },
-      { item: 'LAUNDRY_REVENUE', months: monthsOf((i) => plannedRoom(i) * 0.004) },
-      { item: 'OTHER_REVENUE', months: monthsOf((i) => plannedRoom(i) * 0.021) },
+      { item: 'ROOM_REVENUE', months: monthsOf((i) => plannedRoom(i, of)) },
+      { item: 'FNB_REVENUE', months: monthsOf((i) => plannedRoom(i, of) * 0.095) },
+      { item: 'MINIBAR_REVENUE', months: monthsOf((i) => plannedRoom(i, of) * 0.0065) },
+      { item: 'LAUNDRY_REVENUE', months: monthsOf((i) => plannedRoom(i, of) * 0.004) },
+      { item: 'OTHER_REVENUE', months: monthsOf((i) => plannedRoom(i, of) * 0.021) },
       { item: 'OCCUPANCY', months: monthsOf((i) => OCCUPANCY[i] * 100) },
       { item: 'ADR', months: monthsOf((i) => avgRate * PRICE[i] * 0.95) },
-      ...view.items.filter((item) => !item.system).map((item, index) => ({ item: item.item, months: monthsOf((i) => expenseOf(index, i)) })),
+      { item: 'GUESTS', months: monthsOf((i) => rooms.length * daysIn(i, of) * OCCUPANCY[i] * 1.9) },
+      ...view.items.filter((item) => !item.system).map((item, index) => ({ item: item.item, months: monthsOf((i) => expenseOf(index, i, of)) })),
     ];
     const saved = await asManager(() => budget.saveBudgetLines(hotelId, view.draft.id, { expectedUpdatedAt: new Date(view.draft.updatedAt), lines }));
     await asManager(() => budget.approveBudget(hotelId, saved.draft.id, { expectedUpdatedAt: new Date(saved.draft.updatedAt) }));
   }
+  return view;
+};
+try {
+  const view = await approvedBudget(year);
+  // Yıl dönünce panelin bütçe kartı boş kalmasın.
+  await approvedBudget(year + 1);
   const expenses = view.items.filter((item) => !item.system);
   const filled = new Set((await asManager(() => budget.getExpenseActuals(hotelId, year))).entries.map((entry) => `${entry.itemId}:${entry.month}`));
   const entries = [];
@@ -1065,9 +1116,17 @@ try {
     });
   }
   if (entries.length) await asManager(() => budget.saveExpenseActuals(hotelId, { year, entries }));
-  console.log(`Bütçe ${year}: onaylı, ${entries.length} gider gerçekleşeni.`);
+  console.log(`Bütçe ${year} ve ${year + 1}: onaylı, ${entries.length} gider gerçekleşeni.`);
 } catch (error) {
   console.error(`Bütçe adımı atlandı: ${error.message}`);
+}
+
+// ── Harcamaya kapalı oda (paket B): oda hesabına yazan bütün adımlardan sonra ──
+try {
+  const blockedRoom = await blockChargesDemo({ prisma, core, hotelId, actor: ACTOR, codePrefix: CODE_PREFIX });
+  if (blockedRoom) console.log(`Harcamaya kapalı oda: ${blockedRoom}`);
+} catch (error) {
+  console.error(`Harcamaya kapalı oda adımı tamamlanamadı: ${error.message}`);
 }
 
 console.log(

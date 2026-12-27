@@ -169,7 +169,8 @@ async function importStay(entity, hotelId, projectId, row, mappings, cutover, ro
       priceNote: (inHouse ? `Göç: ${row.sourceRef} (kalan ${remaining.nights}/${remaining.totalNights} gece)` : `Göç: ${row.sourceRef}`).slice(0, 120),
     });
     // Doğrudan satış "Göç" kaynağıyla (raporlar ayırır); acente satışı acente kaynağında kalır (acente raporları).
-    const result = await createReservation(hotelId, { ...input, source: agencyId ? 'AGENCY' : 'MIGRATION' }, {
+    // Pazar bölümü açıkça yazılır: kalanı 0 olan (önceden ödenmiş) konaklama "ücretsiz oda" değildir.
+    const result = await createReservation(hotelId, { ...input, source: agencyId ? 'AGENCY' : 'MIGRATION', marketSegment: agencyId ? 'TOUR' : 'INDIVIDUAL' }, {
       approvalAllowed: false,
       canOverridePrice: true,
       assignReason: 'Eski sistemden geçiş: içerideki konaklama',

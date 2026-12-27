@@ -124,6 +124,19 @@ describe('buildRoomSegments', () => {
   });
 });
 
+describe('paylaşılan odanın barları', () => {
+  it('üst üste binen konaklama alt satıra iner, ardından gelen ilk satıra döner', () => {
+    const stay = (id, checkIn, checkOut) => ({ id, roomId: 'r1', checkIn: day(checkIn), checkOut: day(checkOut), status: 'CONFIRMED' });
+    const rows = buildRoomSegments({
+      rooms: [{ id: 'r1' }],
+      reservations: [stay('a', '2026-09-16', '2026-09-19'), stay('b', '2026-09-17', '2026-09-20'), stay('c', '2026-09-19', '2026-09-21')],
+      blocks: [],
+      ...WINDOW,
+    });
+    assert.deepEqual(rows.get('r1').reservations.map((bar) => [bar.id, bar.lane]), [['a', 0], ['b', 1], ['c', 0]]);
+  });
+});
+
 describe('summarizeDays', () => {
   // İş günü pencerenin ilk günü: geçmiş gece yok, çıkış yapmışlar yalnızca giriş/çıkış sayar.
   const base = { totalRooms: 10, from: WINDOW.from, days: 3, blocks: [], businessDate: WINDOW.from };
@@ -160,6 +173,18 @@ describe('summarizeDays', () => {
 
     assert.equal(summary[0].occupied, 0);
     assert.equal(summary[0].occupancyPct, 0);
+  });
+
+  it('oda paylaşan iki rezervasyon tek oda satılmış sayılır; giriş ve konaklayan sayısı iki kalır', () => {
+    const share = { roomId: 'r1', status: 'CONFIRMED', shareId: 'share-1' };
+    const rows = (roomId) => [
+      { ...share, roomId, id: 'a', checkIn: day('2026-09-16'), checkOut: day('2026-09-18') },
+      { ...share, roomId, id: 'b', checkIn: day('2026-09-16'), checkOut: day('2026-09-19') },
+    ];
+    const placed = summarizeDays({ ...base, reservations: rows('r1') });
+    assert.deepEqual(placed.map((row) => [row.arrivals, row.stayovers, row.occupied, row.unassigned]), [[2, 0, 1, 0], [0, 2, 1, 0], [0, 1, 1, 0]]);
+    const waiting = summarizeDays({ ...base, reservations: rows(null) });
+    assert.deepEqual(waiting.map((row) => row.unassigned), [1, 1, 1], 'odası verilmemiş paylaşım gecede bir oda bekler');
   });
 
   it('oda bekleyen rezervasyon doluluğa girer ama odayı işgal etmez', () => {

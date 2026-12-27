@@ -12,13 +12,15 @@ export const GUEST_REASSIGN_MODELS = Object.freeze([
   'guestPreference', 'guestNote', 'lead', 'surveyInvitation', 'surveyResponse', 'spaAppointment', 'kbsNotification',
   // Kira sözleşmesi (modül 64): kiracı birleştirilince sözleşmeleri kalan karta geçer.
   'lease',
+  // Müşteri hesabı (paket B): karta bağlı hesap kalan karta geçer.
+  'houseAccount',
 ]);
 /**
  * `mergeGuests`'in ayrıca (çakışma temizliğiyle) taşıdığı tablolar; sadakat hesabı birleştirilir (modül 56); öğrenci
  * kartı (modül 65), devremülk malik kartı (modül 66) ve hasta kartı (modül 68) hedefte yoksa taşınır, iki kartta da varsa
- * birleştirme reddedilir.
+ * birleştirme reddedilir. Adres ve ek iletişim (paket C) hedefinkilerin ardına eklenir (`contacts.js`).
  */
-export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent', 'timeshareOwner', 'clinicPatient']);
+export const GUEST_MERGE_SPECIAL_MODELS = Object.freeze(['reservationGuest', 'loyaltyAccount', 'dormStudent', 'timeshareOwner', 'clinicPatient', 'guestAddress', 'guestContact']);
 
 /**
  * Misafir kartına `guestId` dışında bir alanla bağlı, çakışmasız taşınan tablolar (tablo → alan). Teknenin sahibi

@@ -51,7 +51,7 @@ Bir aktör kapalıysa ya da hata verirse işi **kaybolmaz**: yan menüdeki **Gö
 
 **Görünümler (üst şerit):** Tümü · Bugün gelecek · Bugün gidecek · İçeride · Gelecek · Opsiyonlu. "Bugün" otelin iş günüdür.
 
-**Süzgeçler:** durum, kaynak (Resepsiyon, Telefon, E-posta, Acente, Web chat, WhatsApp, Web sitesi, Online kanal), oda tipi, grup, tarih aralığı. **Arama** kutusu ad, onay kodu, telefon ya da oda numarası alır. Sıralama: giriş tarihi (yakın önce / uzak önce) ya da son açılan önce.
+**Süzgeçler:** durum, kaynak (Resepsiyon, Walk-in, Telefon, E-posta, Acente, Web chat, WhatsApp, Web sitesi, Online kanal), **pazar bölümü**, **yalnız VIP**, oda tipi, grup, tarih aralığı. **Arama** kutusu ad, onay kodu, telefon ya da oda numarası alır. Sıralama: giriş tarihi (yakın önce / uzak önce) ya da son açılan önce.
 
 **Dikkat:** liste sayfalıdır; toplam sayı 2000'de kesilir (büyük otelde "2000+" görürsünüz). Üç harften kısa adla arama yapılmaz.
 
@@ -60,12 +60,12 @@ Bir aktör kapalıysa ya da hata verirse işi **kaybolmaz**: yan menüdeki **Gö
 | Alan | Anlamı |
 | --- | --- |
 | Onay kodu | Rezervasyonun kimliği (misafire söylenen kod); aramada tam eşleşir |
-| Misafir | Ad soyad; tıklayınca misafir kartı |
+| Misafir | Ad soyad; tıklayınca misafir kartı. Yanında **VIP**, **Sorunlu**, **Sadık** işaretleri çıkar |
 | Giriş / Çıkış · gece | Konaklama aralığı ve gece sayısı (çıkış günü sayılmaz) |
 | Oda tipi · Oda | Tip kodu; oda atanmışsa numarası, atanmamışsa "oda bekliyor" |
 | Kişi | "2+1" = 2 yetişkin, 1 çocuk |
 | Pansiyon | RO / BB / HB / FB / AI / UAI |
-| Kaynak | Resepsiyon, Telefon, E-posta, Acente (acente adı), Web chat, WhatsApp, Web sitesi, Online kanal |
+| Kaynak | Resepsiyon, Walk-in, Telefon, E-posta, Acente (acente adı, varsa voucher no), Web chat, WhatsApp, Web sitesi, Online kanal |
 | Durum rozeti | Opsiyonlu · Kesin · İçeride · Çıktı · İptal · Gelmedi |
 | Toplam | Gecelerin toplamı (indirim düşülmüş); fiyat elle girilmişse işaretli |
 | Grup | Grup adı / kodu; tıklayınca grup dosyası |
@@ -75,12 +75,14 @@ Bir aktör kapalıysa ya da hata verirse işi **kaybolmaz**: yan menüdeki **Gö
 
 ### Rezervasyon ayrıntısı
 
-Bara ya da satıra tıklayınca açılan sayfa dört kart gösterir:
+Bara ya da satıra tıklayınca açılan sayfanın kartları:
 
-- **Konaklama:** giriş, çıkış, oda tipi, oda (varsa "bu odada ... tarihinden beri" — oda değiştirmiş misafirde), kişi sayısı, pansiyon, paket, kaynak, acente, kanal, açan kişi ve zaman, onay zamanı.
+- **Konaklama:** giriş, çıkış, oda tipi, oda (varsa "bu odada ... tarihinden beri" — oda değiştirmiş misafirde), kişi sayısı, pansiyon, paket, kaynak, **pazar bölümü**, **ödeme şekli**, **tahmini giriş / çıkış saati**, acente (**voucher no** ve **acentenin rezervasyon no**suyla), kanal, açan kişi ve zaman, onay zamanı.
 - **Misafir:** ad soyad, uyruk, telefon, e-posta; misafir kartına bağlantı.
 - **Fiyat:** gece gece döküm (taban fiyat, sezon çarpanı ya da fiyat planı adı, indirim), vergi dökümü (bilgi amaçlı; tahsilat folyoda), iptal koşulu, varsa promosyon ve kupon.
-- **Folyo:** pencereler, bakiyeler, "eksik oda ücreti" uyarısı, folyo ekranına bağlantı; gelmeden önce "Ön ödeme al".
+- **Uyarılar:** bu konaklama için yazılan notlar ve ne zaman ekrana çıkacakları (aşağıda "Uyarılar" başlığı).
+- **Folyo:** pencereler, bakiyeler, "eksik oda ücreti" uyarısı, oda harcamaya kapalıysa sebebi, folyo ekranına bağlantı; gelmeden önce "Ön ödeme al".
+- **Planlı hizmetler:** otopark, bebek bakıcısı gibi günü gelince kendiliğinden folyoya işlenen hizmetler. Ayrıntı: Folyo, kasa ve ek hizmetler → **Planlı hizmetler**.
 - **Misafir portalı** kartı: portal bağlantısı, QR, davet ve online check-in durumu (aşağıda ayrı anlatılır).
 - **Sanal POS** kartı (Sanal POS açıksa, `payment_gateway.view`): bu konaklamanın online ödeme linkleri (durum, tutar, **Kopyala**, **Gönder**) ve **Ödeme linki oluştur** (`payment_gateway.send`). Önerilen tutar folyo yoksa konaklama tutarı, varsa açık bakiyedir. Ayrıntı: Folyo, kasa ve ek hizmetler → **Sanal POS (online kartla ödeme)**.
 
@@ -98,6 +100,7 @@ Bara ya da satıra tıklayınca açılan sayfa dört kart gösterir:
 | Gelmedi | Opsiyonlu / Kesin ve giriş günü gelmiş | "Giriş günü gelmedi" |
 | İptali / gelmediyi geri al | İptal / Gelmedi ve çıkış tarihi geçmemiş | "Çıkış tarihi geçti" |
 | Ön ödeme al | Gelmeden önce | — |
+| Konaklama belgesi | İptal ve gelmedi dışında her zaman | — |
 | Oda değiştir / ata | Odası olan ya da olmayan açık rezervasyon | "Konaklama bitti" |
 
 **Örnek — geçmiş okuması:** FLX-3M8K: "01.02 10:12 Ayşe — açıldı (Kesin, 8.415 TL, kupon BAHAR15)" → "01.02 10:12 Oda aktörü — oda 405 atandı" → "01.02 10:12 Bildirim — onay e-postası kuyruğa" → "20.02 15:40 Mehmet — düzenlendi: çıkış 18.03 → 19.03; eklenen gece 3.300 (plan), indirim yeniden hesaplandı −1.980 → toplam 11.220" → "20.02 15:40 Oda aktörü — 405 uygun (18.03 boş), atama korundu" → "15.03 14:05 Ayşe — giriş yapıldı, oda 405, teminat nakit 1.000" → "15.03 14:05 Folyo aktörü — folyo açıldı, teminat ödemesi işlendi".
@@ -109,17 +112,47 @@ Bara ya da satıra tıklayınca açılan sayfa dört kart gösterir:
 **Adım adım (tek oda):**
 
 1. **Giriş** ve **Çıkış** tarihlerini seçin (geçmiş tarih seçilemez; çıkış girişten en az bir gün sonra).
-2. **Rezervasyon türü**: Tek oda ya da Grup.
-3. **Kaynak**: Resepsiyon, Telefon, E-posta ya da **Acente**. Acente seçilince aramalı acente seçici açılır; fiyat kontrattan gelir (aşağıda).
+2. Formun en üstündeki iki büyük kutudan türü seçin: **Tek oda** ya da **Grup** (birden çok oda tek seferde açılır).
+3. **Kaynak**: Resepsiyon, **Walk-in**, Telefon, E-posta ya da **Acente**. Walk-in, rezervasyonsuz kapıya gelen misafirdir; yalnız bugün giriş için seçilir ve raporlarda münferitten ayrı sayılır. Acente seçilince aramalı acente seçici açılır; fiyat kontrattan gelir (aşağıda).
 4. Sistem "Müsaitlik hesaplanıyor…" der, sonra **oda tipi kartları** gelir: her tipte kaç oda boş, gecelik toplam, varsa liste fiyatı ve indirim, kapasiteye sığmayan tipler soluk. Bir tip seçin.
 5. **Yetişkin** ve **Çocuk** sayısı; **Pansiyon** (RO/BB/HB/FB/AI/UAI — otelin varsayılanıyla açılır); isterseniz **Paket**.
-6. **Misafir**: arama kutusuna ad, telefon ya da e-posta yazın (telefon/e-posta için 2, ad için 3 karakter yeter). Mevcut kart çıkarsa seçin; yoksa yeni misafir alanlarını doldurun. Seçili misafirin **CRM önizlemesi** (etiketler: VIP, Sorunlu…; tercihler: kat, yastık, alerji) formun içinde görünür — CRM yetkiniz varsa.
+6. **Misafir**: arama kutusuna ad, telefon ya da e-posta yazın (telefon/e-posta için 2, ad için 3 karakter yeter). Mevcut kart çıkarsa seçin; yoksa yeni misafir alanlarını doldurun. Yeni kartta uyruğun yanında **geldiği ülke**, **konuştuğu dil**, **VIP seviyesi** ve **üyelikler** de yazılabilir; hepsi isteğe bağlıdır. Seçili misafirin **CRM önizlemesi** (VIP, Sorunlu ve sebebi, dil, üyelikler; tercihler: kat, yastık, alerji) formun içinde görünür — CRM yetkiniz varsa.
 7. **Kupon** kodu varsa girin; tip kartında "uygulanıyor / daha avantajlısı var / uymuyor / geçersiz / hak yetmez" biçiminde durumu yazar.
-8. **Durum**: Kesin (onaylı) ya da Opsiyonlu (onay bekliyor). **Not** alanı serbesttir.
-9. Yetkiniz varsa **"Fiyatı elle gir"**: Toplam ve **Gerekçe** (zorunlu; gerekçesiz elle fiyat kaydedilemez).
-10. **Kaydet**. Üç sonuç olabilir: rezervasyon açıldı; "aynı istek daha önce açılmıştı" (çift tık korunması — ikinci kayıt oluşmaz); ya da yer yoktu ve istek **onaya gönderildi** (otel politikası "onaya gönder" ise).
+8. **Rezervasyon kartı**: pazar bölümü, ödeme şekli, bu konaklamaya özel VIP, tahmini saatler, acentede voucher (aşağıda ayrı anlatılır). Hepsi isteğe bağlıdır.
+9. **Durum**: Kesin (onaylı) ya da Opsiyonlu (onay bekliyor). **Not** alanı serbesttir.
+10. Yetkiniz varsa **"Fiyatı elle gir"**: Toplam ve **Gerekçe** (zorunlu; gerekçesiz elle fiyat kaydedilemez).
+11. **Kaydet**. Üç sonuç olabilir: rezervasyon açıldı; "aynı istek daha önce açılmıştı" (çift tık korunması — ikinci kayıt oluşmaz); ya da yer yoktu ve istek **onaya gönderildi** (otel politikası "onaya gönder" ise).
 
 **Misafir eşleştirme sorusu:** telefon ya da e-posta mevcut bir kartla eşleşiyor ama ad soyad farklıysa sistem size sorar: "bu kişi mi, yoksa yeni kart mı?". Telefonlar otelin ülke koduyla okunur (`0532…` yazarsanız `+90532…` kaydedilir). Kanaldan gelen istek bu soruyu soramadığı için yeni kart açar; mükerrerleri sonradan misafir kartından birleştirirsiniz.
+
+#### Rezervasyon kartı — alanlar
+
+| Alan | Ne işe yarar |
+| --- | --- |
+| Pazar bölümü | Münferit, Walk-in, Kurumsal, Tur / acente, Grup, Kongre / toplantı, Online, Kamu, Uzun konaklama, **Ücretsiz (complimentary)**, **Otel kullanımı (house use)**, Diğer. Seçmezseniz sistem kaynağa bakıp kendisi yazar. Gelir raporundaki "Pazar bölümü" kırılımı buradan gelir |
+| Ödeme şekli | Misafirin nasıl ödeyeceği. **Kart** seçilirse girişte resepsiyona "kartını isteyin" hatırlatması çıkar. **Acente / cari** seçilirse oda ücreti çıkışta acentenin carisine geçer, ekstralar misafirden alınır |
+| VIP (bu konaklama) | Misafir her zaman VIP olmayabilir: buradaki seviye yalnız bu konaklamada geçerlidir. Kartında da seviye varsa üstün olanı görünür (1 en üst) |
+| Tahmini giriş / çıkış saati | Gelecekler ve Gidecekler listesinde, oda planının bekleyenler şeridinde ve kat hizmetlerinin görevlerinde görünür. Misafir online check-in'de saat yazarsa buraya o geçer |
+| Voucher no · Acentenin rezervasyon no | Yalnız acente seçiliyken çıkar. Listede bu numaralarla arayabilirsiniz |
+
+**Ücretsiz oda:** pazar bölümü "Ücretsiz" ya da "Otel kullanımı" ise toplam 0 olmalıdır; fiyatı elle 0 girin (fiyat yetkisi ister). Bu odalar panelde "VIP misafirler ve ücretsiz odalar" kartında ayrıca görünür.
+
+**Voucher teyidi:** aynı voucher başka bir açık rezervasyonda da varsa form bunu söyler ve durur; bilerek yapıyorsanız **Yine de kaydet** dersiniz. Folyoda "Voucher" yöntemiyle ödeme alırken yazdığınız numara rezervasyondakiyle tutmazsa ödeme kabul edilmez ve ekranda rezervasyondaki numara yazar.
+
+**Örnek:** Atlas Tur'dan 2 gecelik rezervasyon. Kaynak Acente, voucher `ATL-4471`, ödeme şekli "Acente / cari" (acentenin kartında "Oda ücretini acente öder" açıksa kendiliğinden gelir), tahmini giriş 22:30. Pazar bölümü boş bırakılır, sistem "Tur / acente" yazar. Kat hizmetleri odayı "Bugün giriş var · ~22:30" diye görür ve önce öğlen gelecek odaları yapar.
+
+#### Uyarılar
+
+**Ne işe yarar:** bir konaklama için unutulmaması gereken şeyi, tam lazım olduğu anda ekrana çıkarır.
+
+1. Rezervasyon ayrıntısında **Uyarılar → Uyarı ekle**.
+2. Uyarıyı yazın (ör. "Fıstık alerjisi var, mutfağa haber verin").
+3. Ne zaman çıkacağını seçin; birden çok seçebilirsiniz: **Rezervasyon açılınca**, **Girişte**, **Konaklarken** (misafir içerideyken rezervasyon ya da folyo açılınca), **Çıkışta**.
+4. İş bitince **İşi bitti** deyin; uyarı bir daha çıkmaz, geçmişte kalır.
+
+Uyarı pencerenin ilk adımı olarak çıkar; okuyan **Okudum** demeden giriş ya da çıkış formuna geçilmez. **Sorunlu** işaretli misafirde aynı pencere kendiliğinden açılır ve sebebi yazar (sebebi yalnız misafir kartını görebilen kişi okur). Bir rezervasyonda en fazla 10 açık uyarı olur.
+
+**Dikkat:** toplu giriş ve toplu çıkışta okunacak uyarısı olan konaklama atlanır; onu tek tek yapın ki biri uyarıyı gerçekten okusun.
 
 #### Fiyat nasıl hesaplanır — öncelik sırası
 
@@ -256,7 +289,11 @@ Düzenleme, geri alma ve **kanaldan gelen istekler** (WhatsApp, OTA, widget) ona
 
 **Grup dosyası ekranı:** grubun rezervasyonları, durum dağılımı, folyo bakiyeleri ve toplamlar; seçimli **toplu oda atama**, **toplu check-in** (en fazla 50; kimlik bilgisi karttan ya da online check-in'den okunur), **toplu check-out**, grup iptali. Toplu işlemler tek tek işlemin aynı kurallarından geçer: odası atanmamış ya da kimliği eksik kayıt "ayrıntı ister" diye **atlanır** ve sebebiyle listelenir — o kayıtları tek tek alırsınız.
 
-**Grup master folyo:** grubun hesabını tek folyoda toplamak için folyo ekranındaki **Birleştir** kullanılır (bkz. Folyo bölümü); grup dosyası yalnızca bakiyeleri okur.
+**Açılmış gruba oda ekleme:** grup dosyasındaki **Oda ekle** yeni rezervasyon formunu grubun tarihleri, misafiri, acentesi ve pazar bölümü dolu açar. Eklenen oda grubun ana hesabına kendiliğinden bağlanır. İptal edilmiş gruba oda eklenmez.
+
+**Aynı odaya yerleştir:** iki rezervasyon seçip bu düğmeye basın, ikisi tek odayı paylaşır (aşağıdaki **Oda paylaşımı**). Grubun üstündeki sayaç ikisini ayrı söyler: "8 oda · 11 rezervasyon". İkisinin misafiri farklı olmalıdır; bu yüzden grup satırlarına katılımcıların adını yazın.
+
+**Grup ana hesabı:** formdaki **Grup ana hesabı aç** kutusu (ya da grup dosyasındaki **Ana hesap aç**) grubun ödeyeceği harcamaları bütün odalardan tek hesapta toplar; misafir çıkışta yalnız kendi harcamasını öder. Ayrıntı: Folyo, kasa ve ek hizmetler → **Müşteri hesapları → Grup ana hesabı**.
 
 #### Grup dosyası — ekranda gördüğünüz alanlar
 
@@ -266,14 +303,44 @@ Düzenleme, geri alma ve **kanaldan gelen istekler** (WhatsApp, OTA, widget) ona
 | Durum dağılımı | Kaç oda Kesin / İçeride / Çıktı / İptal |
 | Toplamlar | Rezervasyon toplamı, folyo borç / ödenen / **bakiye** (birleştirilmiş pencereler hariç) |
 | Rezervasyon satırı | Misafir, tip, oda, durum, bakiye; seçim kutusu |
+| Grup ana hesabı | Hesap no, bakiyesi ve hangi harcamaların oraya düştüğü; **Harcamaları değiştir**, **Yönlendirmeyi kaldır** |
+| Konaklama belgeleri | Seçili (seçim yoksa hepsi) odaların imza kâğıdı tek dosyada |
 | Toplu oda atama | Seçili odasız rezervasyonlara otomatik oda |
 | Toplu check-in | Seçili rezervasyonlar (≤ 50); sonuç listesi: giren / atlanan (sebebiyle) |
 | Toplu check-out | Seçili içerideki rezervasyonlar; bakiyesi açık olan atlanır |
 | Grup iptali | Açık odaların tümü, sebep zorunlu |
 
-**Örnek — 20 odalık tur grubu:** "Baltık Turu" 10–13 Nisan, acente "Tur A.Ş.", 20 Standart BB, rooming list Excel'den 20 satır (18 geçerli, 2 satırda oda tipi kodu yanlış → düzeltilip yeniden yüklenir). Kontrat fiyatı 2.600 × 3 gece × 20 = 156.000 TL. Acentenin Standart kotası 15 ise: 15 oda kotadan, 5 oda genel havuzdan (yer varsa) açılır; kota dolmuş diye reddedilmez. 10 Nisan 14:00 otobüs gelir: grup dosyasında 20 satır seçilir → **Toplu oda atama** → 20 oda; **Toplu check-in** → 17 giriş yapılır, 3 atlanır: 2'sinde kimlik bilgisi eksik (rooming list'te belge yok; karttan da okunamadı), 1'inde oda Arızalı çıktı. Bu 3'ü Gelecekler'den tek tek alınır. Giriş yapılan 17 odanın folyoları açılır; acente ödeyeceği için her odada 2. pencere yerine daha pratik yol: rehberin odasında **Birleştir** ile 20 odanın "Oda" kalemlerini master folyoya toplamak ve ödeyeni "Tur A.Ş." yapmak; ekstralar her odanın 1. penceresinde kalır. 13 Nisan çıkışta **Toplu check-out**: ekstrası ödenmemiş 2 oda atlanır, resepsiyon tahsil eder, sonra çıkarır.
+**Örnek — 20 odalık tur grubu:** "Baltık Turu" 10–13 Nisan, acente "Tur A.Ş.", 20 Standart BB, rooming list Excel'den 20 satır (18 geçerli, 2 satırda oda tipi kodu yanlış → düzeltilip yeniden yüklenir). Kontrat fiyatı 2.600 × 3 gece × 20 = 156.000 TL. Acentenin Standart kotası 15 ise: 15 oda kotadan, 5 oda genel havuzdan (yer varsa) açılır; kota dolmuş diye reddedilmez. 10 Nisan 14:00 otobüs gelir: grup dosyasında 20 satır seçilir → **Toplu oda atama** → 20 oda; **Toplu check-in** → 17 giriş yapılır, 3 atlanır: 2'sinde kimlik bilgisi eksik (rooming list'te belge yok; karttan da okunamadı), 1'inde oda Arızalı çıktı. Bu 3'ü Gelecekler'den tek tek alınır. Grup açılırken **Grup ana hesabı** "Oda" ile kurulduğu için 20 odanın gecelikleri tek hesaba (H-0014) düşer, ekstralar her odanın kendi folyosunda kalır; Tur A.Ş.'ye tek fatura kesilir. 13 Nisan çıkışta **Toplu check-out**: ekstrası ödenmemiş 2 oda atlanır, resepsiyon tahsil eder, sonra çıkarır.
 
 **Acente kotası (allotment):** acente kartındaki "Kota" sekmesinde tanımlanır. Kota bir **garantidir, tavan değil**: acentenin kotası dolunca satış genel havuzdan devam eder. Release günü (giriş gecesi − release gün sayısı) gelince kullanılmamış kota herkese açılır. Yeni rezervasyon formunda "N oda acente kotasında tutulu" mesajı görürseniz sebebi budur. **Oda planı kota düşümünü göstermez**; planda boş görünen oda satışta kotaya takılabilir — kota görünürlüğü acente kartındaki kullanım tablosundadır.
+
+### Oda paylaşımı (iki misafir, tek oda, ayrı hesap)
+
+**Nerede:** Rezervasyon ayrıntısı → **Oda paylaşımı** kartı; grup dosyasında **Aynı odaya yerleştir**.
+
+**Ne işe yarar:** Kongrede birbirini tanımayan iki doktor aynı odada kalır, ikisinin de kendi rezervasyonu, kendi hesabı ve kendi faturası olur. Oda **bir kez** satılmış sayılır.
+
+**Adım adım:**
+
+1. Rezervasyonu açın, **Odayı paylaş** deyin.
+2. **Yeni misafir ekle** ya da **Rezervasyonu olan misafir**i seçin. İkincisinde aynı tarihlerde aynı oda tipinde yeri olanlar listelenir; birleşince boşalan oda satışa döner.
+3. Yeni misafirde **oda ücretini kim öder** sorulur: **Oda ücretini eşit böl**, **Kendi fiyatını ödesin** (liste fiyatı ya da sizin yazdığınız tutar) veya **Oda ücretinin tamamı diğer misafirde kalsın**.
+4. **Aynı odaya al.** İkisinin kartında da "Aynı odada: …" yazar.
+
+| Ne olur | Oda paylaşımında |
+| --- | --- |
+| Müsaitlik, doluluk, gelir raporu, acente kotası | Oda bir kez sayılır; kişi sayısına ikisi de girer |
+| Giriş | Ayrı ayrı yapılır. İkinci misafire **kopya** kapı kartı verilir, ilkinin kartı çalışmaya devam eder |
+| Folyo | Herkesin harcaması kendi hesabına; "misafirin hesabına yazma" kapatması yalnız o misafiri etkiler |
+| Minibar, çamaşır, oda servisi | Hangi misafirin hesabına yazılacağı sorulur |
+| Oda değişikliği | "Oda arkadaşı da taşınsın mı?" sorulur: birlikte ya da yalnız biri |
+| İlk çıkan | Oda dolu kalır, çıkış temizliği açılmaz, telefon açık kalır |
+| Son çıkan | Oda boş ve kirli olur, çıkış temizliği açılır |
+| Biri iptal ederse / gelmezse | Öteki odada tek kalır, kartında uyarı çıkar. Fiyatı kendiliğinden değişmez; gerekiyorsa **Düzenle** ile güncelleyin |
+
+**Paylaşımdan ayır:** gelecek rezervasyonda karttaki düğmeyle; misafir yeniden kendi odasını ister, yer yoksa ayrılamaz. İçerideki misafiri ayırmak için oda planında başka odaya taşıyın.
+
+**Örnek:** Dr. Ayhan Tekin 3 gece tek kişilik fiyatla 7.500 TL'ye yazılı. Dr. Murat Ergin aynı odaya ekleniyor, **Oda ücretini eşit böl** seçiliyor: ikisi de 3.750 TL öder. Otelin sattığı oda sayısı ve toplam gelir değişmez.
 
 ## Oda planı
 
@@ -312,7 +379,8 @@ Düzenleme, geri alma ve **kanaldan gelen istekler** (WhatsApp, OTA, widget) ona
 | Satır başı | Oda numarası, tip; doluluk noktası (dolu / boş) ve kat hizmeti rengi; arıza işareti |
 | Bar | Misafir adı, kişi sayısı, durum rengi (opsiyonlu / kesin / içeride / çıktı); "devam ediyor" oku; taşınma işaretleri |
 | Şerit (arıza) | Kayıt türü ve sebebi; tarih aralığı |
-| Oda bekleyenler şeridi | Odası olmayan rezervasyon kartları: misafir, tip, tarih; "Otomatik ata" |
+| Misafir işaretleri | Barın başındaki küçük daire: **!** kırmızı = Sorunlu, **★** altın = VIP, **♥** mor = Sadık. Barın rengi durumu, işaret misafiri söyler. Tek gecelik dar barda yalnız en önemlisi görünür |
+| Oda bekleyenler şeridi | Odası olmayan rezervasyon kartları: misafir ve işaretleri, tip, tarih, tahmini geliş saati; "Otomatik ata" |
 | Çekmece | Misafir, konaklama, **toplam bakiye** (bütün pencereler), oda geçmişi, işlemler (açık / kapalı sebebiyle), "Rezervasyon sayfası" |
 | Canlı rozeti | "Canlı" / "Canlı değil — periyodik tazeleme" |
 
@@ -393,7 +461,7 @@ Oda planında tarih iki hareketle değişir. İkisi de rezervasyon ayrıntısın
 
 **Görünümler:** "Bekleniyor" (girişi bugün olan ve geç kalanlar — dün gelmesi gerekip gelmeyen ertesi gün de girer) ve "Bugün girenler" (aynı gün yapılan giriş buradan geri alınır).
 
-Satırda: misafir, oda (yoksa "oda verilmemiş"), odanın hazırlığı (temiz / kirli / arızalı), kimlik durumu, online check-in rozeti, "Giriş yap" düğmesi.
+Satırda: misafir (VIP / Sorunlu / Sadık işaretiyle), tahmini geliş saati, oda (yoksa "oda verilmemiş"), odanın hazırlığı (temiz / kirli / arızalı), kimlik durumu, online check-in rozeti, "Giriş yap" düğmesi.
 
 #### Ekranda gördüğünüz alanlar (Gelecekler)
 
@@ -411,11 +479,14 @@ Satırda: misafir, oda (yoksa "oda verilmemiş"), odanın hazırlığı (temiz /
 
 **Adım adım:**
 
+Okunacak bir uyarı varsa ya da misafir "Sorunlu" işaretliyse önce o çıkar; **Okudum, devam et** deyince form açılır. Ödeme şekli "Kart" ise üstte kartını isteme hatırlatması, oda ücretini acente ödüyorsa acentenin adı ve voucher no yazar.
+
 1. "Giriş yap"a basın. Pencere konaklamayı yükler; **giriş yapılamayacak** bir durum varsa (çıkış günü geçmiş, iptal edilmiş, zaten içeride) üstte sebebiyle söyler.
 2. **Oda:** verilmemişse aday odalar listelenir — misafirin tipi önce, en hazır (kontrol edilmiş / temiz) oda başta; kapasitesi yetmeyen ya da overbooking yaratacak oda listelenmez. Seçilen oda girişle **aynı işlemde** atanır. Odada önceki misafir hâlâ içerideyse ya da oda arızalıysa giriş olmaz; oda **kirliyse** uyarı çıkar, personel onaylayarak devam edebilir (otelin tercihi).
 3. **Kimlik (KBS):** belgeyi **Kimlik tara** ile okutabilirsiniz (aşağıda ayrı anlatılır) ya da elle girersiniz. Rezervasyon sahibinin belgesi zorunludur — Belge türü (Kimlik kartı / Pasaport / Diğer), Belge numarası (TC kimlik no sağlaması yapılır, pasaport biçimi denetlenir), uyruk, isteğe bağlı doğum tarihi. Otelin politikası "Bütün yetişkinler" ise refakatçi yetişkinlerin de belgesi girilir; **çocuk** işaretlenen refakatçide belge isteğe bağlıdır. Refakatçi belge numarasından tanınır: aynı kişiye ikinci kart açılmaz; belge başka adla kayıtlıysa pencere söyler. **KBS açıksa** misafirin ve belgesi girilen her refakatçinin altında KBS alanları da çıkar (cinsiyet, doğum tarihi, baba adı, anne adı, doğum yeri; ayarın istediği zorunlu işaretli). Eksik varsa giriş olmaz ve mesaj kişi kişi söyler: "KBS bildirimi için eksik bilgi — Anna Schmidt: Cinsiyet, Doğum tarihi". Ayrıntı: aşağıdaki "KBS kimlik bildirimi" bölümü.
 4. **Online check-in'den dolduruldu** uyarısı görürseniz misafir bilgilerini portaldan göndermiştir; form onunla dolu gelir, onay durumu uyarıda yazar. Yalnızca kontrol edin.
 5. **Araç plakası** (isteğe bağlı).
+   Pencerenin altındaki **Konaklama belgesi** düğmesi imzalatacağınız kâğıdı yazdırır (aşağıda).
 6. **Teminat:** Teminat yok / Nakit / Kart provizyonu / Havale-EFT; tutar ve isteğe bağlı provizyon-dekont no. **Kart numarası yazmayın** — kart numarasına benzeyen dizi referansa ve nota kaydedilemez.
 7. **Erken giriş ücreti:** otelin giriş saatinden önce giriyorsa ve otelde ücret tanımlıysa (Ayarlar → Genel parametreler → Giriş / çıkış: ücret yok / sabit tutar / gecelik fiyatın yüzdesi) tutar gösterilir. "Ücret uygulama" kutusuyla iyi niyet gösterilebilir; denetim izine politika tutarı yazılır. Pencere açıkken saat geçip tutar değişirse sunucu yazmaz ve yeniden onay ister.
 8. **Giriş yap.** Aynı konaklamaya iki resepsiyonist aynı anda giriş yaparsa yalnızca biri olur; diğeri "zaten giriş yapmış" alır.
@@ -440,6 +511,22 @@ Satırda: misafir, oda (yoksa "oda verilmemiş"), odanın hazırlığı (temiz /
 | Giriş geri alındı | Oda aktörü / folyo aktörü | Oda Boş; erken giriş ücreti ve teminat ödemesi ters kayıtla düşer; online check-in "Onaylandı"ya döner | Folyo, oda listesi | Manuel görevler |
 
 **Örnek — teminat 1.000 TL nakit:** 14 Kasım 13:30, Deluxe 405, 3 gece 3.300 TL / gece, otelin giriş saati 14:00, erken giriş ücreti "gecelik fiyatın %20'si". Check-in penceresi: oda 405 "Kontrol edildi" (hazır); kimlik: TC kimlik no girilir (sağlama geçer); refakatçi 1 yetişkin (politika "yalnızca sahibi" — belge istenmez), 1 çocuk; plaka 34 ABC 123; **Teminat: Nakit 1.000 TL**; **Erken giriş ücreti: 660,00 TL** uyarısı (3.300 × %20) — resepsiyon "Ücret uygulama" işaretler (oda hazırdı). "Giriş yap". 13:30:02 oda aktörü 405'i Dolu yapar. 13:30:02 folyo aktörü folyoyu açar: kalem yok (ücretten vazgeçildi; denetim izinde "politika tutarı 660, uygulanmadı"), **ödeme: Nakit 1.000,00 · Giriş teminatı · İşlendi**. Folyo: Harcamalar 0,00 · Ödenen 1.000,00 · **Bakiye −1.000,00** (misafir alacaklı). Kasa 14 Kasım: Nakit tahsilat +1.000 (kaynak Konaklama, alan: resepsiyonist). Gece kapanışlarıyla 3 × 3.300 işlenir → çıkışta bakiye 9.900 − 1.000 = **8.900 TL** ödenecek. Teminat **kart provizyonu** seçilmiş olsaydı: ödeme yazılmaz, folyoda "Provizyon var — çıkışta kartla tahsil edin" şeridi; çıkışta 9.900 kartla çekilir. Eşik 500 TL olsaydı nakit teminat "Onay bekliyor" kalır, müdür onaylayınca kasaya girerdi.
+
+### Konaklama belgesi (misafirin imzaladığı kâğıt)
+
+Girişte misafire imzalattığınız belge: oda, tarih, kişi, kimlik bilgileri, konaklama kuralları, kişisel veri metni ve imza alanı. Sistemdeki bilgiler dolu gelir; eksik olanın yerinde elle yazılacak boşluk kalır.
+
+| Nereden | Ne basar |
+| --- | --- |
+| Gelecekler → **Bu sayfanın belgelerini yazdır** | Sayfada görünen bütün gelişler, her misafir ayrı sayfada. Sabahtan basıp resepsiyona koyun |
+| Grup dosyası → **Konaklama belgeleri** | Seçili odalar, seçim yoksa grubun hepsi |
+| Check-in penceresi ve rezervasyon ayrıntısı → **Konaklama belgesi** | O misafir |
+
+- **Belgenin dili:** varsayılan **Misafirin dili**; karttaki dil, yoksa uyruk belirler. Türkçe, İngilizce, Almanca ve Rusça seçilebilir.
+- **Fiyat görünsün:** acenteli misafire fiyat göstermek istemiyorsanız kapatın.
+- Kuralların ve kişisel veri metninin kaynağı misafir portalının ayarlarıdır; orada değiştirirseniz belge de değişir.
+
+**Dikkat:** kimlik numarası belgede açık yazar, bu yüzden giriş yetkisi olmayan basamaz. Basılan ama kullanılmayan belgeyi imha edin.
 
 ### Kimlik tarama (pasaport / kimlik kartı)
 
@@ -474,7 +561,7 @@ Satırda: misafir, oda (yoksa "oda verilmemiş"), odanın hazırlığı (temiz /
 
 **Görünümler:** "Çıkacaklar" (çıkışı bugün olan içerideki misafirler; çıkışı geçmiş **gecikmiş** olanlar üstte, gün sayısıyla) ve "Bugün çıkanlar" (aynı gün yapılan çıkış geri alınır).
 
-Satırda folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
+Satırda tahmini ayrılış saati, folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
 
 ### Check-out penceresi
 
@@ -485,11 +572,14 @@ Satırda folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
 3. **Gecikmiş çıkış:** çıkış günü geçmişse (unutulmuş çıkış) uyarı çıkar; tarih değişmez, ücret alınmaz.
 4. **Geç çıkış ücreti:** otelin çıkış saatinden sonraysa ve ücret tanımlıysa tutar görünür; "Ücret uygulama" ile vazgeçilebilir (denetim izinde).
 5. **Ödenecek tutar** = folyo bakiyesi + çıkışta işlenecekler (kalan oda geceleri, geç çıkış ücreti — vergileriyle). Yönlendirmeyle **başka konaklamanın folyosuna** düşecek tutar (ör. grup hesabı) misafirin borcuna yazılmaz. "Onay bekleyen ödeme (henüz düşülmedi)" satırı varsa para çekmecededir ama onaylanana kadar bakiyeye girmez.
-6. Bakiye varsa **"Ödeme al"** düğmesi (tek açık folyoda doğrudan; birden çok pencere varsa folyo ekranına yönlendirir).
+   Oda ücretini acente ödüyorsa "… çıkışta acentenin carisine geçer; misafirden istenmez" satırı çıkar ve bu tutar misafirin borcuna yazılmaz.
+6. Bakiye varsa **"Ödeme al"** düğmesi (tek açık folyoda doğrudan; birden çok pencere varsa folyo ekranına yönlendirir). Misafir fazla ödemişse aynı yerde **"Misafire para iadesi"** çıkar; ikinci yetkili onaylayana kadar pencere "İade onay bekliyor" der, **Yenile** ile bakıp çıkışı yaparsınız.
 7. Bakiye yine açıksa ve yetkiniz varsa **"Bakiyeyle çıkış yap"** + zorunlu **Gerekçe** (ör. "Şirket faturası ay sonunda ödenecek"). Yönetime zil düşer.
 8. **Kira sözleşmeli konaklama** (Apart, modül 64): borç (artı bakiye) çıkışı **beklemez**. Pencerede kırmızı uyarı yerine mavi bilgi kutusu çıkar: "Kira sözleşmesi: bakiye kiracının carisine aktarılacak". "Çıkış yap" açıktır, bakiyeyle çıkış yetkisi gerekmez, zil düşmez; kalan kira, aidat ve sayaç tutarı aylık döngüde kiracının carisine aktarılır, folyo kapanır ve fatura taslağı açılır. Kiracı o an ödemek isterse **Ödeme al** yine kullanılabilir. Alacak (eksi bakiye — fazla ödeme) varsa normal kural geçerlidir: önce iade. Örnek: A-101'de 15.000 TL kiralı kiracı 20 Ocak'ta erken çıkıyor; ocak ayının 19 gecesi işlenmiş (9.193,55 TL) + aidat sonradan → pencere "Ödenecek 9.193,55" ve bilgi kutusu gösterir, "Çıkış yap" → bir sonraki döngüde ocak dönemi kapanır, 9.193,55 + orantılı aidat 735,48 = 9.929,03 TL kiracının carisine borç yazılır, fatura taslağı açılır (ayrıntı: Apart / rezidans bölümü).
 8. Uyarı kutuları: **teslim edilmemiş çamaşır siparişi**, misafirin **teslim bekleyen kayıp eşyası**, odasında bulunup sahibi belirlenmemiş eşya, girişte alınan **teminat** (provizyonsa "kartla tahsil edin" hatırlatması), açık **spa randevusu ya da spa borcu**.
-9. **Çıkış yap.**
+9. **Çıkış yap.** Ardından **"Çıkış yapıldı"** adımı açılır: kapanan her folyonun yanında **Döküm (TR / EN)** ve **Fatura** düğmesi. Misafirin kartında adres kayıtlıysa **Faturanın adresi** düğmeleri de çıkar; seçtiğiniz adres taslağa yazılır. Misafir daha bankodayken dökümünü verir, faturasını kesersiniz.
+
+**Oda paylaşılıyorsa** pencerede "… odada kalmaya devam ediyor" yazar: oda dolu kalır, çıkış temizliği açılmaz. Kapı kartını geri alın.
 
 **Arka planda — çıkış yapıldığında:**
 
@@ -512,9 +602,10 @@ Satırda folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
 | Onay bekleyen ödeme | Henüz düşülmemiş tutar |
 | **Ödenecek** | Bakiye + işlenecekler − (yönlendirmeyle başka konaklamaya düşecekler) |
 | Ödeme al | Tek açık pencerede doğrudan; çok pencerede folyoya yönlendirir |
+| Misafire para iadesi | Hesap alacaklıysa; onaya gider |
 | Bakiyeyle çıkış yap + Gerekçe | Yetkili; yönetime zil |
 | Uyarı kutuları | Teslim edilmemiş çamaşır, kayıp eşya (eşleşmiş / odada bulunmuş), teminat, açık spa randevusu / borcu |
-| Çıkış yap | İşlemi yapar |
+| Çıkış yap | İşlemi yapar; ardından döküm ve fatura adımı açılır |
 
 | Tetikleyici | Aktör | Sonuç | Nerede görünür | Kapalıysa / hatada |
 | --- | --- | --- | --- | --- |
@@ -538,7 +629,7 @@ Satırda folyo bakiyesi (folyoya bağlantı) ve alınan teminat görünür.
 | Giriş → çıkış · kalan gece | Bugün çıkacaklar "0 gece" |
 | Bakiye | Bütün pencerelerin toplamı; tıklayınca folyo |
 | Teminat | Girişte alınan (nakit / havale işlenmiş; provizyon hatırlatma) |
-| Etiketler | Misafir kartından (VIP, Sadık…) |
+| İşaretler | VIP, Sorunlu, Sadık; tahmini ayrılış saati |
 | Sıralama | Çıkışı yakın olan önce / Son giren önce / Oda numarası |
 
 **Örnek — gece vardiyası kullanımı:** 23:30'da gece görevlisi "Çıkışı yakın olan önce" ile bakar: sabah 8 çıkış var; 3'ünün bakiyesi açık (toplam 14.200 TL) — sabah yoğunluğu öngörülür; biri VIP etiketli → geç çıkış sorulacak notu alınır. Tarih aralığı 10–12 Kasım seçilince "o günlerde kim içerideydi" listesi gelir — kayıp eşya ya da güvenlik sorusu için.
@@ -729,12 +820,13 @@ Yetkili (müdür) için: portal açık/kapalı, **portal adresi** (davet bağlan
 
 ### Misafir listesi
 
-Ad, telefon ya da e-posta ile arama; her kartta konaklama sayısı, toplam harcama ve son konaklama. Üç harften kısa adla arama yapılmaz.
+Ad, telefon ya da e-posta ile arama; **İşaret** süzgeciyle yalnız VIP, Sorunlu, Sadık misafirler ya da kontak kişiler; her kartta konaklama sayısı, toplam harcama ve son konaklama. Üç harften kısa adla arama yapılmaz.
 
 | Alan | Anlamı |
 | --- | --- |
 | Arama | Ad (≥ 3 harf), telefon ya da e-posta (≥ 2 karakter); telefon ülke kodsuz yazılabilir |
-| Kart | Ad soyad, telefon, e-posta, uyruk, etiketler |
+| İşaret | VIP, Sorunlu, Sadık ya da **Kontak kişi** (şirketi adına görüşülen misafir) |
+| Kart | Ad soyad, telefon, e-posta, uyruk, etiketler; şirketi ve görevi yazılıysa adının altında |
 | Konaklama | Tamamlanmış konaklama sayısı |
 | Toplam harcama | Folyolara işlenen borç toplamı |
 | Son konaklama | Tarih ve oda tipi |
@@ -745,7 +837,26 @@ Ad, telefon ya da e-posta ile arama; her kartta konaklama sayısı, toplam harca
 
 Üstte **özet**: tamamlanmış konaklama sayısı (ilk / son konaklama), **toplam harcama** (folyolara işlenen borç), son konaklama. "Kartı düzenle": ad, soyad, telefon, e-posta, uyruk, doğum tarihi, kimlik türü ve no, **KBS alanları** (cinsiyet, doğum yeri, baba adı, anne adı; hepsi isteğe bağlı) — kimlik girişteki kurallarla denetlenir (TC no sağlaması, uyruk listeden, belge eksiksiz) ve **Kimlik tara** ile belgeden okunabilir. Boş bırakılan telefon / e-posta karttan silinir. Telefonu ülke kodu olmadan yazarsanız otelin kodu varsayılır. Kimlik satırında belge türü, maskeli numara ve belgeden okunduysa **Kimlikten okundu** rozeti görünür.
 
-**Etiketler:** VIP, Sorunlu, Sadık, Kurumsal, Balayı, Engelli erişimi (öneriler; serbest etiket de girilir). Etiketler rezervasyon formundaki CRM önizlemesinde görünür.
+**Tanıma kartı:** misafirin kim olduğu tek bakışta.
+
+- **Geldiği ülke** uyruktan ayrıdır: Almanya'dan gelen Türk vatandaşı gibi. **Konuştuğu dil** misafir portalının ve gönderilen mesajların dilini de belirler.
+- **VIP seviyesi:** VIP 1 (en üst), VIP 2, VIP 3. Karttaki seviye **her** konaklamada geçerlidir. Yalnız bir konaklama için VIP vermek isterseniz rezervasyon kartından verin.
+- **Üyelikler:** başka programların kart türü ve numarası (Hilton Honors Gold, Miles&Smiles…). Otelin kendi sadakat programı ayrıdır.
+- **Sorunlu işareti:** "Sorunlu işaretle" ile konur ve **sebebi yazılır**. Kim, ne zaman işaretlediği görünür; işaret her rezervasyonda ekrana uyarı çıkarır. Kişiyi değil, olanı yazın: misafir kişisel verilerini isterse bu yazı da ona verilir. "İşareti kaldır" sebebi karttan siler.
+- **Sadık:** "Sadık" etiketi olan ya da sadakat programında giriş seviyesinin üstüne çıkan misafir kendiliğinden işaretlenir.
+
+**İletişim ve adresler kartı:** "Düzenle" ile tek pencerede yazılır.
+
+- **Telefon ve e-posta:** bir tanesi **asıl**dır; bildirimler ve mesajlar ona gider. Ötekiler ek olarak durur (iş, eşi, asistanı…). **Asıl yap** ikisinin yerini değiştirir. Ek numaradan arayan ya da yazan misafir de aramada ve mesajlarda kendi kartıyla bulunur.
+- **Adresler:** ev, iş, fatura ya da diğer; en çok 10. **Sıra önceliktir**, "Yukarı al / Aşağı al" ile değişir. Türkiye adresinde ilçe zorunludur, çünkü faturada da zorunludur.
+- **Fatura şirkete kesilsin:** işaretlenirse o adresin ünvanı, vergi nosu ve dairesi yazılır; o adres seçilince fatura misafire değil şirkete kesilir.
+- **Kontak kişi:** şirketi adına görüştüğünüz misafir. Şirketi ve görevi yazılır; satış ekibi onu Satış CRM → **Kontak kişiler** listesinde görür. Yetkisi olan, bu karttaki **Satış fırsatı aç** ile kişinin bilgileri dolu bir fırsat açar.
+
+**Adres faturaya nasıl gider:** kartta "Fatura" adresi varsa taslağa kendiliğinden o yazılır. Yoksa misafirin son faturasındaki adres, o da yoksa sıradaki ilk adres. Çıkışta misafir "öbürüne kesin" derse **Çıkış yapıldı** adımında adresi tek dokunuşla değiştirirsiniz. Konaklama belgesine ev adresi basılır.
+
+**Örnek:** Selin Ak, Anka Yazılım'ın satın alma müdürü. Kartında ev adresi ve şirketin fatura adresi var. İş için kaldığında taslak "Anka Yazılım ve Danışmanlık A.Ş." adına hazır gelir. Ailesiyle kaldığında çıkışta **Ev · Ankara**'ya dokunursunuz, fatura kendi adına döner.
+
+**Etiketler:** Sadık, Kurumsal, Balayı, Engelli erişimi (öneriler; serbest etiket de girilir). "VIP" ve "Sorunlu" artık etiket değildir: eski VIP etiketleri **VIP 3** seviyesine, eski Sorunlu etiketleri sebebi boş bir işarete çevrildi. Sebebi bilen biri kartı açıp yazmalıdır.
 
 **Sekmeler:**
 
@@ -767,7 +878,7 @@ Ad, telefon ya da e-posta ile arama; her kartta konaklama sayısı, toplam harca
 3. Her alan için hangi değerin kalacağını seçin (telefon, e-posta, kimlik…).
 4. Onaylayın. **Geri alınamaz.**
 
-**Arka planda:** kaynağın rezervasyonları, refakatçi kayıtları, konuşmaları, istekleri, folyoları, kayıp eşyaları, faturaları, bekleme listesi kayıtları, bildirimleri, tercihleri ve notları hedefe taşınır; etiketler birleştirilir; **sadakat hesabı** hedefe taşınır ya da hedefin hesabıyla birleşir; kaynak kart silinmiş olarak işaretlenir (iz kalır).
+**Arka planda:** kaynağın rezervasyonları, refakatçi kayıtları, konuşmaları, istekleri, folyoları, kayıp eşyaları, faturaları, bekleme listesi kayıtları, bildirimleri, tercihleri ve notları hedefe taşınır; etiketler birleştirilir; adresler hedefinkilerin ardına eklenir, seçilmeyen telefon ve e-posta **ek** olarak kalır; **sadakat hesabı** hedefe taşınır ya da hedefin hesabıyla birleşir; kaynak kart silinmiş olarak işaretlenir (iz kalır).
 
 #### Misafir kartı — ekranda gördüğünüz alanlar
 
@@ -775,7 +886,9 @@ Ad, telefon ya da e-posta ile arama; her kartta konaklama sayısı, toplam harca
 | --- | --- |
 | Özet kutuları | Konaklama sayısı (ilk / son), **Toplam harcama** (folyolara işlenen borç), Son konaklama |
 | Kimlik / iletişim | Ad, soyad, telefon (`+90…`), e-posta, uyruk, doğum tarihi, kimlik türü, kimlik no (maskeli); KBS için cinsiyet, doğum yeri, baba adı, anne adı |
-| Etiketler | VIP, Sorunlu, Sadık, Kurumsal, Balayı, Engelli erişimi, serbest |
+| Tanıma | Geldiği ülke, konuştuğu dil, VIP seviyesi, üyelikler, Sorunlu işareti ve sebebi |
+| İletişim ve adresler | Asıl ve ek telefon / e-postalar, sıralı adresler, şirketi, görevi, kontak kişi işareti |
+| Etiketler | Sadık, Kurumsal, Balayı, Engelli erişimi, serbest |
 | Tercihler sekmesi | Kategori · değer · kaynak · güven · son teyit |
 | Konaklama geçmişi | Rezervasyonlar, durumları, odalar |
 | Harcama | Folyolar: borç / ödeme / bakiye |
@@ -1261,6 +1374,15 @@ Rezervasyon ayrıntısındaki gece gece dökümde her gecenin kaynağı yazar: s
 
 **Kupon girdim ama indirim yapılmadı.**
 Tip kartındaki kupon durumuna bakın: "daha avantajlısı var" (otomatik promosyon daha iyiydi, kupon hakkı harcanmadı), "uymuyor" (koşul: tarih, gece sayısı, oda tipi, pansiyon, kanal), "hak yetmez" (tek kullanımlık kupon kullanılmış). Acente satışında ve paketli odada kupon hiç uygulanmaz.
+
+**Aynı odada iki misafir var, herkes kendi hesabını ödeyecek. Nasıl yaparım?**
+Rezervasyon ayrıntısındaki **Oda paylaşımı** kartından ikinci misafiri ekleyin: ayrı rezervasyon, ayrı folyo, ayrı fatura; oda bir kez satılmış sayılır. Misafirlerden biri çocuksa ya da hesap tekse paylaşım gerekmez, kişi sayısını artırıp refakatçi olarak girin.
+
+**Paylaşılan odadan biri çıktı, oda neden hâlâ dolu görünüyor?**
+Oda arkadaşı kalıyor. Oda son misafir çıkınca boş ve kirli olur, çıkış temizliği o zaman açılır.
+
+**"İki rezervasyon da aynı misafirin" diyor, aynı odaya yerleştiremiyorum.**
+Grubu katılımcı adı yazmadan açtıysanız bütün satırlar grup sorumlusunun adınadır. Paylaşılacak odaya ikinci kişiyi **Odayı paylaş → Yeni misafir ekle** ile kendi adıyla ekleyin.
 
 **Misafir erken geldi, oda kirli. Giriş yapabilir miyim?**
 Evet; pencere "oda kirli" uyarısı verir, onaylayarak devam edersiniz. Arızalı odaya ya da önceki misafir çıkmamış odaya giriş **yapılamaz**.

@@ -29,6 +29,7 @@ export const accountingWorkerManifest = defineActor({
   subscribes: [
     'payment.received',
     'payment.refunded',
+    'payment.paid_out',
     'payment.voided',
     'banquet.payment.changed',
     'pos.payment.changed',

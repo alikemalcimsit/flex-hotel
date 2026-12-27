@@ -129,6 +129,8 @@ export function PaymentDialog({ mode, target, onClose, onDone }) {
     onError: (error) => {
       setServerError(error);
       if (error.fields) setErrors(error.fields);
+      // Voucher rezervasyondakiyle tutmuyor (paket A): hata numaranın altında da görünür.
+      if (error.code === 'VOUCHER_MISMATCH') setErrors({ reference: t('stay.voucher.mismatch', { voucher: error.details?.expected ?? '—' }) });
       // Kur değişti: yeni kuru göster (önizleme tazelenir), personel yeniden onaylasın.
       if (error.code === 'RATE_CHANGED') quote.refetch();
     },

@@ -5,15 +5,18 @@ import {
   departuresQuerySchema,
   identityMatchQuerySchema,
   inHouseQuerySchema,
+  registrationCardQuerySchema,
   revertStaySchema,
   stayParamSchema,
   checkInBatchSchema,
   checkOutBatchSchema,
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, assertRequestPermission, requirePermission } from '../../lib/permissions.js';
+import { sendPdf } from '../../lib/pdf-response.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import { findIdentityMatches } from '../guests/service.js';
 import * as service from './service.js';
+import { renderRegistrationCards } from './registration-card.js';
 import { redactStayRow } from './rules.js';
 import { getEvacuationList, redactEvacuation } from './evacuation.js';
 import { getOfflineSnapshot } from './offline-snapshot.js';
@@ -79,9 +82,17 @@ export async function frontDeskRoutes(app) {
     success: true,
     data: await findIdentityMatches(request.hotelId, request.body),
   }));
+  // Misafirin imzaladığı konaklama belgesi; kimlik numarası içerdiği için giriş ekranıyla aynı yetki.
+  app.get('/registration-cards', { ...manage, schema: { querystring: registrationCardQuerySchema } }, async (request, reply) => {
+    const file = await renderRegistrationCards(request.hotelId, request.query);
+    return sendPdf(reply, file);
+  });
+
   app.get('/stays/:reservationId/check-in', { ...manage, schema: params }, async (request) => ({
     success: true,
-    data: await service.getCheckInPreview(request.hotelId, request.params.reservationId),
+    data: await service.getCheckInPreview(request.hotelId, request.params.reservationId, {
+      canSeeReason: request.auth.permissions.includes(PERMISSIONS.GUESTS_VIEW),
+    }),
   }));
 
   app.post('/stays/:reservationId/check-in', { ...manage, schema: { ...params, body: checkInSchema } }, async (request) => {
@@ -95,6 +106,7 @@ export async function frontDeskRoutes(app) {
     data: await service.getCheckOutPreview(request.hotelId, request.params.reservationId, {
       // Kayıp eşya uyarısı (modül 21) yalnızca kayıp eşyaları görebilene: açıklama ve saklandığı yer taşır.
       includeLostItems: request.auth.permissions.includes(PERMISSIONS.LOST_ITEMS_VIEW),
+      canSeeReason: request.auth.permissions.includes(PERMISSIONS.GUESTS_VIEW),
     }),
   }));
 

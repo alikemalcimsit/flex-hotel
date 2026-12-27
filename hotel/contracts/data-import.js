@@ -46,7 +46,7 @@ export const IMPORT_FIELDS = Object.freeze({
     { key: 'idType', label: 'Belge türü', hint: 'TC kimlik / Pasaport / Diğer', aliases: ['belge türü', 'kimlik türü', 'id type', 'document type'] },
     { key: 'idNumber', label: 'Belge no', aliases: ['belge no', 'belge numarası', 'kimlik no', 'kimlik numarası', 'tc', 'tc no', 'tc kimlik no', 'tckn', 'pasaport no', 'pasaport numarası', 'passport', 'passport no', 'id number'] },
     { key: 'birthDate', label: 'Doğum tarihi', hint: 'GG.AA.YYYY', aliases: ['doğum tarihi', 'dogum tarihi', 'birth date', 'birthdate', 'dob'] },
-    { key: 'tags', label: 'Etiketler', hint: 'Virgülle ayrılmış (VIP, Sadık)', aliases: ['etiket', 'etiketler', 'tags'] },
+    { key: 'tags', label: 'Etiketler', hint: 'Virgülle ayrılmış (Sadık, Kurumsal); "VIP" ve "Sorunlu" kendi alanına yazılır', aliases: ['etiket', 'etiketler', 'tags'] },
     { key: 'notes', label: 'Not', aliases: ['not', 'notlar', 'açıklama', 'notes'] },
   ]),
   RATE_PLANS: Object.freeze([

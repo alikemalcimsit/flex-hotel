@@ -667,6 +667,36 @@ describe('fatura ve e-belge (entegrasyon)', { skip }, () => {
     });
   });
 
+  /* ═══════════════ Misafirin adresleri (107, paket C) ═══════════════ */
+
+  describe('misafirin kayıtlı adresi', () => {
+    it('fatura adresi taslağa kendiliğinden yazılır; çıkışta başka adres seçilir; cariye kesilen faturada önerilmez', async () => {
+      const stay = await stayWithCharges();
+      const addressOf = (data) => db.guestAddress.create({ data: { hotelId, guestId: stay.guest.id, createdBy: DESK, country: 'TR', ...data } });
+      const home = await addressOf({ kind: 'HOME', position: 0, street: 'Gül Sokak 4', district: 'Çankaya', city: 'Ankara' });
+      await addressOf({ kind: 'BILLING', position: 1, companyName: 'Yıldız Ltd. Şti.', taxNumber: COMPANY_VKN, taxOffice: 'Osmangazi', street: 'Sanayi Cad. 7', district: 'Nilüfer', city: 'Bursa' });
+      const draft = await settleAndClose(stay);
+      const view = await detail(draft.id);
+      assert.deepEqual([view.invoice.buyer.type, view.invoice.buyer.name, view.invoice.buyer.city], ['COMPANY', 'Yıldız Ltd. Şti.', 'Bursa']);
+      assert.deepEqual(view.issueProblems, []);
+      assert.deepEqual(view.guestAddresses.map((row) => [row.kind, row.selected]), [['HOME', false], ['BILLING', true]]);
+
+      const url = `/invoices/${draft.id}/guest-address`;
+      const chosen = await call('POST', url, DESK, { addressId: home.id, expectedUpdatedAt: view.invoice.updatedAt });
+      assert.equal(chosen.statusCode, 200, chosen.body);
+      const next = chosen.json().data;
+      assert.deepEqual([next.invoice.buyer.type, next.invoice.buyer.taxNumber, next.invoice.buyer.street], ['PERSON', TC, 'Gül Sokak 4']);
+      assert.deepEqual(next.guestAddresses.map((row) => row.selected), [true, false]);
+      assert.equal((await call('POST', url, DESK, { addressId: home.id, expectedUpdatedAt: view.invoice.updatedAt })).json().code, 'STALE_WRITE');
+      assert.equal((await call('POST', url, DESK, { addressId: randomUUID(), expectedUpdatedAt: next.invoice.updatedAt })).statusCode, 404);
+
+      await db.invoice.update({ where: { id: draft.id }, data: { ledgerAccountId: company.account.id } });
+      const toCompany = await detail(draft.id);
+      assert.deepEqual(toCompany.guestAddresses, []);
+      assert.equal((await call('POST', url, DESK, { addressId: home.id, expectedUpdatedAt: toCompany.invoice.updatedAt })).json().code, 'INVOICE_NOT_GUEST');
+    });
+  });
+
   /* ═══════════════ İzinler ve otel kapsamı ═══════════════ */
 
   describe('izinler ve otel kapsamı', () => {

@@ -68,6 +68,8 @@ export const roomPlanQuerySchema = z.object({
  */
 export const changeRoomSchema = z.object({
   roomId: z.string({ error: 'Oda seçilmedi' }).uuid({ message: 'Geçersiz oda' }),
+  // Paylaşımlı oda (paket C): verilmezse ve odada başka misafir varsa sunucu karar ister (`SHARE_DECISION_REQUIRED`).
+  shareMode: z.enum(['TOGETHER', 'SEPARATE'], { error: 'Oda arkadaşının ne olacağını seçin' }).optional(),
   // İsteğe bağlı ama önerilir: "klima arızası", "misafir talebi", "upgrade".
   // Taşıma geçmişine ve denetim izine yazılır.
   reason: z

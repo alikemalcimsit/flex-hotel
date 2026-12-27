@@ -61,7 +61,7 @@ describe('Excel yükleme (modül 26)', { skip }, () => {
 
   it('misafir: mevcut kişi ve dosyada tekrar atlanır; hata varken yazılmaz; aynı yükleme ikinci kez yazılmaz', async () => {
     const rows = [
-      { firstName: 'Ayşe', lastName: 'Kaya', email: 'ayse@example.com', phone: '0532 999 88 77', nationality: 'tr', birthDate: '01.02.1990', tags: 'VIP' },
+      { firstName: 'Ayşe', lastName: 'Kaya', email: 'ayse@example.com', phone: '0532 999 88 77', nationality: 'tr', birthDate: '01.02.1990', tags: 'VIP, Balayı, Sorunlu' },
       { firstName: 'Aynı', lastName: 'Kişi', email: 'VAR@example.com' },
       { firstName: 'Telefon', lastName: 'Eşleşir', phone: '0532 111 22 33' },
       { firstName: 'Ayşe', lastName: 'Tekrar', email: 'AYSE@example.com' },
@@ -85,7 +85,9 @@ describe('Excel yükleme (modül 26)', { skip }, () => {
     const done = await send('GUESTS', fixed, { requestId, dryRun: false });
     assert.deepEqual([done.created, done.skipped, done.replayed], [1, 3, false]);
     const ayse = await db.guest.findFirst({ where: { hotelId, email: 'ayse@example.com' } });
-    assert.deepEqual([ayse.phone, ayse.nationality, ayse.tags, core.toIsoDay(ayse.birthDate)], ['+905329998877', 'TR', ['VIP'], '1990-02-01']);
+    // Eski listedeki "VIP" / "Sorunlu" etiketi kendi alanına yazılır; diğer etiketler kalır.
+    assert.deepEqual([ayse.phone, ayse.nationality, ayse.tags, core.toIsoDay(ayse.birthDate)], ['+905329998877', 'TR', ['Balayı'], '1990-02-01']);
+    assert.deepEqual([ayse.vipLevel, Boolean(ayse.problemAt), ayse.problemReason], [3, true, null]);
 
     const again = await send('GUESTS', fixed, { requestId, dryRun: false });
     assert.deepEqual([again.replayed, again.created, await db.guest.count({ where: { hotelId } })], [true, 1, 3]);

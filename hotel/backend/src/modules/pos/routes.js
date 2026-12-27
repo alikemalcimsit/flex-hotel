@@ -8,6 +8,7 @@ import {
   createPosTableSchema,
   kitchenBoardQuerySchema,
   kitchenOrderParamSchema,
+  houseAccountPickQuerySchema,
   menuCategoryParamSchema,
   MENU_IMAGE_BODY_LIMIT,
   menuImageQuerySchema,
@@ -50,6 +51,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requireAnyPermission, requirePermission } from '../../lib/permissions.js';
 import { withHotelContext } from '../../lib/tenant.js';
+import { pickAccounts } from '../house-accounts/service.js';
 import * as checks from './checks.js';
 import { deliveryRoutes } from './delivery-routes.js';
 import { onlineOrderRoutes } from './online-order-routes.js';
@@ -101,6 +103,11 @@ export async function posRoutes(app) {
 
   app.get('/floor', { ...operate, schema: { querystring: posFloorQuerySchema } }, async (request) =>
     ok(await checks.getFloor(request.hotelId, request.query.outletId)),
+  );
+
+  // Otelde kalmayan müşterinin hesabı (paket B): garson hesabı bulur, bakiyesini görmez.
+  app.get('/accounts', { ...operate, schema: { querystring: houseAccountPickQuerySchema } }, async (request) =>
+    ok(await pickAccounts(request.hotelId, request.query)),
   );
 
   app.get('/in-house', { ...operate, schema: { querystring: posInHouseQuerySchema } }, async (request) =>

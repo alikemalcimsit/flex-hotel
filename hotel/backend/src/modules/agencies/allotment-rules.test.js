@@ -63,6 +63,15 @@ describe('allotmentHolds — satış bağlamına göre tutulan kota', () => {
     assert.deepEqual(holds, { [STD]: { '2027-07-04': 3, '2027-07-05': 3, '2027-07-06': 5 } });
   });
 
+  it('oda paylaşan iki rezervasyon kotadan bir oda düşer; ortak olmayan geceler ayrı sayılmaz', () => {
+    const share = { shareId: 'share-1' };
+    const agencyStays = [{ ...stay(AGENCY_A, STD, '2027-07-04', '2027-07-06'), ...share }, { ...stay(AGENCY_A, STD, '2027-07-05', '2027-07-07'), ...share }];
+    const holds = allotmentHolds({ allotments: [allotment({ quantity: 5 })], agencyStays, saleAgencyId: null, days, today: '2027-06-01' });
+    assert.deepEqual(holds, { [STD]: { '2027-07-04': 4, '2027-07-05': 4, '2027-07-06': 4 } });
+    const used = allotmentUsage(allotment(), agencyStays, '2027-06-01').filter((row) => row.used > 0).map((row) => [row.day, row.used]);
+    assert.deepEqual(used, [['2027-07-04', 1], ['2027-07-05', 1], ['2027-07-06', 1]]);
+  });
+
   it('satışı yapan acentenin kendi kotası düşülmez; başka acenteninki düşülür', () => {
     const holds = allotmentHolds({
       allotments: [allotment({ agencyId: AGENCY_A, quantity: 5 }), allotment({ agencyId: AGENCY_B, quantity: 2 })],

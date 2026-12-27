@@ -5477,3 +5477,25 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] Ölçek ve güvenlik: demo otelleri ayrı kota (oda, kullanıcı, LLM bütçesi, mesaj adedi), aynı anda açık demo sayısı sınırı, demo kullanıcısı platform / zincir yetkisi alamaz
 - [x] Olaylar: `setup.completed`, `demo.requested`, `demo.provisioned`, `demo.expiring`, `demo.expired`, `demo.converted`
 - [x] Test: şablondan kurulum (her tesis türü), yarıda kalan sihirbazın sürmesi, modül bağımlılık denetimi, demo yalıtımı (başka otelin verisi görünmez), dış bağlantıların TEST'e zorlanması, süre sonu kapanış ve silme, kalıcıya çevirme
+
+### 107. Otelci geri bildirimi — Ahmet
+**Gün sonu:** Demoyu gezen tecrübeli bir otelcinin 29 maddelik listesinde eksik çıkan temel ön büro işleri tamam: misafir tanınıyor, rezervasyon kartı dolu, folyo ve çıkış otelin bildiği gibi işliyor, kongre oteli çalışabiliyor.
+**Önkoşul:** 4, 5, 6, 14, 15, 17, 22, 23, 29 · **Aktör:** yok (personel ekranları) + billing-worker (acente penceresi)
+> **A paketi — durum (27 Aralık 2026): BİTTİ.** Kod: `contracts/{stay-profile,countries}.js`, `modules/reservations/{profile,alerts,guest-plan}.js`, `modules/guests/standing.js`, `modules/folios/{agency,windows}.js`, migration `20261226090000_walk_in_source`, `20261226091000_stay_profile`, `20261227090000_segment_stats`.
+> **B paketi — durum (27 Aralık 2026): BİTTİ.** Migration `20261228090000_checkout_enums`, `20261228091000_folio_checkout`. Müşteri hesabı folyonun sahibidir (`Folio_owner`: ya konaklama ya müşteri hesabı); grup ana hesabı da bir müşteri hesabıdır.
+> **C paketi — durum (27 Aralık 2026): BİTTİ** (vergi muafiyeti hariç). Migration `20261229090000_shared_rooms`, `20261229091000_device_room_index`, `20261229100000_guest_contacts`. Oda sayan her sorgu paylaşımı bir kez sayar (`coalesce("shareId", "id")`); yeni bir oda sayacı yazan buna uymalıdır.
+> **80 için (Ali):** kalıcı ve konaklamaya özel VIP seviyesi (1–3), sorunlu işareti (sebebiyle), dil ve geldiği ülke buraya öne alındı. İşaretler tek yerden okunur (`guestStandingReader`); 80'in `VipCode` kuralları bu seviyeyi yazar, ayrı alan açmaz. "Geliş hazırlığı" ve sabah brifingi 80'de kaldı.
+> **Canlıya alırken:** eski "VIP" etiketi VIP 3'e, "Sorunlu" etiketi sebepsiz işarete döner. Gelir özeti boşaltılır, saatlik iş yeniden hesaplar; o ana kadar rapor canlı okur.
+
+- [x] **A. Rezervasyon kartı ve misafiri tanıma:** VIP seviyesi (kartta kalıcı / yalnız bu konaklama), sorunlu misafir ve sebebi, sadık işareti — listeler, ön büro, oda planı, folyo, panel; geldiği ülke, dil, başka programlardaki üyelikler
+- [x] Walk-in kaynağı (yalnız bugün giriş) ve pazar bölümü; gelir raporu, rapor tasarımcısı ve rapor sohbetinde kırılım; panelde yaklaşan VIP ve ücretsiz odalar
+- [x] Ödeme şekli, voucher (tekrar kullanım uyarısı, ödemede karşılaştırma), acente rezervasyon no; oda ücretini acente ödüyorsa ayrı pencere ve çıkışta cariye kendiliğinden geçiş
+- [x] Tahmini giriş / çıkış saati (kat hizmetlerinde ve online check-in'den); seçilen anda çıkan rezervasyon uyarıları
+- [x] **B. Folyo ve çıkış:** yazdırılan konaklama belgesi ve hesap dökümü; kalemi yüzde / tutarla bölme, türe göre toplam; misafire harcama yazmayı kapatma
+- [x] Grup ana hesabının girişte açılması; planlı hizmet (haftanın günleri); paid out; çıkış ekranından para iadesi ve fatura taslağı; peşin fatura
+- [x] Otelde kalmayan müşterinin hesabı (kasiyer folyosu ihtiyacını da karşılar)
+- [x] **C. Kongre, satış ve panel:** paylaşımlı oda (ayrı rezervasyon, ayrı hesap, oda bir kez sayılır); açılmış gruba oda ekleme
+- [x] Panelde günlük bütçe karşılaştırması ("konaklayan kişi" kalemi dahil) ve satışa kapalı günler
+- [x] Misafirde sıralı adresler, ek telefon / e-posta, kontak kişi ve satıştaki listesi; çıkışta faturanın adresini seçme
+- [ ] Vergi muafiyeti ve numarası (**mali müşavir cevabı gelmeden yazılmaz**)
+- [ ] 71'in KVKK parçası birleşince: yeni kişisel alanlar (dil, ülke, VIP, üyelik, sorunlu sebebi, uyarılar, harcama kapatma sebebi, şirket ve görev, `GuestAddress`, `GuestContact`, müşteri hesabının adı ve iletişimi) silme, maskeleme ve başvuru dökümüne eklenir

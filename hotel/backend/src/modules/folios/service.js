@@ -11,13 +11,14 @@ import {
   folioActionError,
   folioDisplayName,
   folioItemActionError,
+  folioPath,
   folioTaxCategory,
 } from '@hotelos/hotel-contracts';
 import { prisma, prismaUnfiltered } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { getBusinessDate } from '../../lib/business-date.js';
-import { ConflictError, NotFoundError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
-import { lockFolios, lockReservations } from '../../lib/locks.js';
+import { AppError, ConflictError, NotFoundError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
+import { lockFolios, lockHouseAccounts, lockReservations } from '../../lib/locks.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { MATCH_NOTHING, containsText, isFuzzyToken, matchGuestIds, matchReservationIdsByCode, matchRoomIdsByNumber, searchTokens } from '../../lib/search.js';
 import { SQL_NOW, sqlTimestamp } from '../../lib/sql-time.js';
@@ -26,9 +27,27 @@ import { writeWithEvents } from '../../lib/write.js';
 import { requestApproval } from '../approvals/service.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
 import { releaseFolioInvoices } from '../invoicing/guards.js';
-import { stayPaymentStatus } from '../payments/service.js';
+import { stayPaymentStatus, transferFolioToLedgerInTx } from '../payments/service.js';
+import { ensurePartnerAccount } from '../accounting/shared.js';
+import { GUEST_STANDING_SELECT, guestStandingReader } from '../guests/standing.js';
 import { guestFullName } from '../reservations/guests.js';
 import { getActiveTaxes, getHotelSettings } from '../settings/service.js';
+import { alignAgencyFolio, awaitsAgencyFolio, ensureAgencyFolios } from './agency.js';
+import {
+  FOLIO_OWNER_SELECT,
+  LIVE_STAY_STATUSES,
+  accountRef,
+  assertAccountPostable,
+  createAccountFolio,
+  ensureAccountFolio,
+  folioOwner,
+  folioOwnerIds,
+  folioOwnerOf,
+  liveRoutedStays,
+  lockFolioOwner,
+} from './owner.js';
+import { planServiceSpecs } from './service-plan.js';
+import { alertBlockedCharge, chargeBlockOf } from './stay-extras.js';
 import {
   activeFeeItems,
   createStayFolio,
@@ -41,8 +60,10 @@ import {
   postSpecs,
   refreshFolioTotals,
   reverseItems,
+  postToFolio,
+  targetOf,
 } from './posting.js';
-import { balanceIsZero, chargeLine, linesTotal, nextWindow, resolvePostingFolio } from './rules.js';
+import { balanceIsZero, chargeLine, linesTotal, resolvePostingFolio } from './rules.js';
 
 /**
  * Folyo yönetimi (modül 15).
@@ -70,6 +91,9 @@ import { balanceIsZero, chargeLine, linesTotal, nextWindow, resolvePostingFolio 
  * Bakiye = Σ kalem toplamı − Σ ödeme (kurla). Kapalı folyoya kalem düşmez;
  * bakiyesi sıfır olmayan folyo kapanmaz; içerideki misafirin son açık folyosu
  * kapanmaz (kalemleri bir yere düşmeli).
+ *
+ * Folyonun sahibi konaklama ya da müşteri hesabıdır (paket B, `owner.js`); bu dosyadaki kurallar ikisinde de
+ * aynıdır. Kalem bölme `split.js`, planlı hizmet ve harcamaya kapatma `stay-extras.js`, döküm `statement.js`.
  */
 
 /** Toplu gece çalışmasında bir transaction'daki konaklama sayısı. */
@@ -87,9 +111,12 @@ const FEE_DESCRIPTIONS = Object.freeze({
 
 const iso = (value) => (value ? value.toISOString() : null);
 
+/** Müşteri hesabı ekranında birden gösterilen en fazla folyo (eskiler "Folyolar → Kapananlar"da). */
+const ACCOUNT_FOLIO_LIMIT = 12;
+
 /* ══════════════════ Okuma yardımcıları ══════════════════ */
 
-const STAY_HEADER_SELECT = Object.freeze({
+export const STAY_HEADER_SELECT = Object.freeze({
   id: true,
   hotelId: true,
   confirmationCode: true,
@@ -101,13 +128,19 @@ const STAY_HEADER_SELECT = Object.freeze({
   children: true,
   currency: true,
   groupId: true,
+  plannedPayment: true,
+  voucherNo: true,
+  chargesBlockedAt: true,
+  chargesBlockedBy: true,
+  chargesBlockedReason: true,
+  agency: { select: { id: true, name: true } },
   guest: { select: { id: true, firstName: true, lastName: true } },
   room: { select: { id: true, number: true } },
   roomType: { select: { code: true, name: true } },
 });
 
 /** @param {any} stay */
-function stayHeader(stay) {
+export function stayHeader(stay) {
   return {
     id: stay.id,
     confirmationCode: stay.confirmationCode,
@@ -118,46 +151,49 @@ function stayHeader(stay) {
     children: stay.children,
     currency: stay.currency,
     groupId: stay.groupId ?? null,
+    // Ödeme şekli ve voucher (paket A): ödeme alınırken karşılaştırılır.
+    plannedPayment: stay.plannedPayment ?? null,
+    voucherNo: stay.voucherNo ?? null,
+    chargesBlocked: chargeBlockOf(stay),
+    agency: stay.agency ?? null,
     guest: { id: stay.guest.id, name: guestFullName(stay.guest) },
     room: stay.room ? { id: stay.room.id, number: stay.room.number } : null,
     roomType: stay.roomType ? { code: stay.roomType.code, name: stay.roomType.name } : null,
   };
 }
 
-/** Başka konaklamanın folyosuna işaret ederken gösterilen kısa bilgi. */
-const FOLIO_REF_SELECT = Object.freeze({
-  id: true,
-  window: true,
-  payerName: true,
-  status: true,
-  reservationId: true,
-  reservation: {
-    select: { confirmationCode: true, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } },
-  },
-});
+/** Başka konaklamanın ya da müşteri hesabının folyosuna işaret ederken gösterilen kısa bilgi. */
+export const FOLIO_REF_SELECT = Object.freeze({ id: true, window: true, payerName: true, status: true, ...FOLIO_OWNER_SELECT });
 
 /** @param {any} folio */
-function folioRef(folio) {
+export function folioRef(folio) {
   if (!folio) return null;
+  const owner = folioOwner(folio);
   return {
     id: folio.id,
     window: folio.window,
     name: folioDisplayName(folio),
     status: folio.status,
     reservationId: folio.reservationId,
-    confirmationCode: folio.reservation?.confirmationCode ?? null,
-    roomNumber: folio.reservation?.room?.number ?? null,
-    guestName: folio.reservation?.guest ? guestFullName(folio.reservation.guest) : null,
+    houseAccountId: folio.houseAccountId,
+    // Müşteri hesabında `confirmationCode` hesabın numarası, `guestName` hesabın adı.
+    confirmationCode: owner.code,
+    roomNumber: owner.roomNumber,
+    guestName: owner.name,
+    path: folioPath(folio),
   };
 }
 
-const FOLIO_SELECT = Object.freeze({
+export const FOLIO_SELECT = Object.freeze({
   id: true,
   hotelId: true,
   reservationId: true,
+  houseAccountId: true,
+  houseAccount: FOLIO_OWNER_SELECT.houseAccount,
   guestId: true,
   window: true,
   payerName: true,
+  payerAgencyId: true,
   status: true,
   currency: true,
   chargesTotal: true,
@@ -174,12 +210,15 @@ const FOLIO_SELECT = Object.freeze({
 });
 
 /** @param {any} row */
-function toFolioDto(row) {
+export function toFolioDto(row) {
   return {
     id: row.id,
     reservationId: row.reservationId,
+    houseAccountId: row.houseAccountId,
     window: row.window,
     payerName: row.payerName ?? null,
+    /** Acentenin penceresi: oda geceleri buraya düşer, çıkışta acentenin carisine geçer (paket A). */
+    payerAgencyId: row.payerAgencyId ?? null,
     name: folioDisplayName(row),
     status: row.status,
     currency: row.currency,
@@ -215,6 +254,7 @@ const ITEM_SELECT = Object.freeze({
   postedBy: true,
   postedAt: true,
   reversalOfId: true,
+  splitFromId: true,
   voidedAt: true,
   voidedBy: true,
   voidReason: true,
@@ -231,7 +271,7 @@ const ITEM_SELECT = Object.freeze({
 
 /**
  * @param {any} row
- * @param {string} folioReservationId folyonun konaklaması: kalem başka konaklamadan geldiyse kaynağı gösterilir
+ * @param {string | null} folioReservationId folyonun konaklaması (müşteri hesabında yok): kalem başka konaklamadan geldiyse kaynağı gösterilir
  */
 function toItemDto(row, folioReservationId) {
   return {
@@ -252,6 +292,7 @@ function toItemDto(row, folioReservationId) {
     postedBy: row.postedBy,
     postedAt: iso(row.postedAt),
     reversalOfId: row.reversalOfId ?? null,
+    splitFromId: row.splitFromId ?? null,
     voided: Boolean(row.voidedAt),
     voidedAt: iso(row.voidedAt),
     voidedBy: row.voidedBy ?? null,
@@ -276,7 +317,7 @@ function toItemDto(row, folioReservationId) {
 }
 
 /** Denetim izine yazılan kalem özeti. */
-const itemAudit = (item) => ({
+export const itemAudit = (item) => ({
   folioId: item.folioId,
   type: item.type,
   source: item.source,
@@ -301,7 +342,7 @@ const folioAudit = (folio) => ({
  * @param {string} folioId
  * @param {import('@prisma/client').Prisma.TransactionClient | typeof prisma} [client]
  */
-async function findFolio(hotelId, folioId, client = prisma) {
+export async function findFolio(hotelId, folioId, client = prisma) {
   const folio = await client.folio.findFirst({ where: { id: folioId, hotelId }, select: FOLIO_SELECT });
   if (!folio) throw new NotFoundError('Folyo bulunamadı');
   return folio;
@@ -313,7 +354,7 @@ async function findFolio(hotelId, folioId, client = prisma) {
  * @param {Parameters<typeof folioActionError>[1]} action
  * @param {Parameters<typeof folioActionError>[2]} [context]
  */
-function assertFolio(folio, action, context) {
+export function assertFolio(folio, action, context) {
   const reason = folioActionError(folio, action, context);
   if (reason) throw new ConflictError(reason, folio.status === 'OPEN' ? 'FOLIO_RULE' : 'FOLIO_NOT_OPEN', { status: folio.status });
 }
@@ -358,42 +399,32 @@ async function readStayForPosting(tx, hotelId, reservationId) {
 export async function getStayFolios(hotelId, reservationId) {
   const stay = await prisma.reservation.findFirst({
     where: { id: reservationId, hotelId },
-    select: { ...STAY_HEADER_SELECT, checkedInAt: true, depositMethod: true, depositAmount: true, depositReference: true },
+    select: {
+      ...STAY_HEADER_SELECT,
+      vipLevel: true,
+      guest: { select: { ...STAY_HEADER_SELECT.guest.select, ...GUEST_STANDING_SELECT } },
+      checkedInAt: true, depositMethod: true, depositAmount: true, depositReference: true,
+    },
   });
   if (!stay) throw new NotFoundError('Konaklama bulunamadı');
   const businessDate = await businessDay(hotelId);
 
-  const [folios, routes, counts, pending, payments] = await Promise.all([
+  const [folios, routes, pending, payments] = await Promise.all([
     prisma.folio.findMany({ where: { hotelId, reservationId }, select: FOLIO_SELECT, orderBy: { window: 'asc' } }),
     prisma.folioRoute.findMany({
       where: { hotelId, reservationId },
       select: { type: true, folio: { select: FOLIO_REF_SELECT } },
       orderBy: { type: 'asc' },
     }),
-    prisma.$queryRaw`
-      SELECT i."folioId" AS "folioId",
-             COUNT(*)::int AS "items",
-             COUNT(*) FILTER (WHERE i."voidRequestedAt" IS NOT NULL)::int AS "pendingVoids"
-      FROM "FolioItem" i
-      JOIN "Folio" f ON f."id" = i."folioId"
-      WHERE f."hotelId" = ${hotelId} AND f."reservationId" = ${reservationId} AND i."deletedAt" IS NULL
-      GROUP BY i."folioId"`,
     pendingRoomCharges(hotelId, stay, businessDate),
     stayPaymentStatus(prisma, hotelId, stay),
   ]);
-  const countBy = new Map(counts.map((row) => [row.folioId, row]));
-  const paymentVoids = await pendingPaymentVoids(prisma, hotelId, folios.map((folio) => folio.id));
+  const [tabs, standingOf] = await Promise.all([folioTabs(hotelId, folios, payments.pendingByFolio), guestStandingReader(hotelId)]);
 
   return {
-    stay: stayHeader(stay),
+    stay: { ...stayHeader(stay), standing: standingOf(stay.guest, stay.vipLevel) },
     businessDate,
-    folios: folios.map((folio) => ({
-      ...toFolioDto(folio),
-      items: countBy.get(folio.id)?.items ?? 0,
-      // Onay bekleyen kalem ve ödeme iptalleri; onay bekleyen ödeme / iade ayrı.
-      pendingVoids: (countBy.get(folio.id)?.pendingVoids ?? 0) + (paymentVoids.get(folio.id) ?? 0),
-      pendingPayments: payments.pendingByFolio.get(folio.id) ?? 0,
-    })),
+    folios: tabs,
     routes: routes.map((route) => ({ type: route.type, folio: folioRef(route.folio) })),
     roomCharges: pending,
     // Ödeme (modül 17): onay bekleyen ödeme / iade toplamları, girişte alınan teminatın ödeme durumu.
@@ -403,6 +434,52 @@ export async function getStayFolios(hotelId, reservationId) {
       deposit: payments.deposit,
     },
   };
+}
+
+/**
+ * Folyo sekmeleri: kalem ve onay bekleyen iş sayılarıyla.
+ * @param {string} hotelId @param {any[]} folios `FOLIO_SELECT` satırları @param {Map<string, number>} pendingByFolio onay bekleyen ödeme / iade
+ */
+async function folioTabs(hotelId, folios, pendingByFolio) {
+  const ids = folios.map((folio) => folio.id);
+  if (ids.length === 0) return [];
+  const [counts, paymentVoids] = await Promise.all([
+    prisma.$queryRaw`
+      SELECT i."folioId" AS "folioId",
+             COUNT(*)::int AS "items",
+             COUNT(*) FILTER (WHERE i."voidRequestedAt" IS NOT NULL)::int AS "pendingVoids"
+      FROM "FolioItem" i
+      WHERE i."hotelId" = ${hotelId} AND i."folioId" = ANY(${ids}::text[]) AND i."deletedAt" IS NULL
+      GROUP BY i."folioId"`,
+    pendingPaymentVoids(prisma, hotelId, ids),
+  ]);
+  const countBy = new Map(counts.map((row) => [row.folioId, row]));
+  return folios.map((folio) => ({
+    ...toFolioDto(folio),
+    items: countBy.get(folio.id)?.items ?? 0,
+    // Onay bekleyen kalem ve ödeme iptalleri; onay bekleyen ödeme / iade ayrı.
+    pendingVoids: (countBy.get(folio.id)?.pendingVoids ?? 0) + (paymentVoids.get(folio.id) ?? 0),
+    pendingPayments: pendingByFolio.get(folio.id) ?? 0,
+  }));
+}
+
+/**
+ * Müşteri hesabının folyoları: açık olanlar ve son kapananlar (eskiden yeniye).
+ * @param {string} hotelId
+ * @param {string} accountId
+ * @param {string | null} [folioId] adresle gelinen folyo, eski de olsa listede olmalı
+ */
+export async function getAccountFolios(hotelId, accountId, folioId = null) {
+  const where = { hotelId, houseAccountId: accountId };
+  const recent = await prisma.folio.findMany({ where, select: FOLIO_SELECT, orderBy: { window: 'desc' }, take: ACCOUNT_FOLIO_LIMIT });
+  const shown = new Set(recent.map((folio) => folio.id));
+  const [extra, total] = await Promise.all([
+    prisma.folio.findMany({ where: { ...where, id: { notIn: [...shown] }, OR: [{ status: 'OPEN' }, ...(folioId ? [{ id: folioId }] : [])] }, select: FOLIO_SELECT }),
+    prisma.folio.count({ where }),
+  ]);
+  const folios = [...recent, ...extra].sort((a, b) => a.window - b.window);
+  const pending = await pendingPaymentCounts(prisma, hotelId, folios.map((folio) => folio.id));
+  return { businessDate: await businessDay(hotelId), folios: await folioTabs(hotelId, folios, pending), olderFolios: total - folios.length };
 }
 
 /**
@@ -440,7 +517,7 @@ async function pendingPaymentCounts(client, hotelId, folioIds) {
 }
 
 /**
- * İşlenmesi gereken ama işlenmemiş oda geceleri: içerideki misafirde dün
+ * İşlenmesi gereken ama işlenmemiş oda geceleri ve planlı hizmetler: içerideki misafirde dün
  * geceye kadar, çıkmış misafirde bütün geceler. "Eksik oda ücretlerini işle"
  * düğmesi ve aktör kapalıyken personelin görmesi için.
  *
@@ -451,24 +528,24 @@ async function pendingPaymentCounts(client, hotelId, folioIds) {
 async function pendingRoomCharges(hotelId, stay, businessDate) {
   const throughNight =
     stay.status === 'CHECKED_IN' ? toIsoDay(addDays(dayStart(businessDate), -1)) : stay.status === 'CHECKED_OUT' ? null : undefined;
-  if (throughNight === undefined) return { throughNight: null, nights: 0, amount: '0.00' };
-  const specs = await planStayRoomSpecs(prisma, hotelId, [stay.id], { throughNight });
-  return {
-    throughNight,
-    nights: specs.length,
-    amount: toMoneyString(specs.length ? specs.reduce((acc, spec) => acc.plus(spec.amount), toDecimal(0)) : '0'),
-  };
+  if (throughNight === undefined) return { throughNight: null, nights: 0, services: 0, amount: '0.00' };
+  const [rooms, services] = await Promise.all([
+    planStayRoomSpecs(prisma, hotelId, [stay.id], { throughNight }),
+    planServiceSpecs(prisma, hotelId, [stay.id], { through: throughNight ?? businessDate }),
+  ]);
+  const amount = [...rooms, ...services].reduce((acc, spec) => acc.plus(toDecimal(spec.amount).times(spec.quantity)), toDecimal(0));
+  return { throughNight, nights: rooms.length, services: services.length, amount: toMoneyString(amount) };
 }
 
 /**
- * Folyo başlığı: toplamlar, vergi özeti, konaklama.
+ * Folyo başlığı: toplamlar (harcama türüne göre de), vergi özeti, sahibi.
  * @param {string} hotelId
  * @param {string} folioId
  */
 export async function getFolio(hotelId, folioId) {
   const folio = await findFolio(hotelId, folioId);
-  const [stay, taxes, totals] = await Promise.all([
-    prisma.reservation.findFirst({ where: { id: folio.reservationId, hotelId }, select: STAY_HEADER_SELECT }),
+  const [stay, taxes, totals, types, paidOut] = await Promise.all([
+    folio.reservationId ? prisma.reservation.findFirst({ where: { id: folio.reservationId, hotelId }, select: STAY_HEADER_SELECT }) : null,
     prisma.$queryRaw`
       SELECT t->>'name' AS "name", t->>'rate' AS "rate", (t->>'included')::boolean AS "included",
              SUM((t->>'amount')::numeric)::text AS "amount"
@@ -483,10 +560,27 @@ export async function getFolio(hotelId, folioId) {
              COUNT(*) FILTER (WHERE i."voidRequestedAt" IS NOT NULL)::int AS "pendingVoids"
       FROM "FolioItem" i
       WHERE i."folioId" = ${folioId} AND i."deletedAt" IS NULL`,
+    // İptal edilen kalem ve ters kaydı birbirini götürür; adet yalnız geçerli kalemleri sayar.
+    prisma.$queryRaw`
+      SELECT i."type"::text AS "type", SUM(i."total")::text AS "total",
+             COUNT(*) FILTER (WHERE i."voidedAt" IS NULL AND i."source" <> 'REVERSAL')::int AS "items"
+      FROM "FolioItem" i
+      WHERE i."folioId" = ${folioId} AND i."deletedAt" IS NULL
+      GROUP BY 1`,
+    prisma.payment.aggregate({ where: { hotelId, folioId, kind: 'PAID_OUT', status: 'POSTED', voidedAt: null }, _sum: { folioAmount: true } }),
   ]);
+  // Misafir adına kasadan ödenen folyoda eksi ödemedir; "Ödenen" ile karışmasın diye ayrı verilir.
+  const paidOutTotal = toDecimal(paidOut._sum.folioAmount ?? 0).negated();
+  const totalByType = new Map(types.map((row) => [row.type, row]));
   return {
     folio: toFolioDto(folio),
     stay: stay ? stayHeader(stay) : null,
+    account: accountRef(folio.houseAccount),
+    typeTotals: Object.keys(FOLIO_ITEM_TYPE_LABELS)
+      .filter((type) => (totalByType.get(type)?.items ?? 0) > 0)
+      .map((type) => ({ type, items: totalByType.get(type).items, total: money(totalByType.get(type).total) })),
+    paidOutTotal: toMoneyString(paidOutTotal),
+    receivedTotal: toMoneyString(toDecimal(folio.paymentsTotal).plus(paidOutTotal)),
     netTotal: money(totals[0]?.net ?? '0'),
     taxTotal: money(totals[0]?.tax ?? '0'),
     pendingVoids: totals[0]?.pendingVoids ?? 0,
@@ -570,7 +664,15 @@ export async function listFolios(hotelId, query) {
       and.push({ status: 'OPEN', reservation: { status: 'CHECKED_IN' } });
       break;
     case 'OPEN_BALANCE':
-      and.push({ status: 'OPEN', NOT: { balance: 0 }, reservation: { status: { not: 'CHECKED_IN' } } });
+      and.push({
+        status: 'OPEN',
+        NOT: { balance: 0 },
+        // Müşteri hesabı da buradadır; odaları henüz çıkmamış grup ana hesabı değildir (hesabı sürüyor).
+        OR: [
+          { reservation: { status: { not: 'CHECKED_IN' } } },
+          { houseAccountId: { not: null }, routes: { none: { reservation: { status: { in: [...LIVE_STAY_STATUSES] } } } } },
+        ],
+      });
       break;
     case 'CLOSED':
       and.push({ status: 'CLOSED' });
@@ -588,7 +690,7 @@ export async function listFolios(hotelId, query) {
     if (guestIds.length) or.push({ reservation: { guestId: { in: guestIds } } });
     if (codeIds.length) or.push({ reservationId: { in: codeIds } });
     if (roomIds.length) or.push({ reservation: { roomId: { in: roomIds } } });
-    if (isFuzzyToken(token)) or.push({ payerName: containsText(token) });
+    if (isFuzzyToken(token)) or.push({ payerName: containsText(token) }, { houseAccount: { name: containsText(token) } }, { houseAccount: { code: containsText(token) } });
     and.push(or.length ? { OR: or } : MATCH_NOTHING);
   }
   const where = { hotelId, AND: and };
@@ -610,7 +712,7 @@ export async function listFolios(hotelId, query) {
   ]);
   const totalCapped = counted > RESERVATION_COUNT_CAP;
   const page = buildPage(
-    rows.map((row) => ({ ...toFolioDto(row), stay: stayHeader(row.reservation) })),
+    rows.map((row) => ({ ...toFolioDto(row), stay: row.reservation ? stayHeader(row.reservation) : null, account: accountRef(row.houseAccount) })),
     totalCapped ? RESERVATION_COUNT_CAP : counted,
     query,
   );
@@ -696,6 +798,7 @@ export async function postCharge(hotelId, folioId, input) {
 
       const folio = await findFolio(hotelId, folioId, tx);
       assertFolio(folio, 'post');
+      assertAccountPostable(folio);
       const amount = discount ? toMoneyString(toDecimal(input.amount).negated()) : input.amount;
       const line = chargeLine({
         amount,
@@ -736,7 +839,7 @@ export async function postCharge(hotelId, folioId, input) {
       await stage('folio.charge.posted', {
         hotelId,
         folioId,
-        reservationId: folio.reservationId,
+        ...folioOwnerIds(folio),
         itemIds: [item.id],
         source: 'MANUAL',
         total: line.total,
@@ -750,7 +853,7 @@ export async function postCharge(hotelId, folioId, input) {
 }
 
 /** @param {string} hotelId @param {string} itemId */
-async function readItem(hotelId, itemId) {
+export async function readItem(hotelId, itemId) {
   const row = await prisma.folioItem.findFirst({ where: { id: itemId, hotelId }, select: { ...ITEM_SELECT, folio: { select: { reservationId: true } } } });
   if (!row) throw new NotFoundError('Kalem bulunamadı');
   return toItemDto(row, row.folio.reservationId);
@@ -788,25 +891,26 @@ export async function requestVoid(hotelId, folioId, itemId, { reason }) {
           serviceDate: true,
           voidedAt: true,
           voidRequestedAt: true,
-          reservation: { select: { confirmationCode: true, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } } },
+          // Kalemin kendi konaklaması (grup hesabında hangi odadan geldiği); yoksa folyonun sahibi.
+          reservation: FOLIO_OWNER_SELECT.reservation,
         },
       });
       if (!item) throw new NotFoundError('Kalem bu folyoda bulunamadı; ekranı yenileyin.');
       const blocked = folioItemActionError({ ...item, voidPending: Boolean(item.voidRequestedAt) }, 'void');
       if (blocked) throw new ConflictError(blocked, 'ITEM_RULE');
 
-      const where = `${item.reservation.room?.number ?? '—'} · ${guestFullName(item.reservation.guest)}`;
+      const owner = folioOwner(item.reservation ? item : folio);
       const { approvalId } = await requestApproval(tx, stage, {
         hotelId,
         type: 'FOLIO_VOID',
-        summary: `Folyo kalemi iptali: ${where} — ${item.description}`.slice(0, 200),
+        summary: `Folyo kalemi iptali: ${owner.short} — ${item.description}`.slice(0, 200),
         reason,
         amount: toMoneyString(toDecimal(money(item.total)).abs()),
         currency: folio.currency,
         // Onay ekranı veriyi yorumlamadan gösterir: onaylayanın okuyacağı etiketlerle.
         // Kalemin kimliği `entityId`'de (karar dinleyicisi oradan okur).
         data: {
-          Konaklama: `${item.reservation.confirmationCode} · oda ${item.reservation.room?.number ?? '—'} · ${guestFullName(item.reservation.guest)}`,
+          [owner.title]: owner.label,
           Folyo: folioDisplayName(folio),
           Kalem: item.description,
           Tür: `${FOLIO_ITEM_TYPE_LABELS[item.type] ?? item.type} · ${FOLIO_ITEM_SOURCE_LABELS[item.source] ?? item.source}`,
@@ -830,7 +934,7 @@ export async function requestVoid(hotelId, folioId, itemId, { reason }) {
         before: { voidPending: false },
         after: { voidPending: true, approvalId, reason },
       });
-      await stage('folio.item.void_requested', { hotelId, folioId, reservationId: folio.reservationId, itemId: item.id, approvalId });
+      await stage('folio.item.void_requested', { hotelId, folioId, ...folioOwnerIds(folio), itemId: item.id, approvalId });
       return { approvalId };
     });
   } catch (error) {
@@ -862,13 +966,13 @@ export async function applyVoidDecision(payload, envelope) {
   const outcome = await writeWithEvents(async (tx, stage) => {
     const item = await tx.folioItem.findFirst({
       where: { id: approval.entityId, hotelId },
-      select: { id: true, folioId: true, voidApprovalId: true, voidRequestedAt: true, voidReason: true, folio: { select: { reservationId: true, status: true } } },
+      select: { id: true, folioId: true, voidApprovalId: true, voidRequestedAt: true, voidReason: true, folio: { select: { reservationId: true, houseAccountId: true, status: true } } },
     });
     if (!item || item.voidApprovalId !== approval.id || !item.voidRequestedAt) return { applied: false, stale: true };
 
     if (granted) {
       await lockFolios(tx, hotelId, [item.folioId]);
-      const folio = await tx.folio.findFirst({ where: { id: item.folioId, hotelId }, select: { status: true, reservationId: true } });
+      const folio = await tx.folio.findFirst({ where: { id: item.folioId, hotelId }, select: { status: true } });
       if (folio?.status === 'OPEN') {
         await reverseItems(tx, stage, { hotelId, itemIds: [item.id], reason: item.voidReason ?? 'Onaylı iptal', serviceDate, approvalId: approval.id });
         await recordAudit(tx, {
@@ -890,7 +994,7 @@ export async function applyVoidDecision(payload, envelope) {
         permission: PERMISSIONS.FOLIO_ADJUST,
         title: 'Onaylanan kalem iptali uygulanamadı',
         body: `${approval.summary}: folyo kapalı. Folyoyu yeniden açıp iptali tekrar isteyin.`,
-        link: `/folyolar/${item.folio.reservationId}?folyo=${item.folioId}`,
+        link: folioPath({ id: item.folioId, ...item.folio }),
         entityType: 'FolioItem',
         entityId: item.id,
       });
@@ -910,7 +1014,7 @@ export async function applyVoidDecision(payload, envelope) {
     await stage('folio.item.void_declined', {
       hotelId,
       folioId: item.folioId,
-      reservationId: item.folio.reservationId,
+      ...folioOwnerIds(item.folio),
       itemId: item.id,
       approvalId: approval.id,
       outcome: outcomeName,
@@ -986,6 +1090,7 @@ export async function transferItems(hotelId, folioId, { itemIds, targetFolioId }
       const [source, target] = await Promise.all([findFolio(hotelId, folioId, tx), findFolio(hotelId, targetFolioId, tx)]);
       assertFolio(source, 'transfer');
       assertFolio(target, 'post');
+      assertAccountPostable(target);
       if (source.currency !== target.currency) throw new ConflictError('Folyoların para birimi farklı; aktarılamaz.', 'CURRENCY_MISMATCH');
 
       await moveItems(tx, { hotelId, source, itemIds, targetId: targetFolioId, actor });
@@ -996,13 +1101,13 @@ export async function transferItems(hotelId, folioId, { itemIds, targetFolioId }
         entityId: folioId,
         action: 'UPDATE',
         before: { itemIds, folioId },
-        after: { itemIds, folioId: targetFolioId, target: folioDisplayName(target), targetReservationId: target.reservationId },
+        after: { itemIds, folioId: targetFolioId, target: folioDisplayName(target), targetReservationId: target.reservationId, targetHouseAccountId: target.houseAccountId },
       });
       await stage('folio.items.transferred', {
         hotelId,
         fromFolioId: folioId,
         toFolioId: targetFolioId,
-        reservationIds: [...new Set([source.reservationId, target.reservationId])],
+        reservationIds: [...new Set([source.reservationId, target.reservationId].filter(Boolean))],
         itemIds,
       });
     });
@@ -1041,9 +1146,24 @@ async function moveItems(tx, { hotelId, source, itemIds, targetId, actor }) {
 export const moveFolioItemsLocked = (tx, input) => moveItems(tx, input);
 
 /**
- * Böl: aynı konaklamada yeni folyo (pencere) açar, seçilen kalemleri ona
+ * Folyonun sahibine yeni pencere (bölme, kalem bölme, ara hesap). Çağıran sahibi kilitlemiş olmalı.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {(name: string, payload: object) => Promise<any>} stage
+ * @param {{ hotelId: string, source: any, payerName?: string | null }} input `source`: aynı sahibin bir folyosu
+ */
+export async function openSiblingFolio(tx, stage, { hotelId, source, payerName = null }) {
+  if (source.houseAccountId) return createAccountFolio(tx, stage, { hotelId, accountId: source.houseAccountId, payerName });
+  const stay = await readStayForPosting(tx, hotelId, source.reservationId);
+  const windows = (await tx.folio.findMany({ where: { hotelId, reservationId: stay.id }, select: { window: true } })).map((row) => row.window);
+  if (windows.length >= FOLIO_MAX_WINDOWS) {
+    throw new ConflictError(`Bir konaklamanın en fazla ${FOLIO_MAX_WINDOWS} folyosu olabilir.`, 'FOLIO_LIMIT');
+  }
+  return createStayFolio(tx, stage, { hotelId, stay: { ...stay, currency: source.currency }, windows, payerName });
+}
+
+/**
+ * Böl: aynı konaklamada (ya da müşteri hesabında) yeni folyo açar, seçilen kalemleri ona
  * taşır; istenirse sonraki sistem kalemlerini (ör. oda ücreti) yeni folyoya
- * yönlendirir.
+ * yönlendirir. Grup ana hesabında yönlendirme bütün odalar için değişir.
  *
  * @param {string} hotelId
  * @param {string} folioId
@@ -1052,27 +1172,35 @@ export const moveFolioItemsLocked = (tx, input) => moveItems(tx, input);
  */
 export async function splitFolio(hotelId, folioId, { itemIds, payerName, routeTypes }) {
   const actor = currentActor();
-  const seed = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { reservationId: true } });
-  if (!seed) throw new NotFoundError('Folyo bulunamadı');
+  const seed = await folioOwnerOf(hotelId, folioId);
   try {
     const created = await writeWithEvents(async (tx, stage) => {
-      await lockReservations(tx, hotelId, [seed.reservationId]);
+      await lockFolioOwner(tx, hotelId, seed);
       await lockFolios(tx, hotelId, [folioId]);
       const source = await findFolio(hotelId, folioId, tx);
       assertFolio(source, 'split');
-      const stay = await readStayForPosting(tx, hotelId, source.reservationId);
-      const windows = (await tx.folio.findMany({ where: { hotelId, reservationId: stay.id }, select: { window: true } })).map((row) => row.window);
-      if (windows.length >= FOLIO_MAX_WINDOWS) {
-        throw new ConflictError(`Bir konaklamanın en fazla ${FOLIO_MAX_WINDOWS} folyosu olabilir.`, 'FOLIO_LIMIT');
+      assertAccountPostable(source);
+      if (routeTypes.length && source.houseAccountId && source.houseAccount.kind !== 'GROUP') {
+        throw new ValidationError('Yönlendirme yalnızca konaklamada ve grup ana hesabında olur', { field: 'routeTypes' });
       }
-      const folio = await createStayFolio(tx, stage, { hotelId, stay: { ...stay, currency: source.currency }, windows, payerName });
+      const folio = await openSiblingFolio(tx, stage, { hotelId, source, payerName });
       await moveItems(tx, { hotelId, source, itemIds, targetId: folio.id, actor });
-      for (const type of routeTypes) {
-        await tx.folioRoute.upsert({
-          where: { reservationId_type: { reservationId: stay.id, type } },
-          create: { hotelId, reservationId: stay.id, type, folioId: folio.id, createdBy: actor },
-          update: { folioId: folio.id, createdBy: actor },
-        });
+      /** @type {string[]} yönlendirmesi değişen konaklamalar */
+      let routed = [];
+      if (routeTypes.length && source.houseAccountId) {
+        // Grup hesabı: odaların bu tiplerdeki yönlendirmesi hesabın yeni folyosuna geçer.
+        const where = { hotelId, type: { in: routeTypes }, folio: { houseAccountId: source.houseAccountId } };
+        routed = (await tx.folioRoute.findMany({ where, distinct: ['reservationId'], select: { reservationId: true } })).map((row) => row.reservationId);
+        await tx.folioRoute.updateMany({ where, data: { folioId: folio.id, createdBy: actor } });
+      } else if (routeTypes.length) {
+        for (const type of routeTypes) {
+          await tx.folioRoute.upsert({
+            where: { reservationId_type: { reservationId: source.reservationId, type } },
+            create: { hotelId, reservationId: source.reservationId, type, folioId: folio.id, createdBy: actor },
+            update: { folioId: folio.id, createdBy: actor },
+          });
+        }
+        routed = [source.reservationId];
       }
       await refreshFolioTotals(tx, [folioId, folio.id]);
       await recordAudit(tx, {
@@ -1082,8 +1210,8 @@ export async function splitFolio(hotelId, folioId, { itemIds, payerName, routeTy
         action: 'CREATE',
         after: { window: folio.window, payerName, splitFrom: folioId, itemIds, routeTypes },
       });
-      await stage('folio.split', { hotelId, folioId, reservationId: stay.id, newFolioId: folio.id, itemIds });
-      if (routeTypes.length) await stage('folio.routes.changed', { hotelId, reservationId: stay.id });
+      await stage('folio.split', { hotelId, folioId, ...folioOwnerIds(source), newFolioId: folio.id, itemIds });
+      for (const reservationId of routed) await stage('folio.routes.changed', { hotelId, reservationId });
       return folio.id;
     });
     return { folioId: created };
@@ -1113,6 +1241,7 @@ export async function mergeFolios(hotelId, targetId, { sourceFolioIds }) {
       const target = folios.find((folio) => folio.id === targetId);
       const sources = folios.filter((folio) => folio.id !== targetId);
       assertFolio(target, 'post');
+      assertAccountPostable(target);
       for (const source of sources) {
         const blocked = folioActionError(source, 'merge');
         if (blocked) throw new ConflictError(`${folioDisplayName(source)}: ${blocked}`, 'FOLIO_NOT_OPEN');
@@ -1121,7 +1250,7 @@ export async function mergeFolios(hotelId, targetId, { sourceFolioIds }) {
 
       // Kaynak konaklamalarda, birleşen folyoya düşen tipler hedefe yönlenir
       // (diğer pencerelere düşenler olduğu gibi kalır).
-      const otherStays = [...new Set(sources.map((folio) => folio.reservationId))].filter((id) => id !== target.reservationId);
+      const otherStays = [...new Set(sources.map((folio) => folio.reservationId))].filter((id) => id && id !== target.reservationId);
       const state = await loadStayFolioState(tx, hotelId, otherStays);
       const sourceIds = new Set(sourceFolioIds);
       const now = new Date();
@@ -1161,8 +1290,8 @@ export async function mergeFolios(hotelId, targetId, { sourceFolioIds }) {
           after: { ...folioAudit(source), status: 'TRANSFERRED', mergedIntoId: targetId, balance: '0.00' },
         });
       }
-      const reservationIds = [...new Set(sources.map((folio) => folio.reservationId))];
-      await stage('folio.merged', { hotelId, folioId: targetId, reservationId: target.reservationId, sourceFolioIds, reservationIds });
+      const reservationIds = [...new Set(sources.map((folio) => folio.reservationId).filter(Boolean))];
+      await stage('folio.merged', { hotelId, folioId: targetId, ...folioOwnerIds(target), sourceFolioIds, reservationIds });
       for (const reservationId of otherStays) await stage('folio.routes.changed', { hotelId, reservationId });
     });
   } catch (error) {
@@ -1186,13 +1315,14 @@ export async function setRoutes(hotelId, reservationId, { routes }) {
       if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) throw new NotFoundError('Konaklama bulunamadı');
       const stay = await readStayForPosting(tx, hotelId, reservationId);
       const targetIds = [...new Set(routes.map((route) => route.folioId).filter(Boolean))];
-      const targets = await tx.folio.findMany({ where: { id: { in: targetIds }, hotelId }, select: { id: true, status: true, currency: true, window: true, payerName: true } });
+      const targets = await tx.folio.findMany({ where: { id: { in: targetIds }, hotelId }, select: { id: true, status: true, currency: true, window: true, payerName: true, houseAccount: { select: { isActive: true } } } });
       const byId = new Map(targets.map((folio) => [folio.id, folio]));
       for (const id of targetIds) {
         const folio = byId.get(id);
         if (!folio) throw new NotFoundError('Yönlendirilen folyo bulunamadı');
         if (folio.status !== 'OPEN') throw new ConflictError(`${folioDisplayName(folio)} açık değil; kapalı folyoya yönlendirilemez.`, 'FOLIO_NOT_OPEN');
         if (folio.currency !== stay.currency) throw new ConflictError('Para birimi farklı folyoya yönlendirilemez.', 'CURRENCY_MISMATCH');
+        assertAccountPostable(folio);
       }
       const before = await tx.folioRoute.findMany({ where: { hotelId, reservationId }, select: { type: true, folioId: true } });
       for (const route of routes) {
@@ -1264,7 +1394,7 @@ export async function updateFolio(hotelId, folioId, { payerName }) {
     if (folio.status === 'TRANSFERRED') throw new ConflictError('Birleştirilmiş folyo düzenlenemez.', 'FOLIO_NOT_OPEN');
     await tx.folio.update({ where: { id: folioId }, data: { payerName } });
     await recordAudit(tx, { hotelId, entity: 'Folio', entityId: folioId, action: 'UPDATE', before: folioAudit(folio), after: { ...folioAudit(folio), payerName } });
-    await stage('folio.updated', { hotelId, folioId, reservationId: folio.reservationId });
+    await stage('folio.updated', { hotelId, folioId, ...folioOwnerIds(folio) });
   });
   return getFolio(hotelId, folioId);
 }
@@ -1274,15 +1404,30 @@ export async function updateFolio(hotelId, folioId, { payerName }) {
  * folyosu değil). Bu folyoya yönlenen tipler serbest kalır (konaklamalarının
  * ilk açık folyosuna düşer).
  *
+ * `openNext` (ara hesap): misafir kalmaya devam ederken bugüne kadarki hesabını kapatıp faturasını alır. Başka açık
+ * folyosu yoksa önce yenisi açılır; sonraki harcamalar oraya düşer, kapanan folyodakiler ikinci kez faturalanmaz.
+ * Grup hesabında odaların yönlendirmesi de yeni folyoya geçer (yoksa oda ücretleri misafire dönerdi).
+ *
  * @param {string} hotelId
  * @param {string} folioId
+ * @param {{ openNext?: boolean }} [options]
  */
-export async function closeFolio(hotelId, folioId) {
-  const seed = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { reservationId: true } });
-  if (!seed) throw new NotFoundError('Folyo bulunamadı');
+export async function closeFolio(hotelId, folioId, { openNext = false } = {}) {
+  const seed = await folioOwnerOf(hotelId, folioId);
   await writeWithEvents(async (tx, stage) => {
-    await lockReservations(tx, hotelId, [seed.reservationId]);
+    await lockFolioOwner(tx, hotelId, seed);
     await lockFolios(tx, hotelId, [folioId]);
+    if (openNext) {
+      const source = await findFolio(hotelId, folioId, tx);
+      assertFolio(source, 'split');
+      const sibling = await tx.folio.findFirst({
+        where: { hotelId, ...folioOwnerIds(source), status: 'OPEN', payerAgencyId: null, id: { not: folioId } },
+        orderBy: { window: 'asc' },
+        select: { id: true },
+      });
+      const next = sibling ?? (await openSiblingFolio(tx, stage, { hotelId, source }));
+      if (source.houseAccountId) await tx.folioRoute.updateMany({ where: { hotelId, folioId }, data: { folioId: next.id } });
+    }
     await closeLocked(tx, stage, { hotelId, folioId, actorLabel: currentActor() });
   });
   return getFolio(hotelId, folioId);
@@ -1297,9 +1442,10 @@ export async function closeFolio(hotelId, folioId) {
 async function closeLocked(tx, stage, { hotelId, folioId, actorLabel }) {
   const totals = (await refreshFolioTotals(tx, [folioId])).get(folioId);
   const folio = await findFolio(hotelId, folioId, tx);
-  const [stay, openSiblings, pendingVoids, paymentVoids, pendingPayments] = await Promise.all([
-    tx.reservation.findFirst({ where: { id: folio.reservationId, hotelId }, select: { status: true } }),
-    tx.folio.count({ where: { hotelId, reservationId: folio.reservationId, status: 'OPEN', id: { not: folioId } } }),
+  const [stay, openSiblings, activeRoutes, pendingVoids, paymentVoids, pendingPayments] = await Promise.all([
+    folio.reservationId ? tx.reservation.findFirst({ where: { id: folio.reservationId, hotelId }, select: { status: true } }) : null,
+    tx.folio.count({ where: { hotelId, ...folioOwnerIds(folio), status: 'OPEN', id: { not: folioId } } }),
+    folio.houseAccountId ? liveRoutedStays(tx, hotelId, [folioId]) : 0,
     tx.folioItem.count({ where: { hotelId, folioId, voidRequestedAt: { not: null } } }),
     tx.payment.count({ where: { hotelId, folioId, voidRequestedAt: { not: null } } }),
     tx.payment.count({ where: { hotelId, folioId, status: 'PENDING' } }),
@@ -1309,6 +1455,7 @@ async function closeLocked(tx, stage, { hotelId, folioId, actorLabel }) {
     pendingVoids: pendingVoids + paymentVoids,
     pendingPayments,
     lastOpenOfInHouseStay: stay?.status === 'CHECKED_IN' && openSiblings === 0,
+    activeRoutes,
   });
   const routed = await tx.folioRoute.findMany({ where: { hotelId, folioId }, select: { reservationId: true } });
   await tx.folioRoute.deleteMany({ where: { hotelId, folioId } });
@@ -1324,7 +1471,7 @@ async function closeLocked(tx, stage, { hotelId, folioId, actorLabel }) {
   await stage('folio.closed', {
     hotelId,
     folioId,
-    reservationId: folio.reservationId,
+    ...folioOwnerIds(folio),
     chargesTotal: totals?.chargesTotal ?? money(folio.chargesTotal),
     currency: folio.currency,
   });
@@ -1356,6 +1503,7 @@ const ENDED_STAY_STATUSES = Object.freeze(['CHECKED_OUT', 'CANCELLED', 'NO_SHOW'
 export async function closeFolioIfSettled(hotelId, folioId) {
   const seed = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { reservationId: true } });
   if (!seed) return { closed: false, reason: 'Folyo bulunamadı' };
+  if (!seed.reservationId) return { closed: false, reason: 'Müşteri hesabının folyosunu personel kapatır' };
   return writeWithEvents(async (tx, stage) => {
     await lockReservations(tx, hotelId, [seed.reservationId]);
     await lockFolios(tx, hotelId, [folioId]);
@@ -1390,6 +1538,7 @@ export async function reopenFolio(hotelId, folioId, { reason }) {
     if (!(await lockFolios(tx, hotelId, [folioId])).has(folioId)) throw new NotFoundError('Folyo bulunamadı');
     const folio = await findFolio(hotelId, folioId, tx);
     assertFolio(folio, 'reopen');
+    assertAccountPostable(folio);
     await reopenLocked(tx, stage, { hotelId, folio, reason });
   });
   return getFolio(hotelId, folioId);
@@ -1412,7 +1561,7 @@ async function reopenLocked(tx, stage, { hotelId, folio, reason }) {
     before: folioAudit(folio),
     after: { ...folioAudit(folio), status: 'OPEN', reason },
   });
-  await stage('folio.reopened', { hotelId, folioId: folio.id, reservationId: folio.reservationId, reason });
+  await stage('folio.reopened', { hotelId, folioId: folio.id, ...folioOwnerIds(folio), reason });
 }
 
 /* ══════════════════ Oda ücretleri ══════════════════ */
@@ -1434,7 +1583,31 @@ export async function postStayRoomCharges(hotelId, reservationId) {
       throw new ConflictError('Oda ücreti yalnızca girişi yapılmış konaklamaya işlenir.', 'INVALID_STATUS');
     }
     const throughNight = stay.status === 'CHECKED_IN' ? toIsoDay(addDays(dayStart(today), -1)) : null;
-    return postRoomCharges(tx, stage, { hotelId, stays: [stay], throughNight, taxes });
+    return postRoomCharges(tx, stage, { hotelId, stays: [stay], throughNight, taxes, servicesThrough: throughNight ?? today });
+  });
+  return { items: result.items.length, total: linesTotal(result.items) };
+}
+
+/**
+ * Peşin oda ücreti (paket B): içerideki misafir kalacağı gecelerin parasını şimdiden ödeyip faturasını istiyorsa
+ * o geceler bugünden folyoya işlenir. Kalem kendi gecesinde durur (gelir o günün geliridir) ve gece çalışması onu
+ * ikinci kez işlemez. Misafir erken ayrılırsa fazlası çıkışta kendiliğinden düşer.
+ *
+ * @param {string} hotelId
+ * @param {string} reservationId
+ * @param {{ throughNight: string }} input
+ */
+export async function postAdvanceRoomCharges(hotelId, reservationId, { throughNight }) {
+  const [taxes, today] = await Promise.all([getActiveTaxes(hotelId), businessDay(hotelId)]);
+  const result = await writeWithEvents(async (tx, stage) => {
+    if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) throw new NotFoundError('Konaklama bulunamadı');
+    const stay = await tx.reservation.findFirst({ where: { id: reservationId, hotelId }, select: { id: true, guestId: true, currency: true, status: true, checkOut: true } });
+    if (stay.status !== 'CHECKED_IN') throw new ConflictError('Peşin oda ücreti yalnızca içerideki misafire işlenir.', 'INVALID_STATUS');
+    const lastNight = toIsoDay(addDays(dayStart(toIsoDay(stay.checkOut)), -1));
+    if (throughNight < today || throughNight > lastNight) {
+      throw new ValidationError(`Bugün ile son gece (${dotted(lastNight)}) arasında bir gece seçin`, { field: 'throughNight' });
+    }
+    return postRoomCharges(tx, stage, { hotelId, stays: [stay], throughNight, taxes, servicesThrough: null });
   });
   return { items: result.items.length, total: linesTotal(result.items) };
 }
@@ -1477,7 +1650,7 @@ export async function runRoomCharges(hotelId, { night, allowCurrent = false } = 
         where: { id: { in: ids }, hotelId, status: 'CHECKED_IN' },
         select: { id: true, guestId: true, currency: true },
       });
-      return postRoomCharges(tx, stage, { hotelId, stays, throughNight, taxes, announce: false });
+      return postRoomCharges(tx, stage, { hotelId, stays, throughNight, taxes, announce: false, servicesThrough: throughNight });
     });
     totals.stays += result.stays;
     totals.items += result.items.length;
@@ -1531,28 +1704,31 @@ export async function scheduleDueRoomCharges(now = new Date()) {
 
 /**
  * Çıkışta henüz folyoya işlenmemiş ama işlenecek tutarlar: kalan oda geceleri
- * (uzlaştırmayla) ve geç çıkış ücreti — vergileriyle. Yönlendirmeyle başka
- * konaklamanın folyosuna düşecek olanlar misafirin borcuna yazılmaz
- * (`elsewhere`). Yazmaz; çıkış transaction'ında da önizlemede de çalışır.
+ * (uzlaştırmayla), günü gelmiş planlı hizmetler ve geç çıkış ücreti — vergileriyle. Yönlendirmeyle başka
+ * konaklamanın folyosuna düşecek olanlar (`elsewhere`) ve acentenin penceresine
+ * düşecek oda geceleri (`agency`) misafirin borcuna yazılmaz. Yazmaz; çıkış transaction'ında da önizlemede de çalışır.
  *
  * @param {import('@prisma/client').Prisma.TransactionClient | typeof prisma} client
  * @param {string} hotelId
  * @param {{ id: string }} stay
  * @param {{ keptNights: Array<{ date: string, amount: string }>, lateFee: string | null }} input
- * @returns {Promise<{ own: Array<{ source: string, label: string, total: string }>, elsewhere: Array<{ source: string, label: string, total: string, folio: object }>, ownTotal: string }>}
+ * @returns {Promise<{ own: Array<{ source: string, label: string, total: string }>, elsewhere: Array<{ source: string, label: string, total: string, folio: object }>, agency: Array<{ source: string, label: string, total: string }>, ownTotal: string, agencyTotal: string }>}
  */
 export async function pendingStayCharges(client, hotelId, stay, { keptNights, lateFee }) {
-  const taxes = await getActiveTaxes(hotelId);
+  const [taxes, today] = await Promise.all([getActiveTaxes(hotelId), businessDay(hotelId)]);
   const specs = await planStayRoomSpecs(client, hotelId, [stay.id], { throughNight: null, nightsOverride: new Map([[stay.id, keptNights]]) });
+  specs.push(...(await planServiceSpecs(client, hotelId, [stay.id], { through: today })));
   if (lateFee && (await activeFeeItems(client, hotelId, stay.id, ['LATE_CHECK_OUT'])).length === 0) {
     specs.push({ ...feeSpec(stay.id, 'LATE_CHECK_OUT', lateFee, 'ROOM', null), serviceDate: toIsoDay(new Date()) });
   }
-  if (specs.length === 0) return { own: [], elsewhere: [], ownTotal: '0.00' };
+  if (specs.length === 0) return { own: [], elsewhere: [], agency: [], ownTotal: '0.00', agencyTotal: '0.00' };
 
   const state = (await loadStayFolioState(client, hotelId, [stay.id])).get(stay.id);
-  const externalIds = [
-    ...new Set(state.routes.filter((route) => route.folio.reservationId !== stay.id).map((route) => route.folio.id)),
-  ];
+  // Acentenin penceresi oda gecesi yazılırken açılacaksa (giriş işi gecikmiş) geceler yine acentenindir.
+  const agencyPending = await awaitsAgencyFolio(client, hotelId, stay.id);
+  const agencyFolioIds = new Set(state.folios.filter((folio) => folio.payerAgencyId).map((folio) => folio.id));
+  const ownIds = new Set(state.folios.map((folio) => folio.id));
+  const externalIds = [...new Set(state.routes.map((route) => route.folio.id).filter((id) => !ownIds.has(id)))];
   const externals = externalIds.length
     ? await client.folio.findMany({ where: { id: { in: externalIds }, hotelId }, select: FOLIO_REF_SELECT })
     : [];
@@ -1560,14 +1736,17 @@ export async function pendingStayCharges(client, hotelId, stay, { keptNights, la
 
   const own = [];
   const elsewhere = [];
+  const agency = [];
   for (const spec of specs) {
     const line = chargeLine({ amount: spec.amount, quantity: spec.quantity, taxCategory: spec.taxCategory, taxes });
-    const target = resolvePostingFolio({ type: spec.routeType ?? spec.type, routes: state.routes, stayFolios: state.folios });
-    const external = target?.reservationId && target.reservationId !== stay.id ? externalById.get(target.folioId) : null;
-    if (external) elsewhere.push({ source: spec.source, label: spec.description, total: line.total, folio: external });
-    else own.push({ source: spec.source, label: spec.description, total: line.total });
+    const target = targetOf(spec, state);
+    const external = target?.external ? externalById.get(target.folioId) : null;
+    const entry = { source: spec.source, label: spec.description, total: line.total };
+    if (external) elsewhere.push({ ...entry, folio: external });
+    else if (agencyFolioIds.has(target?.folioId) || (agencyPending && spec.source === 'ROOM_NIGHT')) agency.push(entry);
+    else own.push(entry);
   }
-  return { own, elsewhere, ownTotal: linesTotal(own) };
+  return { own, elsewhere, agency, ownTotal: linesTotal(own), agencyTotal: linesTotal(agency) };
 }
 
 /**
@@ -1599,7 +1778,8 @@ function feeSpec(reservationId, source, amount, taxCategory, eventId) {
 /**
  * Misafir girdi: folyo açılır (yoksa), erken giriş ücreti işlenir (konaklamada
  * etkin erken giriş ücreti yoksa — giriş geri alınıp yeniden yapıldıysa ikinci
- * ücret çıkmaz). Giriş bu arada geri alındıysa bir şey yapılmaz.
+ * ücret çıkmaz). Oda ücretini acente ödüyorsa acentenin penceresi de açılır.
+ * Giriş bu arada geri alındıysa bir şey yapılmaz.
  *
  * @param {string} hotelId
  * @param {string} reservationId
@@ -1618,6 +1798,12 @@ export async function openStayOnCheckIn(hotelId, reservationId, { earlyCheckInFe
       await createStayFolio(tx, stage, { hotelId, stay, windows: state.folios.map((folio) => folio.window) });
       opened = true;
     }
+    const released = await alignAgencyFolio(tx, { hotelId, reservationId: stay.id });
+    if (released) {
+      await lockFolios(tx, hotelId, [released]);
+      await closeLocked(tx, stage, { hotelId, folioId: released, actorLabel: currentActor() });
+    }
+    await ensureAgencyFolios(tx, stage, { hotelId, reservationIds: [stay.id] });
     let feePosted = null;
     if (earlyCheckInFee && (await activeFeeItems(tx, hotelId, stay.id, ['EARLY_CHECK_IN'])).length === 0) {
       const { items } = await postSpecs(tx, stage, {
@@ -1636,7 +1822,9 @@ export async function openStayOnCheckIn(hotelId, reservationId, { earlyCheckInFe
  * Misafir çıktı: kalan oda geceleri ve geç çıkış ücreti işlenir, bakiyesi
  * sıfır olan folyolar kapanır (`folio.closed` → fatura). Bakiye kalan folyo
  * açık kalır; çıkış bakiyeyle yapılmadıysa (beklenmedik fark) folyo
- * yetkilisinin ziline uyarı düşer.
+ * yetkilisinin ziline uyarı düşer. Acentenin penceresi ardından kendi işleminde
+ * acentenin carisine geçer (`settleAgencyFolio`): cari sorunu misafirin
+ * folyosunun kapanmasını engellemez.
  *
  * @param {string} hotelId
  * @param {string} reservationId
@@ -1644,12 +1832,12 @@ export async function openStayOnCheckIn(hotelId, reservationId, { earlyCheckInFe
  */
 export async function settleStayOnCheckOut(hotelId, reservationId, { lateCheckOutFee, openBalance, eventId }) {
   const [taxes, today] = await Promise.all([getActiveTaxes(hotelId), businessDay(hotelId)]);
-  return writeWithEvents(async (tx, stage) => {
+  const outcome = await writeWithEvents(async (tx, stage) => {
     if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) throw new NotFoundError('Konaklama bulunamadı');
     const stay = await readStayForPosting(tx, hotelId, reservationId);
     if (stay.status !== 'CHECKED_OUT') return { skipped: 'Konaklama çıkmış değil (çıkış geri alınmış)' };
 
-    const rooms = await postRoomCharges(tx, stage, { hotelId, stays: [stay], throughNight: null, taxes });
+    const rooms = await postRoomCharges(tx, stage, { hotelId, stays: [stay], throughNight: null, taxes, servicesThrough: today });
     let feePosted = null;
     if (lateCheckOutFee && (await activeFeeItems(tx, hotelId, stay.id, ['LATE_CHECK_OUT'])).length === 0) {
       const { items } = await postSpecs(tx, stage, {
@@ -1661,11 +1849,13 @@ export async function settleStayOnCheckOut(hotelId, reservationId, { lateCheckOu
       feePosted = items[0]?.total ?? null;
     }
 
-    const open = await tx.folio.findMany({
+    const allOpen = await tx.folio.findMany({
       where: { hotelId, reservationId, status: 'OPEN' },
-      select: { id: true, window: true, payerName: true },
+      select: { id: true, window: true, payerName: true, payerAgencyId: true },
       orderBy: { window: 'asc' },
     });
+    const agencyFolioId = allOpen.find((folio) => folio.payerAgencyId)?.id ?? null;
+    const open = allOpen.filter((folio) => !folio.payerAgencyId);
     const openIds = open.map((folio) => folio.id);
     await lockFolios(tx, hotelId, openIds);
     const totals = await refreshFolioTotals(tx, openIds);
@@ -1705,7 +1895,82 @@ export async function settleStayOnCheckOut(hotelId, reservationId, { lateCheckOu
         dedupeKey: `folio-balance:${stay.id}`,
       });
     }
-    return { roomItems: rooms.items.length, feePosted, closed: closed.length, open: remaining.length };
+    return { roomItems: rooms.items.length, feePosted, closed: closed.length, open: remaining.length, agencyFolioId };
+  });
+  const { agencyFolioId, ...settled } = outcome;
+  if (!agencyFolioId) return settled;
+  const agency = await settleAgencyFolio(hotelId, reservationId, agencyFolioId, { eventId });
+  return { ...settled, closed: settled.closed + (agency.closed ? 1 : 0), open: settled.open + (agency.closed ? 0 : 1), agencyTransfer: agency.amount };
+}
+
+/**
+ * Acentenin penceresi çıkışta: bakiyesi acentenin cari hesabına geçer ("Acente / cari" ödemesi) ve kapanır; fatura
+ * taslağı acenteye çıkar. Eksi bakiye (acente peşin ödemiş), onay bekleyen iş ya da kullanım dışı cari varsa pencere açık
+ * kalır ve folyo yetkilisinin ziline sebebiyle düşer. Aynı çıkış ikinci kez işlenirse ikinci aktarım olmaz.
+ *
+ * @param {string} hotelId @param {string} reservationId @param {string} folioId @param {{ eventId: string }} input
+ * @returns {Promise<{ closed: boolean, amount: string | null }>}
+ */
+async function settleAgencyFolio(hotelId, reservationId, folioId, { eventId }) {
+  try {
+    return await writeWithEvents(async (tx, stage) => {
+      await lockReservations(tx, hotelId, [reservationId]);
+      await lockFolios(tx, hotelId, [folioId]);
+      const folio = await tx.folio.findFirst({
+        where: { id: folioId, hotelId },
+        select: { status: true, payerAgencyId: true, reservation: { select: { status: true } } },
+      });
+      if (folio?.status !== 'OPEN' || !folio.payerAgencyId) return { closed: folio?.status === 'CLOSED', amount: null };
+      // Çıkış bu arada geri alındı: pencere konaklamayla birlikte açık kalır, sonraki çıkışta aktarılır.
+      if (folio.reservation.status !== 'CHECKED_OUT') return { closed: false, amount: null };
+      const { balance } = (await refreshFolioTotals(tx, [folioId])).get(folioId);
+      if (toDecimal(balance).isNegative()) {
+        throw new ConflictError('Acente penceresinde fazla ödeme var; iade ya da cari düzeltmesi gerekiyor.', 'AGENCY_FOLIO_CREDIT');
+      }
+      let amount = null;
+      if (!balanceIsZero(balance)) {
+        const account = await ensurePartnerAccount(tx, hotelId, { agencyId: folio.payerAgencyId });
+        await transferFolioToLedgerInTx(tx, stage, {
+          hotelId,
+          folioId,
+          ledgerAccountId: account.id,
+          amount: balance,
+          sourceKey: `agency:${folioId}:${eventId}`,
+          note: 'Çıkışta acentenin carisine',
+          receivedBy: currentActor(),
+        });
+        amount = balance;
+      }
+      await closeLocked(tx, stage, { hotelId, folioId, actorLabel: currentActor() });
+      return { closed: true, amount };
+    });
+  } catch (error) {
+    // İş kuralı: pencere açık kalır, personel tamamlar. Altyapı hatası yeniden denenir.
+    if (!(error instanceof AppError)) throw error;
+    await alertAgencyFolio(hotelId, reservationId, folioId, error.message);
+    return { closed: false, amount: null };
+  }
+}
+
+/** @param {string} hotelId @param {string} reservationId @param {string} folioId @param {string} reason */
+async function alertAgencyFolio(hotelId, reservationId, folioId, reason) {
+  await writeWithEvents(async (tx, stage) => {
+    const folio = await tx.folio.findFirst({
+      where: { id: folioId, hotelId },
+      select: { payerName: true, balance: true, currency: true, reservation: { select: { confirmationCode: true } } },
+    });
+    await raiseStaffAlert(tx, stage, {
+      hotelId,
+      kind: 'FOLIO_ATTENTION',
+      severity: 'WARNING',
+      permission: PERMISSIONS.FOLIO_POST,
+      title: `${folio.reservation.confirmationCode}: oda ücreti acentenin carisine geçmedi`,
+      body: `${folio.payerName ?? 'Acente'} · bakiye ${money(folio.balance)} ${folio.currency}. ${reason}`,
+      link: `/folyolar/${reservationId}`,
+      entityType: 'Reservation',
+      entityId: reservationId,
+      dedupeKey: `folio-agency:${folioId}`,
+    });
   });
 }
 
@@ -1841,7 +2106,9 @@ export async function reverseReservationFees(hotelId, reservationId, { occurredA
   });
 }
 
-/** Dış kaynaklı harcamanın kalem tipi (vergi kategorisi de bu). */
+/** Harcamaya kapalı odaya da yazılan kaynaklar (tüketim çoktan olmuş); resepsiyon uyarılır. */
+const ALREADY_CONSUMED = Object.freeze({ MINIBAR: 'minibar', LAUNDRY: 'çamaşır', PHONE: 'telefon' });
+
 /** Kaynak → folyo kalem türü. Telefon ayrı gelir türü değildir (muhasebe / rapor eşlemesi bozulmasın): "Diğer". */
 const EXTERNAL_CHARGE_TYPES = Object.freeze({ FNB_ORDER: 'FNB', MINIBAR: 'MINIBAR', LAUNDRY: 'LAUNDRY', SPA: 'SPA', PHONE: 'OTHER' });
 
@@ -1858,16 +2125,43 @@ const EXTERNAL_CHARGE_TYPES = Object.freeze({ FNB_ORDER: 'FNB', MINIBAR: 'MINIBA
  * işler ya da kayıp yazar). İçeride misafir yoksa (yalnızca oda verilmiş) de
  * aynı. Aynı olay iki kez gelse de kalemler tek yazılır (`evt:<olay>:<sıra>`).
  *
+ * Müşteri hesabına yazılan restoran harcaması (paket B) hesabın açık folyosuna düşer; açık folyosu yoksa açılır.
+ *
  * @param {string} hotelId
- * @param {{ reservationId: string | null, roomId: string | null, reference: string, items: Array<{ description: string, unitPrice: string, quantity: number, taxCategory?: string }> }} charge
+ * @param {{ reservationId: string | null, houseAccountId?: string | null, roomId: string | null, reference: string, items: Array<{ description: string, unitPrice: string, quantity: number, taxCategory?: string }> }} charge
  * @param {{ source: 'FNB_ORDER' | 'MINIBAR' | 'LAUNDRY' | 'SPA' | 'PHONE', eventId: string }} options
  */
 export async function postExternalCharge(hotelId, charge, { source, eventId }) {
   const [taxes, today] = await Promise.all([getActiveTaxes(hotelId), businessDay(hotelId)]);
   const type = EXTERNAL_CHARGE_TYPES[source];
+  const specsFor = (reservationId) =>
+    charge.items.map((item, index) => ({
+      reservationId,
+      type,
+      // Kalem kendi kategorisini taşıyabilir (karışık kategorili adisyon); yoksa kaynağınki.
+      taxCategory: item.taxCategory && TAX_APPLIES_TO.includes(item.taxCategory) ? item.taxCategory : type,
+      description: `${item.description} (${charge.reference})`.slice(0, 200),
+      amount: money(item.unitPrice),
+      quantity: item.quantity,
+      serviceDate: today,
+      source,
+      sourceKey: `evt:${eventId}:${index}`,
+    }));
+  if (charge.houseAccountId) {
+    const accountId = charge.houseAccountId;
+    return writeWithEvents(async (tx, stage) => {
+      await lockHouseAccounts(tx, hotelId, [accountId]);
+      const specs = specsFor(null);
+      const posted = await tx.folioItem.findFirst({ where: { hotelId, sourceKey: specs[0].sourceKey }, select: { id: true } });
+      if (posted) return { reservationId: null, houseAccountId: accountId, items: 0, total: '0.00', late: false };
+      const folio = await ensureAccountFolio(tx, stage, { hotelId, accountId });
+      const items = await postToFolio(tx, stage, { hotelId, folioId: folio.id, specs, taxes });
+      return { reservationId: null, houseAccountId: accountId, items: items.length, total: linesTotal(items), late: false };
+    });
+  }
   const stayRef = charge.reservationId
     ? await prisma.reservation.findFirst({ where: { id: charge.reservationId, hotelId }, select: { id: true, status: true } })
-    : await prisma.reservation.findFirst({ where: { hotelId, roomId: charge.roomId, status: 'CHECKED_IN' }, select: { id: true, status: true } });
+    : await prisma.reservation.findFirst({ where: { hotelId, roomId: charge.roomId, status: 'CHECKED_IN' }, select: { id: true, status: true }, orderBy: [{ checkedInAt: 'asc' }, { id: 'asc' }] });
   const lateCharge = Boolean(charge.reservationId) && stayRef?.status === 'CHECKED_OUT';
   if (!stayRef || (stayRef.status !== 'CHECKED_IN' && !lateCharge)) {
     throw new ConflictError(
@@ -1881,26 +2175,17 @@ export async function postExternalCharge(hotelId, charge, { source, eventId }) {
     if (stay.status !== 'CHECKED_IN' && !(lateCharge && stay.status === 'CHECKED_OUT')) {
       throw new ConflictError('Konaklamanın durumu bu sırada değişti; harcama folyoya elle işlenmeli.', 'NO_STAY');
     }
-    // Çıkmış misafire yeni folyo açılmaz: geç kalem yalnızca açık folyoya.
-    if (stay.status === 'CHECKED_OUT' && (await tx.folio.count({ where: { hotelId, reservationId: stay.id, status: 'OPEN' } })) === 0) {
+    // Çıkmış misafire yeni folyo açılmaz: geç kalem yalnızca misafirin açık folyosuna (açık kalan acente penceresi sayılmaz).
+    if (stay.status === 'CHECKED_OUT' && (await tx.folio.count({ where: { hotelId, reservationId: stay.id, status: 'OPEN', payerAgencyId: null } })) === 0) {
       throw new ConflictError(
         'Misafir çıkış yaptı ve folyosu kapalı; folyoyu yeniden açıp harcamayı elle işleyin ya da kayıp yazın.',
         'FOLIO_CLOSED',
       );
     }
-    const specs = charge.items.map((item, index) => ({
-      reservationId: stay.id,
-      type,
-      // Kalem kendi kategorisini taşıyabilir (karışık kategorili adisyon); yoksa kaynağınki.
-      taxCategory: item.taxCategory && TAX_APPLIES_TO.includes(item.taxCategory) ? item.taxCategory : type,
-      description: `${item.description} (${charge.reference})`.slice(0, 200),
-      amount: money(item.unitPrice),
-      quantity: item.quantity,
-      serviceDate: today,
-      source,
-      sourceKey: `evt:${eventId}:${index}`,
-    }));
-    const { items } = await postSpecs(tx, stage, { hotelId, specs, stays: new Map([[stay.id, stay]]), taxes });
+    const { items } = await postSpecs(tx, stage, { hotelId, specs: specsFor(stay.id), stays: new Map([[stay.id, stay]]), taxes });
+    if (items.length && ALREADY_CONSUMED[source]) {
+      await alertBlockedCharge(tx, stage, { hotelId, reservationId: stay.id, what: ALREADY_CONSUMED[source], amount: linesTotal(items) });
+    }
     return { reservationId: stay.id, items: items.length, total: linesTotal(items), late: stay.status === 'CHECKED_OUT' };
   });
 }

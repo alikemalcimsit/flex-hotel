@@ -24,6 +24,7 @@ import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { AssignTasksDialog } from './AssignTasksDialog.jsx';
 import { NewTaskDialog } from './NewTaskDialog.jsx';
 import { CancelTaskDialog, TaskRowActions } from './TaskDialogs.jsx';
+import { RoomDayBadges } from './RoomDayBadges.jsx';
 
 const OFFLINE_REFRESH_MS = 60_000;
 const LIVE_MIN_INTERVAL_MS = 1500;
@@ -141,13 +142,9 @@ export function HousekeepingTasksTab() {
       header: t('housekeeping.room'),
       className: 'font-bold',
       render: (task) => (
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           {task.room?.number ?? '—'}
-          {task.arrivalToday && (
-            <Badge tone="info" dot>
-              {t('housekeeping.tasks.arrivalToday')}
-            </Badge>
-          )}
+          <RoomDayBadges day={task} />
           {task.carriedOver && <Badge tone="warning">{t('housekeeping.tasks.carriedOver')}</Badge>}
         </span>
       ),

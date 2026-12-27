@@ -1,5 +1,6 @@
 import {
   APPROVAL_EVENTS,
+  GUEST_CARD_EVENTS,
   LIVE_VIEW_EVENTS,
   MANUAL_TASK_EVENTS,
   MESSAGING_CHANGED_EVENTS,
@@ -31,8 +32,8 @@ export const LIVE_SCOPES = Object.freeze({
 });
 
 const SCOPE_EVENTS = Object.freeze({
-  // Oda tipi adı gibi ayarlar da ızgarada görünür.
-  [LIVE_SCOPES.INVENTORY]: [...LIVE_VIEW_EVENTS, ...SETTINGS_CHANGED_EVENTS],
+  // Oda tipi adı gibi ayarlar da ızgarada görünür; misafirin adı ve işaretleri de (barda VIP / sorunlu / sadık).
+  [LIVE_SCOPES.INVENTORY]: [...LIVE_VIEW_EVENTS, ...GUEST_CARD_EVENTS, ...SETTINGS_CHANGED_EVENTS],
   [LIVE_SCOPES.MESSAGING]: [...MESSAGING_CHANGED_EVENTS, ...REQUESTS_CHANGED_EVENTS, ...LIVE_VIEW_EVENTS],
   [LIVE_SCOPES.REQUESTS]: [...REQUESTS_CHANGED_EVENTS, ...LIVE_VIEW_EVENTS],
   [LIVE_SCOPES.APPROVALS]: [...APPROVAL_EVENTS],

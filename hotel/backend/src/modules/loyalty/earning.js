@@ -68,6 +68,7 @@ export async function syncFolioPoints(hotelId, folioId) {
   const { today, currency, settings } = await context(hotelId);
   const folio = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { id: true, status: true, reservationId: true, reservation: { select: { guestId: true, confirmationCode: true } } } });
   if (!folio) throw new NotFoundError('Folyo bulunamadı');
+  if (!folio.reservation) return { posted: false, skipped: 'Müşteri hesabı puan kazandırmaz' };
   const anyWritten = await prisma.loyaltyTransaction.findFirst({ where: { hotelId, sourceType: 'FOLIO', sourceId: folioId }, select: { id: true } });
   if (!settings.isEnabled && !anyWritten) return { posted: false, skipped: 'Sadakat programı kapalı' };
   let spend = '0.00';

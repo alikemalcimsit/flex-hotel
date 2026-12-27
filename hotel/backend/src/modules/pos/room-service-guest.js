@@ -136,7 +136,7 @@ const LINK_SELECT = Object.freeze({
   nonce: true,
   revokedAt: true,
   lastUsedAt: true,
-  reservation: { select: { status: true, roomId: true, room: { select: { number: true } }, guest: { select: { firstName: true } } } },
+  reservation: { select: { status: true, roomId: true, chargesBlockedAt: true, room: { select: { number: true } }, guest: { select: { firstName: true } } } },
 });
 
 /**
@@ -219,6 +219,8 @@ export async function publicMenu(token) {
     roomNumber: link.reservation.room.number,
     guestFirstName: link.reservation.guest?.firstName ?? null,
     orderingEnabled: settings.guestOrderingEnabled && outlets.length > 0,
+    /** Oda hesabı harcamaya kapalı: misafir ödemenin kapıda alınacağını baştan bilsin (sebep yazılmaz). */
+    payAtDoor: Boolean(link.reservation.chargesBlockedAt),
     trayCharge: settings.trayCharge,
     deliveryTargetMinutes: settings.deliveryTargetMinutes,
     maxActiveOrders: MAX_GUEST_ACTIVE_ORDERS,

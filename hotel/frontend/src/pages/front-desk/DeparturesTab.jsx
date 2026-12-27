@@ -78,6 +78,7 @@ export function DeparturesTab() {
           <span>
             {formatDate(row.checkIn)} – {formatDate(row.checkOut)} <span className="text-xs text-ink-muted">{t('frontDesk.list.nights', { count: row.nights })}</span>
           </span>
+          {expected && row.expectedDepartureTime && <span className="text-xs font-semibold text-ink-soft">{t('stay.list.departureAt', { time: row.expectedDepartureTime })}</span>}
           {row.overdue && <span className="text-xs font-semibold text-sec-strong">{t('frontDesk.list.overdue')}</span>}
         </span>
       ),
@@ -155,6 +156,7 @@ export function DeparturesTab() {
         onRetry={() => query.refetch()}
         onPageChange={list.setPage}
         emptyTitle={list.filters.search ? t('frontDesk.list.noMatch') : expected ? t('frontDesk.departures.emptyExpected') : t('frontDesk.departures.emptyCheckedOut')}
+        stickyActions
         rowActions={
           canManage
             ? (row) =>

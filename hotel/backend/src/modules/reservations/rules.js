@@ -395,6 +395,14 @@ const TRACKED_FIELDS = Object.freeze([
   'promotionId',
   'couponId',
   'discountTotal',
+  // Rezervasyon kartı (paket A).
+  'marketSegment',
+  'vipLevel',
+  'plannedPayment',
+  'voucherNo',
+  'agencyReservationNo',
+  'expectedArrivalTime',
+  'expectedDepartureTime',
 ]);
 
 /**

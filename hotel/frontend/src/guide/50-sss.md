@@ -135,6 +135,16 @@ Sorun giderirken üç ekranı yanınızda tutun:
 - **Sebep:** ödenecek = folyo bakiyesi + çıkışta işlenecekler (kalan geceler, geç çıkış ücreti). Onay bekleyen ödeme bakiyeye girmez. Birden fazla açık pencere varsa ödeme pencere seçilmeden alınmaz (`FOLIO_REQUIRED`). Teslim edilmemiş çamaşır siparişi uyarı verir.
 - **Çözüm:** çıkış penceresinden **Ödeme al** (tek pencerede) ya da folyo ekranına gidin; yetkili gerekçeyle **bakiyeyle çıkış** yapabilir (zile uyarı düşer).
 
+### Restoran odaya yazamıyor: "harcamaya kapalı"
+
+- **Belirti:** garson odayı bulur ama satır seçilmez, "Harcamaya kapalı" yazar.
+- **Sebep:** ön büro odayı harcamaya kapatmıştır (hesap kapandı, misafir istedi, yalnız oda ücreti karşılanıyor…). Sebebi ve kapatan kişi folyo sayfasının üstünde yazar.
+- **Çözüm:** peşin alın ya da folyo sayfasından **Harcamaya aç**.
+
+### Otelde kalmayan müşteriye nasıl hesap açarım?
+
+- **Çözüm:** Ön büro → **Müşteri hesapları** → **Hesap aç**. Restoran ve spa ada ya da hesap numarasına yazar; ödeme ve fatura aynı sayfadan.
+
 ### Giriş yapılamıyor
 
 - **Belirti:** "oda arızalı", "odada önceki misafir içeride", "oda bu gecelerde başkasına", "kimlik sağlaması hatalı", "giriş günü gelmemiş".

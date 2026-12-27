@@ -50,9 +50,10 @@ import {
   priced,
   prisma,
 } from './shared.js';
-import { buyerFromAccount, composeInvoice, eventDefaultBuyer, eventSource, folioDefaultBuyer, folioSource, manualCharges } from './sources.js';
+import { BUYER_GUEST_SELECT, buyerFromAccount, buyerWithAddress, composeInvoice, eventDefaultBuyer, eventSource, folioDefaultBuyer, folioSource, manualCharges } from './sources.js';
 import { lookupTaxpayer } from './taxpayers.js';
-import { EXCHANGE_RATE_STALE_DAYS, convertFromHotelCurrency } from '@hotelos/hotel-contracts';
+import { EXCHANGE_RATE_STALE_DAYS, convertFromHotelCurrency, folioPath } from '@hotelos/hotel-contracts';
+import { FOLIO_OWNER_SELECT, folioOwner } from '../folios/owner.js';
 import { latestRateFor } from '../payments/service.js';
 import { buildUblInvoice } from './ubl.js';
 
@@ -219,23 +220,24 @@ export async function listInvoiceables(hotelId, query) {
       WITH base AS MATERIALIZED (
         SELECT f."id", f."closedAt"
         FROM "Folio" f
-        ${term ? Prisma.sql`JOIN "Reservation" r ON r."id" = f."reservationId" JOIN "Guest" g ON g."id" = f."guestId" LEFT JOIN "Room" rm ON rm."id" = r."roomId"` : Prisma.empty}
+        ${term ? Prisma.sql`LEFT JOIN "Reservation" r ON r."id" = f."reservationId" LEFT JOIN "Guest" g ON g."id" = f."guestId" LEFT JOIN "Room" rm ON rm."id" = r."roomId" LEFT JOIN "HouseAccount" h ON h."id" = f."houseAccountId"` : Prisma.empty}
         WHERE f."hotelId" = ${hotelId} AND f."status" = 'CLOSED' AND f."deletedAt" IS NULL AND f."closedAt" >= ${sinceAt} AND f."chargesTotal" > 0
           AND NOT EXISTS (SELECT 1 FROM "Invoice" i WHERE i."folioId" = f."id" AND i."status" IN ('ISSUED', 'CANCEL_PENDING'))
-          ${term ? Prisma.sql`AND (r."confirmationCode" ILIKE ${term} OR g."firstName" ILIKE ${term} OR g."lastName" ILIKE ${term} OR rm."number" ILIKE ${term})` : Prisma.empty}
+          ${term ? Prisma.sql`AND (r."confirmationCode" ILIKE ${term} OR g."firstName" ILIKE ${term} OR g."lastName" ILIKE ${term} OR rm."number" ILIKE ${term} OR h."name" ILIKE ${term} OR h."code" ILIKE ${term})` : Prisma.empty}
           ${query.overdueOnly ? Prisma.sql`AND NOT EXISTS (SELECT 1 FROM "FolioItem" i WHERE i."folioId" = f."id" AND i."deletedAt" IS NULL AND i."serviceDate" >= ${overdueDay}::date)` : Prisma.empty}
       ), page AS (
         SELECT "id", "closedAt" FROM base ORDER BY "closedAt", "id" LIMIT ${query.pageSize} OFFSET ${offset}
       )
       SELECT f."id", f."window", f."currency", f."chargesTotal", f."closedAt", r."confirmationCode", rm."number" AS "room",
-             g."firstName", g."lastName", d."id" AS "draftId",
+             g."firstName", g."lastName", h."code" AS "accountCode", h."name" AS "accountName", d."id" AS "draftId",
              (SELECT max(i."serviceDate") FROM "FolioItem" i WHERE i."folioId" = f."id" AND i."deletedAt" IS NULL) AS "lastServiceDate",
              (SELECT count(*) FROM base)::int AS "total"
       FROM page p
       JOIN "Folio" f ON f."id" = p."id"
-      JOIN "Reservation" r ON r."id" = f."reservationId"
-      JOIN "Guest" g ON g."id" = f."guestId"
+      LEFT JOIN "Reservation" r ON r."id" = f."reservationId"
+      LEFT JOIN "Guest" g ON g."id" = f."guestId"
       LEFT JOIN "Room" rm ON rm."id" = r."roomId"
+      LEFT JOIN "HouseAccount" h ON h."id" = f."houseAccountId"
       LEFT JOIN "Invoice" d ON d."folioId" = f."id" AND d."status" = 'DRAFT'
       ORDER BY p."closedAt", p."id"`
   );
@@ -246,8 +248,8 @@ export async function listInvoiceables(hotelId, query) {
         return {
           kind: 'FOLIO',
           id: row.id,
-          label: [row.room, `${row.firstName} ${row.lastName}`].filter(Boolean).join(' · '),
-          party: row.confirmationCode + (row.window > 1 ? ` · ${row.window}. folyo` : ''),
+          label: row.accountCode ? row.accountName : [row.room, `${row.firstName} ${row.lastName}`].filter(Boolean).join(' · '),
+          party: (row.accountCode ?? row.confirmationCode) + (row.window > 1 ? ` · ${row.window}. folyo` : ''),
           amount: money(row.chargesTotal),
           currency: row.currency,
           closedAt: iso(row.closedAt),
@@ -264,6 +266,12 @@ export async function listInvoiceables(hotelId, query) {
   };
 }
 
+/** Faturanın folyosu; müşteri hesabında `confirmationCode` hesabın numarası, `guest` adı. @param {any} folio */
+function invoiceFolioRef(folio) {
+  const owner = folioOwner(folio);
+  return { id: folio.id, window: folio.window, status: folio.status, reservationId: folio.reservationId, houseAccountId: folio.houseAccountId, path: folioPath(folio), confirmationCode: owner.code, room: owner.roomNumber, guest: owner.name };
+}
+
 /**
  * Faturanın ayrıntısı: satırlar, zaman çizelgesi, kaynak, yasal süre; taslakta kesimi durduran sorunlar.
  * @param {string} hotelId @param {string} invoiceId
@@ -274,7 +282,7 @@ export async function getInvoice(hotelId, invoiceId) {
     include: {
       lines: { orderBy: { sortOrder: 'asc' } },
       logs: { orderBy: { createdAt: 'desc' }, take: DETAIL_LOG_LIMIT },
-      folio: { select: { id: true, window: true, status: true, closedAt: true, reservation: { select: { id: true, confirmationCode: true, room: { select: { number: true } } } }, guest: { select: { firstName: true, lastName: true } } } },
+      folio: { select: { id: true, window: true, status: true, closedAt: true, ...FOLIO_OWNER_SELECT } },
       event: { select: { id: true, code: true, name: true, status: true, cancellationFee: true, completedAt: true, cancelledAt: true } },
       ledgerAccount: { select: { id: true, code: true, name: true } },
     },
@@ -285,6 +293,7 @@ export async function getInvoice(hotelId, invoiceId) {
   /** @type {string[]} */
   const issueProblems = [];
   const settings = await loadInvoiceSettings(prisma, hotelId);
+  const guestAddresses = await guestAddressOptions(hotelId, row);
   if (row.status === 'DRAFT') {
     if (!settings) issueProblems.push('Fatura ayarları girilmemiş (Faturalar → Ayarlar)');
     for (const message of Object.values(invoiceBuyerProblems(/** @type {any} */ (row.buyer)))) issueProblems.push(`Alıcı: ${message}`);
@@ -319,7 +328,7 @@ export async function getInvoice(hotelId, invoiceId) {
     lines: row.lines.map(invoiceLineView),
     logs: row.logs.map((log) => ({ id: log.id, kind: log.kind, state: log.state, code: log.code, message: log.message, actor: log.actor, at: iso(log.createdAt) })),
     source: {
-      folio: row.folio ? { id: row.folio.id, window: row.folio.window, status: row.folio.status, reservationId: row.folio.reservation.id, confirmationCode: row.folio.reservation.confirmationCode, room: row.folio.reservation.room?.number ?? null, guest: `${row.folio.guest.firstName} ${row.folio.guest.lastName}` } : null,
+      folio: row.folio ? invoiceFolioRef(row.folio) : null,
       event: row.event ? { id: row.event.id, code: row.event.code, name: row.event.name, status: row.event.status } : null,
       ledgerAccount: row.ledgerAccount,
     },
@@ -329,7 +338,51 @@ export async function getInvoice(hotelId, invoiceId) {
     beforeStart: row.status === 'DRAFT' ? sourceBeforeStart(row, settings, context.timezone) : null,
     environment: settings?.environment ?? null,
     today,
+    guestAddresses,
   };
+}
+
+/** Taslağın alıcısı misafirin kendisi mi: cariye (acente, şirket) kesilen faturada misafirin adresi önerilmez. @param {any} row */
+const takesGuestAddress = (row) => row.status === 'DRAFT' && row.source === 'FOLIO' && row.guestId !== null && row.ledgerAccountId === null;
+
+/**
+ * Taslakta misafirin kayıtlı adresleri ve her birinin alıcısı (107, paket C): personel çıkışta ya da taslakta tek
+ * dokunuşla seçer. Misafire kesilmeyen faturada boş.
+ * @param {string} hotelId @param {any} row
+ */
+async function guestAddressOptions(hotelId, row) {
+  if (!takesGuestAddress(row)) return [];
+  const guest = await prisma.guest.findFirst({ where: { id: row.guestId, hotelId }, select: BUYER_GUEST_SELECT });
+  return (guest?.addresses ?? []).map((address) => {
+    const buyer = buyerWithAddress(guest, address);
+    return { id: address.id, kind: address.kind, name: address.companyName ?? null, place: [address.street, address.district, address.city].filter(Boolean).join(', '), buyer, selected: sameBuyer(buyer, row.buyer) };
+  });
+}
+
+/** Alıcı bu adresin alıcısı mı (ad ve adres aynı). @param {any} option @param {any} buyer */
+const sameBuyer = (option, buyer) => Boolean(buyer) && invoiceBuyerName(option) === invoiceBuyerName(buyer) && ['type', 'street', 'district', 'city', 'country'].every((field) => (option[field] ?? null) === (buyer[field] ?? null));
+
+/**
+ * Taslağın alıcısına misafirin seçilen adresini yazar; not ve satırlar değişmez.
+ * @param {string} hotelId @param {string} invoiceId @param {{ addressId: string, expectedUpdatedAt: string | Date }} input
+ */
+export async function applyGuestAddress(hotelId, invoiceId, input) {
+  const actor = currentActor();
+  await writeWithEvents(async (tx, stage) => {
+    if (!(await lockInvoices(tx, hotelId, [invoiceId])).has(invoiceId)) throw new NotFoundError('Fatura bulunamadı');
+    const invoice = await tx.invoice.findFirst({ where: { id: invoiceId, hotelId }, select: { status: true, source: true, folioId: true, guestId: true, ledgerAccountId: true, updatedAt: true } });
+    if (invoice.status !== 'DRAFT') throw new ConflictError('Kesilmiş fatura değiştirilemez (iptal edip yeniden kesin)', 'INVOICE_NOT_DRAFT');
+    if (!takesGuestAddress(invoice)) throw new ConflictError('Bu fatura misafire değil cariye kesiliyor; misafirin adresi yazılamaz', 'INVOICE_NOT_GUEST');
+    if (invoice.updatedAt.getTime() !== new Date(input.expectedUpdatedAt).getTime()) throw new StaleWriteError();
+    const guest = await tx.guest.findFirst({ where: { id: invoice.guestId, hotelId }, select: BUYER_GUEST_SELECT });
+    const address = guest?.addresses.find((row) => row.id === input.addressId);
+    if (!address) throw new NotFoundError('Adres misafirin kartında bulunamadı (silinmiş olabilir)');
+    const buyer = buyerWithAddress(guest, address);
+    await tx.invoice.update({ where: { id: invoiceId }, data: { buyer, ...buyerColumns(buyer) } });
+    await addInvoiceLog(tx, { hotelId, invoiceId, kind: 'UPDATED', message: 'Alıcıya misafirin kayıtlı adresi yazıldı', actor });
+    await stage('invoice.changed', { hotelId, invoiceId, change: 'UPDATED', folioId: invoice.folioId, eventId: null });
+  });
+  return getInvoice(hotelId, invoiceId);
 }
 
 /**

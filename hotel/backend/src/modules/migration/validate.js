@@ -264,7 +264,7 @@ async function roomContext(hotelId, projectId) {
 
 /**
  * Kapasite: dosyadaki yük + sistemdeki mevcut rezervasyonlar oda sayısını aşan günler (uyarı; aktarımda o satırlar "yer
- * yok" hatası alır).
+ * yok" hatası alır). Paylaşımlı oda bir kez sayılır.
  * @param {string} hotelId @param {Record<string, Record<string, number>>} load
  */
 async function capacityWarnings(hotelId, load) {
@@ -275,7 +275,7 @@ async function capacityWarnings(hotelId, load) {
   for (const type of types) {
     const days = Object.keys(load[type.id]).sort();
     const booked = await prisma.$queryRaw`
-      SELECT to_char(day, 'YYYY-MM-DD') AS day, count(r."id")::int AS count
+      SELECT to_char(day, 'YYYY-MM-DD') AS day, count(DISTINCT coalesce(r."shareId", r."id"))::int AS count
         FROM generate_series(${days[0]}::date, ${days.at(-1)}::date, interval '1 day') AS day
         LEFT JOIN "Reservation" r ON r."hotelId" = ${hotelId} AND r."roomTypeId" = ${type.id}
              AND r."status" IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')

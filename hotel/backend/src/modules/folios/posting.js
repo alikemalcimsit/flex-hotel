@@ -4,7 +4,11 @@ import { recordAudit } from '../../lib/audit.js';
 import { ConflictError } from '../../lib/errors.js';
 import { lockFolios } from '../../lib/locks.js';
 import { SQL_NOW } from '../../lib/sql-time.js';
-import { chargeLine, linesTotal, nextWindow, nightSourceKey, planRoomPostings, resolvePostingFolio, reversalLine } from './rules.js';
+import { ensureAgencyFolios } from './agency.js';
+import { folioOwnerIds } from './owner.js';
+import { planServiceSpecs } from './service-plan.js';
+import { createStayFolio } from './windows.js';
+import { chargeLine, linesTotal, nightSourceKey, planRoomPostings, resolvePostingFolio, reversalLine } from './rules.js';
 
 /**
  * Folyoya yazmanın çekirdeği (modül 15): kalem işleme, oda ücreti
@@ -22,11 +26,13 @@ import { chargeLine, linesTotal, nextWindow, nightSourceKey, planRoomPostings, r
  * ### Tekrar işleme
  *
  * Her sistem kaleminin tekil bir anahtarı var (`sourceKey`): gece
- * `night:<konaklama>:<gün>`, olay `evt:<olay>`, elle harcama
- * `manual:<istek>`, iptal `void:<kalem>`. Aynı iş iki kez (yeniden deneme,
+ * `night:<konaklama>:<gün>`, planlı hizmet `service:<hizmet>:<gün>`, olay `evt:<olay>`,
+ * elle harcama `manual:<istek>`, bölme `split:<istek>`, iptal `void:<kalem>`. Aynı iş iki kez (yeniden deneme,
  * iki çalışma aynı anda) yapılırsa veritabanı ikincisini yazmaz
  * (`ON CONFLICT DO NOTHING`); yazılmayan satır için olay da çıkmaz.
  */
+
+export { createStayFolio };
 
 /** Tek olayda taşınan en fazla kalem kimliği (katalog sınırı). */
 const EVENT_MAX_ITEM_IDS = 100;
@@ -50,7 +56,7 @@ export const dayStart = (day) => new Date(`${day}T00:00:00.000Z`);
  * Kalem satırının veritabanı kaydı.
  * @param {{ hotelId: string, folioId: string, spec: PostingSpec, line: import('./rules.js').ChargeLine, actor: string }} input
  */
-function itemRow({ hotelId, folioId, spec, line, actor }) {
+export function itemRow({ hotelId, folioId, spec, line, actor }) {
   return {
     hotelId,
     folioId,
@@ -74,7 +80,7 @@ function itemRow({ hotelId, folioId, spec, line, actor }) {
 
 /**
  * @typedef {{
- *   reservationId: string,
+ *   reservationId: string | null,
  *   type: string,
  *   routeType?: string,
  *   taxCategory: string | null,
@@ -88,7 +94,7 @@ function itemRow({ hotelId, folioId, spec, line, actor }) {
  * }} PostingSpec
  */
 
-const POSTED_SELECT = Object.freeze({
+export const POSTED_SELECT = Object.freeze({
   id: true,
   folioId: true,
   reservationId: true,
@@ -155,11 +161,11 @@ export async function loadStayFolioState(client, hotelId, reservationIds) {
   const [folios, routes] = await Promise.all([
     client.folio.findMany({
       where: { hotelId, reservationId: { in: ids } },
-      select: { id: true, reservationId: true, window: true, status: true, currency: true, payerName: true },
+      select: { id: true, reservationId: true, window: true, status: true, currency: true, payerName: true, payerAgencyId: true },
     }),
     client.folioRoute.findMany({
       where: { hotelId, reservationId: { in: ids } },
-      select: { reservationId: true, type: true, folio: { select: { id: true, status: true, reservationId: true } } },
+      select: { reservationId: true, type: true, folio: { select: { id: true, status: true, payerAgencyId: true } } },
     }),
   ]);
   /** @type {Map<string, { folios: typeof folios, routes: typeof routes }>} */
@@ -169,36 +175,19 @@ export async function loadStayFolioState(client, hotelId, reservationIds) {
   return state;
 }
 
-/**
- * Konaklamaya yeni folyo (sıradaki pencere). Çağıran rezervasyonu kilitlemiş olmalı.
- *
- * @param {import('@prisma/client').Prisma.TransactionClient} tx
- * @param {(name: string, payload: object) => Promise<void>} stage
- * @param {{ hotelId: string, stay: { id: string, guestId: string, currency: string }, windows: number[], payerName?: string | null, announce?: boolean }} input
- */
-export async function createStayFolio(tx, stage, { hotelId, stay, windows, payerName = null, announce = true }) {
-  const created = await tx.folio.create({
-    data: {
-      hotelId,
-      reservationId: stay.id,
-      guestId: stay.guestId,
-      window: nextWindow(windows),
-      payerName,
-      currency: stay.currency,
-      openedBy: currentActor(),
-    },
-    select: { id: true, reservationId: true, window: true, status: true, currency: true, payerName: true },
-  });
-  if (announce) await stage('folio.opened', { hotelId, folioId: created.id, reservationId: stay.id, window: created.window });
-  return created;
-}
-
 /* ══════════════════ Kalem işleme ══════════════════ */
+
+/**
+ * Kalemin bu konaklamada düşeceği folyo.
+ * @param {PostingSpec} spec @param {{ folios: any[], routes: any[] }} entry `loadStayFolioState` satırı
+ */
+export const targetOf = (spec, entry) =>
+  resolvePostingFolio({ type: spec.routeType ?? spec.type, source: spec.source, routes: entry.routes, stayFolios: entry.folios });
 
 /**
  * Sistem kalemlerini konaklamaların yönlendirmesine göre işler: her kalem
  * yönlendirilen açık folyoya, yoksa konaklamanın ilk açık folyosuna; hiç açık
- * folyosu olmayan konaklamaya yeni folyo açılır. Çağıran **rezervasyonları
+ * folyosu (ya da kalemin düşebileceği folyosu) olmayan konaklamaya yeni folyo açılır. Çağıran **rezervasyonları
  * kilitlemiş** olmalı.
  *
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
@@ -222,7 +211,8 @@ export async function postSpecs(tx, stage, { hotelId, specs, stays, taxes, annou
     const state = await loadStayFolioState(tx, hotelId, reservationIds);
     for (const reservationId of reservationIds) {
       const entry = state.get(reservationId);
-      if (entry.folios.some((folio) => folio.status === 'OPEN')) continue;
+      const homeless = specs.some((spec) => spec.reservationId === reservationId && !targetOf(spec, entry));
+      if (!homeless && entry.folios.some((folio) => folio.status === 'OPEN')) continue;
       const stay = stays.get(reservationId);
       if (!stay) throw new Error(`postSpecs: ${reservationId} konaklaması verilmedi`);
       entry.folios.push(
@@ -231,15 +221,12 @@ export async function postSpecs(tx, stage, { hotelId, specs, stays, taxes, annou
       openedFolios += 1;
     }
 
-    const targets = specs.map((spec) => {
-      const entry = state.get(spec.reservationId);
-      return resolvePostingFolio({ type: spec.routeType ?? spec.type, routes: entry.routes, stayFolios: entry.folios });
-    });
+    const targets = specs.map((spec) => targetOf(spec, state.get(spec.reservationId)));
     const targetIds = [...new Set(targets.map((target) => target.folioId))];
     await lockFolios(tx, hotelId, targetIds);
     const current = await tx.folio.findMany({
       where: { id: { in: targetIds }, hotelId },
-      select: { id: true, status: true, currency: true, reservationId: true },
+      select: { id: true, status: true, currency: true, reservationId: true, houseAccountId: true },
     });
     const byId = new Map(current.map((folio) => [folio.id, folio]));
     if (targetIds.some((id) => byId.get(id)?.status !== 'OPEN')) {
@@ -257,57 +244,85 @@ export async function postSpecs(tx, stage, { hotelId, specs, stays, taxes, annou
       const line = chargeLine({ amount: spec.amount, quantity: spec.quantity, taxCategory: spec.taxCategory, taxes });
       return itemRow({ hotelId, folioId: folio.id, spec, line, actor });
     });
-    const items = await tx.folioItem.createManyAndReturn({ data: rows, skipDuplicates: true, select: POSTED_SELECT });
-    const posted = items.map((item) => ({ id: item.id, folioId: item.folioId, reservationId: item.reservationId, source: item.source, total: money(item.total) }));
-    if (posted.length > 0) await refreshFolioTotals(tx, posted.map((item) => item.folioId));
-
-    if (announce) {
-      // Tek tek sistem kalemi (giriş / çıkış ücreti, iptal ücreti, minibar): kalem başına
-      // denetim kaydı. Toplu gece çalışması (announce: false) çalışma başına tek kayıt yazar.
-      for (const item of items) {
-        await recordAudit(tx, {
-          hotelId,
-          entity: 'FolioItem',
-          entityId: item.id,
-          action: 'CREATE',
-          after: {
-            folioId: item.folioId,
-            type: item.type,
-            source: item.source,
-            description: item.description,
-            amount: money(item.amount),
-            quantity: item.quantity,
-            total: money(item.total),
-            serviceDate: toIsoDay(item.serviceDate),
-          },
-        });
-      }
-      /** @type {Map<string, typeof posted>} */
-      const byFolio = new Map();
-      for (const item of posted) byFolio.set(item.folioId, [...(byFolio.get(item.folioId) ?? []), item]);
-      for (const [folioId, list] of byFolio) {
-        for (let start = 0; start < list.length; start += EVENT_MAX_ITEM_IDS) {
-          const chunk = list.slice(start, start + EVENT_MAX_ITEM_IDS);
-          await stage('folio.charge.posted', {
-            hotelId,
-            folioId,
-            reservationId: byId.get(folioId).reservationId,
-            itemIds: chunk.map((item) => item.id),
-            source: chunk[0].source,
-            total: linesTotal(chunk),
-          });
-        }
-      }
-    }
-    return { items: posted, openedFolios };
+    return { items: await writeItemRows(tx, stage, { hotelId, rows, folios: byId, announce }), openedFolios };
   }
+}
+
+/**
+ * Kalemleri tek bir folyoya işler (yönlendirme yok; müşteri hesabı). Çağıran folyonun sahibini kilitlemiş olmalı.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {{ hotelId: string, folioId: string, specs: PostingSpec[], taxes: import('./rules.js').TaxSetting[] }} input
+ */
+export async function postToFolio(tx, stage, { hotelId, folioId, specs, taxes }) {
+  const actor = currentActor();
+  await lockFolios(tx, hotelId, [folioId]);
+  const folio = await tx.folio.findFirst({ where: { id: folioId, hotelId }, select: { id: true, status: true, reservationId: true, houseAccountId: true } });
+  if (folio?.status !== 'OPEN') throw new ConflictError('Hedef folyo bu sırada kapandı; işlemi tekrar deneyin.', 'FOLIO_CLOSED');
+  const rows = specs.map((spec) =>
+    itemRow({ hotelId, folioId, spec, line: chargeLine({ amount: spec.amount, quantity: spec.quantity, taxCategory: spec.taxCategory, taxes }), actor }),
+  );
+  return writeItemRows(tx, stage, { hotelId, rows, folios: new Map([[folio.id, folio]]), announce: true });
+}
+
+/**
+ * Kalem satırlarını yazar (tekrar anahtarı aynıysa atlar), toplamları yeniler, denetim izi ve olay bırakır.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {(name: string, payload: object) => Promise<void>} stage
+ * @param {{ hotelId: string, rows: any[], folios: Map<string, any>, announce: boolean }} input kilitli, açık folyolar
+ */
+async function writeItemRows(tx, stage, { hotelId, rows, folios, announce }) {
+  const items = await tx.folioItem.createManyAndReturn({ data: rows, skipDuplicates: true, select: POSTED_SELECT });
+  const posted = items.map((item) => ({ id: item.id, folioId: item.folioId, reservationId: item.reservationId, source: item.source, total: money(item.total) }));
+  if (posted.length === 0) return posted;
+  await refreshFolioTotals(tx, posted.map((item) => item.folioId));
+  if (!announce) return posted;
+
+  // Tek tek sistem kalemi (giriş / çıkış ücreti, iptal ücreti, minibar): kalem başına
+  // denetim kaydı. Toplu gece çalışması (announce: false) çalışma başına tek kayıt yazar.
+  for (const item of items) {
+    await recordAudit(tx, {
+      hotelId,
+      entity: 'FolioItem',
+      entityId: item.id,
+      action: 'CREATE',
+      after: {
+        folioId: item.folioId,
+        type: item.type,
+        source: item.source,
+        description: item.description,
+        amount: money(item.amount),
+        quantity: item.quantity,
+        total: money(item.total),
+        serviceDate: toIsoDay(item.serviceDate),
+      },
+    });
+  }
+  /** @type {Map<string, typeof posted>} */
+  const byFolio = new Map();
+  for (const item of posted) byFolio.set(item.folioId, [...(byFolio.get(item.folioId) ?? []), item]);
+  for (const [folioId, list] of byFolio) {
+    for (let start = 0; start < list.length; start += EVENT_MAX_ITEM_IDS) {
+      const chunk = list.slice(start, start + EVENT_MAX_ITEM_IDS);
+      await stage('folio.charge.posted', {
+        hotelId,
+        folioId,
+        ...folioOwnerIds(folios.get(folioId)),
+        itemIds: chunk.map((item) => item.id),
+        source: chunk[0].source,
+        total: linesTotal(chunk),
+      });
+    }
+  }
+  return posted;
 }
 
 /* ══════════════════ Oda ücretleri ══════════════════ */
 
 /**
- * Konaklamaların oda gecelerini uzlaştırıp eksik olanları işler (bkz.
- * `planRoomPostings`). Çağıran rezervasyonları kilitlemiş olmalı.
+ * Konaklamaların oda gecelerini uzlaştırıp eksik olanları (bkz. `planRoomPostings`) ve günü gelmiş planlı
+ * hizmetleri işler. Çağıran rezervasyonları kilitlemiş olmalı.
  *
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {(name: string, payload: object) => Promise<void>} stage
@@ -317,11 +332,18 @@ export async function postSpecs(tx, stage, { hotelId, specs, stays, taxes, annou
  *   throughNight: string | null,
  *   taxes: import('./rules.js').TaxSetting[],
  *   announce?: boolean,
- * }} input `throughNight: null` → bütün geceler (çıkış)
+ *   servicesThrough: string | null,
+ * }} input `throughNight: null` → bütün geceler (çıkış); `servicesThrough`: planlı hizmetler bu güne kadar (`null`: işlenmez)
  */
-export async function postRoomCharges(tx, stage, { hotelId, stays, throughNight, taxes, announce = true }) {
+export async function postRoomCharges(tx, stage, { hotelId, stays, throughNight, taxes, announce = true, servicesThrough }) {
   if (stays.length === 0) return { items: [], openedFolios: 0, stays: 0 };
-  const specs = await planStayRoomSpecs(tx, hotelId, stays.map((stay) => stay.id), { throughNight });
+  const ids = stays.map((stay) => stay.id);
+  const rooms = await planStayRoomSpecs(tx, hotelId, ids, { throughNight });
+  const services = servicesThrough ? await planServiceSpecs(tx, hotelId, ids, { through: servicesThrough }) : [];
+  const specs = [...rooms, ...services];
+  if (specs.length === 0) return { items: [], openedFolios: 0, stays: 0 };
+  // Oda ücretini acente ödüyorsa gece acentenin penceresine düşer; girişte açılmadıysa şimdi açılır (paket A).
+  if (rooms.length) await ensureAgencyFolios(tx, stage, { hotelId, reservationIds: [...new Set(rooms.map((spec) => spec.reservationId))], announce });
   const result = await postSpecs(tx, stage, { hotelId, specs, stays: new Map(stays.map((stay) => [stay.id, stay])), taxes, announce });
   return { ...result, stays: new Set(result.items.map((item) => item.reservationId)).size };
 }
@@ -417,11 +439,14 @@ const REVERSIBLE_SELECT = Object.freeze({
  *
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {(name: string, payload: object) => Promise<void>} stage
- * @param {{ hotelId: string, itemIds: string[], reason: string, serviceDate: string, approvalId?: string | null }} input
- * @returns {Promise<Array<{ itemId: string, reversalId: string, folioId: string, reservationId: string }>>}
+ * @param {{ hotelId: string, itemIds: string[], reason: string, serviceDate: string, approvalId?: string | null, withSplits?: boolean }} input
+ *   `withSplits`: kaynak kayıt (sayaç, iş emri) kendi kalemini geri alıyor; kalem bölünmüşse parçaları da geri alınır
+ * @returns {Promise<Array<{ itemId: string, reversalId: string, folioId: string, reservationId: string | null, houseAccountId: string | null }>>}
  */
-export async function reverseItems(tx, stage, { hotelId, itemIds, reason, serviceDate, approvalId = null }) {
-  if (itemIds.length === 0) return [];
+export async function reverseItems(tx, stage, { hotelId, itemIds: requested, reason, serviceDate, approvalId = null, withSplits = false }) {
+  if (requested.length === 0) return [];
+  const parts = withSplits ? await tx.folioItem.findMany({ where: { hotelId, splitFromId: { in: requested }, voidedAt: null }, select: { id: true } }) : [];
+  const itemIds = [...requested, ...parts.map((part) => part.id)];
   const actor = currentActor();
   // Kalem, okuma ile kilit arasında başka folyoya aktarılmış olabilir: kilitli
   // olmayan folyo kalırsa o da kilitlenip yeniden okunur.
@@ -435,7 +460,7 @@ export async function reverseItems(tx, stage, { hotelId, itemIds, reason, servic
   }
   items = await tx.folioItem.findMany({
     where: { id: { in: itemIds }, hotelId, voidedAt: null, source: { not: 'REVERSAL' } },
-    select: { ...REVERSIBLE_SELECT, folio: { select: { status: true, reservationId: true } } },
+    select: { ...REVERSIBLE_SELECT, folio: { select: { status: true, reservationId: true, houseAccountId: true } } },
   });
   if (items.some((item) => !locked.has(item.folioId))) {
     throw new ConflictError('Kalem bu sırada başka folyoya taşındı; işlemi tekrar deneyin.', 'FOLIO_CHANGED');
@@ -479,14 +504,14 @@ export async function reverseItems(tx, stage, { hotelId, itemIds, reason, servic
       where: { id: item.id },
       data: { voidedAt: now, voidedBy: actor, voidReason: reason, voidRequestedAt: null, voidRequestedBy: null },
     });
-    results.push({ itemId: item.id, reversalId: reversal.id, folioId: item.folioId, reservationId: item.folio.reservationId });
+    results.push({ itemId: item.id, reversalId: reversal.id, folioId: item.folioId, ...folioOwnerIds(item.folio) });
   }
   await refreshFolioTotals(tx, results.map((result) => result.folioId));
   for (const result of results) {
     await stage('folio.item.voided', {
       hotelId,
       folioId: result.folioId,
-      reservationId: result.reservationId,
+      ...folioOwnerIds(result),
       itemId: result.itemId,
       reversalId: result.reversalId,
       approvalId,

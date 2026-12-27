@@ -9,7 +9,6 @@ import { Switch } from '../../components/Switch.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
 import { eventPath } from '../../lib/banquet.js';
-import { folioPath } from '../../lib/folios.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { checkPath } from '../../lib/pos.js';
 import { appointmentPath } from '../../lib/spa.js';
@@ -138,6 +137,8 @@ export function CashDayTab() {
 function MethodTotals({ data }) {
   const t = useT();
   const { currency, total } = data;
+  /** Misafir adına ödeme (paket B) olan günde sütunu çıkar. */
+  const hasPaidOut = Number(total.paidOut ?? 0) !== 0;
   const scope = data.mine ? t('cash.day.myDrawer') : t('cash.day.allDrawers');
   return (
     <Card title={data.isToday ? t('cash.day.totalsTitleToday', { date: formatDate(data.date), scope }) : t('cash.day.totalsTitle', { date: formatDate(data.date), scope })}>
@@ -152,6 +153,7 @@ function MethodTotals({ data }) {
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.count')}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.received')}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.refunded')}</th>
+                {hasPaidOut && <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.paidOut')}</th>}
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.voided')}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">{t('cash.day.net')}</th>
               </tr>
@@ -175,6 +177,7 @@ function MethodTotals({ data }) {
                   <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums">{line.count}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums">{formatMoney(line.received, currency)}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-warning-ink">{Number(line.refunded) ? `−${formatMoney(absolute(line.refunded))}` : '—'}</td>
+                  {hasPaidOut && <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-warning-ink">{Number(line.paidOut) ? `−${formatMoney(absolute(line.paidOut))}` : '—'}</td>}
                   <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-ink-muted">{Number(line.voided) ? formatMoney(line.voided) : '—'}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-bold tabular-nums"><MoneyText value={line.net} currency={currency} block /></td>
                 </tr>
@@ -186,6 +189,7 @@ function MethodTotals({ data }) {
                 <td />
                 <td className="px-3 py-2.5 text-right font-bold tabular-nums"><MoneyText value={total.received} currency={currency} block /></td>
                 <td className="px-3 py-2.5 text-right font-bold tabular-nums text-warning-ink">{Number(total.refunded) ? `−${formatMoney(absolute(total.refunded))}` : '—'}</td>
+                {hasPaidOut && <td className="px-3 py-2.5 text-right font-bold tabular-nums text-warning-ink">{Number(total.paidOut) ? `−${formatMoney(absolute(total.paidOut))}` : '—'}</td>}
                 <td className="px-3 py-2.5 text-right tabular-nums text-ink-muted">{Number(total.voided) ? formatMoney(total.voided) : '—'}</td>
                 <td className="px-3 py-2.5 text-right text-base font-bold tabular-nums"><MoneyText value={total.net} currency={currency} block /></td>
               </tr>
@@ -240,8 +244,13 @@ function PendingPayments({ pending, currency, canDecide }) {
             <span className="tabular-nums">{formatMoney(absolute(row.folioAmount), currency)}</span>
             <span className="text-ink-muted">· {methodLabel(row.method)}</span>
             {row.stay && (
-              <Link className="text-info-ink underline-offset-2 hover:underline" to={folioPath(row.stay.id, row.folioId)}>
+              <Link className="text-info-ink underline-offset-2 hover:underline" to={row.folioLink}>
                 {t('cash.day.roomGuest', { room: row.stay.roomNumber ?? '—', guest: row.stay.guestName })}
+              </Link>
+            )}
+            {row.account && (
+              <Link className="text-info-ink underline-offset-2 hover:underline" to={row.folioLink}>
+                {row.account.code} · {row.account.name}
               </Link>
             )}
             {row.event && (

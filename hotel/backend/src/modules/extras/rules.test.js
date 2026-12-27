@@ -69,7 +69,7 @@ describe('odanın kime yazılabileceği', () => {
 
   it('içerideki misafir ve son 24 saatte ayrılanlar (çıkış ya da taşınma), en yeni önce, tekrarsız', () => {
     const stays = chargeableStays({
-      inHouse: { id: 'in' },
+      inHouse: [{ id: 'in' }, { id: 'mate' }],
       checkedOut: [
         { id: 'out-1', at: hoursAgo(2) },
         { id: 'out-old', at: hoursAgo(30) },
@@ -80,17 +80,18 @@ describe('odanın kime yazılabileceği', () => {
       ],
       now,
     });
-    assert.deepEqual(stays, { inHouseId: 'in', lateIds: ['moved', 'out-1'] });
+    assert.deepEqual(stays, { inHouseIds: ['in', 'mate'], lateIds: ['moved', 'out-1'] });
   });
 
   it('seçilen hedef odanın şimdiki durumuyla uyuşmazsa fiş yazılmaz', () => {
-    const stays = { inHouseId: 'in', lateIds: ['out-1'] };
+    const stays = { inHouseIds: ['in', 'mate'], lateIds: ['out-1'] };
+    assert.equal(chargeTargetError({ chargeTo: 'IN_HOUSE', reservationId: 'mate' }, stays), null, 'oda arkadaşına da yazılır');
     assert.equal(chargeTargetError({ chargeTo: 'IN_HOUSE', reservationId: 'in' }, stays), null);
     assert.match(chargeTargetError({ chargeTo: 'IN_HOUSE', reservationId: 'other' }, stays), /misafir değişmiş/);
-    assert.match(chargeTargetError({ chargeTo: 'IN_HOUSE', reservationId: 'in' }, { inHouseId: null, lateIds: [] }), /konaklayan misafir yok/);
+    assert.match(chargeTargetError({ chargeTo: 'IN_HOUSE', reservationId: 'in' }, { inHouseIds: [], lateIds: [] }), /konaklayan misafir yok/);
     assert.equal(chargeTargetError({ chargeTo: 'LATE', reservationId: 'out-1' }, stays), null);
     assert.match(chargeTargetError({ chargeTo: 'LATE', reservationId: 'in' }, stays), /geç kalem yazılamaz/);
-    assert.equal(chargeTargetError({ chargeTo: 'NONE' }, { inHouseId: null, lateIds: [] }), null);
+    assert.equal(chargeTargetError({ chargeTo: 'NONE' }, { inHouseIds: [], lateIds: [] }), null);
   });
 });
 

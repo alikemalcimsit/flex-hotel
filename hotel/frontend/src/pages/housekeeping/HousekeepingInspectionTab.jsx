@@ -10,6 +10,7 @@ import { taskTypeLabel } from '../../lib/housekeeping.js';
 import { HOUSEKEEPING_CHANNEL } from '../../lib/socket.js';
 import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { RoomDayBadges } from './RoomDayBadges.jsx';
 
 const OFFLINE_REFRESH_MS = 60_000;
 /** Kuyruğun bir seferde gösterilen kısmı; onaylandıkça sıradakiler gelir. */
@@ -79,11 +80,7 @@ export function HousekeepingInspectionTab() {
                   <span className="text-lg font-black">{task.room?.number ?? '—'}</span>
                   <Badge tone="neutral">{t('housekeeping.floorNumber', { floor: task.room?.floor ?? '—' })}</Badge>
                   <Badge tone="sky">{taskTypeLabel(task.type)}</Badge>
-                  {task.arrivalToday && (
-                    <Badge tone="info" dot>
-                      {t('housekeeping.tasks.arrivalToday')}
-                    </Badge>
-                  )}
+                  <RoomDayBadges day={task} />
                 </span>
                 <span className="mt-0.5 block text-sm text-ink-muted">
                   {t('housekeeping.inspection.cleanedBy', { name: task.completedBy?.name ?? '—', date: task.completedAt ? formatDate(task.completedAt) : '—' })}

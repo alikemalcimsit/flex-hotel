@@ -5,7 +5,7 @@ const COLUMNS = {
   RESERVATIONS: {
     confirmationCode: 'Confirmation code',
     status: ['Status', { PENDING: 'Pending', CONFIRMED: 'Confirmed', CHECKED_IN: 'Checked in', CHECKED_OUT: 'Checked out', CANCELLED: 'Cancelled', NO_SHOW: 'No-show' }],
-    source: ['Source', { UI: 'Front desk (walk-in)', PHONE: 'Phone', EMAIL: 'Email', AGENCY: 'Agency', WEBCHAT: 'Web chat', WHATSAPP: 'WhatsApp', WIDGET: 'Website', OTA: 'Online channel (OTA)', API: 'External system (API)', MIGRATION: 'Migrated from previous system' }],
+    source: ['Source', { UI: 'Front desk (in person)', WALK_IN: 'Walk-in (no booking)', PHONE: 'Phone', EMAIL: 'Email', AGENCY: 'Agency', WEBCHAT: 'Web chat', WHATSAPP: 'WhatsApp', WIDGET: 'Website', OTA: 'Online channel (OTA)', API: 'External system (API)', MIGRATION: 'Migrated from previous system' }],
     guestName: 'Guest',
     roomTypeName: 'Room type',
     roomNumber: 'Room',
@@ -22,6 +22,15 @@ const COLUMNS = {
     currency: 'Currency',
     createdAt: 'Created on',
     createdMonth: 'Created month',
+    marketSegment: [
+      'Market segment',
+      {
+        INDIVIDUAL: 'Individual', WALK_IN: 'Walk-in', CORPORATE: 'Corporate', TOUR: 'Tour / agency', GROUP: 'Group', CONGRESS: 'Congress / meeting',
+        ONLINE: 'Online', GOVERNMENT: 'Government', LONG_STAY: 'Long stay', COMPLIMENTARY: 'Complimentary', HOUSE_USE: 'House use', OTHER: 'Other',
+      },
+    ],
+    vipLevel: ['VIP level', { 1: 'VIP 1 (highest)', 2: 'VIP 2', 3: 'VIP 3' }],
+    voucherNo: 'Voucher no',
     cancelledAt: 'Cancelled on',
     cancellationFee: 'Cancellation fee',
   },
@@ -47,6 +56,7 @@ const COLUMNS = {
         APARTMENT: 'Apartment (dues / meter)',
         CLINIC: 'Clinic (session / consultation / transfer)',
         PHONE: 'Phone call (PBX)',
+        PLANNED_SERVICE: 'Planned service',
         MIGRATION: 'Balance carried over from previous system',
       },
     ],
@@ -79,7 +89,7 @@ const COLUMNS = {
   PAYMENTS: {
     businessDate: 'Business day',
     businessMonth: 'Month',
-    kind: ['Type', { PAYMENT: 'Payment', REFUND: 'Refund', REVERSAL: 'Reversal entry' }],
+    kind: ['Type', { PAYMENT: 'Payment', REFUND: 'Refund', REVERSAL: 'Reversal entry', PAID_OUT: 'Paid out for guest' }],
     status: ['Status', { PENDING: 'Awaiting approval', POSTED: 'Posted', DECLINED: 'Declined' }],
     method: ['Method', { CASH: 'Cash', CARD: 'Credit card', TRANSFER: 'Bank transfer / EFT', VIRTUAL_POS: 'Virtual POS', AGENCY: 'Agency / city ledger', VOUCHER: 'Voucher' }],
     source: ['Origin', { DESK: 'Front desk', ADVANCE: 'Advance payment', CHECK_IN_DEPOSIT: 'Check-in deposit' }],

@@ -112,11 +112,16 @@ export function SalesBoardPage() {
         title={t('agencies.sales.board.title')}
         description={t('agencies.sales.board.description')}
         actions={
-          canManage && (
-            <Button icon="plus" onClick={() => setCreating(true)}>
-              {t('agencies.sales.board.newLead')}
+          <>
+            <Button variant="outline" icon="users" onClick={() => navigate('/satis/kontak-kisiler')}>
+              {t('agencies.sales.contacts.title')}
             </Button>
-          )
+            {canManage && (
+              <Button icon="plus" onClick={() => setCreating(true)}>
+                {t('agencies.sales.board.newLead')}
+              </Button>
+            )}
+          </>
         }
       />
 

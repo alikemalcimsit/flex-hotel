@@ -1,3 +1,6 @@
+import { Prisma } from '@prisma/client';
+import { soldNightSql } from '../rooms/sql.js';
+
 /**
  * Bütçe gerçekleşeninin SQL'leri (modül 27). Rapor modülünün salt okunur
  * işleminde çalışır (`reports/queries.js` → `readOnly`).
@@ -5,9 +8,9 @@
  * Oda geliri, ek ücret, iptal geliri, satılan / satılabilir oda gelir
  * raporunun hesabından gelir (aynı tanımlar; rapor ile bütçe aynı ayın oda
  * gelirini hiçbir zaman farklı göstermez). Burada yalnızca raporun saymadığı
- * gelirler ve tahsilat var.
+ * gelirler, tahsilat ve kişi sayısı var.
  *
- * Index'ler: `FolioItem (hotelId, serviceDate)`, `Payment (hotelId,
+ * Index'ler: `ReservationNight (hotelId, date)`, `FolioItem (hotelId, serviceDate)`, `Payment (hotelId,
  * businessDate, postedAt, id)`.
  */
 
@@ -32,7 +35,8 @@ export function loadOtherRevenue(tx, hotelId, { year, businessDate, currency }) 
            SUM(i."netAmount") AS "amount"
     FROM "FolioItem" i
     LEFT JOIN "FolioItem" o ON o."id" = i."reversalOfId" AND o."hotelId" = ${hotelId}
-    JOIN "Reservation" r ON r."id" = i."reservationId" AND r."hotelId" = ${hotelId} AND r."currency" = ${currency}
+    -- Para birimi folyonundur; müşteri hesabının kaleminde konaklama yoktur (paket B).
+    JOIN "Folio" f ON f."id" = i."folioId" AND f."currency" = ${currency}
     CROSS JOIN LATERAL (
       SELECT CASE
         WHEN COALESCE(o."source", i."source") IN ('ROOM_NIGHT', 'EARLY_CHECK_IN', 'LATE_CHECK_OUT', 'CANCELLATION', 'NO_SHOW') THEN NULL
@@ -53,6 +57,32 @@ export function loadOtherRevenue(tx, hotelId, { year, businessDate, currency }) 
       AND i."deletedAt" IS NULL
       AND c.item IS NOT NULL
     GROUP BY 1, 2`;
+}
+
+/**
+ * Konaklayan kişi (geceleme), ay ay: satılan her gecenin yetişkin + çocuk sayısı. Oda arkadaşlarının her biri kendi
+ * kişisini sayar. Satılan gece kuralı gelir raporununkiyle aynı; yalnızca kapanmış geceler.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {string} hotelId
+ * @param {{ year: number, businessDate: string }} input
+ * @returns {Promise<Array<{ month: number, guests: number }>>}
+ */
+export function loadGuestNights(tx, hotelId, { year, businessDate }) {
+  const businessDay = Prisma.sql`${businessDate}::timestamp`;
+  return tx.$queryRaw`
+    SELECT EXTRACT(MONTH FROM n."date")::int AS "month",
+           SUM(r."adults" + r."children")::int AS "guests"
+    FROM "ReservationNight" n
+    JOIN "Reservation" r ON r."id" = n."reservationId" AND r."hotelId" = ${hotelId}
+    WHERE n."hotelId" = ${hotelId}
+      AND n."date" >= ${`${year}-01-01`}::timestamp
+      AND n."date" < ${`${year + 1}-01-01`}::timestamp
+      AND n."date" < ${businessDay}
+      AND n."deletedAt" IS NULL
+      AND r."deletedAt" IS NULL
+      AND ${soldNightSql(businessDay)}
+    GROUP BY 1`;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { toDecimal, toIsoDay } from '@hotelos/core';
-import { REPORT_LAST_YEAR_OFFSET_DAYS, REPORT_MAX_FUTURE_DAYS, RESERVATION_SOURCE_LABELS, shiftDay } from '@hotelos/hotel-contracts';
+import { REPORT_LAST_YEAR_OFFSET_DAYS, REPORT_MAX_FUTURE_DAYS, MARKET_SEGMENT_LABELS, RESERVATION_SOURCE_LABELS, shiftDay } from '@hotelos/hotel-contracts';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { ValidationError } from '../../lib/errors.js';
 import { createReadCache } from '../../lib/read-cache.js';
@@ -53,7 +53,7 @@ async function loadPeriod(tx, hotelId, { from, to, businessDate, currency, inclu
   const liveDays = daysBetween(from, to).filter((day) => !statDays.has(day));
   const live = (rows) => rows.filter((row) => !statDays.has(row.day));
   const nightRows = [
-    ...statRows.map((row) => ({ day: row.day, roomTypeId: row.roomTypeId, source: row.source, currency: row.currency, sold: row.sold, gross: 0 })),
+    ...statRows.map((row) => ({ day: row.day, roomTypeId: row.roomTypeId, source: row.source, marketSegment: row.marketSegment, currency: row.currency, sold: row.sold, gross: 0 })),
     ...(liveDays.length ? live(await loadNights(tx, hotelId, liveDays[0], liveDays.at(-1), businessDate)) : []),
   ];
   const postedRows = [
@@ -82,7 +82,7 @@ async function loadPeriod(tx, hotelId, { from, to, businessDate, currency, inclu
       nights: nights.map((row) => ({ day: row.day, key: row[field], sold: row.sold, gross: row.gross })),
       posted: posted.map((row) => ({ day: row.day, key: row[field], room: row.room })),
     });
-  return { totals, roomTypes: byKey('roomTypeId'), sources: byKey('source'), otherCurrencyNights };
+  return { totals, roomTypes: byKey('roomTypeId'), sources: byKey('source'), segments: byKey('marketSegment'), otherCurrencyNights };
 }
 
 /**
@@ -142,6 +142,7 @@ export async function computeRevenueReport(hotelId, { from, to, groupBy, busines
     breakdowns: {
       roomType: breakdownRows({ current: current.roomTypes, lastYear: lastYear.roomTypes, label: (key) => typeLabel.get(key) ?? 'Silinmiş oda tipi' }),
       source: breakdownRows({ current: current.sources, lastYear: lastYear.sources, label: (key) => RESERVATION_SOURCE_LABELS[key] ?? key }),
+      marketSegment: breakdownRows({ current: current.segments, lastYear: lastYear.segments, label: (key) => MARKET_SEGMENT_LABELS[key] ?? key }),
     },
     otherCurrencyNights: current.otherCurrencyNights,
     generatedAt: new Date().toISOString(),

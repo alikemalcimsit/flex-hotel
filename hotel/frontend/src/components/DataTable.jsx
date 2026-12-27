@@ -1,6 +1,9 @@
 import { Alert, Button, EmptyState, Icon, Spinner } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
 
+/** Dar ekranda tablo yana kayarken satırın asıl düğmesi gözden kaybolmasın (telefonda kaymaya bırakılır; yer yok). */
+const STICKY_ACTIONS = 'lg:sticky lg:right-0 lg:bg-clip-padding lg:shadow-[-10px_0_12px_-12px_rgba(0,0,0,0.35)]';
+
 /**
  * Liste ekranlarının ortak tablosu — Spark Admin'in tablo kartı: kartın
  * içinde soluk başlık satırı, ince ayraçlar, altta sayfalama şeridi.
@@ -21,6 +24,7 @@ import { useT } from '../i18n/index.jsx';
  *   emptyTitle?: string,
  *   emptyHint?: string,
  *   rowActions?: (row: any) => React.ReactNode,
+ *   stickyActions?: boolean,
  * }} props
  */
 export function DataTable({
@@ -35,6 +39,7 @@ export function DataTable({
   emptyTitle,
   emptyHint,
   rowActions,
+  stickyActions = false,
 }) {
   const t = useT();
   const columnCount = columns.length + (rowActions ? 1 : 0);
@@ -57,7 +62,7 @@ export function DataTable({
                 </th>
               ))}
               {rowActions && (
-                <th scope="col" className="px-5 py-3.5 text-right font-bold">
+                <th scope="col" className={`px-5 py-3.5 text-right font-bold ${stickyActions ? `${STICKY_ACTIONS} lg:bg-surface-muted` : ''}`}>
                   {t('components.dataTable.actions')}
                 </th>
               )}
@@ -104,13 +109,15 @@ export function DataTable({
             {!isLoading &&
               !error &&
               rows.map((row) => (
-                <tr key={row.id} className="transition-colors duration-150 hover:bg-surface-muted">
+                <tr key={row.id} className="group transition-colors duration-150 hover:bg-surface-muted">
                   {columns.map((column) => (
                     <td key={column.key} className={`px-5 py-4 align-middle text-ink ${column.className ?? ''}`}>
                       {column.render ? column.render(row) : row[column.key]}
                     </td>
                   ))}
-                  {rowActions && <td className="px-5 py-4 text-right align-middle">{rowActions(row)}</td>}
+                  {rowActions && (
+                    <td className={`px-5 py-4 text-right align-middle ${stickyActions ? `${STICKY_ACTIONS} transition-colors duration-150 lg:bg-surface lg:group-hover:bg-surface-muted` : ''}`}>{rowActions(row)}</td>
+                  )}
                 </tr>
               ))}
           </tbody>

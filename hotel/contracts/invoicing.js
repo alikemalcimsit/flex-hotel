@@ -648,6 +648,9 @@ export const invoiceDraftCreateSchema = z.discriminatedUnion(
   { error: 'Fatura kaynağı seçin' },
 );
 
+/** Taslağın alıcısına misafirin kayıtlı adresini yaz (107, paket C). */
+export const invoiceGuestAddressSchema = z.object({ expectedUpdatedAt, addressId: uuidField('Geçersiz adres') });
+
 /** Taslağı düzenle: alıcı, not; serbest faturada ve iptal bedeli faturasında satırlar. */
 export const invoiceDraftUpdateSchema = z.object({
   expectedUpdatedAt,

@@ -25,7 +25,7 @@ export async function chargePostingStatus(hotelId, eventIds) {
   const [items, tasks] = await Promise.all([
     prisma.folioItem.findMany({
       where: { hotelId, sourceKey: { in: ids.map((id) => `evt:${id}:0`) } },
-      select: { sourceKey: true, folioId: true, folio: { select: { reservationId: true } } },
+      select: { sourceKey: true, folioId: true, folio: { select: { reservationId: true, houseAccountId: true } } },
     }),
     prisma.$queryRaw`
       SELECT t."id", t."originalEvent"->>'id' AS "eventId"
@@ -36,7 +36,7 @@ export async function chargePostingStatus(hotelId, eventIds) {
   for (const task of tasks) result.set(task.eventId, { status: 'MANUAL', taskId: task.id });
   for (const item of items) {
     const eventId = item.sourceKey.slice('evt:'.length, -':0'.length);
-    result.set(eventId, { status: 'POSTED', folioId: item.folioId, reservationId: item.folio.reservationId });
+    result.set(eventId, { status: 'POSTED', folioId: item.folioId, ...item.folio });
   }
   return result;
 }

@@ -89,9 +89,11 @@ export function MoveRoomDialog({ reservation, isMoving, onPick, onClose }) {
 
       {inHouse && (
         <Alert tone="warning" className="mb-5" title={t('roomPlan.moveRoom.inHouseTitle')}>
-          {richText(t('roomPlan.moveRoom.inHouseBody', { room: reservation.room?.number }), {
-            dirty: <strong>{t('roomPlan.moveRoom.dirty')}</strong>,
-          })}
+          {reservation.sharers?.length
+            ? t('stay.share.moveInHouse', { names: reservation.sharers.join(', '), room: reservation.room?.number })
+            : richText(t('roomPlan.moveRoom.inHouseBody', { room: reservation.room?.number }), {
+                dirty: <strong>{t('roomPlan.moveRoom.dirty')}</strong>,
+              })}
         </Alert>
       )}
 

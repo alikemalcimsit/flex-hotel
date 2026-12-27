@@ -1,13 +1,22 @@
 import { listQuerySchema } from './fields.js';
 import { documentReadSchema, optionalIdentityShape, refineOptionalIdentity } from './front-desk.js';
 import { z } from './locale.js';
+import {
+  GUEST_STANDINGS,
+  MAX_PROBLEM_REASON_LENGTH,
+  countryField,
+  guestLanguageField,
+  guestMembershipsField,
+  splitStandingTags,
+  vipLevelField,
+} from './stay-profile.js';
 
 /**
  * CRM & misafir kartı sözleşmeleri (modül 22).
  *
  * Misafirin tek profili: iletişim, kimlik, tercihler (kategori + değer +
- * kaynak + güven), etiketler (VIP / sorunlu), notlar; mükerrer kayıtlar
- * `mergeGuests` ile birleşir.
+ * kaynak + güven), VIP seviyesi, sorunlu işareti (sebebiyle), etiketler, notlar;
+ * mükerrer kayıtlar `mergeGuests` ile birleşir.
  */
 
 /* ─────────────── Tercih (Prisma enum'larıyla birebir) ─────────────── */
@@ -34,8 +43,8 @@ export const PREFERENCE_CONFIDENCE_LABELS = Object.freeze({ LOW: 'Düşük', MED
 // ALLERGY tercihinin değerleri modül 43'ün alerjen kodlarını kullanır
 // (`ALLERGENS` / `ALLERGEN_LABELS`, recipes.js) — burada yeniden tanımlanmaz.
 
-/** Önerilen etiketler (serbest etiket de girilebilir). */
-export const SUGGESTED_GUEST_TAGS = Object.freeze(['VIP', 'Sorunlu', 'Sadık', 'Kurumsal', 'Balayı', 'Engelli erişimi']);
+/** Önerilen etiketler (serbest etiket de girilebilir). VIP ve sorunlu etiket değil, kendi alanı olan işaretlerdir. */
+export const SUGGESTED_GUEST_TAGS = Object.freeze(['Sadık', 'Kurumsal', 'Balayı', 'Engelli erişimi']);
 
 /* ─────────────── Şemalar ─────────────── */
 
@@ -63,9 +72,27 @@ export const guestCardUpdateSchema = z
     ...optionalIdentityShape,
     documentRead: documentReadSchema.nullish(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+    /** Geldiği ülke: uyruktan farklı olabilir. */
+    residenceCountry: countryField('Geldiği ülke'),
+    language: guestLanguageField,
+    vipLevel: vipLevelField,
+    memberships: guestMembershipsField.optional(),
+    /** Sorunlu işareti: sebebiyle konur, `null` kaldırır, gönderilmezse değişmez. */
+    problem: z
+      .object({
+        reason: z
+          .string({ error: 'Ne olduğunu yazın' })
+          .trim()
+          .min(1, 'Ne olduğunu yazın')
+          .max(MAX_PROBLEM_REASON_LENGTH, `Açıklama en fazla ${MAX_PROBLEM_REASON_LENGTH} karakter`),
+      })
+      .nullish(),
   })
   .superRefine((value, ctx) => {
     refineOptionalIdentity(value, ctx);
+    const standing = splitStandingTags(value.tags);
+    if (standing.vip) ctx.addIssue({ code: 'custom', path: ['tags'], message: 'VIP etiketle değil, VIP seviyesi seçilerek verilir' });
+    if (standing.problem) ctx.addIssue({ code: 'custom', path: ['tags'], message: '"Sorunlu" etiketle değil, sebebi yazılarak işaretlenir' });
     if (value.documentRead && !value.idNumber) ctx.addIssue({ code: 'custom', path: ['documentRead'], message: 'Okunan belgenin numarası boş bırakılamaz' });
   });
 
@@ -107,7 +134,11 @@ export const mergeGuestsSchema = z.object({
     .optional(),
 }).refine((v) => v.sourceId !== v.targetId, { message: 'Bir kaydı kendisiyle birleştiremezsiniz', path: ['sourceId'] });
 
+/** Listenin misafir türü süzgeci: işaretler ve kontak kişi (paket C). */
+export const GUEST_LIST_FILTERS = Object.freeze([...GUEST_STANDINGS, 'CONTACT_PERSON']);
+
 export const guestListQuerySchema = listQuerySchema.extend({
   q: z.string().trim().max(120).optional(),
   tag: z.string().trim().max(40).optional(),
+  standing: z.enum(GUEST_LIST_FILTERS, { error: 'Geçersiz misafir türü' }).optional(),
 });

@@ -188,6 +188,7 @@ export function RoomServicePage() {
             {when === 'later' && <Input label={t('rs.at')} type="datetime-local" value={deliverAt} onChange={(event) => setDeliverAt(event.target.value)} />}
             <Input label={t('rs.covers')} inputMode="numeric" value={covers} onChange={(event) => setCovers(event.target.value.replace(/\D/g, '').slice(0, 2))} />
             <Textarea label={`${t('rs.note')} (${t('common.optional')})`} rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} />
+            {data.payAtDoor && <Alert tone="info">{t('rs.payAtDoor')}</Alert>}
             {openOrders >= data.maxActiveOrders && <Alert tone="info">{t('rs.limit', { count: data.maxActiveOrders })}</Alert>}
             {status && <Alert tone={status.tone}>{status.text}</Alert>}
             <Button type="button" icon="send" onClick={submit} disabled={sending || !lines.length || openOrders >= data.maxActiveOrders}>

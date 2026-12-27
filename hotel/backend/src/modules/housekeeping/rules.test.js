@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildFloorMap, buildStayoverPlan, isCleaningTask, summarizeTasks } from './rules.js';
+import { buildFloorMap, buildRoomDays, buildStayoverPlan, isCleaningTask, roomDayOf, summarizeTasks } from './rules.js';
 
 const DAY = new Date('2026-10-28T00:00:00Z');
 const TOMORROW = new Date('2026-10-29T00:00:00Z');
@@ -56,7 +56,7 @@ describe('kat haritası', () => {
   ];
 
   it('katlara göre gruplar, kat ve oda numarasına göre sıralar', () => {
-    const map = buildFloorMap(rooms, new Map(), new Set(), new Set(), new Set());
+    const map = buildFloorMap(rooms, new Map(), new Map(), new Set());
     assert.deepEqual(map.map((f) => f.floor), [1, 2]);
     assert.deepEqual(map[0].rooms.map((r) => r.number), ['101', '102']);
   });
@@ -68,8 +68,7 @@ describe('kat haritası', () => {
         { id: 'y', number: '9', floor: 1, occupancy: 'VACANT', housekeepingStatus: 'CLEAN' },
       ],
       new Map(),
-      new Set(),
-      new Set(),
+      new Map(),
       new Set(),
     );
     assert.deepEqual(map[0].rooms.map((r) => r.number), ['9', '10']);
@@ -77,7 +76,11 @@ describe('kat haritası', () => {
 
   it('açık görev, giriş / çıkış ve arıza işaretleri kutuya iliştirilir', () => {
     const openTask = { id: 't1', type: 'CHECKOUT_CLEAN', status: 'PENDING', priority: 2, assignedTo: null, issue: false };
-    const map = buildFloorMap(rooms, new Map([['a', openTask]]), new Set(['b']), new Set(['a']), new Set(['c']));
+    const days = buildRoomDays({
+      arrivals: [{ roomId: 'b', time: '14:30', vipLevel: null }],
+      inHouse: [{ roomId: 'a', departsToday: true, time: '10:00', vipLevel: 2 }],
+    });
+    const map = buildFloorMap(rooms, new Map([['a', openTask]]), days, new Set(['c']));
     const byId = new Map(map.flatMap((f) => f.rooms).map((r) => [r.id, r]));
 
     assert.equal(byId.get('a').openTask.id, 't1');
@@ -85,6 +88,32 @@ describe('kat haritası', () => {
     assert.equal(byId.get('b').arrivalToday, true);
     assert.equal(byId.get('c').blocked, true);
     assert.equal(byId.get('b').openTask, null);
+    assert.equal(byId.get('b').arrivalTime, '14:30');
+    assert.equal(byId.get('a').departureTime, '10:00');
+    assert.equal(byId.get('a').vipLevel, 2);
+    assert.deepEqual([byId.get('c').arrivalToday, byId.get('c').arrivalTime, byId.get('c').vipLevel], [false, null, null]);
+  });
+});
+
+describe('odanın bugünü (giriş / çıkış saati, VIP)', () => {
+  it('aynı odadan çıkan ve gelen birlikte işlenir, VIP seviyesinde üstünü geçerlidir', () => {
+    const days = buildRoomDays({
+      arrivals: [{ roomId: 'a', time: '16:00', vipLevel: 1 }],
+      inHouse: [{ roomId: 'a', departsToday: true, time: '11:00', vipLevel: 3 }],
+    });
+    assert.deepEqual(days.get('a'), { arrivalToday: true, arrivalTime: '16:00', departureToday: true, departureTime: '11:00', vipLevel: 1 });
+  });
+
+  it('konaklaması süren VIP odada çıkış işareti ve saati yoktur', () => {
+    const days = buildRoomDays({ arrivals: [], inHouse: [{ roomId: 'a', departsToday: false, time: '11:00', vipLevel: 2 }] });
+    assert.deepEqual(days.get('a'), { arrivalToday: false, arrivalTime: null, departureToday: false, departureTime: null, vipLevel: 2 });
+  });
+
+  it('odasız konaklama sayılmaz, bilgisi olmayan oda boş döner', () => {
+    const days = buildRoomDays({ arrivals: [{ roomId: null, time: '12:00', vipLevel: 1 }], inHouse: [] });
+    assert.equal(days.size, 0);
+    assert.equal(roomDayOf(days, 'x').arrivalToday, false);
+    assert.equal(roomDayOf(undefined, 'x').vipLevel, null);
   });
 });
 

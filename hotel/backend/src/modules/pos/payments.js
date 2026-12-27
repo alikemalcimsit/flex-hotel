@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { currentActor, toDecimal, toMoneyString } from '@hotelos/core';
-import { PAYMENT_KIND_LABELS, PAYMENT_METHOD_LABELS, TAX_APPLIES_TO_LABELS, paymentVoidError } from '@hotelos/hotel-contracts';
+import { PAYMENT_KIND_LABELS, PAYMENT_METHOD_LABELS, TAX_APPLIES_TO_LABELS, houseAccountPostError, paymentVoidError } from '@hotelos/hotel-contracts';
 import { prismaUnfiltered } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
-import { lockPosShifts, lockReservations } from '../../lib/locks.js';
+import { lockHouseAccounts, lockPosShifts, lockReservations } from '../../lib/locks.js';
 import { MATCH_NOTHING, matchGuestIds, matchRoomIdsByNumber, searchTokens } from '../../lib/search.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { requestApproval } from '../approvals/service.js';
+import { CHARGE_BLOCK_SELECT, assertChargesAllowed } from '../folios/stay-extras.js';
 import { needsLargePaymentApproval } from '../payments/rules.js';
 import { guestFullName } from '../reservations/guests.js';
 import { alertRequester, closeIfSettled, getCheck, lockedCheck, pendingState } from './checks.js';
@@ -28,8 +29,10 @@ import { computeCheckTotals, dateOnly, day, hotelContext, iso, money, prisma, re
  * - **Odaya yaz:** içerideki misafirin folyosuna `fnb.order.charged` olayı; folyo aktörü
  *   işler (olay iki kez gelse de tek yazılır). Folyo kalemleri vergi kategorisi başınadır ve
  *   folyonun vergi motoruyla toplamı odaya yazılan tutara birebir eşittir (`roomChargeItems`).
+ *   Harcamaya kapatılmış odaya yazılmaz. Otelde kalmayan müşterinin **hesabına** da aynı yolla
+ *   yazılır (paket B, müşteri hesabı).
  * - İstek kimliği satırın anahtarıdır; aynı istek ikinci kez tahsil / yazılmaz.
- * - Kilit sırası: vardiya → adisyon → rezervasyon. Ödeme toplamı aynı transaction'da
+ * - Kilit sırası: vardiya → adisyon → rezervasyon ya da müşteri hesabı. Ödeme toplamı aynı transaction'da
  *   satırlardan yeniden yazılır; bakiye sıfırlanınca adisyon kapanır.
  */
 
@@ -352,12 +355,15 @@ export async function inHouseStays(hotelId, { search }) {
       checkOut: true,
       adults: true,
       children: true,
+      ...CHARGE_BLOCK_SELECT,
       room: { select: { number: true } },
       guest: { select: { firstName: true, lastName: true } },
     },
   });
   return {
     stays: rows.map((row) => ({
+      /** Harcamaya kapalıysa sebebi (garson masadayken söylesin); açıksa `null`. */
+      chargesBlocked: row.chargesBlockedAt ? row.chargesBlockedReason : null,
       id: row.id,
       confirmationCode: row.confirmationCode,
       roomNumber: row.room.number,
@@ -370,14 +376,14 @@ export async function inHouseStays(hotelId, { search }) {
 }
 
 /**
- * Adisyonu (ya da bir kısmını) içerideki misafirin folyosuna yazar. Satış noktası odaya
+ * Adisyonu (ya da bir kısmını) içerideki misafirin folyosuna ya da müşteri hesabına yazar. Satış noktası odaya
  * yazmaya açık olmalı, konaklama içeride ve odalı olmalı. Folyo kalemleri vergi kategorisi
  * başına (folyo toplamı tutara birebir); tutar vergi yuvarlaması yüzünden birebir
  * yazılamıyorsa en yakın iki tutar önerilir.
  *
  * @param {string} hotelId
  * @param {string} checkId
- * @param {{ requestId: string, reservationId: string, amount: string }} input
+ * @param {{ requestId: string, reservationId?: string | null, houseAccountId?: string | null, amount: string }} input ikisinden biri
  */
 export async function chargeToRoom(hotelId, checkId, input) {
   const { hotel, today } = await hotelContext(hotelId);
@@ -394,7 +400,7 @@ export async function chargeToRoom(hotelId, checkId, input) {
       if (await replay()) return;
       await assertRoomServiceSettlable(tx, checkId);
       await assertDeliverySettlable(tx, checkId);
-      await postRoomCharge(tx, stage, { hotelId, hotel, today, check, reservationId: input.reservationId, amount: input.amount, sourceKey });
+      await postRoomCharge(tx, stage, { hotelId, hotel, today, check, reservationId: input.reservationId ?? null, houseAccountId: input.houseAccountId ?? null, amount: input.amount, sourceKey });
     });
   } catch (error) {
     rethrowPrismaError(error, { uniqueMessage: 'Bu işlem az önce kaydedildi; ekranı yenileyin.' });
@@ -403,30 +409,51 @@ export async function chargeToRoom(hotelId, checkId, input) {
 }
 
 /**
- * Tutarı içerideki misafirin folyosuna yazar (adisyon kilitliyken; restoranın "odaya yaz"ı ve oda servisi
- * teslimde kalanın yazılması): satış noktası odaya yazmaya açık, onay bekleyen iş yok, konaklama içeride ve odalı.
- * Toplamlar kalemlerden yeniden hesaplanır; folyo kalemleri vergi kategorisi başına ve toplamı tutara birebir
- * (yazılamayan tutara en yakın iki öneri). Rezervasyon adisyondan sonra kilitlenir.
+ * Harcamanın yazılacağı yer: içerideki, odalı ve harcamaya açık konaklama ya da kullanımdaki müşteri hesabı (kilitlenir).
  *
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
- * @param {Function} stage
- * @param {{ hotelId: string, hotel: any, today: string, check: any, reservationId: string, amount: string, sourceKey: string, label?: string, field?: string }} context
- *   `label`: folyoda kalemin adı (verilmezse satış noktası ve masa); `field`: hata alanı (ekranın girdisi)
+ * @param {{ hotelId: string, reservationId: string | null, houseAccountId: string | null, field: string }} input
+ * @returns {Promise<{ reservationId: string | null, houseAccountId: string | null, place: string, name: string, audit: object }>}
  */
-export async function postRoomCharge(tx, stage, { hotelId, hotel, today, check, reservationId, amount, sourceKey, label = null, field = 'amount' }) {
-  const actor = currentActor();
-  const checkId = check.id;
-  if (!check.outlet.allowRoomCharge) throw new ConflictError(`${check.outlet.name} odaya yazmaya kapalı; ödemeyi nakit / kartla alın.`, 'ROOM_CHARGE_DISABLED');
-  const pending = await pendingState(tx, checkId);
-  if (pending.adjustments || pending.payments || pending.voids) throw new ConflictError('Onay bekleyen düzeltme ya da ödeme var; karar gelmeden odaya yazılmaz.', 'PENDING_APPROVAL');
-
+async function chargeTarget(tx, { hotelId, reservationId, houseAccountId, field }) {
+  if (houseAccountId) {
+    if (!(await lockHouseAccounts(tx, hotelId, [houseAccountId])).has(houseAccountId)) throw new ValidationError('Müşteri hesabı bulunamadı', { field: 'houseAccountId' });
+    const account = await tx.houseAccount.findFirst({ where: { id: houseAccountId, hotelId }, select: { code: true, name: true, isActive: true } });
+    const blocked = houseAccountPostError(account);
+    if (blocked) throw new ValidationError(blocked, { field: 'houseAccountId' });
+    return { reservationId: null, houseAccountId, place: account.code, name: account.name, audit: { account: account.code, guest: account.name } };
+  }
   await lockReservations(tx, hotelId, [reservationId]);
   const stay = await tx.reservation.findFirst({
     where: { id: reservationId, hotelId },
-    select: { id: true, status: true, confirmationCode: true, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } },
+    select: { id: true, status: true, confirmationCode: true, ...CHARGE_BLOCK_SELECT, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } },
   });
   if (!stay) throw new ValidationError('Konaklama bulunamadı', { field: 'reservationId' });
-  if (stay.status !== 'CHECKED_IN' || !stay.room) throw new ValidationError('Misafir içeride değil (giriş yapılmamış ya da çıkış yapmış); odaya yazılamaz.', { field: field === 'amount' ? 'reservationId' : field });
+  const stayField = field === 'amount' ? 'reservationId' : field;
+  if (stay.status !== 'CHECKED_IN' || !stay.room) throw new ValidationError('Misafir içeride değil (giriş yapılmamış ya da çıkış yapmış); odaya yazılamaz.', { field: stayField });
+  assertChargesAllowed(stay, stayField);
+  const name = guestFullName(stay.guest);
+  return { reservationId: stay.id, houseAccountId: null, place: stay.room.number, name, audit: { room: stay.room.number, guest: name, reservation: stay.confirmationCode } };
+}
+
+/**
+ * Tutarı içerideki misafirin folyosuna ya da müşteri hesabına yazar (adisyon kilitliyken; restoranın "odaya yaz"ı ve oda servisi
+ * teslimde kalanın yazılması): satış noktası odaya yazmaya açık, onay bekleyen iş yok, konaklama içeride ve odalı.
+ * Toplamlar kalemlerden yeniden hesaplanır; folyo kalemleri vergi kategorisi başına ve toplamı tutara birebir
+ * (yazılamayan tutara en yakın iki öneri). Rezervasyon / hesap adisyondan sonra kilitlenir.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {Function} stage
+ * @param {{ hotelId: string, hotel: any, today: string, check: any, reservationId?: string | null, houseAccountId?: string | null, amount: string, sourceKey: string, label?: string, field?: string }} context
+ *   `label`: folyoda kalemin adı (verilmezse satış noktası ve masa); `field`: hata alanı (ekranın girdisi)
+ */
+export async function postRoomCharge(tx, stage, { hotelId, hotel, today, check, reservationId = null, houseAccountId = null, amount, sourceKey, label = null, field = 'amount' }) {
+  const actor = currentActor();
+  const checkId = check.id;
+  if (!check.outlet.allowRoomCharge) throw new ConflictError(`${check.outlet.name} ${houseAccountId ? 'hesaba' : 'odaya'} yazmaya kapalı; ödemeyi nakit / kartla alın.`, 'ROOM_CHARGE_DISABLED');
+  const pending = await pendingState(tx, checkId);
+  if (pending.adjustments || pending.payments || pending.voids) throw new ConflictError('Onay bekleyen düzeltme ya da ödeme var; karar gelmeden odaya ya da hesaba yazılmaz.', 'PENDING_APPROVAL');
+  const target = await chargeTarget(tx, { hotelId, reservationId, houseAccountId, field });
 
   // Toplamlar kalemlerden yeniden hesaplanır (vergi ayarı bu arada değiştiyse adisyon güncellenir); ödeme toplamı güncel satırdan.
   const current = await tx.posCheck.findFirst({ where: { id: checkId }, select: { grandTotal: true, paidTotal: true, roomChargeTotal: true } });
@@ -450,7 +477,8 @@ export async function postRoomCharge(tx, stage, { hotelId, hotel, today, check, 
   const place = label ?? `${check.outlet.name}${check.table ? ` masa ${check.table.name}` : ''}`;
   const event = await stage('fnb.order.charged', {
     hotelId,
-    reservationId: stay.id,
+    reservationId: target.reservationId,
+    houseAccountId: target.houseAccountId,
     roomId: null,
     reference: check.number,
     items: plan.items.map((item) => ({
@@ -460,14 +488,15 @@ export async function postRoomCharge(tx, stage, { hotelId, hotel, today, check, 
       taxCategory: item.taxCategory,
     })),
   });
-  const guestName = guestFullName(stay.guest);
   const charge = await tx.posRoomCharge.create({
     data: {
       hotelId,
       checkId,
-      reservationId: stay.id,
-      roomNumber: stay.room.number,
-      guestName,
+      reservationId: target.reservationId,
+      houseAccountId: target.houseAccountId,
+      // Hesapta oda numarası yerine hesap numarası durur (fiş ve liste aynı sütunu gösterir).
+      roomNumber: target.place,
+      guestName: target.name,
       amount: toMoneyString(amount),
       eventId: event.id,
       sourceKey,
@@ -481,7 +510,7 @@ export async function postRoomCharge(tx, stage, { hotelId, hotel, today, check, 
     entity: 'PosRoomCharge',
     entityId: charge.id,
     action: 'CREATE',
-    after: { check: check.number, room: stay.room.number, guest: guestName, reservation: stay.confirmationCode, amount: toMoneyString(amount), items: plan.items, eventId: event.id },
+    after: { check: check.number, ...target.audit, amount: toMoneyString(amount), items: plan.items, eventId: event.id },
   });
   await recomputeCheckPayments(tx, checkId);
   await closeIfSettled(tx, stage, { hotelId, checkId, today });

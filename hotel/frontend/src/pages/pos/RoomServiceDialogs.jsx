@@ -201,7 +201,9 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
   }
 
   const balance = order.check?.balance ?? '0.00';
-  const canCharge = order.stayActive && chargeRemainder;
+  // Harcamaya kapalı odada kalan folyoya yazılamaz (paket B): tamamı kapıda ödenir.
+  const chargeable = order.stayActive && !order.chargesBlocked;
+  const canCharge = chargeable && chargeRemainder;
   const preview = deliveryPreview({ balance, payments, chargeRemainder: canCharge });
   const cash = payments.find((payment) => payment.method === 'CASH');
   const change = cash && tendered ? changeDue(tendered, cash.amount || '0') : null;
@@ -235,7 +237,8 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
         <strong className="tabular-nums text-ink">{formatMoney(balance, order.currency)}</strong>
       </p>
       {!order.stayActive && <Alert tone="warning" title={t('pos.rsDialogs.stayEnded')}>{t('pos.rsDialogs.stayEndedHint')}</Alert>}
-      {payments.length === 0 && Number(balance) > 0 && <p className="text-sm">{t('pos.rsDialogs.allToFolio')}</p>}
+      {order.stayActive && order.chargesBlocked && <Alert tone="warning" title={t('pos.rsDialogs.blocked')}>{t('pos.rsDialogs.blockedHint', { reason: order.chargesBlocked })}</Alert>}
+      {payments.length === 0 && Number(balance) > 0 && chargeable && <p className="text-sm">{t('pos.rsDialogs.allToFolio')}</p>}
       {payments.map((payment, index) => (
         <div key={payment.key} className="grid grid-cols-1 gap-2 rounded-item border border-line p-3 sm:grid-cols-[auto_1fr_1fr_auto] sm:items-end">
           <ChoiceChips label={t('pos.deliveryDialogs.paymentNo', { number: index + 1 })} required options={methodOptions} value={payment.method} onChange={(method) => setPayments((current) => current.map((row, at) => (at === index ? { ...row, method } : row)))} disabled={busy} />
@@ -262,7 +265,7 @@ export function DeliverDialog({ order: card, onClose, onDone }) {
       )}
       {cash && <Input label={t('pos.checkDialogs.tendered')} name="rs-pay-tendered" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} error={errors.tendered} disabled={busy} />}
       {change !== null && <p className="rounded-item bg-success-soft px-3 py-2 text-sm font-semibold text-success-ink">{t('pos.checkDialogs.change')} {formatMoney(change, order.currency)}</p>}
-      {Number(preview.remainder) > 0 && order.stayActive && (
+      {Number(preview.remainder) > 0 && chargeable && (
         <Switch label={t('pos.rsDialogs.chargeRemainder', { amount: formatMoney(preview.remainder, order.currency) })} showLabel checked={chargeRemainder} onChange={setChargeRemainder} disabled={busy} />
       )}
       <div className="rounded-item bg-surface-muted p-3 text-sm">

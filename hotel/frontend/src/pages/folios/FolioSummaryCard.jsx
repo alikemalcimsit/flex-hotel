@@ -36,7 +36,8 @@ export function FolioSummaryCard({ reservationId }) {
   const query = useQuery({ queryKey: folioKeys.stay(reservationId), queryFn: () => api(`/folios/stays/${reservationId}`) });
 
   const data = query.data;
-  const openFolios = data?.folios.filter((folio) => folio.status === 'OPEN') ?? [];
+  // Acentenin penceresi sayılmaz (paket A): onu misafir ödemez, çıkışta carisine geçer.
+  const openFolios = data?.folios.filter((folio) => folio.status === 'OPEN' && !folio.payerAgencyId) ?? [];
   const advance = data ? ADVANCE_STATUSES.includes(data.stay.status) : false;
   // Birden fazla açık pencerede ödeme folyo ekranından ilgili pencereye alınır (sunucu da folyo ister).
   const canPay =
@@ -82,6 +83,9 @@ export function FolioSummaryCard({ reservationId }) {
             </li>
           ))}
         </ul>
+      )}
+      {data?.stay.chargesBlocked && (
+        <p className="mt-2 text-xs font-semibold text-warning-ink">{t('folio.block.activeTitle', { reason: data.stay.chargesBlocked.reason })}</p>
       )}
       {data?.roomCharges.nights > 0 && (
         <p className="mt-2 text-xs text-warning-ink">

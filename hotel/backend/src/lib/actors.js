@@ -56,7 +56,7 @@ import {
 } from '../modules/housekeeping/service.js';
 import { changeRequestStatus } from '../modules/guest-requests/service.js';
 import { channelSyncService } from '../modules/channel-manager/service.js';
-import { applySystemRoomState, autoAssignRoom } from '../modules/rooms/service.js';
+import { applySystemRoomState, autoAssignRoom, roomStillOccupied } from '../modules/rooms/service.js';
 import { registerAutoResponder, registerChannel } from './channels.js';
 import { publishActivity } from './activity-stream.js';
 import { readActorEnabled } from './actor-settings.js';
@@ -299,6 +299,7 @@ export function registerActors() {
           createRequestTask,
           cancelOpenCheckoutTasks,
           applySystemRoomState,
+          roomStillOccupied,
           completeGuestRequest: (hotelId, requestId, note) =>
             changeRequestStatus(hotelId, requestId, { status: 'DONE', note }),
         },

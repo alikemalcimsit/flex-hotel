@@ -19,14 +19,22 @@ import { REPORT_GROUPINGS, shiftDay } from './reports.js';
 /* ─────────────── Raporlar ve dönemler ─────────────── */
 
 /** Ajanın seçebildiği raporlar (her biri bir MCP aracına gider). */
-export const REPORT_CHAT_REPORTS = Object.freeze(['OCCUPANCY', 'REVENUE', 'REVENUE_BY_ROOM_TYPE', 'REVENUE_BY_SOURCE', 'FORECAST', 'BUDGET_VARIANCE']);
+export const REPORT_CHAT_REPORTS = Object.freeze(['OCCUPANCY', 'REVENUE', 'REVENUE_BY_ROOM_TYPE', 'REVENUE_BY_SOURCE', 'REVENUE_BY_SEGMENT', 'FORECAST', 'BUDGET_VARIANCE']);
 export const REPORT_CHAT_REPORT_LABELS = Object.freeze({
   OCCUPANCY: 'Doluluk',
   REVENUE: 'Oda geliri, ADR, RevPAR',
   REVENUE_BY_ROOM_TYPE: 'Oda tipine göre gelir',
   REVENUE_BY_SOURCE: 'Kaynağa göre gelir',
+  REVENUE_BY_SEGMENT: 'Pazar bölümüne göre gelir',
   FORECAST: 'Doluluk ve gelir tahmini',
   BUDGET_VARIANCE: 'Bütçe sapması',
+});
+
+/** Kırılım raporu → hazır rapor adı (`run_report_query`). */
+const BREAKDOWN_QUERIES = Object.freeze({
+  REVENUE_BY_ROOM_TYPE: 'revenue_by_room_type',
+  REVENUE_BY_SOURCE: 'revenue_by_source',
+  REVENUE_BY_SEGMENT: 'revenue_by_segment',
 });
 
 /** Göreli dönemler (çalıştırıldığı güne göre hesaplanır) ve sabit aralık. Haftalar pazartesi başlar. */
@@ -190,8 +198,8 @@ export function resolveReportSpec(spec, today) {
     const effectiveMonth = spec.period === 'THIS_YEAR' ? parts(today)[1] : month;
     return { tool: 'explain_variance', input: { year, month: effectiveMonth, scope }, periodLabel: named };
   }
-  if (spec.report === 'REVENUE_BY_ROOM_TYPE' || spec.report === 'REVENUE_BY_SOURCE') {
-    const report = spec.report === 'REVENUE_BY_ROOM_TYPE' ? 'revenue_by_room_type' : 'revenue_by_source';
+  const report = BREAKDOWN_QUERIES[spec.report];
+  if (report) {
     return { tool: 'run_report_query', input: { report, from: range.from, to: range.to, groupBy: 'DAY' }, periodLabel: named };
   }
   const groupBy = spec.groupBy ?? autoGroupBy(range.from, range.to);

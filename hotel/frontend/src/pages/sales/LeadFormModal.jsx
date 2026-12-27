@@ -9,6 +9,7 @@ import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 const EMPTY = {
+  guestId: null,
   name: '',
   company: '',
   phone: '',
@@ -23,10 +24,11 @@ const EMPTY = {
   followUpAt: '',
 };
 
-/** Fırsat DTO'su → form değerleri. */
-function formOf(lead) {
-  if (!lead) return EMPTY;
+/** Fırsat DTO'su → form değerleri; yeni fırsatta misafir kartından gelen bilgi (`prefill`). */
+function formOf(lead, prefill) {
+  if (!lead) return { ...EMPTY, ...Object.fromEntries(Object.entries(prefill ?? {}).map(([key, value]) => [key, value ?? EMPTY[key]])) };
   return {
+    guestId: lead.guestId ?? null,
     name: lead.name,
     company: lead.company ?? '',
     phone: lead.phone ?? '',
@@ -50,7 +52,7 @@ function payloadOf(form) {
     phone: form.phone,
     email: form.email,
     source: form.source,
-    guestId: null,
+    guestId: form.guestId,
     checkIn: form.checkIn || null,
     checkOut: form.checkOut || null,
     roomTypeId: form.roomTypeId || null,
@@ -63,14 +65,15 @@ function payloadOf(form) {
 
 /**
  * Fırsat aç / düzenle modalı (modül 36). Aynı form iki modda: `lead` verilirse
- * düzenleme (optimistic-lock sürümüyle), verilmezse yeni kayıt.
+ * düzenleme (optimistic-lock sürümüyle), verilmezse yeni kayıt. `prefill` misafir kartından ya da kontak kişiden açılan
+ * fırsatı kişiye bağlar; bağ düzenlemede de korunur.
  *
- * @param {{ lead?: object | null, onSaved: (lead: object) => void, onClose: () => void }} props
+ * @param {{ lead?: object | null, prefill?: { guestId: string, name: string, company?: string | null, phone?: string | null, email?: string | null }, onSaved: (lead: object) => void, onClose: () => void }} props
  */
-export function LeadFormModal({ lead = null, onSaved, onClose }) {
+export function LeadFormModal({ lead = null, prefill = undefined, onSaved, onClose }) {
   const t = useT();
   const sourceOptions = LEAD_SOURCES.map((value) => ({ value, label: t(`agencies.sales.leadSource.${value}`) }));
-  const [form, setForm] = useState(() => formOf(lead));
+  const [form, setForm] = useState(() => formOf(lead, prefill));
   const [errors, setErrors] = useState({});
 
   const roomTypes = useQuery({ queryKey: ['settings', 'room-types', 'all'], queryFn: () => api('/settings/room-types?pageSize=200') });

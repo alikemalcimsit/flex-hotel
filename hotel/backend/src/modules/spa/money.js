@@ -2,6 +2,7 @@ import { currentActor, toMoneyString } from '@hotelos/core';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, ValidationError } from '../../lib/errors.js';
 import { lockReservations } from '../../lib/locks.js';
+import { CHARGE_BLOCK_SELECT, assertChargesAllowed } from '../folios/stay-extras.js';
 import { spaBalance, spaPaymentState, spaRoomChargeBlock, SPA_TAX_CATEGORY } from './rules.js';
 import { dateOnly, fullName, money } from './shared.js';
 
@@ -52,11 +53,12 @@ export async function postSpaRoomCharge(tx, stage, { hotelId, today, appointment
   await lockReservations(tx, hotelId, [appointment.reservationId]);
   const stay = await tx.reservation.findFirst({
     where: { id: appointment.reservationId, hotelId },
-    select: { id: true, status: true, confirmationCode: true, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } },
+    select: { id: true, status: true, confirmationCode: true, ...CHARGE_BLOCK_SELECT, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } },
   });
   if (!stay || stay.status !== 'CHECKED_IN' || !stay.room) {
     throw new ValidationError('Misafir içeride değil (giriş yapmamış ya da çıkış yapmış); odaya yazılamaz. Ödemeyi spa kasasında alın.', { field: 'settle' });
   }
+  assertChargesAllowed(stay, 'settle');
 
   const amount = money(appointment.amountDue);
   const total = money(appointment.totalDue);

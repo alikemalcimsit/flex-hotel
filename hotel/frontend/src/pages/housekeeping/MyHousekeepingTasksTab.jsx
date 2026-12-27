@@ -17,6 +17,7 @@ import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { useAuthStore } from '../../store/auth.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { ReportIssueDialog } from './TaskDialogs.jsx';
+import { RoomDayBadges } from './RoomDayBadges.jsx';
 
 const OFFLINE_REFRESH_MS = 30_000;
 /** Telefonda eldivenli elle basılacak düğmeler: en az bu yükseklikte. */
@@ -153,11 +154,7 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
       </header>
 
       <div className="flex flex-wrap gap-1.5">
-        {task.arrivalToday && (
-          <Badge tone="info" dot>
-            {t('housekeeping.my.arrivalFirst')}
-          </Badge>
-        )}
+        <RoomDayBadges day={task} arrivalLabel={t('housekeeping.my.arrivalFirst')} />
         {task.carriedOver && <Badge tone="warning">{t('housekeeping.my.carriedOver')}</Badge>}
         {task.issue && <Badge tone="danger">{t('housekeeping.my.issueReported')}</Badge>}
       </div>

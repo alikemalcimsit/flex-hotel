@@ -1,18 +1,31 @@
 import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Icon, Input, Spinner } from '@hotelos/ui';
-import { useT } from '../../i18n/index.jsx';
+import { Button, Icon, Input, Select, Spinner } from '@hotelos/ui';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
+import { useI18n, useT } from '../../i18n/index.jsx';
 import { api, withQuery } from '../../lib/api.js';
+import { countryOptions } from '../../lib/countryNames.js';
 import { formatDate } from '../../lib/format.js';
 import { reservationKeys } from '../../lib/reservations.js';
 import { statusLabel } from './reservationTheme.js';
 import { GuestCrmPreview } from './GuestCrmPreview.jsx';
+import { RecognitionFields, recognitionBody, recognitionForm } from '../guests/RecognitionFields.jsx';
 
 const SEARCH_DEBOUNCE_MS = 300;
 /** Sunucu 3 harften kısa ad aramaz; telefon/e-posta için en az 2 karakter yeter. */
 const MIN_QUERY_LENGTH = 2;
 
-export const EMPTY_GUEST_DRAFT = Object.freeze({ firstName: '', lastName: '', phone: '', email: '', nationality: '' });
+export const EMPTY_GUEST_DRAFT = Object.freeze({ firstName: '', lastName: '', phone: '', email: '', nationality: '', ...recognitionForm() });
+
+/** Yeni misafir formu → istek gövdesi. @param {typeof EMPTY_GUEST_DRAFT} draft */
+export const guestDraftBody = (draft) => ({
+  firstName: draft.firstName,
+  lastName: draft.lastName,
+  phone: draft.phone,
+  email: draft.email,
+  nationality: draft.nationality || null,
+  ...recognitionBody(draft),
+});
 
 /**
  * Misafir seçimi: var olan kartı ara ya da yeni kart bilgisi gir.
@@ -25,10 +38,12 @@ export const EMPTY_GUEST_DRAFT = Object.freeze({ firstName: '', lastName: '', ph
  *   onChange: (value: { mode: 'search' | 'existing' | 'new', guest: object | null, draft: typeof EMPTY_GUEST_DRAFT }) => void,
  *   errors?: Record<string, string>,
  *   disabled?: boolean,
- * }} props
+ *   contactOptional?: boolean,
+ * }} props `contactOptional`: oda arkadaşında yalnız ad soyad gerekir, form kısa kalır (paket C)
  */
-export function GuestPicker({ value, onChange, errors = {}, disabled = false }) {
+export function GuestPicker({ value, onChange, errors = {}, disabled = false, contactOptional = false }) {
   const t = useT();
+  const { locale } = useI18n();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const listId = useId();
@@ -55,7 +70,10 @@ export function GuestPicker({ value, onChange, errors = {}, disabled = false }) 
             <Icon name="user" className="size-5" />
           </span>
           <span className="flex flex-col">
-            <span className="font-semibold text-ink">{value.guest.name}</span>
+            <span className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+              {value.guest.name}
+              <StandingBadges standing={value.guest.standing} />
+            </span>
             <span className="text-xs text-ink-muted">{[value.guest.phone, value.guest.email].filter(Boolean).join(' · ') || t('reservations.guestPicker.noContact')}</span>
           </span>
         </span>
@@ -75,9 +93,14 @@ export function GuestPicker({ value, onChange, errors = {}, disabled = false }) 
           <Input label={t('reservations.guestPicker.lastName')} name="guest.lastName" value={value.draft.lastName} onChange={(e) => setDraft('lastName', e.target.value)} error={errors['guest.lastName']} disabled={disabled} required />
           <Input label={t('reservations.guestPicker.phone')} name="guest.phone" type="tel" placeholder="0532 111 22 33" value={value.draft.phone} onChange={(e) => setDraft('phone', e.target.value)} error={errors['guest.phone']} disabled={disabled} />
           <Input label={t('reservations.guestPicker.email')} name="guest.email" type="email" value={value.draft.email} onChange={(e) => setDraft('email', e.target.value)} error={errors['guest.email']} disabled={disabled} />
-          <Input label={t('reservations.guestPicker.nationality')} name="guest.nationality" placeholder="TR" maxLength={2} value={value.draft.nationality} onChange={(e) => setDraft('nationality', e.target.value.toUpperCase())} error={errors['guest.nationality']} disabled={disabled} className="sm:w-40" />
+          <Select label={t('reservations.guestPicker.nationality')} name="guest.nationality" value={value.draft.nationality} onChange={(e) => setDraft('nationality', e.target.value)} options={[{ value: '', label: t('stay.guest.choose') }, ...countryOptions(locale)]} error={errors['guest.nationality']} disabled={disabled} />
         </div>
-        <p className="text-xs text-ink-muted">{t('reservations.guestPicker.contactHint')}</p>
+        <p className="text-xs text-ink-muted">{t(contactOptional ? 'stay.share.contactHint' : 'reservations.guestPicker.contactHint')}</p>
+        {!contactOptional && (
+          <div className="border-t border-line pt-3">
+            <RecognitionFields value={value.draft} onChange={(draft) => onChange({ ...value, draft })} errors={errors} prefix="guest" disabled={disabled} />
+          </div>
+        )}
         <div>
           <Button variant="ghost" size="sm" icon="search" disabled={disabled} onClick={() => onChange({ ...value, mode: 'search' })}>
             {t('reservations.guestPicker.searchExisting')}
@@ -117,7 +140,10 @@ export function GuestPicker({ value, onChange, errors = {}, disabled = false }) 
             className="flex w-full items-center justify-between gap-3 rounded-item border border-line bg-surface px-3 py-2 text-left transition-colors hover:border-ink"
           >
             <span className="flex flex-col">
-              <span className="font-semibold text-ink">{guest.name}</span>
+              <span className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                {guest.name}
+                <StandingBadges standing={guest.standing} />
+              </span>
               <span className="text-xs text-ink-muted">{[guest.phone, guest.email].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="text-right text-xs text-ink-muted">

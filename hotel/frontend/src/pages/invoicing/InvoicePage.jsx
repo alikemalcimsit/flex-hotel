@@ -13,6 +13,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Input, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
+import { addressLabel } from './InvoiceAddressChoice.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
@@ -99,7 +100,7 @@ export function InvoicePage() {
     reference: invoice.cancelReference ? t('invoices.detail.portalReference', { reference: invoice.cancelReference }) : '',
   }).split('{link}');
   const sourceLink = source.folio ? (
-    <Link to={`/folyolar/${source.folio.reservationId}`} className="font-semibold hover:underline">
+    <Link to={source.folio.path} className="font-semibold hover:underline">
       {source.folio.room ? `${source.folio.room} · ` : ''}
       {source.folio.guest} · {source.folio.confirmationCode}
       {source.folio.window > 1 ? ` · ${t('invoices.detail.folioWindow', { number: source.folio.window })}` : ''}
@@ -401,6 +402,8 @@ function BuyerCard({ invoice }) {
 }
 
 const BLANK_BUYER = { type: 'PERSON', name: '', firstName: '', lastName: '', taxNumber: '', taxOffice: '', nationality: '', passportNo: '', foreignTaxId: '', street: '', district: '', city: '', postalCode: '', country: 'Türkiye', email: '', phone: '', alias: '' };
+/** Kayıtlı alıcı → form (boş alan boş metin). @param {any} buyer */
+const buyerForm = (buyer) => ({ ...BLANK_BUYER, ...Object.fromEntries(Object.entries(buyer ?? {}).map(([key, value]) => [key, value ?? ''])) });
 
 /**
  * Taslağın düzenlenmesi: alıcı, not, (izinliyse) elle girilen satırlar; kaydet ve kes.
@@ -410,7 +413,7 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
   const t = useT();
   const queryClient = useQueryClient();
   const { invoice, lines } = data;
-  const initialBuyer = { ...BLANK_BUYER, ...Object.fromEntries(Object.entries(invoice.buyer ?? {}).map(([key, value]) => [key, value ?? ''])) };
+  const initialBuyer = buyerForm(invoice.buyer);
   const initialLines = lines.map((line) => ({ description: line.description, quantity: line.quantity, unitCode: line.unitCode, unitAmount: line.unitAmount ?? '', taxCategory: line.taxCategory ?? 'OTHER' }));
   const [buyer, setBuyer] = useState(initialBuyer);
   const [note, setNote] = useState(invoice.note ?? '');
@@ -422,6 +425,12 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
 
   const set = (field) => (event) => {
     setBuyer((current) => ({ ...current, [field]: event.target.value }));
+    setDirty(true);
+  };
+  /** Misafirin kayıtlı adresi alanlara dolar; kaydedene kadar değişiklik ekrandadır (not ve satırlar durur). */
+  const fillBuyer = (next) => {
+    setBuyer(buyerForm(next));
+    setErrors({});
     setDirty(true);
   };
   const save = useMutation({
@@ -460,6 +469,18 @@ function DraftEditor({ data, canEditLines, onIssue, issuing, canIssue }) {
           }}
           disabled={busy}
         />
+        {data.guestAddresses.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-ink">{t('invoices.address.fill')}</span>
+            <div className="flex flex-wrap gap-2">
+              {data.guestAddresses.map((row) => (
+                <Button key={row.id} type="button" size="sm" variant="outline" disabled={busy} title={row.place} onClick={() => fillBuyer(row.buyer)}>
+                  {addressLabel(t, row)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {buyer.type === 'COMPANY' ? (
             <>

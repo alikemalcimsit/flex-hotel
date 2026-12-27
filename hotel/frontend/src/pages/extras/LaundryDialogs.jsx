@@ -110,6 +110,9 @@ function OrderForm({ data, catalog, onClose, onDone }) {
   const t = useT();
   const [requestId] = useState(newRequestId);
   const [quantities, setQuantities] = useState(() => new Map());
+  /** Oda paylaşılıyorsa (paket C) çamaşırın sahibi seçilir. */
+  const guests = [data.inHouse, ...(data.roommates ?? [])];
+  const [stayId, setStayId] = useState(data.inHouse.id);
   const [express, setExpress] = useState(false);
   const [dueAt, setDueAt] = useState(() => hoursFromNow(LAUNDRY_STANDARD_DUE_HOURS));
   const [dueTouched, setDueTouched] = useState(false);
@@ -148,7 +151,7 @@ function OrderForm({ data, catalog, onClose, onDone }) {
     const body = {
       requestId,
       roomId: data.room.id,
-      reservationId: data.inHouse.id,
+      reservationId: stayId,
       express,
       dueAt: dueAt ? new Date(dueAt).toISOString() : '',
       lines: selected.map((item) => ({ itemId: item.id, quantity: item.quantity })),
@@ -167,6 +170,12 @@ function OrderForm({ data, catalog, onClose, onDone }) {
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <RoomHeader data={data} />
       {serverError && <Alert tone="danger" title={t('extras.laundryForm.createFailed')}>{serverError.message}</Alert>}
+      {guests.length > 1 && (
+        <div>
+          <p className="mb-1.5 text-sm font-semibold text-ink">{t('extras.laundryForm.owner')}</p>
+          <ChoiceChips label={t('extras.laundryForm.owner')} options={guests.map((stay) => ({ value: stay.id, label: stay.guestName }))} value={stayId} onChange={setStayId} disabled={busy} required />
+        </div>
+      )}
       {catalog.isPending ? (
         <Spinner className="py-4" />
       ) : catalog.isError ? (

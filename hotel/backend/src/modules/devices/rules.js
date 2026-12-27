@@ -4,7 +4,8 @@ import { DEFAULT_DOOR_KEYS, MAX_DEVICE_NOTE_LENGTH, deviceRetryAt, extensionFor 
  * Donanım kuralları (modül 62) — veritabanısız, birim testli.
  *
  * - **Konaklamanın cihaz durumu** komut geçmişinden okunur: kilitte son "durum" komutu (yeni kart, taşı, iptal), santralde
- *   (hat aç, taşı, kapat). Kopya kart durumu değiştirmez. İptal edilenler sayılmaz; yapılamayanlar sayılır (çıkışta iptal yine
+ *   (hat aç, taşı, kapat). Kopya kart durumu değiştirmez; oda arkadaşına (paket C) girişte verilen kopya hariç: o misafirin
+ *   ilk kartıdır. İptal edilenler sayılmaz; yapılamayanlar sayılır (çıkışta iptal yine
  *   gönderilir — zararsızdır, elle kodlanmış kart da geçersiz olsun).
  * - **Geçerlilik** otelin duvar saatiyle: başlangıç şimdi, bitiş çıkış günü + otelin çıkış saati.
  */
@@ -13,6 +14,9 @@ export const STATE_ACTIONS = Object.freeze({
   LOCK: Object.freeze({ open: 'ENCODE_KEY', move: 'MOVE_KEY', close: 'REVOKE_KEY' }),
   PBX: Object.freeze({ open: 'OPEN_LINE', move: 'MOVE_LINE', close: 'CLOSE_LINE' }),
 });
+
+/** Oda arkadaşına girişte verilen kopya kart: ilk misafirin kartını geçersiz kılmaz ama bu misafirin "açma" kaydıdır. @param {any} command */
+export const isRoommateKey = (command) => command?.action === 'DUPLICATE_KEY' && command.payload?.roommate === true;
 
 /** @param {Date | null | undefined} value */
 export const iso = (value) => (value ? value.toISOString() : null);
@@ -26,7 +30,7 @@ export const iso = (value) => (value ? value.toISOString() : null);
 export function stayDeviceState(commands, category) {
   const actions = STATE_ACTIONS[category];
   if (!actions) return { activeRoom: null, last: null, lastOpen: null };
-  const relevant = commands.filter((command) => command.status !== 'CANCELLED' && Object.values(actions).includes(command.action));
+  const relevant = commands.filter((command) => command.status !== 'CANCELLED' && (Object.values(actions).includes(command.action) || (category === 'LOCK' && isRoommateKey(command))));
   const last = relevant.at(-1) ?? null;
   const lastOpen = [...relevant].reverse().find((command) => command.action !== actions.close) ?? null;
   return { activeRoom: last && last.action !== actions.close ? last.roomNumber : null, last, lastOpen };

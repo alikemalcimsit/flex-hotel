@@ -100,9 +100,25 @@ export function refundableAmount({ postedNet, pendingRefunds }) {
 }
 
 /**
- * Ödeme iptal edilince folyoda iade edilmiş paradan az ödeme kalmamalı:
- * iptalden sonraki net ödeme, bekleyen iadeleri karşılamalı ve eksiye düşmemeli.
- * (Önce iade edilen paranın asıl ödemesi iptal edilirse kasa açığı izi kaybolur.)
+ * Folyodan iade sınırı: folyodaki net ödeme; folyo alacaklıysa (bakiye eksi) alacağın karşılığı aynı konaklamanın
+ * öbür folyolarında alınmış ödemeyle de verilebilir. Peşin ödeyip faturasını alan misafir erken ayrılınca alacak
+ * yeni folyoya düşer, parası ise kapanıp faturalanmış folyodadır.
+ *
+ * @param {{ postedNet: string, pendingRefunds: string, balance: string, ownerNet: string, ownerPendingRefunds: string }} state
+ * @returns {string} "0.00" ya da pozitif
+ */
+export function refundLimit({ postedNet, pendingRefunds, balance, ownerNet, ownerPendingRefunds }) {
+  const own = toDecimal(refundableAmount({ postedNet, pendingRefunds }));
+  const credit = toDecimal(balance).negated().plus(toDecimal(pendingRefunds));
+  const elsewhere = toDecimal(refundableAmount({ postedNet: ownerNet, pendingRefunds: ownerPendingRefunds }));
+  const covered = credit.lt(elsewhere) ? credit : elsewhere;
+  return toMoneyString(covered.gt(own) ? covered : own);
+}
+
+/**
+ * Ödeme iptal edilince iade edilmiş paradan az ödeme kalmamalı: iptalden sonraki net ödeme, bekleyen iadeleri
+ * karşılamalı ve eksiye düşmemeli. (Önce iade edilen paranın asıl ödemesi iptal edilirse kasa açığı izi kaybolur.)
+ * Folyo, etkinlik ve spa ödemeleri aynı kuralı kullanır.
  *
  * @param {{ postedNet: string, pendingRefunds: string, paymentFolioAmount: string }} input
  * @returns {boolean}
@@ -111,6 +127,17 @@ export function voidLeavesRefundsCovered({ postedNet, pendingRefunds, paymentFol
   const after = toDecimal(postedNet).minus(toDecimal(paymentFolioAmount)).plus(toDecimal(pendingRefunds));
   return after.gte(0);
 }
+
+/**
+ * Folyoda aynı kural hem folyoda hem sahibinin (konaklama, müşteri hesabı) bütününde aranır: bir folyonun alacağı
+ * öbür folyoda alınmış paradan iade edilebiliyor. Misafir adına yapılan ödeme iade değildir, bu hesaba girmez.
+ *
+ * @param {{ postedReceived: string, pendingRefunds: string, ownerReceived: string, ownerPendingRefunds: string, paymentFolioAmount: string }} input
+ * @returns {boolean}
+ */
+export const folioVoidLeavesRefundsCovered = ({ postedReceived, pendingRefunds, ownerReceived, ownerPendingRefunds, paymentFolioAmount }) =>
+  voidLeavesRefundsCovered({ postedNet: postedReceived, pendingRefunds, paymentFolioAmount }) &&
+  voidLeavesRefundsCovered({ postedNet: ownerReceived, pendingRefunds: ownerPendingRefunds, paymentFolioAmount });
 
 /**
  * Ödemenin kaynağı: girişten önce alınan ön ödemedir; sonrası resepsiyon.
@@ -123,7 +150,7 @@ export function paymentSourceForStay(stayStatus) {
 
 /**
  * Kasa toplamı: veritabanının (yöntem, para birimi, tür) gruplarını ekranın
- * yapısına çevirir. Yöntem başına: tahsilat, iade, iptal ve net (folyo para
+ * yapısına çevirir. Yöntem başına: tahsilat, iade, misafir adına ödeme, iptal ve net (folyo para
  * biriminde); dövizde ayrıca kendi para birimindeki net (kasadaki döviz).
  *
  * @param {Array<{ method: string, currency: string, kind: string, count: number, amount: string, folioAmount: string }>} rows
@@ -134,12 +161,13 @@ export function summarizeCash(rows, methods) {
   const byMethod = new Map();
   for (const row of rows) {
     if (!byMethod.has(row.method)) {
-      byMethod.set(row.method, { received: zero(), refunded: zero(), voided: zero(), count: 0, currencies: new Map() });
+      byMethod.set(row.method, { received: zero(), refunded: zero(), paidOut: zero(), voided: zero(), count: 0, currencies: new Map() });
     }
     const entry = byMethod.get(row.method);
     const folioAmount = toDecimal(row.folioAmount);
     if (row.kind === 'PAYMENT') entry.received = entry.received.plus(folioAmount);
     else if (row.kind === 'REFUND') entry.refunded = entry.refunded.plus(folioAmount);
+    else if (row.kind === 'PAID_OUT') entry.paidOut = entry.paidOut.plus(folioAmount);
     else entry.voided = entry.voided.plus(folioAmount);
     entry.count += row.count;
     const currency = entry.currencies.get(row.currency) ?? { amount: zero(), folioAmount: zero() };
@@ -155,8 +183,9 @@ export function summarizeCash(rows, methods) {
       count: entry.count,
       received: toMoneyString(entry.received),
       refunded: toMoneyString(entry.refunded),
+      paidOut: toMoneyString(entry.paidOut),
       voided: toMoneyString(entry.voided),
-      net: toMoneyString(entry.received.plus(entry.refunded).plus(entry.voided)),
+      net: toMoneyString(entry.received.plus(entry.refunded).plus(entry.paidOut).plus(entry.voided)),
       currencies: [...entry.currencies.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([currency, value]) => ({ currency, amount: toMoneyString(value.amount), folioAmount: toMoneyString(value.folioAmount) })),
@@ -166,17 +195,19 @@ export function summarizeCash(rows, methods) {
     (acc, line) => ({
       received: acc.received.plus(toDecimal(line.received)),
       refunded: acc.refunded.plus(toDecimal(line.refunded)),
+      paidOut: acc.paidOut.plus(toDecimal(line.paidOut)),
       voided: acc.voided.plus(toDecimal(line.voided)),
     }),
-    { received: zero(), refunded: zero(), voided: zero() },
+    { received: zero(), refunded: zero(), paidOut: zero(), voided: zero() },
   );
   return {
     methods: lines,
     total: {
       received: toMoneyString(total.received),
       refunded: toMoneyString(total.refunded),
+      paidOut: toMoneyString(total.paidOut),
       voided: toMoneyString(total.voided),
-      net: toMoneyString(total.received.plus(total.refunded).plus(total.voided)),
+      net: toMoneyString(total.received.plus(total.refunded).plus(total.paidOut).plus(total.voided)),
     },
   };
 }

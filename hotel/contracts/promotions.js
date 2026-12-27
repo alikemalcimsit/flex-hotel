@@ -62,10 +62,10 @@ export const PROMOTION_DISCOUNT_TYPE_LABELS = Object.freeze({
  * Promosyonun uygulanabileceği satış kaynakları: rezervasyon kaynakları eksi
  * acente (kontrat fiyatı nettir). Prisma `ReservationSource` değerleri.
  */
-export const PROMOTION_SOURCES = Object.freeze(['UI', 'PHONE', 'EMAIL', 'WEBCHAT', 'WHATSAPP', 'WIDGET', 'OTA', 'API']);
+export const PROMOTION_SOURCES = Object.freeze(['WALK_IN', 'UI', 'PHONE', 'EMAIL', 'WEBCHAT', 'WHATSAPP', 'WIDGET', 'OTA', 'API']);
 
 /** Yeni promosyonda seçili gelen kaynaklar: doğrudan satış (OTA fiyatını kanal verir, bilerek seçilir). */
-export const DEFAULT_PROMOTION_SOURCES = Object.freeze(['UI', 'PHONE', 'EMAIL', 'WEBCHAT', 'WHATSAPP', 'WIDGET']);
+export const DEFAULT_PROMOTION_SOURCES = Object.freeze(['WALK_IN', 'UI', 'PHONE', 'EMAIL', 'WEBCHAT', 'WHATSAPP', 'WIDGET']);
 
 /**
  * Promosyonun / kuponun uygulanmama sebepleri: hata `code`'u ve önizlemedeki

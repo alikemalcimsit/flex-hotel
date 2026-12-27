@@ -15,7 +15,7 @@ import { daysBetween } from './rules.js';
  * birleştirir; PostgreSQL bunu otelin **bütün** rezervasyon ve folyo
  * geçmişini tarayarak yapar. 1500 odalı ölçüm verisinde bir yıllık rapor
  * 3,5–4,5 sn sürdü ve geçmiş biriktikçe büyüyordu. Özet tablo gün başına en
- * fazla (oda tipi × kaynak) satırdır: bir yıl birkaç bin satır.
+ * fazla (oda tipi × kaynak × pazar bölümü) satırdır: bir yıl birkaç bin satır.
  *
  * ### Hangi gün özetten
  *
@@ -76,10 +76,10 @@ export async function rebuildStats(hotelId, from, to, { businessDate }) {
   /** @type {Map<string, any>} */
   const rows = new Map();
   const entry = (row) => {
-    const key = `${row.day}|${row.roomTypeId}|${row.source}|${row.currency}`;
+    const key = `${row.day}|${row.roomTypeId}|${row.source}|${row.marketSegment}|${row.currency}`;
     let target = rows.get(key);
     if (!target) {
-      target = { day: row.day, roomTypeId: row.roomTypeId, source: row.source, currency: row.currency, sold: 0, roomRevenue: ZERO(), discounts: ZERO(), fees: ZERO(), cancellations: ZERO() };
+      target = { day: row.day, roomTypeId: row.roomTypeId, source: row.source, marketSegment: row.marketSegment, currency: row.currency, sold: 0, roomRevenue: ZERO(), discounts: ZERO(), fees: ZERO(), cancellations: ZERO() };
       rows.set(key, target);
     }
     return target;
@@ -104,6 +104,7 @@ export async function rebuildStats(hotelId, from, to, { businessDate }) {
           day: new Date(`${row.day}T00:00:00.000Z`),
           roomTypeId: row.roomTypeId,
           source: row.source,
+          marketSegment: row.marketSegment,
           currency: row.currency,
           sold: row.sold,
           roomRevenue: toMoneyString(row.roomRevenue),

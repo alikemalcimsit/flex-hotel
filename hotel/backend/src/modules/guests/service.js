@@ -1,5 +1,5 @@
 import { currentActor, toIsoDay, toMoneyString } from '@hotelos/core';
-import { MAX_IDENTITY_MATCHES, maskIdNumber } from '@hotelos/hotel-contracts';
+import { LOYAL_GUEST_TAG, MAX_IDENTITY_MATCHES, effectiveVipLevel, identityNumberError, maskIdNumber, mergeMemberships } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError, ValidationError } from '../../lib/errors.js';
@@ -10,6 +10,8 @@ import { writeWithEvents } from '../../lib/write.js';
 import { guestFullName, searchGuests, storablePhone, toGuestDto } from '../reservations/guests.js';
 import { getHotelSettings } from '../settings/service.js';
 import { mergeLoyaltyAccounts } from '../loyalty/accounts.js';
+import { mergeGuestContacts, toAddressDto, toContactDto } from './contacts.js';
+import { GUEST_STANDING_SELECT, guestStandingReader } from './standing.js';
 import { GUEST_OWNER_FIELDS, GUEST_REASSIGN_MODELS, mergeTags } from './rules.js';
 
 /* ───────────────────────── Özet (konaklama / harcama) ───────────────────────── */
@@ -64,33 +66,50 @@ const emptySummary = () => ({ stayCount: 0, totalSpend: '0.00', firstStayOn: nul
 
 /* ───────────────────────── Liste / arama ───────────────────────── */
 
-const GUEST_SELECT = { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true, tags: true, updatedAt: true };
+const GUEST_SELECT = { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true, isContactPerson: true, company: true, jobTitle: true, updatedAt: true, ...GUEST_STANDING_SELECT };
+/** @param {any} row */
+const contactPersonOf = (row) => ({ isContactPerson: row?.isContactPerson ?? false, company: row?.company ?? null, jobTitle: row?.jobTitle ?? null });
+
+/** Misafir türü süzgeci (paket A). "Sadık" etikete bakar; program seviyesi kartta görünür ama süzgeçte aranmaz. */
+const STANDING_FILTERS = Object.freeze({
+  VIP: { vipLevel: { not: null } },
+  PROBLEM: { problemAt: { not: null } },
+  LOYAL: { tags: { has: LOYAL_GUEST_TAG } },
+  CONTACT_PERSON: { isContactPerson: true },
+});
 
 /**
  * Misafir listesi: arama (ad / telefon / e-posta) ya da etikete göre sayfalı
  * döküm; her kartta konaklama sayısı, toplam harcama, son konaklama.
  *
- * @param {string} hotelId @param {{ q?: string, tag?: string, page?: number, pageSize?: number }} query
+ * @param {string} hotelId @param {{ q?: string, tag?: string, standing?: string, page?: number, pageSize?: number }} query
  */
 export async function listGuests(hotelId, query) {
+  const standingOf = await guestStandingReader(hotelId);
   if (query.q) {
     const hotel = await getHotelSettings(hotelId);
     const rows = await searchGuests(hotelId, query.q, hotel);
-    const map = await summarize(hotelId, rows.map((r) => r.id));
-    const items = rows.map((r) => ({ ...r, ...(map.get(r.id) ?? emptySummary()) }));
+    const [map, cards] = await Promise.all([
+      summarize(hotelId, rows.map((r) => r.id)),
+      prisma.guest.findMany({ where: { hotelId, id: { in: rows.map((r) => r.id) } }, select: GUEST_SELECT }),
+    ]);
+    const cardById = new Map(cards.map((card) => [card.id, card]));
+    const items = rows.map((r) => ({ ...r, tags: cardById.get(r.id)?.tags ?? [], standing: standingOf(cardById.get(r.id)), ...contactPersonOf(cardById.get(r.id)), ...(map.get(r.id) ?? emptySummary()) }));
     // Arama tek sayfa döner; sayfalama dalıyla aynı zarf (buildPage).
     return buildPage(items, items.length, { page: 1, pageSize: Math.max(items.length, 1) });
   }
 
   const { skip, take } = toSkipTake(query);
   const where = { hotelId, deletedAt: null };
-  if (query.tag) where.tags = { has: query.tag };
+  if (query.standing) Object.assign(where, STANDING_FILTERS[query.standing]);
+  // "Sadık" süzgeci de etikete bakar: ikisi birlikte seçilirse ikisi de aranır.
+  if (query.tag) where.tags = { hasEvery: [query.tag, ...(query.standing === 'LOYAL' ? [LOYAL_GUEST_TAG] : [])] };
   const [rows, total] = await Promise.all([
     prisma.guest.findMany({ where, select: GUEST_SELECT, orderBy: { updatedAt: 'desc' }, skip, take }),
     prisma.guest.count({ where }),
   ]);
   const map = await summarize(hotelId, rows.map((r) => r.id));
-  const items = rows.map((r) => ({ ...toGuestDto(r), tags: r.tags, ...(map.get(r.id) ?? emptySummary()) }));
+  const items = rows.map((r) => ({ ...toGuestDto(r), tags: r.tags, standing: standingOf(r), ...contactPersonOf(r), ...(map.get(r.id) ?? emptySummary()) }));
   return buildPage(items, total, query);
 }
 
@@ -102,31 +121,40 @@ export async function searchGuestCards(hotelId, q) {
   const hotel = await getHotelSettings(hotelId);
   const rows = await searchGuests(hotelId, q, hotel);
   if (rows.length === 0) return [];
-  const [prefs, full] = await Promise.all([
+  const [prefs, full, standingOf] = await Promise.all([
     prisma.guestPreference.findMany({ where: { hotelId, guestId: { in: rows.map((r) => r.id) }, deletedAt: null }, orderBy: { createdAt: 'asc' } }),
-    prisma.guest.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { id: true, tags: true } }),
+    prisma.guest.findMany({ where: { id: { in: rows.map((r) => r.id) } }, select: { id: true, language: true, problemReason: true, ...GUEST_STANDING_SELECT } }),
+    guestStandingReader(hotelId),
   ]);
   const prefsByGuest = new Map();
   for (const p of prefs) prefsByGuest.set(p.guestId, [...(prefsByGuest.get(p.guestId) ?? []), toPreferenceDto(p)]);
-  const tagsByGuest = new Map(full.map((g) => [g.id, g.tags]));
-  return rows.map((r) => ({ ...r, tags: tagsByGuest.get(r.id) ?? [], preferences: prefsByGuest.get(r.id) ?? [] }));
+  const cardById = new Map(full.map((g) => [g.id, g]));
+  return rows.map((r) => {
+    const card = cardById.get(r.id);
+    return { ...r, tags: card?.tags ?? [], standing: standingOf(card), problemReason: card?.problemReason ?? null, language: card?.language ?? null, preferences: prefsByGuest.get(r.id) ?? [] };
+  });
 }
 
 /* ───────────────────────── Kart ───────────────────────── */
 
-async function loadGuest(hotelId, guestId) {
-  const guest = await prisma.guest.findFirst({ where: { id: guestId, hotelId, deletedAt: null } });
+async function loadGuest(hotelId, guestId, include = undefined) {
+  const guest = await prisma.guest.findFirst({ where: { id: guestId, hotelId, deletedAt: null }, ...(include ? { include } : {}) });
   if (!guest) throw new NotFoundError('Misafir kartı bulunamadı');
   return guest;
 }
 
 /** @param {string} hotelId @param {string} guestId */
 export async function getGuestCard(hotelId, guestId) {
-  const guest = await loadGuest(hotelId, guestId);
-  const [prefs, notes, summaryMap] = await Promise.all([
+  const guest = await loadGuest(hotelId, guestId, {
+    loyaltyAccount: GUEST_STANDING_SELECT.loyaltyAccount,
+    addresses: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+    contacts: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+  });
+  const [prefs, notes, summaryMap, standingOf] = await Promise.all([
     prisma.guestPreference.findMany({ where: { hotelId, guestId, deletedAt: null }, orderBy: [{ category: 'asc' }, { createdAt: 'asc' }] }),
     prisma.guestNote.findMany({ where: { hotelId, guestId, deletedAt: null }, orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }] }),
     summarize(hotelId, [guestId]),
+    guestStandingReader(hotelId),
   ]);
   return {
     ...toGuestDto(guest),
@@ -140,6 +168,20 @@ export async function getGuestCard(hotelId, guestId) {
     fatherName: guest.fatherName ?? null,
     motherName: guest.motherName ?? null,
     tags: guest.tags,
+    // Tanıma alanları (paket A).
+    residenceCountry: guest.residenceCountry,
+    language: guest.language,
+    vipLevel: guest.vipLevel,
+    memberships: guest.memberships,
+    problem: guest.problemAt ? { at: guest.problemAt.toISOString(), by: guest.problemBy, reason: guest.problemReason } : null,
+    standing: standingOf(guest),
+    // İletişim ve adresler (paket C).
+    ...contactPersonOf(guest),
+    // Asıl numara başka ekrandan (giriş, düzenleme) ek numaraya çevrilmiş olabilir: iki kez gösterilmez.
+    phones: guest.contacts.filter((row) => row.kind === 'PHONE' && row.value !== guest.phone).map(toContactDto),
+    emails: guest.contacts.filter((row) => row.kind === 'EMAIL' && row.value !== guest.email?.toLowerCase()).map(toContactDto),
+    addresses: guest.addresses.map(toAddressDto),
+    updatedAt: guest.updatedAt.toISOString(),
     summary: summaryMap.get(guestId) ?? emptySummary(),
     preferences: prefs.map(toPreferenceDto),
     notes: notes.map(toNoteDto),
@@ -178,7 +220,8 @@ export async function getSpendHistory(hotelId, guestId) {
 }
 
 /**
- * Kart düzenleme: iletişim, kimlik, etiketler, doğum tarihi. Kimlik girişteki kurallarla denetlenmiş gelir
+ * Kart düzenleme: iletişim, kimlik, etiketler, doğum tarihi, VIP seviyesi, sorunlu işareti (sebebiyle), geldiği ülke,
+ * dil, üyelikler. Kimlik girişteki kurallarla denetlenmiş gelir
  * (sözleşme); belge okuması (modül 59) varsa MRZ yeniden sağlanır ve "kimlikten okundu" işareti yazılır, kimlik
  * elle değişirse işaret silinir. Denetim izinde belge numarası maskelidir.
  */
@@ -196,9 +239,11 @@ export async function updateGuestCard(hotelId, guestId, input) {
     if (input.phone !== undefined) data.phone = input.phone ? storablePhone(input.phone, hotel.phoneCountryCode) : null;
     if (input.email !== undefined) data.email = input.email ? input.email.toLowerCase() : null;
     if (input.tags !== undefined) data.tags = [...new Set(input.tags)];
-    for (const field of ['gender', 'birthPlace', 'fatherName', 'motherName']) {
+    for (const field of ['gender', 'birthPlace', 'fatherName', 'motherName', 'residenceCountry', 'language', 'vipLevel']) {
       if (input[field] !== undefined) data[field] = input[field] ?? null;
     }
+    if (input.memberships !== undefined) data.memberships = input.memberships;
+    if (input.problem !== undefined) Object.assign(data, problemData(current, input.problem, { actor, now }));
     const identityTouched = ['idType', 'idNumber', 'nationality', 'birthDate'].some((field) => input[field] !== undefined);
     if (identityTouched || input.documentRead) {
       const next = {
@@ -207,6 +252,12 @@ export async function updateGuestCard(hotelId, guestId, input) {
         nationality: input.nationality !== undefined ? input.nationality ?? null : current.nationality,
         birthDate: input.birthDate !== undefined ? input.birthDate ?? null : current.birthDate,
       };
+      // Yalnız uyruk gönderilmiş olabilir: karttaki belgeyle birlikte de geçerli kalmalı.
+      const nationalityChanged = next.nationality !== current.nationality;
+      if (nationalityChanged && next.idNumber) {
+        const problem = next.nationality ? identityNumberError(next) : 'Belgesi olan kartta uyruk boş bırakılamaz';
+        if (problem) throw new ValidationError(problem, { field: next.nationality ? 'idNumber' : 'nationality' });
+      }
       Object.assign(data, next, identityReadFields({ current, next, documentRead: input.documentRead, today: toIsoDay(businessDate), actor, now, field: 'documentRead' }));
     }
     const updated = await tx.guest.update({ where: { id: guestId }, data });
@@ -216,6 +267,18 @@ export async function updateGuestCard(hotelId, guestId, input) {
     return updated;
   });
   return getGuestCard(hotelId, guest.id);
+}
+
+/**
+ * Sorunlu işaretinin yazılacak alanları. Sebep düzeltilince işaretin tarihi ve koyanı değişmez; sebebi hiç yazılmamış
+ * (eski etiketten gelen) işarette sebebi yazan kişi işareti üstlenir.
+ * @param {{ problemAt: Date | null, problemReason: string | null }} current @param {{ reason: string } | null} problem
+ * @param {{ actor: string, now: Date }} write
+ */
+function problemData(current, problem, { actor, now }) {
+  if (!problem) return { problemAt: null, problemBy: null, problemReason: null };
+  if (current.problemAt && current.problemReason) return { problemReason: problem.reason };
+  return { problemAt: current.problemAt ?? now, problemBy: actor, problemReason: problem.reason };
 }
 
 /* ───────────────────────── Tercihler ───────────────────────── */
@@ -379,6 +442,14 @@ export async function mergeGuests(hotelId, input) {
     for (const field of ['gender', 'birthPlace', 'fatherName', 'motherName']) {
       if (!target[field] && source[field]) data[field] = source[field];
     }
+    // Tanıma alanları (paket A): boş olan kaynaktan dolar; VIP'te üst seviye, sorunlu işareti hangi karttaysa kalır
+    // (işaretli kartı temiz kartla birleştirmek işareti silmesin).
+    for (const field of ['residenceCountry', 'language']) {
+      if (!target[field] && source[field]) data[field] = source[field];
+    }
+    data.vipLevel = effectiveVipLevel(target.vipLevel, source.vipLevel);
+    data.memberships = mergeMemberships(target.memberships, source.memberships);
+    if (!target.problemAt && source.problemAt) Object.assign(data, { problemAt: source.problemAt, problemBy: source.problemBy, problemReason: source.problemReason });
     if (keep.birthDate !== undefined) data.birthDate = keep.birthDate ? new Date(`${keep.birthDate}T00:00:00.000Z`) : null;
     // "Kimlikten okundu" (modül 59) kalan kimlikle gider: kimlik hedefinki gibi kalırsa onun işareti, kaynağınki
     // seçildiyse kaynağın işareti; ikisine de uymayan karışık kimlik elle girilmiş sayılır.
@@ -387,7 +458,14 @@ export async function mergeGuests(hotelId, input) {
     if (!sameIdentity(finalIdentity, target)) {
       Object.assign(data, sameIdentity(finalIdentity, source) ? readOf(source) : { idReadAt: null, idReadBy: null, idReadVia: null });
     }
-    await tx.guest.update({ where: { id: targetId }, data });
+    // Kontak kişi (paket C): işaret hangi karttaysa kalır, boş alan kaynaktan dolar.
+    data.isContactPerson = target.isContactPerson || source.isContactPerson;
+    for (const field of ['company', 'jobTitle']) {
+      if (!target[field] && source[field]) data[field] = source[field];
+    }
+    const merged = await tx.guest.update({ where: { id: targetId }, data });
+    // Adresler ve ek iletişim taşınır; seçilmeyen telefon / e-posta da ek olarak kalır.
+    await mergeGuestContacts(tx, hotelId, { source, target, merged });
 
     // Sadakat hesabı (modül 56): hedefte yoksa taşınır, varsa hareketler ve bakiye aktarılır.
     await mergeLoyaltyAccounts(tx, hotelId, sourceId, targetId);

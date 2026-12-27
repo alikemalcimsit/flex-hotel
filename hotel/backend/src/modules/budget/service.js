@@ -139,7 +139,7 @@ function toDetail(version, lines) {
   return {
     ...toVersionDto(version),
     // Hedefler (doluluk, ADR) aylar boyunca toplanmaz: yıllık toplamı yok.
-    lines: [...lines.entries()].map(([item, months]) => ({ item, months, total: SYSTEM_BY_CODE.get(item)?.kind === 'KPI' ? null : yearTotal(months) })),
+    lines: [...lines.entries()].map(([item, months]) => ({ item, months, total: SYSTEM_BY_CODE.get(item)?.kind === 'KPI' && SYSTEM_BY_CODE.get(item).unit !== 'COUNT' ? null : yearTotal(months) })),
   };
 }
 

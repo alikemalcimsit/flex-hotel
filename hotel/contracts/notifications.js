@@ -162,6 +162,15 @@ export function notificationLanguageFor(nationality) {
   return !code || code === 'TR' || code === 'TUR' ? 'tr' : 'en';
 }
 
+/**
+ * Misafire yazılacak dil: kartında konuştuğu dil yazıyorsa o (şablonu yoksa İngilizce), yoksa uyruğundan.
+ * @param {{ language?: string | null, nationality?: string | null } | null | undefined} guest
+ */
+export function notificationLanguageOf(guest) {
+  if (!guest?.language) return notificationLanguageFor(guest?.nationality);
+  return NOTIFICATION_LANGUAGES.includes(guest.language) ? guest.language : 'en';
+}
+
 /** Şablonda kullanılabilen değişkenler. */
 export const TEMPLATE_VARIABLES = Object.freeze({
   misafirAdi: 'Misafirin adı soyadı',

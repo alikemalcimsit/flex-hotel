@@ -137,7 +137,7 @@ export const PORTAL_RESERVATION_SELECT = Object.freeze({
   roomId: true,
   room: { select: { number: true } },
   roomType: { select: { name: true } },
-  guest: { select: { id: true, firstName: true, lastName: true, nationality: true } },
+  guest: { select: { id: true, firstName: true, lastName: true, nationality: true, language: true } },
 });
 
 /**

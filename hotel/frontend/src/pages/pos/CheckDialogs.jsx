@@ -15,7 +15,7 @@ import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, apiPut, withQuery } from '../../lib/api.js';
-import { formatMoney } from '../../lib/format.js';
+import { formatDate, formatMoney } from '../../lib/format.js';
 import { formatAmountInput, parseAmountInput } from '../../lib/amountInput.js';
 import { getCurrentLocale } from '../../i18n/current.js';
 import { methodLabel } from '../../lib/payments.js';
@@ -142,8 +142,8 @@ export function PaymentDialog({ check, onClose, onDone }) {
 /* ══════════════════ Odaya yaz ══════════════════ */
 
 /**
- * Odaya yaz: oda numarası ya da soyadıyla içerideki misafir seçilir; tutar varsayılan
- * kalan. Folyo vergi kuruşu yüzünden tutar birebir yazılamıyorsa sunucunun önerdiği en
+ * Odaya ya da müşteri hesabına yaz: oda numarası / soyadıyla içerideki misafir, ya da otelde kalmayan müşterinin
+ * hesabı seçilir (paket B); tutar varsayılan kalan. Harcamaya kapatılmış oda listede sebebiyle görünür, seçilemez. Folyo vergi kuruşu yüzünden tutar birebir yazılamıyorsa sunucunun önerdiği en
  * yakın tutarlar tek dokunuşla seçilir.
  * @param {{ check: any, onClose: () => void, onDone: (check: any) => void }} props
  */
@@ -152,15 +152,33 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
   const [requestId] = useState(() => crypto.randomUUID());
   const [searchText, setSearchText] = useState('');
   const search = useDebounced(searchText);
-  const [stay, setStay] = useState(null);
+  const [target, setTarget] = useState('STAY');
+  const account = target === 'ACCOUNT';
+  const [picked, setPicked] = useState(null);
   const [amount, setAmount] = useState(check.balance);
   const [errors, setErrors] = useState({});
   const [nearest, setNearest] = useState([]);
   const stays = useQuery({
     queryKey: posKeys.inHouse(search),
     queryFn: () => api(withQuery('/pos/in-house', { search })),
-    enabled: search.length > 0,
+    enabled: !account && search.length > 0,
   });
+  const accounts = useQuery({
+    queryKey: posKeys.accounts(search),
+    queryFn: () => api(withQuery('/pos/accounts', { search })),
+    enabled: account && search.length > 0,
+  });
+  const results = account ? accounts : stays;
+  /** Oda ve hesap aynı satırla gösterilir. */
+  const rows = account
+    ? (accounts.data?.accounts ?? []).map((row) => ({ id: row.id, title: row.name, detail: `${row.code} · ${t(`houseAccount.kind.${row.kind}`)}`, blocked: null }))
+    : (stays.data?.stays ?? []).map((row) => ({
+        id: row.id,
+        title: `${t('pos.print.room')} ${row.roomNumber}`,
+        name: row.guestName,
+        detail: `${row.confirmationCode} · ${t('pos.checkDialogs.checkOut', { date: formatDate(row.checkOut) })}`,
+        blocked: row.chargesBlocked,
+      }));
   const charge = useMutation({
     mutationFn: (body) => apiPost(`/pos/checks/${check.id}/room-charge`, body),
     onSuccess: onDone,
@@ -172,7 +190,8 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
 
   function submit(event) {
     event.preventDefault();
-    const body = { requestId, reservationId: stay?.id ?? '', amount };
+    if (!picked) return setErrors({ reservationId: t(account ? 'pos.checkDialogs.pickAccount' : 'pos.checkDialogs.pickRoom') });
+    const body = { requestId, ...(account ? { houseAccountId: picked } : { reservationId: picked }), amount };
     const checked = validateWith(posRoomChargeSchema, body);
     if (!checked.ok) return setErrors(checked.errors);
     if (Number(checked.data.amount) > Number(check.balance)) return setErrors({ amount: t('pos.checkDialogs.maxBalance', { amount: formatMoney(check.balance, check.currency) }) });
@@ -184,32 +203,67 @@ export function RoomChargeDialog({ check, onClose, onDone }) {
   const busy = charge.isPending;
   return (
     <FormDialog id="pos-room-charge" title={t('pos.checkDialogs.roomCharge')} busy={busy} onClose={onClose} submitLabel={t('pos.checkDialogs.postToFolio')} icon="bed" onSubmit={submit} size="md">
-      <Input label={t('pos.checkDialogs.roomSearch')} name="pos-room-search" value={searchText} onChange={(event) => setSearchText(event.target.value)} disabled={busy} placeholder={t('pos.checkDialogs.roomSearchPlaceholder')} />
+      <ChoiceChips
+        label={t('pos.checkDialogs.target')}
+        options={[
+          { value: 'STAY', label: t('pos.checkDialogs.targetRoom') },
+          { value: 'ACCOUNT', label: t('pos.checkDialogs.targetAccount') },
+        ]}
+        value={target}
+        onChange={(value) => {
+          setTarget(value || 'STAY');
+          setPicked(null);
+          setSearchText('');
+          setErrors({});
+        }}
+        disabled={busy}
+        required
+      />
+      <Input
+        label={t(account ? 'pos.checkDialogs.accountSearch' : 'pos.checkDialogs.roomSearch')}
+        name="pos-room-search"
+        value={searchText}
+        onChange={(event) => {
+          setSearchText(event.target.value);
+          setPicked(null);
+        }}
+        disabled={busy}
+        placeholder={t(account ? 'pos.checkDialogs.accountSearchPlaceholder' : 'pos.checkDialogs.roomSearchPlaceholder')}
+      />
       {search.length > 0 && (
-        <div role="radiogroup" aria-label={t('pos.checkDialogs.inHouse')} className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
-          {stays.isPending && <Spinner className="py-3" />}
-          {stays.isError && <Alert tone="danger" title={t('pos.checkDialogs.searchFailed')}>{stays.error.message}</Alert>}
-          {stays.isSuccess && stays.data.stays.length === 0 && <EmptyState icon="bed" title={t('pos.checkDialogs.noStay')} description={t('pos.checkDialogs.noStayHint')} />}
-          {stays.data?.stays.map((row) => (
+        <div role="radiogroup" aria-label={t(account ? 'pos.checkDialogs.targetAccount' : 'pos.checkDialogs.inHouse')} className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+          {results.isPending && <Spinner className="py-3" />}
+          {results.isError && <Alert tone="danger" title={t('pos.checkDialogs.searchFailed')}>{results.error.message}</Alert>}
+          {results.isSuccess && rows.length === 0 && (
+            <EmptyState
+              icon={account ? 'clipboard' : 'bed'}
+              title={t(account ? 'pos.checkDialogs.noAccount' : 'pos.checkDialogs.noStay')}
+              description={t(account ? 'pos.checkDialogs.noAccountHint' : 'pos.checkDialogs.noStayHint')}
+            />
+          )}
+          {rows.map((row) => (
             <button
               key={row.id}
               type="button"
               role="radio"
-              aria-checked={stay?.id === row.id}
-              onClick={() => setStay(row)}
-              className={`flex items-center justify-between gap-3 rounded-item border px-3 py-2 text-left text-sm ${stay?.id === row.id ? 'border-ink bg-surface-muted' : 'border-line hover:border-ink'}`}
+              aria-checked={picked === row.id}
+              disabled={busy || Boolean(row.blocked)}
+              onClick={() => setPicked(row.id)}
+              className={`flex items-center justify-between gap-3 rounded-item border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-70 ${picked === row.id ? 'border-ink bg-surface-muted' : 'border-line enabled:hover:border-ink'}`}
             >
               <span>
-                <strong>{t('pos.print.room')} {row.roomNumber}</strong> · {row.guestName}
+                <strong>{row.title}</strong>
+                {row.name ? ` · ${row.name}` : ''}
+                {row.blocked && <span className="mt-0.5 block text-xs font-semibold text-warning-ink">{t('pos.checkDialogs.roomBlocked', { reason: row.blocked })}</span>}
               </span>
               <span className="text-xs text-ink-muted">
-                {row.confirmationCode} · {t('pos.checkDialogs.checkOut', { date: row.checkOut })}
+                {row.detail}
               </span>
             </button>
           ))}
         </div>
       )}
-      {errors.reservationId && <p className="text-xs font-semibold text-sec-strong">{errors.reservationId}</p>}
+      {(errors.reservationId || errors.houseAccountId) && <p className="text-xs font-semibold text-sec-strong">{errors.reservationId ?? errors.houseAccountId}</p>}
       <Input label={t('banquet.payments.amountLabel', { currency: check.currency })} name="pos-room-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} error={errors.amount} required disabled={busy} />
       {nearest.length > 0 && (
         <ChoiceChips label={t('pos.checkDialogs.nearest')} options={nearest.map((value) => ({ value, label: t('pos.checkDialogs.postAmount', { amount: formatMoney(value) }) }))} value="" onChange={(value) => value && setAmount(value)} disabled={busy} />

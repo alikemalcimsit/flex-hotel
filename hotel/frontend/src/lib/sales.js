@@ -8,6 +8,7 @@ export const salesKeys = Object.freeze({
   summary: ['sales', 'summary'],
   leadList: (filters) => ['sales', 'leads', filters],
   lead: (leadId) => ['sales', 'lead', leadId],
+  contactPersons: (filters) => ['sales', 'contact-persons', filters],
 });
 
 /**

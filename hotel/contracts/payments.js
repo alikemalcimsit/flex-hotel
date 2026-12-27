@@ -28,13 +28,17 @@ import { z } from './locale.js';
 
 /* ─────────────── Türler, durumlar, kaynaklar ─────────────── */
 
-/** Prisma `PaymentKind` ile birebir. */
-export const PAYMENT_KINDS = Object.freeze(['PAYMENT', 'REFUND', 'REVERSAL']);
+/**
+ * Prisma `PaymentKind` ile birebir. `PAID_OUT`: misafir adına kasadan ödenen para (taksiciye, çiçekçiye);
+ * kasadan çıkar, misafirin borcuna yazılır. Otelin geliri değildir: vergisi ve fatura satırı yoktur.
+ */
+export const PAYMENT_KINDS = Object.freeze(['PAYMENT', 'REFUND', 'REVERSAL', 'PAID_OUT']);
 
 export const PAYMENT_KIND_LABELS = Object.freeze({
   PAYMENT: 'Tahsilat',
   REFUND: 'İade',
   REVERSAL: 'İptal kaydı',
+  PAID_OUT: 'Misafir adına ödeme',
 });
 
 /** Prisma `PaymentStatus` ile birebir. */
@@ -252,6 +256,22 @@ export const refundRequestSchema = z
   })
   .superRefine(refineMethod);
 
+/** Misafir adına kasadan ödeme (paid out): yalnız nakit; ne için ödendiği yazılır. */
+export const paidOutSchema = z.object({
+  requestId: uuid('Geçersiz istek kimliği'),
+  amount: paymentAmountField,
+  currency: currencyField.nullish(),
+  expectedRate: expectedRateField,
+  /** Satıcının fişi ya da makbuzu. */
+  reference: referenceField,
+  note: z
+    .string({ error: 'Ne için ödendiğini yazın' })
+    .trim()
+    .min(PAYMENT_REASON_MIN, 'Ne için ödendiğini yazın')
+    .max(PAYMENT_NOTE_MAX, `Açıklama en fazla ${PAYMENT_NOTE_MAX} karakter`)
+    .refine((value) => !looksLikeCardNumber(value), { message: 'Kart numarası yazılamaz' }),
+});
+
 /** Ödeme iptali isteği (hatalı giriş; onaya gider). */
 export const paymentVoidSchema = z.object({ reason: reasonField });
 
@@ -259,7 +279,7 @@ export const paymentVoidSchema = z.object({ reason: reasonField });
 export const paymentQuoteSchema = z.object({
   amount: paymentAmountField,
   currency: currencyField.nullish(),
-  kind: z.enum(['PAYMENT', 'REFUND'], { error: 'Geçersiz tür' }).default('PAYMENT'),
+  kind: z.enum(['PAYMENT', 'REFUND', 'PAID_OUT'], { error: 'Geçersiz tür' }).default('PAYMENT'),
 });
 
 /** Günün kurları (yalnızca iş günü için girilir; aynı gün yeniden girilirse güncellenir). */

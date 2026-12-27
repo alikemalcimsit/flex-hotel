@@ -16,6 +16,8 @@ describe('konaklamanın cihaz durumu', () => {
     assert.equal(stayDeviceState([...lock, cmd('REVOKE_KEY', 'PENDING', '103')], 'LOCK').activeRoom, null);
     assert.equal(stayDeviceState([...lock, cmd('REVOKE_KEY', 'CANCELLED', '103')], 'LOCK').activeRoom, '103');
     assert.equal(stayDeviceState([...lock, cmd('REVOKE_KEY', 'DONE', '103')], 'LOCK').lastOpen.action, 'MOVE_KEY');
+    assert.equal(stayDeviceState([cmd('DUPLICATE_KEY', 'DONE', '101')], 'LOCK').activeRoom, null, 'kopya kart durumu değiştirmez');
+    assert.equal(stayDeviceState([{ ...cmd('DUPLICATE_KEY', 'DONE', '101'), payload: { roommate: true } }], 'LOCK').activeRoom, '101', 'oda arkadaşının ilk kartı');
     assert.equal(stayDeviceState([cmd('ENCODE_KEY', 'FAILED', '101')], 'LOCK').activeRoom, '101', 'yapılamayan da sayılır (çıkışta iptal yine gider)');
     assert.equal(stayDeviceState([cmd('OPEN_LINE', 'DONE', '101'), cmd('ENCODE_KEY', 'DONE', '101')], 'PBX').last.action, 'OPEN_LINE', 'kategori ayrı');
   });

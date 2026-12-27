@@ -2,10 +2,10 @@ import { runWithContext } from '@hotelos/core';
 import { widgetPrepaymentAmount } from '@hotelos/hotel-contracts';
 import { randomUUID } from 'node:crypto';
 import { ConflictError } from '../../lib/errors.js';
-import { stayBalances } from '../front-desk/folio.js';
+import { stayBalances, suggestedGuestAmount } from '../front-desk/folio.js';
 import { resolvePortalToken } from '../guest-portal/links.js';
 import { createPaymentLink } from './links.js';
-import { loadGatewaySettings, money, payPageUrl, prisma } from './shared.js';
+import { loadGatewaySettings, payPageUrl, prisma } from './shared.js';
 
 /**
  * Sanal POS'un portal (53) ve rezervasyon widget'ı (32) bağlantıları (modül 50).
@@ -23,11 +23,9 @@ export async function portalPayOnline(hotelId, status) {
   return settings.isEnabled && ready && settings.allowPortalPayment && Boolean(settings.apiPublicUrl) && PORTAL_PAYABLE.includes(status);
 }
 
-/** @param {string} hotelId @param {{ id: string, totalPrice: unknown }} reservation */
+/** Misafirin kendi borcu. @param {string} hotelId @param {{ id: string, totalPrice: unknown, plannedPayment: string | null }} reservation */
 async function amountDue(hotelId, reservation) {
-  const balance = (await stayBalances(prisma, hotelId, [reservation.id])).get(reservation.id);
-  if (balance) return Number(balance.balance) > 0 ? money(balance.balance) : null;
-  return Number(reservation.totalPrice) > 0 ? money(reservation.totalPrice) : null;
+  return suggestedGuestAmount((await stayBalances(prisma, hotelId, [reservation.id])).get(reservation.id) ?? null, reservation);
 }
 
 /** Portaldan ödeme: yönlenecek ödeme sayfası. @param {string} token */
@@ -35,7 +33,7 @@ export async function portalPayment(token) {
   const { link: portalLink, reservation } = await resolvePortalToken(prisma, token);
   const hotelId = portalLink.hotelId;
   if (!(await portalPayOnline(hotelId, reservation.status))) throw new ConflictError('Online ödeme şu an kapalı', 'GATEWAY_DISABLED');
-  const stay = await prisma.reservation.findFirst({ where: { id: reservation.id, hotelId }, select: { id: true, totalPrice: true } });
+  const stay = await prisma.reservation.findFirst({ where: { id: reservation.id, hotelId }, select: { id: true, totalPrice: true, plannedPayment: true } });
   const amount = await amountDue(hotelId, stay);
   if (!amount) throw new ConflictError('Ödenecek bakiye yok', 'NOTHING_DUE');
   const reusable = await prisma.paymentLink.findFirst({ where: { hotelId, reservationId: stay.id, origin: 'PORTAL', status: 'OPEN', amount, expiresAt: { gt: new Date(Date.now() + 10 * 60_000) } }, orderBy: { createdAt: 'desc' } });

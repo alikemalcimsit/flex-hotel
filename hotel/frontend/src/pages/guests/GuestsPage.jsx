@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Input } from '@hotelos/ui';
+import { GUEST_LIST_FILTERS } from '@hotelos/hotel-contracts';
+import { Badge, Button, Input, Select } from '@hotelos/ui';
 import { DataTable } from '../../components/DataTable.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { contactText, guestPath, useGuests } from '../../lib/crm.js';
@@ -20,6 +22,8 @@ export function GuestsPage() {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [tag, setTag] = useState('');
+  /** VIP | PROBLEM | LOYAL (paket A) | CONTACT_PERSON (paket C) */
+  const [standing, setStanding] = useState('');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -27,17 +31,17 @@ export function GuestsPage() {
     return () => clearTimeout(timer);
   }, [text]);
 
-  const query = useGuests({ q: q || undefined, tag: tag || undefined, page, pageSize: PAGE_SIZE });
+  const query = useGuests({ q: q || undefined, tag: tag || undefined, standing: standing || undefined, page, pageSize: PAGE_SIZE });
 
   const columns = [
-    { key: 'name', header: t('guests.list.guest'), className: 'font-semibold', render: (row) => row.name },
+    { key: 'name', header: t('guests.list.guest'), className: 'font-semibold', render: (row) => <span className="flex min-w-40 flex-wrap items-center gap-1.5">{row.name}<StandingBadges standing={row.standing} />{(row.company || row.jobTitle) && <span className="basis-full text-xs font-normal text-ink-muted">{[row.company, row.jobTitle].filter(Boolean).join(' · ')}</span>}</span> },
     { key: 'contact', header: t('guests.list.contact'), render: (row) => <span className="text-ink-muted">{contactText(row)}</span> },
     {
       key: 'tags',
       header: t('guests.list.tags'),
       render: (row) => (
         <span className="flex flex-wrap gap-1">
-          {(row.tags ?? []).map((tag) => <Badge key={tag} tone={tag.toLowerCase() === 'vip' ? 'success' : tag.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>{tag}</Badge>)}
+          {(row.tags ?? []).map((tag) => <Badge key={tag} tone="neutral">{tag}</Badge>)}
         </span>
       ),
     },
@@ -52,6 +56,14 @@ export function GuestsPage() {
 
       <div className="flex flex-wrap items-end gap-3">
         <Input label={t('guests.list.search')} name="guest-search" type="search" placeholder={t('guests.list.searchPlaceholder')} value={text} onChange={(e) => setText(e.target.value)} className="min-w-64" />
+        <Select
+          label={t('stay.guest.standingFilter')}
+          name="standing"
+          value={standing}
+          onChange={(e) => { setStanding(e.target.value); setPage(1); }}
+          options={[{ value: '', label: t('stay.guest.standingAll') }, ...GUEST_LIST_FILTERS.map((value) => ({ value, label: value === 'CONTACT_PERSON' ? t('guests.contact.person') : t(`stay.standing.${value}`) }))]}
+          className="w-44"
+        />
         <Input label={t('guests.list.tag')} name="tag" type="search" placeholder={t('guests.list.tagPlaceholder')} value={tag} onChange={(e) => { setTag(e.target.value); setPage(1); }} className="w-40" />
       </div>
 

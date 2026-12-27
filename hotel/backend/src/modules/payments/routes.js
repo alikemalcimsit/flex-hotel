@@ -5,6 +5,7 @@ import {
   exchangeRatesInputSchema,
   folioParamSchema,
   folioStayParamSchema,
+  paidOutSchema,
   paymentParamSchema,
   paymentQuoteSchema,
   paymentVoidSchema,
@@ -79,6 +80,12 @@ export async function paymentRoutes(app) {
       return { success: true, data: result };
     },
   );
+
+  app.post('/folios/:folioId/paid-out', { ...receive, schema: { params: folioParamSchema, body: paidOutSchema } }, async (request, reply) => {
+    const result = await service.recordPaidOut(request.hotelId, request.params.folioId, request.body);
+    reply.code(statusCode(result));
+    return { success: true, data: result };
+  });
 
   app.post('/:paymentId/void', { ...refund, schema: { params: paymentParamSchema, body: paymentVoidSchema } }, async (request, reply) => {
     reply.code(202);

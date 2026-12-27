@@ -104,7 +104,7 @@ export function openSliceStart(reservation) {
  *
  * @param {{
  *   rooms: Array<{ id: string, roomTypeId: string }>,
- *   reservations: Array<{ id?: string, roomId: string | null, roomTypeId: string, checkIn: Date | string, checkOut: Date | string, roomSince?: Date | string | null, status: string }>,
+ *   reservations: Array<{ id?: string, roomId: string | null, roomTypeId: string, checkIn: Date | string, checkOut: Date | string, roomSince?: Date | string | null, status: string, shareId?: string | null }>,
  *   blocks: Array<{ roomId: string, type?: string, startDate: Date | string, endDate?: Date | string | null }>,
  *   segments?: Array<{ reservationId: string, roomId: string, startDate: Date | string, endDate: Date | string }>,
  *   from: Date | string,
@@ -175,6 +175,8 @@ export function buildAvailabilityCalendar({ rooms, reservations, blocks, segment
     }
   }
 
+  // Oda paylaşımı: aynı odadakiler zaten tek oda işaretler; odası verilmemiş paylaşım da gecede **bir** oda bekler.
+  const waitingShares = new Set();
   for (const reservation of reservations) {
     if (!consumesInventory(reservation)) continue;
 
@@ -189,6 +191,11 @@ export function buildAvailabilityCalendar({ rooms, reservations, blocks, segment
       }
       // Bu gece eski odada geçti; oda yukarıdaki dilim döngüsünde işaretlendi.
       if (reservation.id && covered?.has(night)) continue;
+      if (reservation.shareId) {
+        const key = `${reservation.shareId}:${night}`;
+        if (waitingShares.has(key)) continue;
+        waitingShares.add(key);
+      }
       if (type !== undefined) unassigned[night * types.length + type] += 1;
     }
   }
@@ -342,7 +349,8 @@ export function findNewOverbooking(before, after, roomTypeIds, holds = null) {
  *   checkIn: Date | string,
  *   checkOut: Date | string,
  *   excludeReservationId?: string,
- * }} input
+ *   shareId?: string | null,
+ * }} input `shareId`: konaklama oda paylaşıyorsa oda arkadaşlarının odası da ona açıktır
  * @returns {Array<{ id: string, roomTypeId: string }>}
  */
 export function freeRoomsForStay({
@@ -354,6 +362,7 @@ export function freeRoomsForStay({
   checkIn,
   checkOut,
   excludeReservationId,
+  shareId = null,
 }) {
   const stay = { start: checkIn, end: checkOut };
 
@@ -365,6 +374,7 @@ export function freeRoomsForStay({
     if (!reservation.roomId) continue;
     // Kaydın kendisi engel sayılmaz (oda değiştirme senaryosu).
     if (excludeReservationId && reservation.id === excludeReservationId) continue;
+    if (shareId && reservation.shareId === shareId) continue;
     // Yalnızca açık dilim: misafir bu odaya sonradan taşındıysa önceki geceler başka odadaydı.
     if (rangesOverlapHalfOpen({ start: openSliceStart(reservation), end: reservation.checkOut }, stay)) {
       takenRoomIds.add(reservation.roomId);
@@ -373,6 +383,7 @@ export function freeRoomsForStay({
 
   for (const segment of segments) {
     if (excludeReservationId && segment.reservationId === excludeReservationId) continue;
+    if (shareId && segment.shareId === shareId) continue;
     if (!consumingIds.has(segment.reservationId)) continue;
     if (rangesOverlapHalfOpen({ start: segment.startDate, end: segment.endDate }, stay)) {
       takenRoomIds.add(segment.roomId);

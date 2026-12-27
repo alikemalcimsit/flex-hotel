@@ -53,6 +53,7 @@ export async function resetAccountingDemo(tx, hotelId) {
   const voucherApprovals = `SELECT "id" FROM "Approval" WHERE "hotelId" = $1 AND "entityType" = 'AccountingVoucher'`;
   await run(`DELETE FROM "StaffAlert" WHERE "hotelId" = $1 AND "entityType" = 'Approval' AND "entityId" IN (${voucherApprovals})`);
   await run(`UPDATE "Payment" SET "ledgerAccountId" = NULL WHERE "hotelId" = $1 AND "ledgerAccountId" IS NOT NULL`);
+  await run(`UPDATE "HouseAccount" SET "ledgerAccountId" = NULL WHERE "hotelId" = $1 AND "ledgerAccountId" IS NOT NULL`);
   await run(`DELETE FROM "AccountingVoucherLine" WHERE "hotelId" = $1`);
   await run(`DELETE FROM "InstrumentMovement" WHERE "hotelId" = $1`);
   // Ters kayıtlar asıllarına kısıtlı bağlı: önce onlar.
@@ -60,6 +61,11 @@ export async function resetAccountingDemo(tx, hotelId) {
   await run(`DELETE FROM "LedgerEntry" WHERE "hotelId" = $1`);
   await run(`DELETE FROM "TreasuryMovement" WHERE "hotelId" = $1 AND "reversalOfId" IS NOT NULL`);
   await run(`DELETE FROM "TreasuryMovement" WHERE "hotelId" = $1`);
+  // Genel muhasebe fişleri kasa / cari hesabına kısıtlı bağlı; kaynakları silindiği için onlar da gider (dışa aktarma ve defter dönemleriyle).
+  await run(`DELETE FROM "AccountingExportBatch" WHERE "hotelId" = $1`);
+  await run(`DELETE FROM "EDefterPeriod" WHERE "hotelId" = $1`);
+  await run(`DELETE FROM "JournalEntry" WHERE "hotelId" = $1 AND "reversalOfId" IS NOT NULL`);
+  await run(`DELETE FROM "JournalEntry" WHERE "hotelId" = $1`);
   await run(`DELETE FROM "Instrument" WHERE "hotelId" = $1`);
   await run(`DELETE FROM "AccountingVoucher" WHERE "hotelId" = $1`);
   await run(`DELETE FROM "PendingAction" WHERE "approvalId" IN (${voucherApprovals})`);

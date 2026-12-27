@@ -3,6 +3,7 @@ import { useT } from '../../i18n/index.jsx';
 import { formatDate } from '../../lib/format.js';
 import { countText, guestsText } from './planText.jsx';
 import { RESERVATION_TONES } from './planTheme.js';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
 
 /**
  * Oda bekleyen rezervasyonlar şeridi.
@@ -107,7 +108,9 @@ export function UnassignedStrip({
                 </span>
                 <span className="block text-xs text-ink-muted">
                   {item.roomTypeCode} · {guestsText(t, item.adults, item.children)}
+                  {item.expectedArrivalTime ? ` · ${t('stay.list.arrivalAt', { time: item.expectedArrivalTime })}` : ''}
                 </span>
+                <StandingBadges standing={item.standing} className="mt-1" />
               </button>
 
               {canOperate && (

@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { GUEST_SEARCH_LIMIT, internationalPhone } from '@hotelos/hotel-contracts';
+import { GUEST_SEARCH_LIMIT, internationalPhone, mergeMemberships } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
@@ -56,7 +56,7 @@ export function storablePhone(phone, countryCode) {
 }
 
 /**
- * Telefonu ya da e-postası tutan kartlar (en yeni önce).
+ * Telefonu ya da e-postası tutan kartlar (en yeni önce); karttaki ek telefon ve e-postalar da aranır (paket C).
  *
  * @param {import('@prisma/client').Prisma.TransactionClient | typeof prisma} client
  * @param {string} hotelId
@@ -73,7 +73,11 @@ export async function findGuestsByContact(client, hotelId, { phone, email }, cou
     const rows = await client.$queryRaw`
       WITH matched AS MATERIALIZED (
         SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "updatedAt" FROM "Guest"
-         WHERE "hotelId" = ${hotelId} AND "email" IS NOT NULL AND "deletedAt" IS NULL AND lower("email") = ${normalizedEmail})
+         WHERE "hotelId" = ${hotelId} AND "email" IS NOT NULL AND "deletedAt" IS NULL AND lower("email") = ${normalizedEmail}
+        UNION ALL
+        SELECT g."id", g."firstName", g."lastName", g."phone", g."email", g."nationality", g."updatedAt"
+          FROM "GuestContact" c JOIN "Guest" g ON g."id" = c."guestId" AND g."deletedAt" IS NULL
+         WHERE c."hotelId" = ${hotelId} AND c."kind" = 'EMAIL' AND c."matchKey" = ${normalizedEmail})
       SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM matched
       ORDER BY "updatedAt" DESC
       LIMIT ${PHONE_CANDIDATES_LIMIT}`;
@@ -85,14 +89,18 @@ export async function findGuestsByContact(client, hotelId, { phone, email }, cou
     // İfade `Guest_phone_match_idx` ile birebir aynı (sayı sabit yazılır); sıralama e-postadaki gibi eşleşenlerin üzerinde.
     const rows = await client.$queryRaw`
       WITH matched AS MATERIALIZED (
-        SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "updatedAt" FROM "Guest"
+        SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "updatedAt", "phone" AS "matchedPhone" FROM "Guest"
          WHERE "hotelId" = ${hotelId} AND "phone" IS NOT NULL AND "deletedAt" IS NULL
-           AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key})
-      SELECT "id", "firstName", "lastName", "phone", "email", "nationality" FROM matched
+           AND right(regexp_replace("phone", '[^0-9]', '', 'g'), ${Prisma.raw(String(PHONE_MATCH_DIGITS))}) = ${key}
+        UNION ALL
+        SELECT g."id", g."firstName", g."lastName", g."phone", g."email", g."nationality", g."updatedAt", c."value"
+          FROM "GuestContact" c JOIN "Guest" g ON g."id" = c."guestId" AND g."deletedAt" IS NULL
+         WHERE c."hotelId" = ${hotelId} AND c."kind" = 'PHONE' AND c."matchKey" = ${key})
+      SELECT "id", "firstName", "lastName", "phone", "email", "nationality", "matchedPhone" FROM matched
       ORDER BY "updatedAt" DESC
       LIMIT ${PHONE_CANDIDATES_LIMIT}`;
-    for (const row of rows) {
-      if (phoneMatchScore(row.phone, international, countryCode) > 0) found.set(row.id, row);
+    for (const { matchedPhone, ...row } of rows) {
+      if (phoneMatchScore(matchedPhone, international, countryCode) > 0) found.set(row.id, row);
     }
   }
   return [...found.values()];
@@ -118,7 +126,10 @@ export async function resolveGuest(tx, hotelId, input, hotel) {
   const data = input.guest;
   const candidates = await findGuestsByContact(tx, hotelId, data, hotel.phoneCountryCode);
   const same = candidates.find((candidate) => sameGuestName(candidate, data));
-  if (same) return { guest: same, created: false };
+  if (same) {
+    await fillGuestProfile(tx, hotelId, same.id, data);
+    return { guest: same, created: false };
+  }
 
   if (candidates.length > 0 && !input.forceNewGuest) {
     throw new ConflictError(
@@ -137,11 +148,41 @@ export async function resolveGuest(tx, hotelId, input, hotel) {
       phone: storablePhone(data.phone, hotel.phoneCountryCode),
       email: data.email ? normalizeEmail(data.email) ?? data.email : null,
       nationality: data.nationality ?? null,
+      ...newGuestProfile(data),
     },
     select: GUEST_SELECT,
   });
-  await recordAudit(tx, { hotelId, entity: 'Guest', entityId: created.id, action: 'CREATE', after: toGuestDto(created) });
+  await recordAudit(tx, { hotelId, entity: 'Guest', entityId: created.id, action: 'CREATE', after: { ...toGuestDto(created), ...newGuestProfile(data) } });
   return { guest: created, created: true };
+}
+
+/** Yalnız personel formundan gelen kart alanları (paket A); kanal ve web isteklerinde yoktur. */
+const PROFILE_FIELDS = Object.freeze(['residenceCountry', 'language', 'vipLevel']);
+
+/** @param {any} data */
+function newGuestProfile(data) {
+  const profile = Object.fromEntries(PROFILE_FIELDS.filter((field) => data[field] != null).map((field) => [field, data[field]]));
+  return data.memberships?.length ? { ...profile, memberships: data.memberships } : profile;
+}
+
+/**
+ * Yeni misafir yazılıp var olan karta düşüldüyse (aynı ad + iletişim) formda girilen bilgi kaybolmaz: kartta boş olan
+ * alanlar dolar, dolu olan değişmez.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {string} hotelId @param {string} guestId @param {any} data
+ */
+async function fillGuestProfile(tx, hotelId, guestId, data) {
+  const typed = newGuestProfile(data);
+  if (Object.keys(typed).length === 0) return;
+  const card = await tx.guest.findFirst({ where: { id: guestId, hotelId }, select: { residenceCountry: true, language: true, vipLevel: true, memberships: true } });
+  const fill = Object.fromEntries(PROFILE_FIELDS.filter((field) => typed[field] !== undefined && card[field] === null).map((field) => [field, typed[field]]));
+  if (typed.memberships) {
+    const known = Array.isArray(card.memberships) ? card.memberships : [];
+    const merged = mergeMemberships(known, typed.memberships);
+    if (merged.length > known.length) fill.memberships = merged;
+  }
+  if (Object.keys(fill).length === 0) return;
+  await tx.guest.update({ where: { id: guestId }, data: fill });
+  await recordAudit(tx, { hotelId, entity: 'Guest', entityId: guestId, action: 'UPDATE', after: { ...fill, reason: 'Rezervasyon formunda girildi' } });
 }
 
 /** @param {{ id: string, firstName: string, lastName: string, phone: string | null, email: string | null, nationality?: string | null }} row */

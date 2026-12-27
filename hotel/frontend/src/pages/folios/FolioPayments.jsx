@@ -72,10 +72,10 @@ function PaymentRow({ payment, currency, onVoid }) {
   return (
     <li className={`flex flex-wrap items-start justify-between gap-2 px-4 py-2.5 ${muted ? 'bg-surface-muted' : ''}`}>
       <span className="flex min-w-0 items-start gap-2">
-        <Icon name={payment.kind === 'PAYMENT' ? PAYMENT_METHOD_ICONS[payment.method] : 'rotateCcw'} className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+        <Icon name={payment.kind === 'PAYMENT' || payment.kind === 'PAID_OUT' ? PAYMENT_METHOD_ICONS[payment.method] : 'rotateCcw'} className="mt-0.5 size-4 shrink-0 text-ink-muted" />
         <span className="min-w-0">
           <span className={`font-semibold ${muted ? 'text-ink-muted line-through' : ''}`}>
-            {payment.kind === 'PAYMENT' ? methodLabel(payment.method) : `${kindLabel(payment.kind)} · ${methodLabel(payment.method)}`}
+            {payment.kind === 'PAID_OUT' ? kindLabel(payment.kind) : payment.kind === 'PAYMENT' ? methodLabel(payment.method) : `${kindLabel(payment.kind)} · ${methodLabel(payment.method)}`}
           </span>
           {payment.source !== 'DESK' && payment.kind === 'PAYMENT' && <span className="ml-2 text-xs text-ink-muted">{sourceLabel(payment.source)}</span>}
           {payment.status !== 'POSTED' && (

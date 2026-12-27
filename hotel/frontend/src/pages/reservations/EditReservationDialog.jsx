@@ -8,14 +8,16 @@ import { Modal } from '../../components/Modal.jsx';
 import { agencyIssueText } from '../../lib/agencies.js';
 import { useT } from '../../i18n/index.jsx';
 import { apiPatch, apiPost } from '../../lib/api.js';
-import { formatMoney } from '../../lib/format.js';
+import { formatMoney, isZeroAmount } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { addDaysIso, reservationKeys } from '../../lib/reservations.js';
 import { useHotelToday } from '../../lib/useHotel.js';
+import { stayProfileChanges, toStayProfileForm } from '../../lib/stayProfile.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastSuccess } from '../../store/toast.js';
 import { useRoomTypes } from '../rooms/useRoomTypes.js';
 import { PriceDecisionFields, priceBody } from './PriceDecisionFields.jsx';
+import { StayProfileFields } from './StayProfileFields.jsx';
 import { boardLong } from './reservationTheme.js';
 
 const QUOTE_DEBOUNCE_MS = 250;
@@ -39,6 +41,8 @@ const OUTCOME_TONES = Object.freeze({ KEPT: 'info', REVOKED: 'warning', REMOVED:
  * - Yalnızca değişen alanlar gönderilir; kayıt bu arada değiştiyse sunucu
  *   409 döner, sayfa tazelenir.
  * - Yeni tarihler için müsaitlik önizlemesi (rezervasyonun kendi yeri boş sayılır).
+ * - Rezervasyon kartı (paket A): pazar bölümü, VIP, ödeme şekli, voucher, tahmini
+ *   saatler. Aynı voucher başka rezervasyonda da yazılıysa bir kez sorulur.
  *
  * @param {{ reservation: object, onClose: () => void, onSaved: (updated: object) => void, onError: (error: Error) => void }} props
  */
@@ -69,6 +73,16 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
   const [decisionRequired, setDecisionRequired] = useState(false);
   // Acente (modül 29): atanabilir, değiştirilebilir, kaldırılabilir; içerideki misafirde sabit.
   const [agency, setAgency] = useState(reservation.agency ?? null);
+  const savedProfile = toStayProfileForm(reservation);
+  const [profile, setProfile] = useState(savedProfile);
+  /** Aynı voucher başka rezervasyonda: sunucunun mesajı. */
+  const [voucherConflict, setVoucherConflict] = useState(null);
+  const chooseAgency = (next) => {
+    setAgency(next);
+    setVoucherConflict(null);
+    // Oda ücretini cariden ödeyen acente seçilince ödeme şekli hazır gelir; acente kalkınca cari ödeme de kalkar.
+    setProfile((current) => ({ ...current, plannedPayment: next?.paysRoomOnAccount ? 'AGENCY' : current.plannedPayment === 'AGENCY' ? '' : current.plannedPayment }));
+  };
   const agencyChanged = (agency?.id ?? null) !== (reservation.agency?.id ?? null);
   const boardChanged = form.boardType !== reservation.boardType;
 
@@ -159,6 +173,10 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
         setDecisionRequired(true);
         return;
       }
+      if (error.code === 'VOUCHER_IN_USE') {
+        setVoucherConflict(error.message);
+        return;
+      }
       if (error.fields && Object.keys(error.fields).length) {
         setErrors(error.fields);
         return;
@@ -168,9 +186,11 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
     },
   });
 
-  function submit(event) {
-    event.preventDefault();
-    const body = { expectedUpdatedAt: reservation.updatedAt, ...changes() };
+  function submit(event, overrides = {}) {
+    event?.preventDefault();
+    setVoucherConflict(null);
+    const profileBody = stayProfileChanges(profile, savedProfile, { hasAgency: Boolean(agency) });
+    const body = { expectedUpdatedAt: reservation.updatedAt, ...changes(), ...profileBody, ...overrides };
     if (Object.keys(body).length === 1) {
       onClose();
       return;
@@ -217,7 +237,7 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
         </div>
         {(!inHouse || agency) && (
           <div className="flex flex-col gap-2">
-            <AgencyPicker value={agency} onChange={setAgency} error={errors.agencyId} disabled={busy || inHouse} label={t('reservations.form.agencyOptional')} />
+            <AgencyPicker value={agency} onChange={chooseAgency} error={errors.agencyId} disabled={busy || inHouse} label={t('reservations.form.agencyOptional')} />
             {agencyChanged && (
               <p className="text-xs text-ink-muted">
                 {agency
@@ -339,6 +359,29 @@ export function EditReservationDialog({ reservation, onClose, onSaved, onError }
           agency={agency}
           sourceChanged={agencyChanged || Boolean(agency && boardChanged)}
         />
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-bold text-ink">{t('stay.form.title')}</legend>
+          <StayProfileFields
+            value={profile}
+            onChange={(next) => {
+              setProfile(next);
+              setVoucherConflict(null);
+            }}
+            errors={errors}
+            disabled={busy}
+            agency={agency}
+            source={reservation.source}
+            isFree={priceMode === 'MANUAL' ? isZeroAmount(manual.total) : isZeroAmount(reservation.totalPrice)}
+            guestVipLevel={reservation.guest.vipLevel ?? null}
+            inHouse={inHouse}
+          />
+        </fieldset>
+        {voucherConflict && (
+          <Alert tone="warning" title={t('stay.voucher.inUseTitle')} action={<Button size="sm" variant="outline" icon="check" disabled={busy} onClick={() => submit(null, { acceptDuplicateVoucher: true })}>{t('stay.voucher.saveAnyway')}</Button>}>
+            {voucherConflict}
+          </Alert>
+        )}
 
         <Textarea label={t('reservations.form.notes')} rows={3} maxLength={2000} value={form.notes} onChange={set('notes')} disabled={busy} error={errors.notes} />
       </form>

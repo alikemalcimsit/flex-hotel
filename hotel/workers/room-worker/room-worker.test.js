@@ -52,6 +52,24 @@ const reservationCreated = (overrides = {}) => ({
   envelope: { id: 'evt-1', name: 'reservation.created', correlationId: 'zincir', hop: 1 },
 });
 
+describe('oda paylaşımı', () => {
+  it('çıkan misafirin oda arkadaşı içerideyse oda dolu kalır; servise kimin çıktığı söylenir', async () => {
+    const asked = [];
+    const { worker, calls } = makeHarness({
+      service: {
+        applySystemRoomState: async (hotelId, roomId, state, reason, options) => {
+          asked.push(options);
+          return { changed: [], stillOccupied: true };
+        },
+      },
+    });
+    const payload = { hotelId: HOTEL, reservationId: RESERVATION, roomId: ROOM };
+    await worker.handle(payload, { id: 'evt-2', name: 'guest.checked_out', correlationId: 'zincir', hop: 1 });
+    assert.deepEqual(asked, [{ departedReservationId: RESERVATION }]);
+    assert.match(calls.activity.at(-1).message, /oda dolu kaldı/);
+  });
+});
+
 describe('manifest', () => {
   it('dinlediği ve yayınladığı event\'leri beyan eder', () => {
     assert.deepEqual([...roomWorkerManifest.subscribes], [

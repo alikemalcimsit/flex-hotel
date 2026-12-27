@@ -9,6 +9,7 @@ import {
   NOTIFICATION_MAX_ATTEMPTS,
   NOTIFICATION_TRIGGERS,
   notificationLanguageFor,
+  notificationLanguageOf,
   notificationRetryAt,
   notificationTemplateSchema,
   quietHoursRelease,
@@ -203,6 +204,10 @@ describe('dil seçimi', () => {
     assert.equal(notificationLanguageFor('TR'), 'tr');
     assert.equal(notificationLanguageFor(null), 'tr');
     assert.equal(notificationLanguageFor(' de '), 'en');
+    // Karttaki dil uyruktan önce gelir: Almanya'da yaşayan Türk, Türkçe konuşan yabancı.
+    assert.equal(notificationLanguageOf({ language: 'tr', nationality: 'DE' }), 'tr');
+    assert.equal(notificationLanguageOf({ language: 'ru', nationality: 'TR' }), 'en');
+    assert.equal(notificationLanguageOf({ language: null, nationality: 'TR' }), 'tr');
   });
 });
 

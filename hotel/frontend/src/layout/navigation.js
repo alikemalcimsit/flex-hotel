@@ -197,6 +197,8 @@ export const NAV_SECTIONS = Object.freeze([
       { label: 'Misafirler', to: '/misafirler', icon: 'users', permission: PERMISSIONS.GUESTS_VIEW },
       // Konaklamaların hesabı (modül 15): kat hizmetleri görmez.
       { label: 'Folyolar', to: '/folyolar', icon: 'fileText', permission: PERMISSIONS.FOLIO_VIEW },
+      // Otelde kalmayanın hesabı ve grup ana hesapları (paket B).
+      { label: 'Müşteri hesapları', to: '/musteri-hesaplari', icon: 'clipboard', permission: PERMISSIONS.FOLIO_VIEW },
       // Tahsilat ve döviz kuru (modül 17): kasayı gören ya da kuru giren.
       {
         label: 'Kasa',

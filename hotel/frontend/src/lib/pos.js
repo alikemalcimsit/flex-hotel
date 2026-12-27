@@ -18,6 +18,8 @@ import { useLiveChannel } from './useLiveChannel.js';
 export const posKeys = Object.freeze({
   all: ['pos'],
   terminal: ['pos', 'terminal'],
+  /** @param {string} search */
+  accounts: (search) => ['pos', 'accounts', search],
   /** @param {string} outletId */
   floor: (outletId) => ['pos', 'floor', outletId],
   /** @param {string} id */

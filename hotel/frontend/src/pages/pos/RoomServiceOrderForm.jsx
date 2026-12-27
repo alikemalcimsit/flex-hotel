@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MAX_COVERS, MAX_ROOM_SERVICE_LINES, MAX_ROOM_SERVICE_NOTE_LENGTH, MIN_ROOM_SERVICE_LEAD_MINUTES, createRoomServiceOrderSchema, utcToZonedWallTime } from '@hotelos/hotel-contracts';
-import { Alert, Button, Card, EmptyState, Icon, Input, Select, Spinner, Textarea } from '@hotelos/ui';
+import { Alert, Badge, Button, Card, EmptyState, Icon, Input, Select, Spinner, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { Switch } from '../../components/Switch.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
+import { formatDate } from '../../lib/format.js';
 import { requestKeys } from '../../lib/frontOffice.js';
 import { posKeys, useDebounced, usePosTerminal } from '../../lib/pos.js';
 import { cartPayload } from '../../lib/posCart.js';
@@ -141,14 +142,17 @@ export function RoomServiceOrderForm() {
         <div className="flex flex-col gap-4">
           <Card title={t('pos.rsForm.stay')} description={t('pos.rsForm.stayHint')}>
             {stay ? (
-              <div className="flex items-center justify-between gap-3 rounded-item border border-ink bg-surface-muted px-3 py-2 text-sm">
-                <span>
-                  <strong className="text-lg">{t('pos.check.room', { room: stay.roomNumber })}</strong> · {stay.guestName}
-                  {stay.confirmationCode && <span className="ml-2 text-xs text-ink-muted">{stay.confirmationCode}</span>}
-                </span>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setStay(null)} disabled={busy}>
-                  {t('purchasing.quote.change')}
-                </Button>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3 rounded-item border border-ink bg-surface-muted px-3 py-2 text-sm">
+                  <span>
+                    <strong className="text-lg">{t('pos.check.room', { room: stay.roomNumber })}</strong> · {stay.guestName}
+                    {stay.confirmationCode && <span className="ml-2 text-xs text-ink-muted">{stay.confirmationCode}</span>}
+                  </span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setStay(null)} disabled={busy}>
+                    {t('purchasing.quote.change')}
+                  </Button>
+                </div>
+                {stay.chargesBlocked && <Alert tone="warning" title={t('pos.rsDialogs.blocked')}>{t('pos.rsDialogs.blockedHint', { reason: stay.chargesBlocked })}</Alert>}
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -162,9 +166,10 @@ export function RoomServiceOrderForm() {
                       <button key={row.id} type="button" role="radio" aria-checked={false} onClick={() => setStay(row)} className="flex items-center justify-between gap-3 rounded-item border border-line px-3 py-2 text-left text-sm hover:border-ink">
                         <span>
                           <strong>{t('pos.check.room', { room: row.roomNumber })}</strong> · {row.guestName}
+                          {row.chargesBlocked && <Badge tone="warning" className="ml-2">{t('pos.rsDialogs.blocked')}</Badge>}
                         </span>
                         <span className="text-xs text-ink-muted">
-                          {t('pos.print.covers', { count: row.guests })} · {t('pos.checkDialogs.checkOut', { date: row.checkOut })}
+                          {t('pos.print.covers', { count: row.guests })} · {t('pos.checkDialogs.checkOut', { date: formatDate(row.checkOut) })}
                         </span>
                       </button>
                     ))}

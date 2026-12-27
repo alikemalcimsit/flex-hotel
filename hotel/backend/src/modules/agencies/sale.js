@@ -56,7 +56,7 @@ const dayStart = (day) => new Date(`${day}T00:00:00.000Z`);
 export async function loadAgencySale(db, hotelId, agencyId, { checkIn, checkOut, hotelCurrency }) {
   const agency = await db.agency.findFirst({
     where: { id: agencyId, hotelId },
-    select: { id: true, code: true, name: true, status: true, commissionPct: true, paymentTermDays: true },
+    select: { id: true, code: true, name: true, status: true, commissionPct: true, paymentTermDays: true, paysRoomOnAccount: true },
   });
   if (!agency) throw new AgencySaleError('Acente bulunamadı', 'AGENCY_NOT_FOUND');
 
@@ -82,7 +82,7 @@ export async function loadAgencySale(db, hotelId, agencyId, { checkIn, checkOut,
 }
 
 /**
- * @param {{ agency: { id: string, code: string, name: string, status: string, commissionPct: unknown, paymentTermDays: number }, contracts: import('./rules.js').SaleContract[] & Array<{ currency: string }>, hotelCurrency: string }} input
+ * @param {{ agency: { id: string, code: string, name: string, status: string, commissionPct: unknown, paymentTermDays: number, paysRoomOnAccount?: boolean }, contracts: import('./rules.js').SaleContract[] & Array<{ currency: string }>, hotelCurrency: string }} input
  */
 export function buildSale({ agency, contracts, hotelCurrency }) {
   const commissionPct = toMoneyString(String(agency.commissionPct));
@@ -111,7 +111,7 @@ export function buildSale({ agency, contracts, hotelCurrency }) {
   });
 
   return {
-    agency: { id: agency.id, code: agency.code, name: agency.name, status: agency.status, paymentTermDays: agency.paymentTermDays },
+    agency: { id: agency.id, code: agency.code, name: agency.name, status: agency.status, paymentTermDays: agency.paymentTermDays, paysRoomOnAccount: agency.paysRoomOnAccount ?? false },
     /** Açılış anındaki komisyon yüzdesi (rezervasyona kopyalanır). */
     commissionPct,
 

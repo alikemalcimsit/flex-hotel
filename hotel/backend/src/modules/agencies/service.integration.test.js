@@ -232,7 +232,7 @@ describe('acente ve kontrat (entegrasyon)', { skip }, () => {
 
       const options = await agencies.searchAgencyOptions(hotelId, { q: 'tur' });
       assert.deepEqual(options.items.map((item) => item.code), ['CCC'], 'pasif acente seçicide yok');
-      assert.deepEqual(Object.keys(options.items[0]).sort(), ['code', 'id', 'name', 'status'], 'komisyon / vergi bilgisi dönmez');
+      assert.deepEqual(Object.keys(options.items[0]).sort(), ['code', 'id', 'name', 'paysRoomOnAccount', 'status'], 'komisyon / vergi bilgisi dönmez');
       assert.equal((await agencies.searchAgencyOptions(hotelId, { id: first.id })).items.length, 1, 'seçili acente kimliğiyle gelir (pasif de)');
     });
 
@@ -960,7 +960,7 @@ describe('acente ve kontrat (entegrasyon)', { skip }, () => {
 
       assert.equal((await call('GET', '/agencies/options?q=http', DESK)).statusCode, 200);
       const options = (await call('GET', '/agencies/options?q=http', DESK)).json().data.items;
-      assert.deepEqual(Object.keys(options[0]).sort(), ['code', 'id', 'name', 'status']);
+      assert.deepEqual(Object.keys(options[0]).sort(), ['code', 'id', 'name', 'paysRoomOnAccount', 'status']);
       for (const [method, url, payload] of [
         ['GET', '/agencies', undefined],
         ['GET', `/agencies/${agencyId}`, undefined],

@@ -4,6 +4,7 @@ export default Object.freeze({
   'reportChat.report.REVENUE': 'Room revenue, ADR, RevPAR',
   'reportChat.report.REVENUE_BY_ROOM_TYPE': 'Revenue by room type',
   'reportChat.report.REVENUE_BY_SOURCE': 'Revenue by source',
+  'reportChat.report.REVENUE_BY_SEGMENT': 'Revenue by market segment',
   'reportChat.report.FORECAST': 'Occupancy and revenue forecast',
   'reportChat.report.BUDGET_VARIANCE': 'Budget variance',
   'reportChat.period.TODAY': 'Today',

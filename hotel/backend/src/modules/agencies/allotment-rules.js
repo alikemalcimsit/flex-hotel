@@ -32,7 +32,7 @@ export function isNightHeld(allotment, dayMs, todayMs) {
  * Tutulan = Σ (kota − o acentenin kullandığı), yalnızca release edilmemiş
  * geceler; satışı yapan acentenin kendi kotası düşülmez (kendi kotasını
  * kullanıyor). Kullanım türetilir: acentenin aynı oda tipinde o geceyi
- * kapsayan, envanter tüketen rezervasyonları.
+ * kapsayan, envanter tüketen rezervasyonları; oda paylaşanlar (paket C) gecede bir oda sayılır.
  *
  * @param {object} args
  * @param {Array<{ agencyId: string, roomTypeId: string, startDate: Date | string, endDate: Date | string, quantity: number, releaseDays: number, deletedAt?: Date | null }>} args.allotments
@@ -47,15 +47,7 @@ export function allotmentHolds({ allotments, agencyStays, saleAgencyId = null, d
   if (active.length === 0 || days.length === 0) return {};
   const todayMs = toUtcDayStart(today);
 
-  // Kullanım: acente + oda tipi + gece → rezervasyon sayısı.
-  const usage = new Map();
-  for (const stay of agencyStays) {
-    if (!stay.agencyId) continue;
-    for (const night of eachNight(stay.checkIn, stay.checkOut)) {
-      const key = `${stay.agencyId}|${stay.roomTypeId}|${toIsoDay(night)}`;
-      usage.set(key, (usage.get(key) ?? 0) + 1);
-    }
-  }
+  const usage = nightlyUsage(agencyStays);
 
   const holds = {};
   for (const row of active) {
@@ -73,6 +65,29 @@ export function allotmentHolds({ allotments, agencyStays, saleAgencyId = null, d
 }
 
 /**
+ * Kullanılan oda: acente + oda tipi + gece → oda sayısı. Aynı paylaşımın rezervasyonları gecede bir kez sayılır.
+ * @param {Array<{ agencyId: string | null, roomTypeId: string, checkIn: Date | string, checkOut: Date | string, shareId?: string | null }>} agencyStays
+ * @returns {Map<string, number>}
+ */
+function nightlyUsage(agencyStays) {
+  const usage = new Map();
+  const counted = new Set();
+  for (const stay of agencyStays) {
+    if (!stay.agencyId) continue;
+    for (const night of eachNight(stay.checkIn, stay.checkOut)) {
+      const key = `${stay.agencyId}|${stay.roomTypeId}|${toIsoDay(night)}`;
+      if (stay.shareId) {
+        const shared = `${key}|${stay.shareId}`;
+        if (counted.has(shared)) continue;
+        counted.add(shared);
+      }
+      usage.set(key, (usage.get(key) ?? 0) + 1);
+    }
+  }
+  return usage;
+}
+
+/**
  * Kota kullanım tablosu (ekran): bir kota satırının gün gün durumu.
  *
  * @param {{ startDate: Date | string, endDate: Date | string, quantity: number, releaseDays: number, agencyId: string, roomTypeId: string }} allotment
@@ -82,18 +97,11 @@ export function allotmentHolds({ allotments, agencyStays, saleAgencyId = null, d
  */
 export function allotmentUsage(allotment, agencyStays, today) {
   const todayMs = toUtcDayStart(today);
-  const usage = new Map();
-  for (const stay of agencyStays) {
-    if (stay.agencyId !== allotment.agencyId || stay.roomTypeId !== allotment.roomTypeId) continue;
-    for (const night of eachNight(stay.checkIn, stay.checkOut)) {
-      const day = toIsoDay(night);
-      usage.set(day, (usage.get(day) ?? 0) + 1);
-    }
-  }
+  const usage = nightlyUsage(agencyStays);
   // Dönem iki uçtan kapalı: son gece dahil.
   const days = eachNight(allotment.startDate, toUtcDayStart(allotment.endDate) + DAY_MS).map(toIsoDay);
   return days.map((day) => {
-    const used = usage.get(day) ?? 0;
+    const used = usage.get(`${allotment.agencyId}|${allotment.roomTypeId}|${day}`) ?? 0;
     return {
       day,
       given: allotment.quantity,

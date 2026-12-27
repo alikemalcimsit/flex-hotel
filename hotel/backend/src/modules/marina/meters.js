@@ -211,7 +211,7 @@ export async function voidReading(hotelId, readingId, { reason }) {
     if (latest.id !== reading.id) throw new ConflictError('Yalnız sayacın son okuması geri alınabilir; önce sonrakileri geri alın', 'NOT_LATEST_READING');
     if (reading.folioItemId) {
       await lockReservations(tx, hotelId, [reading.contract.reservationId]);
-      await reverseItems(tx, stage, { hotelId, itemIds: [reading.folioItemId], reason: `Sayaç okuması geri alındı: ${reason}`, serviceDate: today });
+      await reverseItems(tx, stage, { hotelId, itemIds: [reading.folioItemId], withSplits: true, reason: `Sayaç okuması geri alındı: ${reason}`, serviceDate: today });
     }
     await tx.marinaMeterReading.delete({ where: { id: reading.id } });
     await recordAudit(tx, { hotelId, entity: 'MarinaMeterReading', entityId: reading.id, action: 'DELETE', before: { ...toReadingDto(reading), reason } });

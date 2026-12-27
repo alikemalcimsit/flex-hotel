@@ -37,6 +37,16 @@ export function guestPortalLanguageFor(nationality) {
   return 'en';
 }
 
+/**
+ * Misafirin portal ve anket dili: kartında konuştuğu dil yazıyorsa o (portalda yoksa İngilizce), yoksa uyruğundan.
+ * @param {{ language?: string | null, nationality?: string | null } | null | undefined} guest
+ * @returns {'tr' | 'en' | 'de' | 'ru'}
+ */
+export function guestPortalLanguageOf(guest) {
+  if (!guest?.language) return guestPortalLanguageFor(guest?.nationality);
+  return GUEST_PORTAL_LANGUAGES.includes(guest.language) ? guest.language : 'en';
+}
+
 /* ─────────────── Online check-in ─────────────── */
 
 /**

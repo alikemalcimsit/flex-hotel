@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BOARD_TYPE_LABELS, ROOM_BLOCK_TYPE_LABELS } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Card, EmptyState, Icon, Spinner } from '@hotelos/ui';
+import { StandingBadges } from '../../components/StandingBadges.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { tNow } from '../../i18n/translate.js';
 import { api, withQuery } from '../../lib/api.js';
@@ -20,7 +21,10 @@ import { READINESS, frontDeskKeys } from '../../lib/front-desk.js';
 import { useInboxSummary, useRequestSummary } from '../../lib/frontOffice.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { QueryError } from '../activity/shared.jsx';
+import { BudgetCard } from './BudgetCard.jsx';
+import { ClosedSalesCard } from './ClosedSalesCard.jsx';
 import { ForecastSection } from './ForecastSection.jsx';
+import { SpecialStaysCard } from './SpecialStaysCard.jsx';
 import { WeekOccupancyChart } from './WeekOccupancyChart.jsx';
 
 /** Ana sayfadaki gelecek / gidecek kısa listesinin satır sayısı (tamamı ön büroda). */
@@ -31,7 +35,9 @@ const SHORT_LIST_SIZE = 5;
  * kıyaslı), kalan oda, gelecek / gidecek, oda durumu, vergiler hariç oda
  * geliri, ADR ve RevPAR, haftalık doluluk, önümüzdeki 30 günün tahmini ve
  * kritik günleri (modül 25), oda tipine göre bu gece, konaklayan misafirler,
- * bekleyen işler, bugünün kısa listeleri.
+ * günün bütçe karşılaştırması ve satışa kapalı günler (paket C),
+ * yaklaşan VIP misafirler ve ücretsiz odalar (paket A), bekleyen işler,
+ * bugünün kısa listeleri.
  *
  * Sayılar sunucudan hesaplanmış gelir (tanımlar oda planıyla aynı); ekran
  * yalnızca gösterir. Rezervasyon, giriş / çıkış ve oda durumu değişince
@@ -85,17 +91,22 @@ export function DashboardOverview() {
             </Alert>
           )}
           <KpiGrid data={data} can={can} />
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <WeekOccupancyChart query={weekQuery} />
             <PendingWork faults={data.faults} can={can} />
           </div>
+          <div className={can(PERMISSIONS.BUDGET_VIEW) ? 'grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
+            {can(PERMISSIONS.BUDGET_VIEW) && <BudgetCard />}
+            <ClosedSalesCard />
+          </div>
+          <SpecialStaysCard data={data.specialStays} canOpen={can(PERMISSIONS.RESERVATIONS_VIEW)} />
           <ForecastSection />
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <RoomTypesTonight rows={data.roomTypes} />
             <GuestsTonight guests={data.guests} />
           </div>
           {can(PERMISSIONS.STAYS_VIEW) && (
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <StayShortList kind="arrivals" title={t('dashboard.shortList.arrivalsTitle')} total={data.arrivals.expected} to="/on-buro/gelecekler" />
               <StayShortList kind="departures" title={t('dashboard.shortList.departuresTitle')} total={data.departures.expected} to="/on-buro/gidecekler" />
             </div>
@@ -534,7 +545,10 @@ function StayShortList({ kind, title, total, to }) {
             <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
               <span className="w-12 shrink-0 text-base font-bold tabular-nums text-ink">{row.room?.number ?? '—'}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-ink">{row.guest.name}</span>
+                <span className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+                  {row.guest.name}
+                  <StandingBadges standing={row.standing} />
+                </span>
                 <Link to={`/rezervasyonlar/${row.id}`} className="font-mono text-xs font-bold text-info-ink underline-offset-2 hover:underline">
                   {row.confirmationCode}
                 </Link>

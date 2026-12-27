@@ -242,6 +242,7 @@ Acente silinmez, **pasife alınır**. Pasif acente adına yeni rezervasyon açı
 | Vergi no / dairesi | Fatura ve cari için |
 | Komisyon % | Rezervasyon açılırken rezervasyona **kopyalanır**; prim ve cari hesabında kullanılır |
 | Vade (gün) | "Cariye aktarılan" tutarın vadesi: çıkış + vade |
+| Oda ücretini acente öder | Açıksa yeni rezervasyonda ödeme şekli "Acente / cari" gelir; folyoda acentenin penceresi kendiliğinden açılır, oda ücreti oraya yazılır ve çıkışta carisine geçer. Ekstralar misafirden alınır |
 | Aktif / pasif | Pasif acente adına satış yapılmaz |
 
 **Kontrat fiyat tablosu örneği (Yaz 2027, 1 Haziran – 30 Eylül):**
@@ -266,6 +267,8 @@ Eylül'de HB hücreleri boş: Mavi Tur Eylül'de HB satamaz; HB istenirse satı�
 ### Acente adına rezervasyon
 
 Rezervasyon formunda kaynak "**Acente**" seçilince aramalı acente seçici açılır; kontrat fiyatı canlı gösterilir, satılamayan oda tipi sebebiyle işaretlenir ("kontratta fiyat yok", "stop-sale", "kontrat yok", "acente pasif"). Hata mesajı hangi gecelerin sorunlu olduğunu söyler.
+
+**Voucher no** ve **acentenin rezervasyon no**su formdaki Rezervasyon kartına yazılır; aynı voucher ikinci kez kullanılırsa form uyarır (ayrıntı: Ön büro → Rezervasyon kartı).
 
 Rezervasyon açılırken **acentenin komisyon oranı rezervasyona kopyalanır**; kart sonradan değişse geçmiş rezervasyon etkilenmez. Düzenleme penceresinden acente sonradan atanır / değiştirilir / kaldırılır — yalnızca yeniden satılan geceler denetlenir; içerideki misafirde acente değişmez.
 
@@ -649,7 +652,7 @@ Kabul **idempotenttir**: aynı istek tekrarlansa ikinci rezervasyon açılmaz. M
 
 ### Plan
 
-- Izgara: satır kalem, sütun ay, en sağda yıl toplamı. Gruplar: gelirler, hedefler (doluluk %, ADR), nakit, giderler; gelir ve gider ara toplamı; **brüt faaliyet kârı** = gelir − gider. Türkçe sayı biçimi (1.234,50).
+- Izgara: satır kalem, sütun ay, en sağda yıl toplamı. Gruplar: gelirler, hedefler (doluluk %, ADR, **konaklayan kişi** yani kişi-gece sayısı), nakit, giderler; gelir ve gider ara toplamı; **brüt faaliyet kârı** = gelir − gider. Türkçe sayı biçimi (1.234,50).
 - Bütçe **taslak** açılır → düzenlenir → **onaylanır** (kilitlenir). Değişiklik için **revize** açılır; önceki onaylı "eski sürüm" olarak saklanır. Yıl başına tek taslak ve tek onaylı.
 - **Excel:** otele göre şablon indir → doldur → yükle. Yüklenen değerler ızgaraya **kaydedilmemiş değişiklik** olarak gelir; gözden geçirip kaydedersiniz (1 MB sınırı).
 - Gider kalemleri otele göre tanımlanır (ilk bütçede USALI'ye göre 7 öneri). Kaldırılan kalem arşivlenir: açık taslaklardan düşer, onaylılarda kalır.
@@ -659,6 +662,14 @@ Kabul **idempotenttir**: aynı istek tekrarlansa ikinci rezervasyon açılmaz. M
 
 - **Gelir, doluluk, ADR, tahsilat sistemden** (yalnızca kapanmış günler): oda geliri ve satılan / satılabilir oda **gelir raporunun hesabıyla** (rapor ile bütçe aynı ayın oda gelirini asla farklı göstermez); restoran / minibar / çamaşır / diğer gelir folyo kaleminin türünden; tahsilat kasa tanımıyla.
 - **Gider gerçekleşeni elle** girilir (`/butce/gerceklesen`): gelecek ay girilmez; hücre sürümlüdür (iki kişi aynı hücreyi ezmez). Satın alma ve ön muhasebe kalem eşlemesi yapılınca buradan otomatik gelecektir; şu an elle.
+
+### Panelde: "Bütçeye göre" kartı
+
+Bütçeyi görebilen kişi Panel'de **dün gece**, **bu gece (eldeki)** ve **bu ay** (düne kadar) beş rakamı hedefiyle yan yana görür: doluluk, ADR, RevPAR, oda geliri ve kişi sayısı. Her sabah rapor açmadan "hedefin neresindeyiz" sorusunun cevabıdır.
+
+- Aylık hedef güne eşit bölünür: 31 günlük ayda 4.650.000 TL oda geliri hedefi günde 150.000 TL eder. Doluluk ve ADR hedefi her gün aynıdır; RevPAR hedefi ikisinin çarpımıdır.
+- **Bu gece (eldeki)** henüz kapanmamıştır: o ana kadar alınan rezervasyonlardır, gün içinde değişir.
+- O yıl bütçe yoksa kart "bütçe hazırlayın" der; onaylanmamış bütçede "taslak" yazar.
 
 ### Sapma
 

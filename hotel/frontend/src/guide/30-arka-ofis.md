@@ -67,7 +67,7 @@ Ayrıca folyo ekranında ve etkinlik dosyasında bir **Fatura kutusu** vardır: 
 
 1. Satırda **Taslak aç** deyin (ya da folyo ekranındaki fatura kutusundan).
 2. Sistem satırları folyo kalemlerinden kurar: gelir grubu başına tek satır (geceler "Konaklama" satırında, hizmet dönemi açıklamada), iptaller düşülmüş, indirimler satır iskontosu olarak, vergiler kalemin işlendiği andaki dökümünden.
-3. Alıcı varsayılanı: folyo bir cariye aktarıldıysa (acente / şirket ödemesi) o cari; değilse misafir. Adres ve kimlik bilgisi aynı alıcının **son faturasından** doldurulur.
+3. Alıcı varsayılanı: folyo bir cariye aktarıldıysa (acente / şirket ödemesi) o cari; değilse misafir. Misafirin kartında **Fatura** adresi varsa o yazılır; yoksa adres ve kimlik bilgisi aynı alıcının **son faturasından**, o da yoksa karttaki ilk adresten doldurulur. Taslaktaki **Misafirin kayıtlı adresinden doldur** düğmeleri başka adresi tek dokunuşla getirir.
 4. Taslak ekranına geçersiniz (aşağıda).
 
 **Dikkat:** klasik kullanımda bu sekmeyi elle açmanız bile gerekmez — folyo kapanınca folyo aktörü taslağı kendiliğinden açar (ayarlarda "otomatik taslak" açıksa). Bu sekme daha çok **gözden kaçanı** yakalamak için kullanılır: aktör kapalıyken kapanan folyolar, otomatik taslağı silinmiş kayıtlar, süresi geçmekte olanlar.

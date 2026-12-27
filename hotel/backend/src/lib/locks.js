@@ -36,6 +36,7 @@
  * Modül 43: reçete grafiği (otel başına danışma kilidi) → reçete → malzeme kartı; set menü;
  * etkinlik → (etkinlik menüsü etkinlik kilidi altında yazılır) → satın alma talebi. Talep açan
  * işlem ilgili etkinlikleri kimlik sırasıyla kilitler: aynı eksiği iki kişi aynı anda talep edemez.
+ * Paket B: rezervasyon → müşteri hesabı → folyo (restoran: vardiya → adisyon → rezervasyon ya da hesap).
  * Modül 47: fiş → cari hesap → kasa / banka hesabı → çek / senet (her grup kimlik sırasıyla). Otomatik kayıt
  * (ödeme, mal kabul, prim, etkinlik) kaynak belgeyi yalnız okur, kendi kilitlerini cari → kasa / banka sırasıyla
  * alır; bakiye bu kilit altında artırılır. Çek / senet işlemi önce kartı okur, sonra bu sırayla kilitleyip
@@ -75,6 +76,30 @@ async function lockRows(tx, table, hotelId, ids) {
  */
 export function lockReservations(tx, hotelId, reservationIds) {
   return lockRows(tx, 'Reservation', hotelId, reservationIds);
+}
+
+/**
+ * Müşteri hesabı satırı (paket B): yeni folyosu açılacak, kapatılacak ya da yönlendirmesi değişecek hesap.
+ * Rezervasyondan sonra, folyodan önce kilitlenir.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {string} hotelId
+ * @param {string[]} accountIds
+ */
+export function lockHouseAccounts(tx, hotelId, accountIds) {
+  return lockRows(tx, 'HouseAccount', hotelId, accountIds);
+}
+
+/**
+ * Grup satırı (paket C): gruba oda eklenirken ve grup iptal edilirken; rezervasyondan **önce** kilitlenir.
+ * `NO KEY UPDATE`: gruba bağlı rezervasyon yazan işlemler (yabancı anahtar denetimi) beklemez, kilitlenme olmaz.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {string} hotelId
+ * @param {string} groupId
+ */
+export async function lockReservationGroup(tx, hotelId, groupId) {
+  await tx.$queryRaw`SELECT "id" FROM "ReservationGroup" WHERE "id" = ${groupId} AND "hotelId" = ${hotelId} FOR NO KEY UPDATE`;
 }
 
 /**

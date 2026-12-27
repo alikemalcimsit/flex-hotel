@@ -40,7 +40,7 @@ const DEPOSIT_PAYMENT_METHODS = Object.freeze(['CASH', 'TRANSFER']);
 const hasPaidDeposit = (payload) => DEPOSIT_PAYMENT_METHODS.includes(payload.deposit?.method ?? '');
 
 /** Bakiyeyi değiştiren ödeme olayları: konaklaması bitmiş folyoda "sıfırlandıysa kapat". */
-const PAYMENT_EVENTS = Object.freeze(['payment.received', 'payment.refunded', 'payment.voided']);
+const PAYMENT_EVENTS = Object.freeze(['payment.received', 'payment.refunded', 'payment.voided', 'payment.paid_out']);
 
 /** @param {string} text */
 const capitalized = (text) => text.charAt(0).toLocaleUpperCase('tr') + text.slice(1);
@@ -118,7 +118,7 @@ class BillingWorker extends BaseWorker {
           );
           if (result.skipped) return { message: result.skipped };
           const parts = [];
-          if (result.roomItems) parts.push(`${result.roomItems} oda ücreti kalemi`);
+          if (result.roomItems) parts.push(`${result.roomItems} oda ücreti / hizmet kalemi`);
           if (result.feePosted) parts.push(`geç çıkış ücreti (${result.feePosted})`);
           parts.push(result.open ? `${result.closed} folyo kapandı, ${result.open} folyoda bakiye var` : `${result.closed} folyo kapandı`);
           return { message: parts.join(', '), meta: { closed: result.closed, open: result.open } };
@@ -181,7 +181,7 @@ class BillingWorker extends BaseWorker {
           const summary = await run(() => service.runRoomCharges(payload.hotelId));
           return {
             message: summary.items
-              ? `Kapanış öncesi ${dotted(summary.night)} gecesine kadar ${summary.stays} konaklamaya ${summary.items} oda ücreti kalemi işlendi (${summary.total})`
+              ? `Kapanış öncesi ${dotted(summary.night)} gecesine kadar ${summary.stays} konaklamaya ${summary.items} oda ücreti / hizmet kalemi işlendi (${summary.total})`
               : 'Kapanış öncesi işlenecek yeni gece yoktu',
             meta: summary,
           };
@@ -192,7 +192,7 @@ class BillingWorker extends BaseWorker {
           const summary = await run(() => service.runRoomCharges(payload.hotelId, { night: payload.night }));
           return {
             message: summary.items
-              ? `${dotted(summary.night)} gecesi: ${summary.stays} konaklamaya ${summary.items} oda ücreti kalemi (${summary.total})`
+              ? `${dotted(summary.night)} gecesi: ${summary.stays} konaklamaya ${summary.items} oda ücreti / hizmet kalemi (${summary.total})`
               : `${dotted(summary.night)} gecesi: işlenecek yeni gece yoktu`,
             meta: summary,
           };
@@ -317,6 +317,7 @@ class BillingWorker extends BaseWorker {
       case 'payment.received':
       case 'payment.refunded':
       case 'payment.voided':
+      case 'payment.paid_out':
         return 'Ödemeden sonra bakiye sıfırsa folyo kapatılacak (Folyo → Folyoyu kapat)';
       case 'folio.closed':
         return 'Kapanan folyonun faturası kesilecek (Faturalar → Faturalanacaklar)';

@@ -4,11 +4,13 @@ import { addDays, currentActor, eachNight, toDecimal, toIsoDay, toMoneyString, t
 import {
   APPROVAL_DEFAULT_TTL_MS,
   MAX_GROUP_ROOMS,
+  MAX_ROOM_SHARERS,
   RESERVATION_COUNT_CAP,
   RESERVATION_STATUS_LABELS,
   WAITLIST_OPEN_STATUSES,
   allowedReservationActions,
   couponCodeField,
+  normalizeVoucher,
   reservationActionError,
 } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
@@ -17,7 +19,7 @@ import { getBusinessDate } from '../../lib/business-date.js';
 import { encodeCursor, olderThan, parseCursor } from '../../lib/cursor.js';
 import { AppError, bulkItemFailure, ConflictError, NotFoundError, StaleWriteError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
 import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
-import { lockAgencies, lockReservations, lockRoomTypes, lockWaitlistEntries } from '../../lib/locks.js';
+import { lockAgencies, lockHouseAccounts, lockReservationGroup, lockRoomTypes, lockWaitlistEntries } from '../../lib/locks.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { containsText, isFuzzyToken, MATCH_NOTHING, matchGuestIds, matchRoomIdsByNumber, searchTokens } from '../../lib/search.js';
@@ -30,10 +32,16 @@ import { PromotionError, loadPromotionSale, readCoupon } from '../promotions/sal
 import { PHONE_MATCH_DIGITS } from '../messaging/rules.js';
 import { availabilityForStay, buildAvailabilityCalendar, findNewOverbooking, fitsCapacity } from '../rooms/rules.js';
 import { assignRoomInTransaction, getAvailabilityCalendar, loadInventorySnapshot, roomConflictForStay } from '../rooms/service.js';
+import { isSplitPrice } from './share-pricing.js';
+import { assertSharersFit, countRooms, liveSharers, lockWithSharers, settleShare, shareCapacity, sharerNamesReader, syncShareNights } from '../rooms/share.js';
+import { GUEST_STANDING_SELECT, guestStandingReader, vipStayCondition } from '../guests/standing.js';
+import { enrollGroupStays, setGroupAccountInTx } from '../house-accounts/group.js';
 import { getActiveRoomTypes, getActiveSeasons, getActiveTaxes, getHotelSettings } from '../settings/service.js';
 import { getActiveRatePlans } from '../pricing/service.js';
 import { getActiveAdjustments } from '../pricing/yield-service.js';
+import { GROUP_LIVE_STATUSES } from './groups.js';
 import { findGuestsByContact, guestFullName, resolveGuest, toGuestDto } from './guests.js';
+import { STAY_PROFILE_SELECT, assertVoucherUnused, assertWalkInToday, newStayProfile, nextStayProfile, stayProfileDto } from './profile.js';
 import {
   cancellationTerms,
   changedReservationFields,
@@ -108,7 +116,7 @@ export const APPROVAL_REQUEST_KEY = '_request';
 /** Rezervasyon isteği onaylarında ilgili kayıt türü. */
 export const RESERVATION_REQUEST_ENTITY = 'ReservationRequest';
 
-const RESERVATION_SELECT = Object.freeze({
+export const RESERVATION_SELECT = Object.freeze({
   id: true,
   hotelId: true,
   confirmationCode: true,
@@ -138,6 +146,7 @@ const RESERVATION_SELECT = Object.freeze({
   channelBookingId: true,
   channelRoomIndex: true,
   requestId: true,
+  shareId: true,
   createdBy: true,
   confirmedAt: true,
   cancelledAt: true,
@@ -156,7 +165,9 @@ const RESERVATION_SELECT = Object.freeze({
   openBalanceReason: true,
   createdAt: true,
   updatedAt: true,
-  guest: { select: { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true } },
+  ...STAY_PROFILE_SELECT,
+  guest: { select: { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true, ...GUEST_STANDING_SELECT } },
+  _count: { select: { alerts: { where: { closedAt: null } } } },
   roomType: { select: { id: true, code: true, name: true } },
   room: { select: { id: true, number: true } },
   group: { select: { id: true, code: true, name: true } },
@@ -166,7 +177,7 @@ const RESERVATION_SELECT = Object.freeze({
   coupon: { select: { id: true, code: true } },
 });
 
-const NIGHT_SELECT = Object.freeze({ date: true, amount: true, baseRate: true, multiplier: true, seasonName: true, discount: true });
+export const NIGHT_SELECT = Object.freeze({ date: true, amount: true, baseRate: true, multiplier: true, seasonName: true, discount: true });
 
 /** Prisma Decimal → "1234.50" (para yardımcısıyla; `Number()` ile değil). */
 const money = (value) => (value === null || value === undefined ? null : toMoneyString(String(value)));
@@ -176,9 +187,11 @@ const multiplierText = (value) => (value === null || value === undefined ? null 
 const iso = (value) => (value ? value.toISOString() : null);
 
 /**
- * @param {object} row `RESERVATION_SELECT`
+ * @param {any} row `RESERVATION_SELECT`
+ * @param {Awaited<ReturnType<typeof guestStandingReader>>} standingOf
+ * @param {(row: any) => string[]} [sharersOf] oda arkadaşlarının adları (yalnız listelerde)
  */
-function toListDto(row) {
+function toListDto(row, standingOf, sharersOf = () => []) {
   return {
     id: row.id,
     confirmationCode: row.confirmationCode,
@@ -187,6 +200,8 @@ function toListDto(row) {
     guest: row.guest ? { id: row.guest.id, name: guestFullName(row.guest), phone: row.guest.phone, email: row.guest.email } : null,
     roomType: row.roomType,
     room: row.room ? { id: row.room.id, number: row.room.number } : null,
+    // Oda paylaşımı (paket C): aynı odadaki öbür misafirler.
+    sharers: sharersOf(row),
     checkIn: toIsoDay(row.checkIn),
     checkOut: toIsoDay(row.checkOut),
     nights: Math.round((toUtcDayStart(row.checkOut) - toUtcDayStart(row.checkIn)) / DAY_MS),
@@ -203,6 +218,10 @@ function toListDto(row) {
     // İndirim (modül 31): uygulanan promosyon, kuponla geldiyse kupon kodu.
     promotion: row.promotion ? { id: row.promotion.id, name: row.promotion.name, couponCode: row.coupon?.code ?? null } : null,
     discountTotal: money(row.discountTotal),
+    // Kart alanları (paket A): `vipLevel` yalnız bu konaklamanın; ekranda işaretlenen seviye `standing.vipLevel`.
+    ...stayProfileDto(row),
+    standing: standingOf(row.guest, row.vipLevel),
+    alertCount: row._count.alerts,
     createdBy: row.createdBy,
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
@@ -210,7 +229,7 @@ function toListDto(row) {
 }
 
 /** Denetim izine yazılan alanlar. */
-function snapshot(row) {
+export function snapshot(row) {
   return {
     status: row.status,
     guestId: row.guestId,
@@ -232,6 +251,7 @@ function snapshot(row) {
     promotionId: row.promotionId ?? null,
     couponId: row.couponId ?? null,
     discountTotal: money(row.discountTotal),
+    ...stayProfileDto(row),
     cancelReason: row.cancelReason ?? null,
     cancellationFee: money(row.cancellationFee),
     noShowFee: money(row.noShowFee),
@@ -239,7 +259,7 @@ function snapshot(row) {
 }
 
 /** Olay gövdesi: kimlik ve envanter etkisi. */
-const stayPayload = (row) => ({
+export const stayPayload = (row) => ({
   hotelId: row.hotelId,
   reservationId: row.id,
   roomTypeId: row.roomTypeId,
@@ -258,7 +278,7 @@ const dotted = (value) => {
 /**
  * @param {string} hotelId
  */
-async function loadContext(hotelId) {
+export async function loadContext(hotelId) {
   const [hotel, businessDate, seasons, roomTypes, ratePlans, adjustments] = await Promise.all([
     getHotelSettings(hotelId),
     getBusinessDate(hotelId),
@@ -300,7 +320,7 @@ function assertLineFits(typeById, line, field = 'roomTypeId') {
  * @param {string | null | undefined} agencyId
  * @param {{ checkIn: Date | string, checkOut: Date | string }} stay
  */
-async function agencySaleFor(tx, hotelId, hotel, agencyId, stay) {
+export async function agencySaleFor(tx, hotelId, hotel, agencyId, stay) {
   if (!agencyId) return null;
   if (!(await lockAgencies(tx, hotelId, [agencyId], { shared: true })).has(agencyId)) {
     throw new AgencySaleError('Acente bulunamadı', 'AGENCY_NOT_FOUND');
@@ -363,7 +383,7 @@ function priceRoomLine({ type, room, stay, seasons, ratePlans = [], adjustments 
  * @param {string} hotelId
  * @param {{ businessDate: Date, couponCode?: string | null, agencySale: object | null, manual: object | null }} context
  */
-async function promotionSaleFor(tx, hotelId, { businessDate, couponCode, agencySale, manual }) {
+export async function promotionSaleFor(tx, hotelId, { businessDate, couponCode, agencySale, manual }) {
   if (agencySale || manual) {
     if (couponCode) {
       throw agencySale
@@ -400,13 +420,13 @@ function assertMinStay(ratePlans, room, stay, source) {
  * promosyon yüzünden kullanılmıyorsa red değildir) ve kullanıldığı oda sayısı
  * kadar hakkı olmalı.
  *
- * @param {object} args
+ * @param {object} args `minStayExempt`: oda arkadaşı (paket C) — oda zaten satıldı, onun kaç gece kaldığı en az geceye takılmaz
  * @returns {Array<{ nights: Array<object & { discount: string }>, total: string, offer: import('../promotions/rules.js').Offer | null }>}
  */
-function priceRooms({ rooms, typeById, stay, seasons, ratePlans, adjustments, manual, agencySale, promo, source }) {
+export function priceRooms({ rooms, typeById, stay, seasons, ratePlans, adjustments, manual, agencySale, promo, source, minStayExempt = false }) {
   const priced = rooms.map((room) => {
     // Standart satışta fiyat planının en az gecesi (modül 28); elle fiyat (yetki + gerekçe) bunu aşar.
-    if (!manual && !agencySale && !room.pkg) assertMinStay(ratePlans, room, stay, source);
+    if (!manual && !agencySale && !room.pkg && !minStayExempt) assertMinStay(ratePlans, room, stay, source);
     const listed = priceRoomLine({ type: typeById.get(room.roomTypeId), room, stay, seasons, ratePlans, adjustments, manual, agencySale, pkg: room.pkg ?? null });
     // Paketli oda net demet fiyatıdır: promosyon / kupon uygulanmaz (acente ve elle fiyat gibi).
     if (!promo || room.pkg) return { nights: applyOffer(listed.nights, null), total: listed.total, offer: null, coupon: null };
@@ -439,7 +459,7 @@ function promotionData(offer, bookedOn) {
  * Gecelerin liste fiyatı (indirimsiz): `amount + discount`.
  * @param {Array<{ date: Date, amount: unknown, discount?: unknown, baseRate: unknown, multiplier: unknown, seasonName: string | null }>} nights
  */
-function listedNights(nights) {
+export function listedNights(nights) {
   return nights.map((night) => ({
     date: toIsoDay(night.date),
     amount: toMoneyString(toDecimal(String(night.amount)).plus(toDecimal(String(night.discount ?? 0)))),
@@ -481,7 +501,7 @@ function noShowCharge(row, nights) {
  * @param {string} hotelId
  * @param {{ roomTypeIds: string[], from: Date, to: Date, apply: (reservations: object[]) => object[] }} change
  */
-async function overbookingViolations(tx, hotelId, { roomTypeIds, from, to, apply, agencyId = null, businessDate }) {
+export async function overbookingViolations(tx, hotelId, { roomTypeIds, from, to, apply, agencyId = null, businessDate }) {
   const snap = await loadInventorySnapshot(tx, hotelId, from, to, { roomTypeIds });
   const before = buildAvailabilityCalendar({ ...snap, from, to, roomTypeIds });
   const after = buildAvailabilityCalendar({ ...snap, reservations: apply(snap.reservations), from, to, roomTypeIds });
@@ -506,7 +526,7 @@ async function overbookingViolations(tx, hotelId, { roomTypeIds, from, to, apply
  * @param {ReturnType<typeof findNewOverbooking>} violations
  * @param {Map<string, { code: string, name: string }>} typeById
  */
-function noAvailabilityError(violations, typeById) {
+export function noAvailabilityError(violations, typeById) {
   const first = violations[0];
   const type = typeById.get(first.roomTypeId);
   const nights = new Set(violations.map((violation) => violation.day)).size;
@@ -562,7 +582,7 @@ async function uniqueConfirmationCodes(tx, hotelCode, count) {
  * @param {string} reservationId
  * @param {Array<{ date: string, amount: string, baseRate: string | null, multiplier: string | null, seasonName: string | null, discount?: string }>} nights
  */
-function writeNights(tx, hotelId, reservationId, nights) {
+export function writeNights(tx, hotelId, reservationId, nights) {
   if (nights.length === 0) return Promise.resolve();
   return tx.reservationNight.createMany({
     data: nights.map((night) => ({
@@ -579,22 +599,20 @@ function writeNights(tx, hotelId, reservationId, nights) {
 }
 
 /** Prisma hatası istek kimliği tekilliğinden mi? */
-function isDuplicateRequest(error) {
+export function isDuplicateRequest(error) {
   const text = `${error?.message ?? ''} ${JSON.stringify(error?.meta ?? {})}`;
   return error?.code === 'P2002' && text.includes('requestId');
 }
 
 /**
- * Kilitli rezervasyonu yükler; sürüm eskiyse 409, yoksa 404.
+ * Rezervasyonu kilitler (oda arkadaşlarıyla birlikte, paket C) ve yükler; sürüm eskiyse 409, yoksa 404.
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} reservationId
  * @param {Date | undefined} expectedUpdatedAt
  */
-async function lockForWrite(tx, hotelId, reservationId, expectedUpdatedAt) {
-  if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) {
-    throw new NotFoundError('Rezervasyon bulunamadı');
-  }
+export async function lockForWrite(tx, hotelId, reservationId, expectedUpdatedAt) {
+  await lockWithSharers(tx, hotelId, reservationId);
   const row = await tx.reservation.findFirst({
     where: { id: reservationId, hotelId },
     select: { ...RESERVATION_SELECT, nights: { select: NIGHT_SELECT, orderBy: { date: 'asc' } } },
@@ -639,7 +657,7 @@ function assertAction(action, row, businessDate) {
  * @param {string} hotelId
  * @param {string} requestId
  */
-async function findPriorOutcome(hotelId, requestId) {
+export async function findPriorOutcome(hotelId, requestId) {
   const existing = await prisma.reservation.findFirst({
     where: { hotelId, requestId: { in: [requestId, `${requestId}:0`] } },
     select: { id: true, groupId: true },
@@ -659,7 +677,7 @@ async function findPriorOutcome(hotelId, requestId) {
  * @param {string} hotelId
  * @param {string} requestId
  */
-async function findDuplicateInTransaction(tx, hotelId, requestId) {
+export async function findDuplicateInTransaction(tx, hotelId, requestId) {
   const existing = await tx.reservation.findFirst({
     where: { hotelId, requestId: { in: [requestId, `${requestId}:0`] } },
     select: { id: true, groupId: true },
@@ -690,7 +708,7 @@ async function sendToApproval(tx, stage, { hotelId, hotel, kind, input, guest, r
 
   const request = {
     kind,
-    input: { ...input, guestId: guest.id, guest: null, forceNewGuest: false, checkIn: toIsoDay(input.checkIn), checkOut: toIsoDay(input.checkOut) },
+    input: { ...input, guestId: guest.id, guest: null, forceNewGuest: false, checkIn: toIsoDay(input.checkIn), checkOut: toIsoDay(input.checkOut), acceptDuplicateVoucher: true },
     createdBy,
     // Elle fiyat yetkisi istek anında denetlendi; onayda yeniden sorulmaz.
     canOverridePrice: input.manualTotal !== null && input.manualTotal !== undefined,
@@ -704,6 +722,7 @@ async function sendToApproval(tx, stage, { hotelId, hotel, kind, input, guest, r
       `${violations[0].sellable} satılabilir oda, ${violations[0].demand} rezervasyon). Onaylanırsa rezervasyon kapasite aşılarak açılır.`,
     data: {
       Misafir: guestFullName(guest),
+      ...(input.groupName ? { Grup: input.groupName } : {}),
       Konaklama: stayText,
       Oda: rooms.length > 1 ? `${rooms.length} oda (${typeSummary})` : typeSummary,
       Kişi: `${rooms.reduce((sum, room) => sum + room.adults, 0)} yetişkin, ${rooms.reduce((sum, room) => sum + room.children, 0)} çocuk`,
@@ -730,7 +749,7 @@ async function sendToApproval(tx, stage, { hotelId, hotel, kind, input, guest, r
  * @param {object} context
  * @returns {Promise<string[]>} rezervasyon kimlikleri
  */
-async function insertReservations(tx, stage, { hotelId, hotel, input, guest, rooms, pricing, bookedOn, createdBy, groupId, manual, agencySale }) {
+export async function insertReservations(tx, stage, { hotelId, hotel, input, guest, rooms, pricing, bookedOn, createdBy, groupId, manual, agencySale, profile, shareId = null }) {
   const codes = await uniqueConfirmationCodes(tx, hotel.code, rooms.length);
   const now = new Date();
   const ids = [];
@@ -765,9 +784,11 @@ async function insertReservations(tx, stage, { hotelId, hotel, input, guest, roo
         priceMode: manual ? 'MANUAL' : 'CALCULATED',
         priceNote: manual ? manual.note : null,
         notes: input.notes ?? null,
+        ...profile,
         confirmationCode: codes[index],
         requestId: room.requestId,
         groupId: groupId ?? null,
+        shareId,
         createdBy,
         confirmedAt: input.status === 'CONFIRMED' ? now : null,
       },
@@ -838,6 +859,7 @@ export async function createReservation(hotelId, input, options = {}) {
   const context = await loadContext(hotelId);
   const { hotel, businessDate, seasons, ratePlans, adjustments, typeById } = context;
   assertArrivalNotPast(input.checkIn, businessDate);
+  assertWalkInToday(input, businessDate);
   assertLineFits(typeById, input);
   const manual = manualPrice(input, options);
   const createdBy = options.createdBy ?? currentActor();
@@ -854,6 +876,8 @@ export async function createReservation(hotelId, input, options = {}) {
       // yer aramadan önce reddedilir (yer olmayan satış onaya da gönderilmez).
       const agencySale = await agencySaleFor(tx, hotelId, hotel, input.agencyId, input);
       agencySale?.assertActive();
+      const profile = profileFor({ input, agencySale, isGroup: false, manual });
+      await assertVoucherUnused(tx, hotelId, { agencyId: agencySale?.agency.id ?? null, voucherKey: profile.voucherKey, accept: input.acceptDuplicateVoucher });
       // Promosyon ve kupon (modül 31): uymayan ya da dolmuş kupon da yer aramadan önce reddedilir.
       const promo = await promotionSaleFor(tx, hotelId, { businessDate, couponCode: input.couponCode, agencySale, manual });
       const rooms = await applyPackages(tx, hotelId, [{ ...pickLine(input), requestId: input.requestId, roomId: input.roomId ?? null }]);
@@ -889,6 +913,7 @@ export async function createReservation(hotelId, input, options = {}) {
         createdBy,
         manual,
         agencySale,
+        profile,
       });
       if (input.waitlistId) await convertWaitlistEntry(tx, stage, hotelId, input.waitlistId, reservationId, createdBy);
       if (input.roomId) {
@@ -909,6 +934,9 @@ export async function createReservation(hotelId, input, options = {}) {
  * hiçbiri açılmaz. Odalar ayrı rezervasyonlardır (her biri kendi onay
  * koduyla), grup kaydı onları bağlar. Misafir grubun sorumlusudur.
  *
+ * `groupId` verilirse (107, paket C) odalar var olan gruba eklenir: aynı
+ * müsaitlik, fiyat ve onay yolundan geçer, grubun ana hesabı varsa ona bağlanır.
+ *
  * @param {string} hotelId
  * @param {object} input `createGroupReservationSchema` çıktısı
  * @param {CreateOptions} [options]
@@ -920,6 +948,7 @@ export async function createGroupReservation(hotelId, input, options = {}) {
   const context = await loadContext(hotelId);
   const { hotel, businessDate, seasons, ratePlans, adjustments, typeById } = context;
   assertArrivalNotPast(input.checkIn, businessDate);
+  assertWalkInToday(input, businessDate);
   input.lines.forEach((line, index) => assertLineFits(typeById, line, `lines.${index}.roomTypeId`));
   const rooms = expandGroupLines(input.lines).map((room, index) => ({ ...room, requestId: `${input.requestId}:${index}`, roomId: null }));
   if (rooms.length > MAX_GROUP_ROOMS) throw new ValidationError(`Tek grupta en fazla ${MAX_GROUP_ROOMS} oda açılabilir`, { field: 'lines' });
@@ -929,6 +958,7 @@ export async function createGroupReservation(hotelId, input, options = {}) {
   let result;
   try {
     result = await writeWithEvents(async (tx, stage) => {
+      const existing = input.groupId ? await lockGrowingGroup(tx, hotelId, input.groupId, rooms.length) : null;
       await lockRoomTypes(tx, hotelId, roomTypeIds);
       const duplicate = await findDuplicateInTransaction(tx, hotelId, input.requestId);
       if (duplicate) return duplicate;
@@ -938,6 +968,8 @@ export async function createGroupReservation(hotelId, input, options = {}) {
       // biri satılamıyorsa grubun hiçbiri açılmaz.
       const agencySale = await agencySaleFor(tx, hotelId, hotel, input.agencyId, input);
       agencySale?.assertActive();
+      const profile = profileFor({ input, agencySale, isGroup: true, manual: null });
+      await assertVoucherUnused(tx, hotelId, { agencyId: agencySale?.agency.id ?? null, voucherKey: profile.voucherKey, accept: input.acceptDuplicateVoucher });
       // Promosyon (modül 31): her oda kendi tipi + pansiyonuyla değerlendirilir; kupon her odada bir kullanım.
       const promo = await promotionSaleFor(tx, hotelId, { businessDate, couponCode: input.couponCode, agencySale, manual: null });
       const pricing = priceRooms({ rooms: applied, typeById, stay: input, seasons, ratePlans, adjustments, manual: null, agencySale, promo, source: input.source });
@@ -962,7 +994,7 @@ export async function createGroupReservation(hotelId, input, options = {}) {
             hotelId,
             hotel,
             kind: 'group',
-            input,
+            input: existing ? { ...input, groupName: existing.name } : input,
             guest,
             rooms: applied,
             violations,
@@ -974,17 +1006,14 @@ export async function createGroupReservation(hotelId, input, options = {}) {
         throw noAvailabilityError(violations, typeById);
       }
 
-      const [code] = await uniqueConfirmationCodes(tx, hotel.code, 1);
-      const group = await tx.reservationGroup.create({
-        data: { hotelId, code, name: input.groupName, notes: input.notes ?? null, createdBy },
-        select: { id: true },
-      });
+      const group = existing ?? (await openGroup(tx, { hotelId, hotel, input, createdBy }));
       await recordAudit(tx, {
         hotelId,
         entity: 'ReservationGroup',
         entityId: group.id,
-        action: 'CREATE',
-        after: { code, name: input.groupName, rooms: rooms.length, guestId: guest.id },
+        action: existing ? 'UPDATE' : 'CREATE',
+        ...(existing ? { before: { rooms: existing.rooms } } : {}),
+        after: { ...(existing ? {} : { code: group.code, name: input.groupName }), rooms: (existing?.rooms ?? 0) + rooms.length, guestId: guest.id },
       });
       const ids = await insertReservations(tx, stage, {
         hotelId,
@@ -998,7 +1027,13 @@ export async function createGroupReservation(hotelId, input, options = {}) {
         groupId: group.id,
         manual: null,
         agencySale,
+        profile,
       });
+      if (existing) {
+        await enrollGroupStays(tx, stage, { hotelId, groupId: group.id, reservationIds: ids });
+      } else if (input.masterAccount) {
+        await setGroupAccountInTx(tx, stage, { hotelId, groupId: group.id, routeTypes: input.masterAccount.routeTypes, reservationIds: ids });
+      }
       if (input.waitlistId) await convertWaitlistEntry(tx, stage, hotelId, input.waitlistId, ids[0], createdBy);
       return { outcome: 'CREATED', reservationId: ids[0], groupId: group.id };
     }, { timeout: GROUP_TRANSACTION_TIMEOUT_MS });
@@ -1008,6 +1043,52 @@ export async function createGroupReservation(hotelId, input, options = {}) {
   }
   return withReservation(hotelId, result);
 }
+
+/**
+ * Yeni grup kaydı.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {{ hotelId: string, hotel: any, input: any, createdBy: string }} args
+ */
+async function openGroup(tx, { hotelId, hotel, input, createdBy }) {
+  const [code] = await uniqueConfirmationCodes(tx, hotel.code, 1);
+  return tx.reservationGroup.create({
+    data: { hotelId, code, name: input.groupName, notes: input.notes ?? null, createdBy },
+    select: { id: true, code: true },
+  });
+}
+
+/**
+ * Oda eklenecek grubu (ve ana hesabını) kilitler. Süren rezervasyonu kalmamış gruba oda eklenmez; grubun toplamı üst
+ * sınırı aşamaz. Paylaşılan oda bir oda sayılır.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx
+ * @param {string} hotelId @param {string} groupId @param {number} adding
+ * @returns {Promise<{ id: string, name: string, rooms: number }>}
+ */
+async function lockGrowingGroup(tx, hotelId, groupId, adding) {
+  await lockReservationGroup(tx, hotelId, groupId);
+  const group = await tx.reservationGroup.findFirst({
+    where: { id: groupId, hotelId, deletedAt: null },
+    select: { id: true, name: true, reservations: { where: { deletedAt: null, status: { in: [...GROUP_LIVE_STATUSES] } }, select: { shareId: true } } },
+  });
+  if (!group) throw new NotFoundError('Grup bulunamadı');
+  if (group.reservations.length === 0) {
+    throw new ConflictError(`${group.name} grubunun süren rezervasyonu kalmamış; yeni grup rezervasyonu açın.`, 'GROUP_CLOSED');
+  }
+  const rooms = countRooms(group.reservations);
+  if (rooms + adding > MAX_GROUP_ROOMS) {
+    throw new ValidationError(`Tek grupta en fazla ${MAX_GROUP_ROOMS} oda olabilir; bu grupta ${rooms} oda var`, { field: 'lines' });
+  }
+  const account = await tx.houseAccount.findFirst({ where: { hotelId, groupId, isActive: true }, select: { id: true } });
+  if (account) await lockHouseAccounts(tx, hotelId, [account.id]);
+  return { id: group.id, name: group.name, rooms };
+}
+
+/**
+ * Yeni rezervasyonun kart alanları (paket A); grup odalarının hepsinde aynıdır.
+ * @param {{ input: any, agencySale: Awaited<ReturnType<typeof agencySaleFor>>, isGroup: boolean, manual: { total: string } | null }} args
+ */
+const profileFor = ({ input, agencySale, isGroup, manual }) =>
+  newStayProfile({ input, source: agencySale ? 'AGENCY' : input.source, agency: agencySale?.agency ?? null, isGroup, manualTotal: manual?.total ?? null });
 
 /** Büyük grupta (50 oda × uzun konaklama) gece satırları için daha uzun süre. */
 const GROUP_TRANSACTION_TIMEOUT_MS = 30_000;
@@ -1121,7 +1202,7 @@ const placeholders = (rooms, stay) =>
  * @param {Date} checkIn
  * @param {Date} businessDate
  */
-function assertArrivalNotPast(checkIn, businessDate) {
+export function assertArrivalNotPast(checkIn, businessDate) {
   if (toUtcDayStart(checkIn) < businessDate.getTime()) {
     throw new ValidationError(`Geçmiş tarihe rezervasyon açılamaz (otelin bugünü ${dotted(businessDate)})`, { field: 'checkIn' });
   }
@@ -1132,7 +1213,7 @@ function assertArrivalNotPast(checkIn, businessDate) {
  * @param {{ manualTotal?: string | null, priceNote?: string | null }} input
  * @param {CreateOptions} options
  */
-function manualPrice(input, options) {
+export function manualPrice(input, options) {
   if (input.manualTotal === null || input.manualTotal === undefined) return null;
   if (!options.canOverridePrice) {
     throw new AppError('Fiyatı elle değiştirme yetkiniz yok', { statusCode: 403, code: 'FORBIDDEN' });
@@ -1151,6 +1232,8 @@ function manualPrice(input, options) {
  *   arızalı, kişi sığmıyor) atama kaldırılır; oda-worker ya da personel yeniden
  *   atar. İçerideki misafirin odası kaldırılamaz: uzatma o odada mümkün
  *   değilse işlem reddedilir (önce oda değişikliği).
+ * - Oda paylaşılıyorsa (paket C) oda tipi değişmez ve oda sessizce kaldırılmaz: arkadaşı aynı odada kalıyor. Kanalda
+ *   zaten değişmiş rezervasyon (`allowOverbooking`) bunun yerine paylaşımdan ayrılır.
  * - Promosyon (modül 31): fiyat, konaklama ya da pansiyon değişince kopyadaki
  *   koşullar yeniden denetlenir; şart bozulursa indirim kalkar. Kupon eklenebilir
  *   (mevcut indirimden avantajlıysa) ya da indirim kaldırılabilir.
@@ -1188,13 +1271,34 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
       overbooked = false;
       const current = await lockForWrite(tx, hotelId, reservationId, input.expectedUpdatedAt);
       const plan = await planUpdate(tx, { ...context, hotelId, lock: true }, current, input);
-      const { inHouse, next, nextAgencyId, agencyChanged, changedStay, roomTypeIds, agencySale, priced } = plan;
+      const { inHouse, nextAgencyId, agencyChanged, changedStay, roomTypeIds, agencySale, priced } = plan;
+      // Kaynak acenteyle birlikte döner: acente varsa "Acente"; kaldırılınca resepsiyon.
+      const nextSource = agencyChanged ? (nextAgencyId ? 'AGENCY' : current.source === 'AGENCY' ? 'UI' : current.source) : current.source;
+      // Kart alanları (paket A): fiyattan ve acenteden sonra (pazar bölümü ve cari ödeme bunlara bağlı).
+      const profile = nextStayProfile(current, input, {
+        source: nextSource,
+        agencyId: nextAgencyId,
+        agency: agencySale?.agency ?? null,
+        agencyChanged,
+        total: priced ? priced.total : money(current.totalPrice),
+        priceMode: priced ? priced.mode : current.priceMode,
+        inHouse,
+      });
+      if (profile.voucherKey !== current.voucherKey || agencyChanged) {
+        await assertVoucherUnused(tx, hotelId, { agencyId: nextAgencyId, voucherKey: profile.voucherKey, groupId: current.groupId, reservationId: current.id, accept: input.acceptDuplicateVoucher });
+      }
+      const next = { ...plan.next, ...profile };
 
       // Atanmış oda yeni hâle uyuyor mu? (yazmadan önce: veritabanı çifte
       // rezervasyonu yazma sırasında reddeder ve transaction bozulur)
       let releaseRoom = false;
-      if (current.roomId && (changedStay || next.adults !== current.adults || next.children !== current.children)) {
-        const candidate = { ...next, id: current.id, roomSince: current.roomSince, status: current.status };
+      const partyChanged = next.adults !== current.adults || next.children !== current.children;
+      const sharers = changedStay || partyChanged ? await liveSharers(tx, hotelId, current) : [];
+      const shareProblem = sharers.length > 0 ? await shareConflict(tx, hotelId, current, next, sharers) : null;
+      if (shareProblem && !options.allowOverbooking) throw shareProblem;
+      let leavesShare = Boolean(shareProblem);
+      if (current.roomId && (changedStay || partyChanged)) {
+        const candidate = { ...next, id: current.id, roomSince: current.roomSince, status: current.status, shareId: leavesShare ? null : current.shareId };
         const conflict = await roomConflictForStay(tx, hotelId, current.roomId, candidate, {
           stayFrom: inHouse ? new Date(Math.max(businessDate.getTime(), toUtcDayStart(current.checkIn))) : undefined,
         });
@@ -1206,11 +1310,16 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
               conflict.details,
             );
           }
+          if (sharers.length > 0 && !options.allowOverbooking) {
+            throw new ConflictError(`${conflict.message} Oda paylaşıldığı için oda kaldırılmaz; önce oda planından ikisini birlikte taşıyın ya da paylaşımdan ayırın.`, conflict.code, conflict.details);
+          }
           releaseRoom = true;
+          leavesShare = sharers.length > 0;
         }
       }
 
-      if (changedStay) {
+      if (leavesShare && !changedStay) await lockRoomTypes(tx, hotelId, roomTypeIds);
+      if (changedStay || leavesShare) {
         const violations = await overbookingViolations(tx, hotelId, {
           roomTypeIds,
           from: new Date(Math.min(toUtcDayStart(current.checkIn), toUtcDayStart(next.checkIn))),
@@ -1218,7 +1327,7 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
           apply: (reservations) =>
             reservations.map((row) =>
               row.id === current.id
-                ? { ...row, checkIn: next.checkIn, checkOut: next.checkOut, roomTypeId: next.roomTypeId, roomId: releaseRoom ? null : row.roomId }
+                ? { ...row, checkIn: next.checkIn, checkOut: next.checkOut, roomTypeId: next.roomTypeId, roomId: releaseRoom ? null : row.roomId, ...(leavesShare ? { shareId: null } : {}) }
                 : row,
             ),
           agencyId: nextAgencyId,
@@ -1243,6 +1352,7 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
         },
       );
       if (releaseRoom) changedFields.push('roomId');
+      if (leavesShare) changedFields.push('shareId');
       if (priced && priced.note !== (current.priceNote ?? null) && !changedFields.includes('priceMode')) changedFields.push('priceNote');
       // Hiçbir şey değişmiyorsa yazılmaz: sürüm (updatedAt) boşuna ilerlemez,
       // denetim izine boş kayıt düşmez.
@@ -1254,14 +1364,14 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
         data: {
           ...next,
           ...(releaseRoom ? { roomId: null } : {}),
+          ...(leavesShare ? { shareId: null } : {}),
           ...(priced ? { totalPrice: priced.total, priceMode: priced.mode, priceNote: priced.note, ...(priced.promotion ?? {}) } : {}),
-          // Kaynak acenteyle birlikte döner: acente varsa "Acente"; kaldırılınca resepsiyon.
           // Komisyon oranı bu andaki kart oranıdır (acente değişmediyse eski oran korunur).
           ...(agencyChanged
             ? {
                 agencyId: nextAgencyId,
                 agencyCommissionPct: agencySale?.commissionPct ?? null,
-                source: nextAgencyId ? 'AGENCY' : current.source === 'AGENCY' ? 'UI' : current.source,
+                source: nextSource,
               }
             : {}),
         },
@@ -1271,6 +1381,8 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
         await tx.reservationNight.deleteMany({ where: { reservationId: current.id, hotelId } });
         await writeNights(tx, hotelId, current.id, priced.nights);
       }
+      if (leavesShare) await settleShare(tx, hotelId, current.shareId, current.id);
+      else await syncShareNights(tx, hotelId, current.shareId);
 
       await recordAudit(tx, {
         hotelId,
@@ -1289,6 +1401,25 @@ export async function applyReservationUpdate(hotelId, reservationId, input, opti
     rethrowPrismaError(error);
   }
   return { reservation: await getReservation(hotelId, reservationId), changed, overbooked };
+}
+
+/**
+ * Oda paylaşan rezervasyonun yeni hâli paylaşımı bozuyor mu (paket C): farklı oda tipi ya da odaya sığmayan kişi.
+ * @param {any} tx @param {string} hotelId @param {any} current @param {any} next @param {any[]} sharers
+ * @returns {Promise<ConflictError | null>}
+ */
+async function shareConflict(tx, hotelId, current, next, sharers) {
+  if (next.roomTypeId !== current.roomTypeId) {
+    return new ConflictError('Bu rezervasyon oda paylaşıyor; oda tipi tek başına değişmez. Önce paylaşımdan ayırın.', 'SHARED_ROOM');
+  }
+  const capacity = await shareCapacity(tx, hotelId, current);
+  try {
+    assertSharersFit([next, ...sharers], capacity, capacity.label);
+    return null;
+  } catch (error) {
+    if (error instanceof ConflictError) return error;
+    throw error;
+  }
 }
 
 /**
@@ -1436,7 +1567,9 @@ async function planUpdate(db, context, current, input) {
   }
   if (agencyChanged) agencySale?.assertActive();
 
-  const pricing = repriceFor({ current, next, input, changedStay, inHouse, businessDate, seasons, ratePlans, adjustments, typeById, agencySale, agencyChanged, pkg, packageChanged });
+  // Bölünmüş fiyatta eklenen gecede oda arkadaşı da varsa payı personel söyler (paket C).
+  const sharers = changedStay && isSplitPrice(current) ? await liveSharers(db, hotelId, current) : [];
+  const pricing = repriceFor({ sharers, current, next, input, changedStay, inHouse, businessDate, seasons, ratePlans, adjustments, typeById, agencySale, agencyChanged, pkg, packageChanged });
   const discount = await rediscount(db, { hotelId, businessDate, current, next, input, pricing, nextAgencyId, hasPackage: Boolean(nextPackageId), agencyChanged, boardChanged, lock });
   return { inHouse, next, nextAgencyId, agencyChanged, changedStay, roomTypeIds, agencySale, discount, priced: finalPricing(current, pricing, discount) };
 }
@@ -1577,7 +1710,7 @@ function discountMessage(discount, previous) {
  * Düzenlemede yeni gece fiyatları (liste fiyatıyla, indirimsiz); fiyat değişmiyorsa `null`.
  * @param {object} args
  */
-function repriceFor({ current, next, input, changedStay, inHouse, businessDate, seasons, ratePlans = [], adjustments = null, typeById, agencySale, agencyChanged, pkg = null, packageChanged = false }) {
+function repriceFor({ sharers = [], current, next, input, changedStay, inHouse, businessDate, seasons, ratePlans = [], adjustments = null, typeById, agencySale, agencyChanged, pkg = null, packageChanged = false }) {
   const dates = () => eachNight(next.checkIn, next.checkOut);
   const days = dates().map(toIsoDay);
   const today = toIsoDay(businessDate);
@@ -1633,6 +1766,11 @@ function repriceFor({ current, next, input, changedStay, inHouse, businessDate, 
   }
   if (!changedStay && !sourceChanged) return null;
   if (current.priceMode === 'MANUAL') {
+    if (changedStay && isSplitPrice(current) && !sourceChanged) {
+      const isShared = (date) => sharers.some((row) => toIsoDay(row.checkIn) <= date && date < toIsoDay(row.checkOut));
+      const sharedNight = days.find((date) => !existingByDate.has(date) && isShared(date));
+      if (!sharedNight) return { ...build(() => true), mode: 'MANUAL', note: current.priceNote };
+    }
     if (changedStay) {
       throw new AppError(
         'Bu rezervasyonun fiyatı elle girilmiş. Konaklama değiştiği için yeni fiyatı seçin: sistem fiyatı ya da yeni elle fiyat.',
@@ -1739,6 +1877,8 @@ async function cancelLocked(tx, stage, { hotelId, reservationId, input, hotel, b
     before: snapshot(current),
     after: { ...snapshot(updated), policyFee: terms.fee, feeWaived: input.waiveFee && terms.penaltyApplies },
   });
+  // Oda paylaşılıyorsa (paket C) odayı artık kalan arkadaşı sayar.
+  await syncShareNights(tx, hotelId, current.shareId);
   await stage('reservation.cancelled', stayPayload(updated));
   return { id: current.id, fee };
 }
@@ -1790,6 +1930,7 @@ export async function markNoShow(hotelId, reservationId, input) {
       before: snapshot(current),
       after: { ...snapshot(updated), policyFee, feeWaived: input.waiveFee },
     });
+    await syncShareNights(tx, hotelId, current.shareId);
     await stage('reservation.no_show', stayPayload(updated));
   });
   return getReservation(hotelId, reservationId);
@@ -1843,18 +1984,23 @@ export async function reinstateReservation(hotelId, reservationId, { expectedUpd
         }
       }
 
-      let releaseRoom = false;
-      if (current.roomId) {
-        const conflict = await roomConflictForStay(tx, hotelId, current.roomId, { ...current, status });
-        releaseRoom = Boolean(conflict);
+      // Oda paylaşımı (paket C): arkadaşı hâlâ açıksa onun şimdiki odasına döner; o oda artık uymuyorsa paylaşımdan ayrılır.
+      const sharers = await liveSharers(tx, hotelId, current);
+      const sharedRoomId = sharers.length > 0 ? sharers[0].roomId : current.roomId;
+      let leavesShare = sharers.length > 0 && (sharers[0].roomTypeId !== current.roomTypeId || Boolean(await shareConflict(tx, hotelId, { ...current, roomId: sharedRoomId }, current, sharers)));
+      let roomId = leavesShare ? current.roomId : sharedRoomId;
+      if (roomId && (await roomConflictForStay(tx, hotelId, roomId, { ...current, status, shareId: leavesShare ? null : current.shareId }))) {
+        roomId = null;
+        leavesShare = sharers.length > 0;
       }
+      const releaseRoom = Boolean(current.roomId) && !roomId;
       const violations = await overbookingViolations(tx, hotelId, {
         roomTypeIds: [current.roomTypeId],
         from: new Date(Math.max(toUtcDayStart(current.checkIn), businessDate.getTime())),
         to: current.checkOut,
         apply: (reservations) => [
           ...reservations,
-          { ...current, roomId: releaseRoom ? null : current.roomId, status },
+          { ...current, roomId, status, ...(leavesShare ? { shareId: null } : {}) },
         ],
         agencyId: current.agencyId ?? null,
         businessDate,
@@ -1871,7 +2017,8 @@ export async function reinstateReservation(hotelId, reservationId, { expectedUpd
           cancellationFee: null,
           noShowAt: null,
           noShowFee: null,
-          ...(releaseRoom ? { roomId: null } : {}),
+          roomId,
+          ...(leavesShare ? { shareId: null } : {}),
         },
         select: RESERVATION_SELECT,
       });
@@ -1879,6 +2026,10 @@ export async function reinstateReservation(hotelId, reservationId, { expectedUpd
       if (releaseRoom) {
         await stage('room.unassigned', { hotelId, reservationId: current.id, roomId: current.roomId, roomNumber: current.room?.number ?? '' });
       }
+      if (leavesShare) await settleShare(tx, hotelId, current.shareId, current.id);
+      else await syncShareNights(tx, hotelId, current.shareId);
+      // Grup odası geri geldi: harcaması yine grubun ana hesabına düşsün (hesap bu arada yenilenmiş olabilir).
+      await enrollGroupStays(tx, stage, { hotelId, groupId: current.groupId ?? null, reservationIds: [current.id] });
       await stage('reservation.reinstated', stayPayload(updated));
     });
   } catch (error) {
@@ -1898,20 +2049,22 @@ export async function reinstateReservation(hotelId, reservationId, { expectedUpd
 export async function cancelGroup(hotelId, groupId, input) {
   const [hotel, businessDate] = await Promise.all([getHotelSettings(hotelId), getBusinessDate(hotelId)]);
   return writeWithEvents(async (tx, stage) => {
+    // Aynı anda oda eklenirken iptal: eklenen odalar da görülsün.
+    await lockReservationGroup(tx, hotelId, groupId);
     const group = await tx.reservationGroup.findFirst({ where: { id: groupId, hotelId }, select: { id: true, code: true } });
     if (!group) throw new NotFoundError('Grup bulunamadı');
+    // Üst sınır oda sayısındadır (`MAX_GROUP_ROOMS`); paylaşılan odalarla rezervasyon sayısı onu aşabilir, hepsi iptal edilir.
     const members = await tx.reservation.findMany({
       where: { hotelId, groupId, status: { in: ['PENDING', 'CONFIRMED'] } },
       select: { id: true },
-      take: MAX_GROUP_ROOMS,
     });
-    await lockReservations(tx, hotelId, members.map((row) => row.id));
+    if (members.length > 0) await lockWithSharers(tx, hotelId, members.map((row) => row.id));
     const results = [];
     for (const member of members) {
       results.push(await cancelLocked(tx, stage, { hotelId, reservationId: member.id, input, hotel, businessDate, alreadyLocked: true }));
     }
     return { groupId, cancelled: results.length, fees: results.map((row) => ({ reservationId: row.id, fee: row.fee })) };
-  });
+  }, { timeout: GROUP_TRANSACTION_TIMEOUT_MS });
 }
 
 /* ══════════════════ Okuma ══════════════════ */
@@ -1957,7 +2110,8 @@ async function computeList(hotelId, query, businessDate) {
     prisma.reservation.count({ where, orderBy, take: RESERVATION_COUNT_CAP + 1 }),
   ]);
   const totalCapped = counted > RESERVATION_COUNT_CAP;
-  const page = buildPage(rows.map(toListDto), totalCapped ? RESERVATION_COUNT_CAP : counted, query);
+  const [standingOf, sharersOf] = await Promise.all([guestStandingReader(hotelId), sharerNamesReader(prisma, hotelId, rows)]);
+  const page = buildPage(rows.map((row) => toListDto(row, standingOf, sharersOf)), totalCapped ? RESERVATION_COUNT_CAP : counted, query);
   return { ...page, meta: { ...page.meta, totalCapped, businessDate: toIsoDay(businessDate) } };
 }
 
@@ -2010,6 +2164,8 @@ async function listWhere(hotelId, query, businessDate, hotel) {
   if (query.roomTypeId) and.push({ roomTypeId: query.roomTypeId });
   if (query.groupId) and.push({ groupId: query.groupId });
   if (query.agencyId) and.push({ agencyId: query.agencyId });
+  if (query.segment) and.push({ marketSegment: query.segment });
+  if (query.vip) and.push(await vipStayCondition(prisma, hotelId));
   // Aralıkta en az bir gecesi olan konaklamalar (iki uç dahil).
   if (query.from) and.push({ checkOut: { gt: query.from } });
   if (query.to) and.push({ checkIn: { lt: addDays(query.to, 1) } });
@@ -2020,7 +2176,8 @@ async function listWhere(hotelId, query, businessDate, hotel) {
 
 /**
  * Serbest arama → rezervasyon koşulları (her kelime ayrı koşul, hepsi
- * sağlanmalı): onay kodu, misafir adı, telefon ya da oda numarası. Ön büro
+ * sağlanmalı): onay kodu, misafir adı, telefon, oda numarası, voucher ya da
+ * acentenin rezervasyon numarası. Ön büro
  * listeleri (modül 6) aynı aramayı kullanır.
  *
  * @param {string} hotelId
@@ -2049,7 +2206,7 @@ function listSearchTokens(search) {
 }
 
 /**
- * Tek arama kelimesi: onay kodu, misafir adı, telefon ya da oda numarası.
+ * Tek arama kelimesi: onay kodu, voucher, acente rezervasyon numarası, misafir adı, telefon ya da oda numarası.
  * @param {string} hotelId
  * @param {string} token
  * @param {{ phoneCountryCode: string }} hotel
@@ -2057,7 +2214,12 @@ function listSearchTokens(search) {
 async function tokenWhere(hotelId, token, hotel) {
   const or = [];
   const digits = token.replace(/\D/g, '');
-  if (isFuzzyToken(token)) or.push({ confirmationCode: containsText(token) });
+  if (isFuzzyToken(token)) {
+    or.push({ confirmationCode: containsText(token) }, { agencyReservationNo: containsText(token) });
+    // Voucher nasıl yazılmış olursa olsun bulunur: "atl2026145" = "ATL 2026/145".
+    const voucher = normalizeVoucher(token);
+    if (isFuzzyToken(voucher)) or.push({ voucherKey: containsText(voucher) });
+  }
   if (isFuzzyToken(token) && /\p{L}/u.test(token)) {
     const guestIds = await matchGuestIds(prisma, hotelId, token);
     if (guestIds.length) or.push({ guestId: { in: guestIds } });
@@ -2081,7 +2243,7 @@ async function tokenWhere(hotelId, token, hotel) {
  * @param {string} reservationId
  */
 export async function getReservation(hotelId, reservationId) {
-  const [row, businessDate, hotel, taxes] = await Promise.all([
+  const [row, businessDate, hotel, taxes, standingOf] = await Promise.all([
     prisma.reservation.findFirst({
       where: { id: reservationId, hotelId },
       select: {
@@ -2096,6 +2258,7 @@ export async function getReservation(hotelId, reservationId) {
     getBusinessDate(hotelId),
     getHotelSettings(hotelId),
     getActiveTaxes(hotelId),
+    guestStandingReader(hotelId),
   ]);
   if (!row) throw new NotFoundError('Rezervasyon bulunamadı');
 
@@ -2112,11 +2275,13 @@ export async function getReservation(hotelId, reservationId) {
     ? await prisma.reservation.findMany({
         where: { hotelId, groupId: row.groupId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        take: MAX_GROUP_ROOMS,
+        take: MAX_GROUP_ROOMS * MAX_ROOM_SHARERS,
         select: {
           id: true,
           confirmationCode: true,
           status: true,
+          shareId: true,
+          guest: { select: { firstName: true, lastName: true } },
           adults: true,
           children: true,
           totalPrice: true,
@@ -2127,10 +2292,12 @@ export async function getReservation(hotelId, reservationId) {
     : [];
 
   return {
-    ...toListDto(row),
-    guest: row.guest ? toGuestDto(row.guest) : null,
+    ...toListDto(row, standingOf),
+    guest: row.guest ? { ...toGuestDto(row.guest), vipLevel: row.guest.vipLevel } : null,
     notes: row.notes,
     priceNote: row.priceNote,
+    /** Fiyat oda paylaşımından geliyor: tarih değişince elle fiyat kararı istenmez (paket C). */
+    splitPrice: isSplitPrice(row),
     roomSince: row.roomSince ? toIsoDay(row.roomSince) : null,
     confirmedAt: iso(row.confirmedAt),
     cancelledAt: iso(row.cancelledAt),
@@ -2177,9 +2344,12 @@ export async function getReservation(hotelId, reservationId) {
           roomIndex: row.channelRoomIndex,
         }
       : null,
+    /** Paylaşılan oda bir kez sayılır. */
+    groupRooms: countRooms(members),
     groupMembers: members.map((member) => ({
       id: member.id,
       confirmationCode: member.confirmationCode,
+      guestName: guestFullName(member.guest),
       status: member.status,
       statusLabel: RESERVATION_STATUS_LABELS[member.status] ?? member.status,
       roomType: member.roomType,

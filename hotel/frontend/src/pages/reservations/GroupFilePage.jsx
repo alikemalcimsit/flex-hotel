@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MAX_BULK_CHECK_INS } from '@hotelos/hotel-contracts';
+import { MAX_BULK_CHECK_INS, REGISTRATION_CARD_MAX } from '@hotelos/hotel-contracts';
 import { Alert, Badge, Button, Card, Checkbox, Icon, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
+import { SharersLine } from '../../components/SharersLine.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { useI18n, useT } from '../../i18n/index.jsx';
@@ -11,7 +12,9 @@ import { api, apiPost } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { RESERVATION_STATUS_TONES, reservationKeys } from '../../lib/reservations.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
-import { toastSuccess } from '../../store/toast.js';
+import { toastError, toastSuccess } from '../../store/toast.js';
+import { RegistrationCardDialog } from '../front-desk/RegistrationCardDialog.jsx';
+import { GroupAccountCard } from '../house-accounts/GroupAccountCard.jsx';
 import { boardShort, statusLabel } from './reservationTheme.js';
 
 /**
@@ -39,6 +42,7 @@ export function GroupFilePage() {
   const [selected, setSelected] = useState(() => new Set());
   const [batchResult, setBatchResult] = useState(null);
   const [cancelling, setCancelling] = useState(false);
+  const [printing, setPrinting] = useState(null);
 
   const query = useQuery({ queryKey: reservationKeys.group(groupId), queryFn: () => api(`/reservations/groups/${groupId}`) });
 
@@ -53,6 +57,18 @@ export function GroupFilePage() {
     onSuccess: (result, { label }) => {
       setBatchResult({ label, result });
       refresh();
+    },
+  });
+
+  const shareMutation = useMutation({
+    mutationFn: ([host, other]) => apiPost(`/reservations/${host.id}/share/link`, { otherReservationId: other.id, expectedUpdatedAt: host.updatedAt }),
+    onSuccess: (_, rows) => {
+      toastSuccess(t('stay.share.groupLinked', { names: rows.map((row) => row.guest.name).join(', ') }));
+      refresh();
+    },
+    onError: (error) => {
+      toastError(error.message);
+      if (error.code === 'STALE_WRITE') queryClient.invalidateQueries({ queryKey: reservationKeys.group(groupId) });
     },
   });
 
@@ -94,8 +110,12 @@ export function GroupFilePage() {
   };
 
   const count = (kind) => selectedRows.filter(BATCH_ELIGIBLE[kind]).length;
+  /** Belgesi basılacak odalar: seçim varsa seçilenler, yoksa grubun bütün geçerli odaları. */
+  const printable = (selectedRows.length ? selectedRows : rows).filter((row) => !['CANCELLED', 'NO_SHOW'].includes(row.status));
   const openRooms = rows.filter((row) => row.status === 'PENDING' || row.status === 'CONFIRMED').length;
-  const busy = batchMutation.isPending;
+  /** Aynı odaya yerleştirme (paket C): iki açık rezervasyon seçiliyken. */
+  const canShare = selectedRows.length === 2 && selectedRows.every((row) => ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(row.status));
+  const busy = batchMutation.isPending || shareMutation.isPending;
 
   const columns = [
     ...(canManage || canStays
@@ -120,7 +140,12 @@ export function GroupFilePage() {
     },
     { key: 'guest', header: t('reservations.groupFile.colGuest'), className: 'font-semibold', render: (row) => row.guest.name },
     { key: 'roomType', header: t('reservations.groupFile.colRoomType'), render: (row) => row.roomType.code },
-    { key: 'room', header: t('reservations.groupFile.colRoom'), render: (row) => row.room?.number ?? <Badge tone="warning" dot={false}>{t('reservations.detail.unassigned')}</Badge> },
+    { key: 'room', header: t('reservations.groupFile.colRoom'), render: (row) => (
+        <span className="flex flex-col items-start gap-0.5">
+          {row.room?.number ?? <Badge tone="warning" dot={false}>{t('reservations.detail.unassigned')}</Badge>}
+          <SharersLine sharers={row.sharers} />
+        </span>
+      ) },
     { key: 'stay', header: t('reservations.groupFile.colStay'), render: (row) => `${formatDate(row.checkIn)} – ${formatDate(row.checkOut)}` },
     { key: 'party', header: t('reservations.groupFile.colParty'), className: 'tabular-nums', render: (row) => `${row.adults}+${row.children}` },
     { key: 'board', header: t('reservations.groupFile.colBoard'), render: (row) => boardShort(row.boardType) },
@@ -142,16 +167,24 @@ export function GroupFilePage() {
         title={group.name}
         description={[group.code, group.notes].filter(Boolean).join(' · ')}
         actions={
-          canManage && openRooms > 0 ? (
-            <Button variant="dangerSoft" icon="trash" onClick={() => setCancelling(true)} disabled={busy}>
-              {t('reservations.detail.cancelGroup')}
-            </Button>
+          canManage && group.addRooms ? (
+            <>
+              <Button icon="plus" onClick={() => navigate(`/rezervasyonlar/yeni?grup=${groupId}`)} disabled={busy}>
+                {t('reservations.groupFile.addRooms')}
+              </Button>
+              {openRooms > 0 && (
+                <Button variant="dangerSoft" icon="trash" onClick={() => setCancelling(true)} disabled={busy}>
+                  {t('reservations.detail.cancelGroup')}
+                </Button>
+              )}
+            </>
           ) : undefined
         }
       />
 
       <div className="flex flex-wrap gap-2">
         <Badge tone="info" dot={false}>{t('reservations.groupFile.rooms', { count: group.summary.rooms })}</Badge>
+        {group.summary.guests !== group.summary.rooms && <Badge tone="info" dot={false}>{t('reservations.groupFile.stays', { count: group.summary.guests })}</Badge>}
         {Object.entries(group.summary.byStatus).map(([status, total]) => (
           <Badge key={status} tone={RESERVATION_STATUS_TONES[status]} dot={false}>
             {t('reservations.groupFile.statusCount', { count: total, status: statusLabel(status).toLocaleLowerCase(locale) })}
@@ -162,6 +195,8 @@ export function GroupFilePage() {
           <Badge tone="warning" dot={false}>{t('reservations.groupFile.openBalance', { amount: formatMoney(group.summary.openBalance, group.summary.currency) })}</Badge>
         )}
       </div>
+
+      {can(PERMISSIONS.FOLIO_VIEW) && <GroupAccountCard groupId={groupId} account={group.masterAccount} currency={group.summary.currency} />}
 
       {(canManage || canStays) && (
         <Card>
@@ -174,6 +209,16 @@ export function GroupFilePage() {
               disabled={busy}
             />
             <span className="ml-auto flex flex-wrap gap-2">
+              {canStays && (
+                <Button variant="outline" size="sm" icon="fileText" disabled={busy || printable.length === 0} onClick={() => setPrinting(printable.slice(0, REGISTRATION_CARD_MAX).map((row) => row.id))}>
+                  {t('frontDesk.card.buttonCount', { count: Math.min(printable.length, REGISTRATION_CARD_MAX) })}
+                </Button>
+              )}
+              {canManage && (
+                <Button variant="outline" size="sm" icon="users" disabled={busy || !canShare} title={canShare ? undefined : t('stay.share.groupHint')} onClick={() => shareMutation.mutate(selectedRows)}>
+                  {t('stay.share.groupButton')}
+                </Button>
+              )}
               <Button variant="outline" size="sm" icon="bed" disabled={busy || count('assign') === 0} onClick={() => runBatch('assign')}>
                 {t('reservations.groupFile.assignButton', { count: count('assign') })}
               </Button>
@@ -215,6 +260,7 @@ export function GroupFilePage() {
         </table>
       </div>
 
+      {printing && <RegistrationCardDialog ids={printing} onClose={() => setPrinting(null)} />}
       {cancelling && (
         <CancelGroupModal
           openRooms={openRooms}

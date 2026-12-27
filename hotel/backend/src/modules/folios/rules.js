@@ -87,6 +87,51 @@ export function reversalLine(item) {
 }
 
 /**
+ * Kalemi ikiye böler: `part` yeni kalemin, `rest` asıl kalemde kalanın satırı. Vergi yeniden hesaplanmaz;
+ * işlenmiş döküm orantılanır ve kalan, asıldan ayrılan çıkarılarak bulunur. Böylece iki parçanın net,
+ * vergi ve toplamı asıl kaleme kuruşu kuruşuna eşittir (günün geliri ve vergisi değişmez).
+ *
+ * @param {{ amount: string, quantity: number, netAmount: string, taxAmount: string, total: string, taxLines: TaxLine[] }} item
+ * @param {string} partTotal ayrılan payın toplamı (vergiler dahil)
+ * @returns {{ part: ChargeLine, rest: ChargeLine }}
+ */
+export function splitLine(item, partTotal) {
+  const total = toDecimal(item.total);
+  const gross = toDecimal(item.amount).times(item.quantity);
+  const share = (value) => toDecimal(toMoneyString(toDecimal(value).times(toDecimal(partTotal)).dividedBy(total)));
+  const net = share(item.netAmount);
+  const tax = toDecimal(partTotal).minus(net);
+  const lines = item.taxLines ?? [];
+  let left = tax;
+  const partLines = lines.map((line, index) => {
+    const amount = index === lines.length - 1 ? left : share(line.amount);
+    left = left.minus(amount);
+    return { ...line, amount: toMoneyString(amount) };
+  });
+  const partExcluded = sum('0', ...partLines.filter((line) => !line.included).map((line) => line.amount));
+  const partGross = toDecimal(partTotal).minus(partExcluded);
+  const minus = (whole, taken) => toMoneyString(toDecimal(whole).minus(taken));
+  return {
+    part: {
+      amount: toMoneyString(partGross),
+      quantity: 1,
+      netAmount: toMoneyString(net),
+      taxAmount: toMoneyString(tax),
+      total: toMoneyString(partTotal),
+      taxLines: partLines,
+    },
+    rest: {
+      amount: minus(gross, partGross),
+      quantity: 1,
+      netAmount: minus(item.netAmount, net),
+      taxAmount: minus(item.taxAmount, tax),
+      total: minus(total, partTotal),
+      taxLines: lines.map((line, index) => ({ ...line, amount: minus(line.amount, partLines[index].amount) })),
+    },
+  };
+}
+
+/**
  * Oda ücretlerinin uzlaştırması: konaklamanın geceleri ile folyoya işlenmiş
  * gece kalemleri karşılaştırılır, eksik olan işlenir.
  *
@@ -148,25 +193,34 @@ export function planRoomPostings({ nights, posted, throughNight = null }) {
   return plan.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
+/** Misafirin kendi isteğiyle doğan ücretler: oda ücretini acente ödese de misafirden alınır. */
+const GUEST_FEE_SOURCES = Object.freeze(['EARLY_CHECK_IN', 'LATE_CHECK_OUT']);
+
 /**
  * Sistem kaleminin düşeceği folyo: yönlendirme varsa ve o folyo açıksa oraya,
  * yoksa konaklamanın ilk açık folyosuna. İkisi de yoksa `null` (yeni folyo açılmalı).
  *
+ * Acentenin penceresine (`payerAgencyId`) yalnız yönlendirilen kalem düşer: misafirin ekstrası, kendi folyosu
+ * kapanmış olsa da acenteye yazılmaz. Misafirin kendi seçtiği ücret (erken giriş, geç çıkış) oda ücretinin
+ * acenteye yönlendirmesine uymaz.
+ *
  * @param {{
  *   type: string,
- *   routes: Array<{ type: string, folio: { id: string, status: string, reservationId: string } }>,
- *   stayFolios: Array<{ id: string, window: number, status: string }>,
+ *   source?: string,
+ *   routes: Array<{ type: string, folio: { id: string, status: string, payerAgencyId?: string | null } }>,
+ *   stayFolios: Array<{ id: string, window: number, status: string, payerAgencyId?: string | null }>,
  * }} input
- * @returns {{ folioId: string, routed: boolean, reservationId: string | null } | null}
- *   `reservationId`: yönlendirilen folyo başka konaklamanınsa onun kimliği
+ * @returns {{ folioId: string, routed: boolean, external: boolean } | null}
+ *   `external`: yönlendirilen folyo bu konaklamanın değil (başka konaklamanın ya da müşteri hesabının)
  */
-export function resolvePostingFolio({ type, routes, stayFolios }) {
+export function resolvePostingFolio({ type, source, routes, stayFolios }) {
   const route = routes.find((entry) => entry.type === type);
-  if (route && route.folio.status === 'OPEN') {
-    return { folioId: route.folio.id, routed: true, reservationId: route.folio.reservationId };
+  const guestPays = GUEST_FEE_SOURCES.includes(source) && Boolean(route?.folio.payerAgencyId);
+  if (route && route.folio.status === 'OPEN' && !guestPays) {
+    return { folioId: route.folio.id, routed: true, external: !stayFolios.some((folio) => folio.id === route.folio.id) };
   }
-  const primary = stayFolios.filter((folio) => folio.status === 'OPEN').sort((a, b) => a.window - b.window)[0];
-  return primary ? { folioId: primary.id, routed: false, reservationId: null } : null;
+  const primary = stayFolios.filter((folio) => folio.status === 'OPEN' && !folio.payerAgencyId).sort((a, b) => a.window - b.window)[0];
+  return primary ? { folioId: primary.id, routed: false, external: false } : null;
 }
 
 /**

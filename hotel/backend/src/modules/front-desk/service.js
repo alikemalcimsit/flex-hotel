@@ -13,16 +13,20 @@ import { recordAudit } from '../../lib/audit.js';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { bulkItemFailure, ConflictError, ForbiddenError, NotFoundError, StaleWriteError, ValidationError, rethrowPrismaError } from '../../lib/errors.js';
 import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
-import { lockReservations, lockRooms, lockRoomTypes } from '../../lib/locks.js';
+import { lockRooms, lockRoomTypes } from '../../lib/locks.js';
 import { identityReadFields } from '../../lib/id-read.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { raiseStaffAlert } from '../notifications/staff-alerts.js';
+import { GUEST_STANDING_SELECT, guestStandingReader } from '../guests/standing.js';
 import { guestFullName } from '../reservations/guests.js';
+import { STAY_PROFILE_SELECT, stayProfileDto } from '../reservations/profile.js';
+import { assertNothingToRead, getReservationAttention } from '../reservations/alerts.js';
 import { sameGuestName } from '../reservations/rules.js';
 import { getReservation, reservationSearchConditions } from '../reservations/service.js';
 import { assignRoomInTransaction, roomConflictForStay } from '../rooms/service.js';
+import { liveSharers, lockWithSharers, settleShare, sharerNamesReader, syncShareNights } from '../rooms/share.js';
 import { pendingStayCharges } from '../folios/service.js';
 import { reevaluateStay } from '../promotions/rules.js';
 import { stayPaymentStatus } from '../payments/service.js';
@@ -121,6 +125,7 @@ const STAY_SELECT = Object.freeze({
   roomTypeId: true,
   roomId: true,
   roomSince: true,
+  shareId: true,
   checkIn: true,
   checkOut: true,
   adults: true,
@@ -150,8 +155,12 @@ const STAY_SELECT = Object.freeze({
   discountTotal: true,
   promotion: { select: { name: true } },
   updatedAt: true,
+  // Rezervasyon kartı (paket A).
+  ...STAY_PROFILE_SELECT,
+  agency: { select: { id: true, name: true } },
   guest: {
     select: {
+      ...GUEST_STANDING_SELECT,
       id: true,
       firstName: true,
       lastName: true,
@@ -172,7 +181,7 @@ const STAY_SELECT = Object.freeze({
   roomType: { select: { id: true, code: true, name: true } },
   room: { select: { id: true, number: true, housekeepingStatus: true } },
   group: { select: { id: true, code: true, name: true } },
-  _count: { select: { reservationGuests: { where: { isPrimary: false } } } },
+  _count: { select: { reservationGuests: { where: { isPrimary: false } }, alerts: { where: { closedAt: null } } } },
 });
 
 const NIGHTS = Object.freeze({ select: { date: true, amount: true, discount: true }, orderBy: { date: 'asc' } });
@@ -208,16 +217,14 @@ const earlyPolicy = (hotel) => ({ mode: hotel.earlyCheckInFeeMode, value: hotel.
 const latePolicy = (hotel) => ({ mode: hotel.lateCheckOutFeeMode, value: hotel.lateCheckOutFeeValue });
 
 /**
- * Rezervasyonu kilitler, sürümünü denetler ve gecelerle okur.
+ * Rezervasyonu kilitler (oda arkadaşlarıyla birlikte, paket C), sürümünü denetler ve gecelerle okur.
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} reservationId
  * @param {Date | undefined} expectedUpdatedAt
  */
 async function lockStay(tx, hotelId, reservationId, expectedUpdatedAt) {
-  if (!(await lockReservations(tx, hotelId, [reservationId])).has(reservationId)) {
-    throw new NotFoundError('Rezervasyon bulunamadı');
-  }
+  await lockWithSharers(tx, hotelId, reservationId);
   const row = await readStay(tx, hotelId, reservationId);
   if (expectedUpdatedAt && row.updatedAt.getTime() !== expectedUpdatedAt.getTime()) throw new StaleWriteError();
   return row;
@@ -329,17 +336,20 @@ function stayAudit(row) {
 }
 
 /**
- * Oda odada başka misafir var mı (girişi yapılmış, çıkışı yapılmamış)?
+ * Odada başka misafir var mı (girişi yapılmış, çıkışı yapılmamış)? Oda arkadaşı (paket C) engel değildir.
  * @param {import('@prisma/client').Prisma.TransactionClient} tx
  * @param {string} hotelId
  * @param {string} roomId
- * @param {string} reservationId hariç tutulan (kendisi)
+ * @param {{ id: string, shareId: string | null }} stay hariç tutulan (kendisi)
+ * @returns {Promise<{ stranger: any | null, roommate: any | null }>}
  */
-function findOccupant(tx, hotelId, roomId, reservationId) {
-  return tx.reservation.findFirst({
-    where: { hotelId, roomId, status: 'CHECKED_IN', id: { not: reservationId } },
-    select: { id: true, confirmationCode: true, guest: { select: { firstName: true, lastName: true } } },
+async function findOccupants(tx, hotelId, roomId, stay) {
+  const rows = await tx.reservation.findMany({
+    where: { hotelId, roomId, status: 'CHECKED_IN', id: { not: stay.id } },
+    select: { id: true, shareId: true, confirmationCode: true, guest: { select: { firstName: true, lastName: true } } },
   });
+  const isRoommate = (row) => Boolean(stay.shareId) && row.shareId === stay.shareId;
+  return { stranger: rows.find((row) => !isRoommate(row)) ?? null, roommate: rows.find(isRoommate) ?? null };
 }
 
 /**
@@ -367,15 +377,16 @@ async function assertRoomForCheckIn(tx, hotelId, stay, { businessDate, acceptRoo
   const room = await tx.room.findFirst({ where: { id: stay.roomId, hotelId }, select: { id: true, number: true, housekeepingStatus: true } });
   if (!room) throw new NotFoundError('Oda bulunamadı');
 
-  const occupant = await findOccupant(tx, hotelId, room.id, stay.id);
-  if (occupant) throw occupiedError(room, occupant, 'Önce onun çıkışını yapın ya da misafire başka oda verin.');
+  const { stranger, roommate } = await findOccupants(tx, hotelId, room.id, stay);
+  if (stranger) throw occupiedError(room, stranger, 'Önce onun çıkışını yapın ya da misafire başka oda verin.');
 
   // Arıza / hizmet dışı kaydı, başka rezervasyon, kapasite: kalan geceler için.
   const stayFrom = new Date(Math.max(toUtcDayStart(stay.checkIn), businessDate.getTime()));
   const conflict = await roomConflictForStay(tx, hotelId, room.id, stay, { stayFrom });
   if (conflict) throw conflict;
 
-  if (NOT_READY_STATUSES.has(room.housekeepingStatus) && !acceptRoomNotReady) {
+  // Oda arkadaşı zaten odada: kullanılan oda temizlik beklese de ikinci misafirin girişi durmaz.
+  if (NOT_READY_STATUSES.has(room.housekeepingStatus) && !acceptRoomNotReady && !roommate) {
     const label = (HOUSEKEEPING_STATUS_LABELS[room.housekeepingStatus] ?? room.housekeepingStatus).toLocaleLowerCase('tr');
     throw new ConflictError(
       `${room.number} numaralı oda henüz hazır değil (${label}). Kat hizmetleri bitmeden giriş yapılacaksa onaylayın ya da başka oda verin.`,
@@ -482,6 +493,9 @@ const stripNulls = (value) => Object.fromEntries(Object.entries(value).filter(([
 /** KBS ek alanları (modül 58). @param {{ gender?: string | null, birthPlace?: string | null, fatherName?: string | null, motherName?: string | null }} guest */
 const kbsExtras = (guest) => ({ gender: guest.gender ?? null, birthPlace: guest.birthPlace ?? null, fatherName: guest.fatherName ?? null, motherName: guest.motherName ?? null });
 
+/** Giriş ve çıkış formunda gösterilen oda arkadaşları (paket C). @param {string} hotelId @param {any} stay `STAY_SELECT` */
+const roommatesOf = async (hotelId, stay) => (await liveSharers(prisma, hotelId, stay)).map((row) => ({ id: row.id, name: guestFullName(row.guest), inHouse: row.status === 'CHECKED_IN' }));
+
 /** Kartın "kimlikten okundu" bilgisi (modül 59). @param {{ idReadAt?: Date | null, idReadVia?: string | null }} guest */
 const idReadOf = (guest) => (guest?.idReadAt ? { at: guest.idReadAt.toISOString(), via: guest.idReadVia } : null);
 
@@ -493,7 +507,7 @@ const idReadOf = (guest) => (guest?.idReadAt ? { at: guest.idReadAt.toISOString(
  * @param {string} reservationId
  * @param {{ now?: Date }} [options]
  */
-export async function getCheckInPreview(hotelId, reservationId, { now = new Date() } = {}) {
+export async function getCheckInPreview(hotelId, reservationId, { now = new Date(), canSeeReason = false } = {}) {
   const { hotel, businessDate, clock } = await loadClock(hotelId, now);
   const stay = await prisma.reservation.findFirst({
     where: { id: reservationId, hotelId },
@@ -513,7 +527,13 @@ export async function getCheckInPreview(hotelId, reservationId, { now = new Date
   });
   if (!stay) throw new NotFoundError('Rezervasyon bulunamadı');
 
-  const [[roomState], kbs] = await Promise.all([stay.room ? roomStates(hotelId, [stay], businessDate) : [null], loadKbsSettings(prisma, hotelId)]);
+  const [[roomState], kbs, attention, standingOf, roommates] = await Promise.all([
+    stay.room ? roomStates(hotelId, [stay], businessDate) : [null],
+    loadKbsSettings(prisma, hotelId),
+    getReservationAttention(hotelId, stay.id, { canSeeReason }),
+    guestStandingReader(hotelId),
+    roommatesOf(hotelId, stay),
+  ]);
   const early = earlyCheckInCharge({
     policy: earlyPolicy(hotel),
     checkInTime: hotel.checkInTime,
@@ -523,7 +543,11 @@ export async function getCheckInPreview(hotelId, reservationId, { now = new Date
   });
 
   return {
-    reservation: stayRow(stay, { businessDate, clock, timezone: hotel.timezone }),
+    reservation: stayRow(stay, { businessDate, clock, timezone: hotel.timezone, standingOf }),
+    // Girişten önce okunacak uyarılar ve sorunlu misafir işareti (paket A).
+    attention,
+    // Oda paylaşımı (paket C).
+    roommates,
     blocker: reservationActionError('checkIn', stay, businessDate),
     guest: {
       id: stay.guest.id,
@@ -685,6 +709,7 @@ export async function checkIn(hotelId, reservationId, input, { now = new Date() 
           companionsReadFromDocument: input.companions.filter((companion) => companion.documentRead).length,
         },
       });
+      await syncShareNights(tx, hotelId, stay.shareId);
       await stage('guest.checked_in', {
         ...stayPayload(updated),
         roomId: updated.roomId,
@@ -713,7 +738,7 @@ export async function checkIn(hotelId, reservationId, input, { now = new Date() 
  * @param {string} reservationId
  * @param {{ now?: Date, includeLostItems?: boolean }} [options] `includeLostItems`: kayıp eşya uyarısı (görme izni olana)
  */
-export async function getCheckOutPreview(hotelId, reservationId, { now = new Date(), includeLostItems = true } = {}) {
+export async function getCheckOutPreview(hotelId, reservationId, { now = new Date(), includeLostItems = true, canSeeReason = false } = {}) {
   const { hotel, businessDate, clock } = await loadClock(hotelId, now);
   const stay = await readStay(prisma, hotelId, reservationId);
   const nights = nightRows(stay.nights);
@@ -729,19 +754,26 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
           lastNightAmount: listedAmount(nights.at(-1)),
         })
       : { applies: false, fee: null };
-  const [balances, pending, payments, openLaundry, lostItems, leases] = await Promise.all([
+  const [balances, pending, payments, openLaundry, lostItems, leases, standingOf, attention, roommates] = await Promise.all([
     stayBalances(prisma, hotelId, [stay.id]),
     pendingStayCharges(prisma, hotelId, stay, { keptNights, lateFee: late.fee }),
     stayPaymentStatus(prisma, hotelId, stay),
     openLaundryForStay(prisma, hotelId, stay.id),
     includeLostItems ? lostItemsForCheckOut(prisma, hotelId, stay) : null,
     prisma.lease.count({ where: { hotelId, reservationId: stay.id } }),
+    guestStandingReader(hotelId),
+    getReservationAttention(hotelId, stay.id, { canSeeReason }),
+    roommatesOf(hotelId, stay),
   ]);
   const folio = balances.get(stay.id) ?? null;
   const pendingWithoutLateFee = pending.own.filter((line) => line.source !== 'LATE_CHECK_OUT').map((line) => line.total);
 
   return {
-    reservation: stayRow(stay, { businessDate, clock, timezone: hotel.timezone }),
+    reservation: stayRow(stay, { businessDate, clock, timezone: hotel.timezone, standingOf }),
+    // Çıkıştan önce okunacak uyarılar (paket A).
+    attention,
+    // Oda paylaşımı (paket C): arkadaşı içerideyse oda dolu kalır, kartı geri alınmalı.
+    roommates,
     blocker: reservationActionError('checkOut', stay, businessDate),
     departure: {
       kind: plan.kind,
@@ -758,6 +790,8 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
     folio,
     // Çıkışta folyoya işlenecekler (vergileriyle) ve başka folyoya düşecekler.
     pendingCharges: pending,
+    // Oda ücretini acente ödüyorsa (paket A): çıkışta carisine geçecek tutar; misafirden istenmez.
+    agencyTransfer: agencyTransferOf(stay, folio, pending),
     // Geç çıkış ücreti uygulanırsa ödenecek; personel ücreti uygulamazsa `dueWithoutLateFee`.
     due: amountDue(folio, [pending.ownTotal]),
     dueWithoutLateFee: amountDue(folio, pendingWithoutLateFee),
@@ -765,6 +799,7 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
     deposit: payments.deposit,
     // Onay bekleyen ödeme / iade (modül 17): bakiyeye henüz girmedi; onaylanınca ödenecek düşer.
     pendingPayments: payments.pendingPayments,
+    pendingRefunds: payments.pendingRefunds,
     pendingRefunds: payments.pendingRefunds,
     // Teslim edilmemiş çamaşır siparişleri (modül 19): ücret teslimde folyoya düşer.
     openLaundry,
@@ -775,6 +810,15 @@ export async function getCheckOutPreview(hotelId, reservationId, { now = new Dat
     currency: stay.currency,
     businessDate: toIsoDay(businessDate),
   };
+}
+
+/**
+ * Çıkışta acentenin carisine geçecek tutar (acente penceresinin bakiyesi + oraya düşecek geceler).
+ * @param {any} stay @param {{ agencyBalance: string } | null} folio @param {{ agencyTotal: string }} pending
+ */
+function agencyTransferOf(stay, folio, pending) {
+  const amount = amountDue({ balance: folio?.agencyBalance ?? '0' }, [pending.agencyTotal]);
+  return stay.plannedPayment === 'AGENCY' || !isZero(amount) ? { agencyName: stay.agency?.name ?? null, amount } : null;
 }
 
 /**
@@ -797,6 +841,7 @@ export async function checkOutBatch(hotelId, items, { now = new Date() } = {}) {
   for (const item of items) {
     try {
       const input = { expectedUpdatedAt: item.expectedUpdatedAt, confirmEarlyDeparture: false, waiveLateFee: false, expectedLateFee: null, allowOpenBalance: false, openBalanceReason: null };
+      await assertNothingToRead(hotelId, item.id, 'CHECK_OUT');
       await checkOut(hotelId, item.id, input, { now });
       results.push({ id: item.id, ok: true, message: null });
     } catch (error) {
@@ -862,6 +907,7 @@ export async function checkInBatch(hotelId, items, { now = new Date() } = {}) {
         waiveEarlyFee: false,
         expectedEarlyFee: null,
       };
+      await assertNothingToRead(hotelId, item.id, 'CHECK_IN');
       await checkIn(hotelId, item.id, input, { now });
       results.push({ id: item.id, ok: true, message: null });
     } catch (error) {
@@ -993,6 +1039,7 @@ export async function checkOut(hotelId, reservationId, input, { now = new Date()
           ...(promotion ? { promotion: { name: promotion.name, kept: promotion.kept, discountBefore: promotion.discountBefore, discountAfter: promotion.discountAfter } } : {}),
         },
       });
+      await syncShareNights(tx, hotelId, stay.shareId);
       await stage('guest.checked_out', {
         ...stayPayload(updated),
         roomId: updated.roomId,
@@ -1077,6 +1124,7 @@ export async function revertCheckIn(hotelId, reservationId, input, { now = new D
         before: stayAudit(stay),
         after: { ...stayAudit(updated), revertedCheckIn: true, reason: input.reason },
       });
+      await syncShareNights(tx, hotelId, stay.shareId);
       await stage('guest.check_in_reverted', { ...stayPayload(updated), roomId: stay.roomId, reason: input.reason });
     });
   } catch (error) {
@@ -1113,14 +1161,16 @@ export async function revertCheckOut(hotelId, reservationId, input, { now = new 
       }
       await lockRoomTypes(tx, hotelId, [stay.roomTypeId]);
       await lockRooms(tx, hotelId, [stay.roomId]);
-      const occupant = await findOccupant(tx, hotelId, stay.roomId, stay.id);
-      if (occupant) {
-        throw occupiedError(stay.room, occupant, 'Çıkış geri alınamaz; misafiri başka odaya almak için yeni rezervasyon ya da oda değişikliği gerekir.');
+      const { stranger } = await findOccupants(tx, hotelId, stay.roomId, stay);
+      if (stranger) {
+        throw occupiedError(stay.room, stranger, 'Çıkış geri alınamaz; misafiri başka odaya almak için yeni rezervasyon ya da oda değişikliği gerekir.');
       }
       if (toUtcDayStart(stay.checkOut) > businessDate.getTime()) {
         const conflict = await roomConflictForStay(tx, hotelId, stay.roomId, { ...stay, status: 'CHECKED_IN' }, { stayFrom: businessDate });
         if (conflict) throw conflict;
       }
+      // Oda arkadaşı (paket C) bu arada başka odaya alındıysa misafir eski odasına yalnız döner.
+      const leavesShare = (await liveSharers(tx, hotelId, stay)).some((row) => row.roomId !== stay.roomId);
 
       const updated = await tx.reservation.update({
         where: { id: stay.id },
@@ -1131,9 +1181,12 @@ export async function revertCheckOut(hotelId, reservationId, input, { now = new 
           lateCheckOutFee: null,
           checkoutOpenBalance: null,
           openBalanceReason: null,
+          ...(leavesShare ? { shareId: null } : {}),
         },
         select: STAY_SELECT,
       });
+      if (leavesShare) await settleShare(tx, hotelId, stay.shareId, stay.id);
+      else await syncShareNights(tx, hotelId, stay.shareId);
       await recordAudit(tx, {
         hotelId,
         entity: 'Reservation',
@@ -1155,9 +1208,9 @@ export async function revertCheckOut(hotelId, reservationId, input, { now = new 
 /**
  * Liste satırı. Kimlik numarası maskeli.
  * @param {object} row `STAY_SELECT`
- * @param {{ businessDate: Date, clock: { day: string }, timezone: string }} context
+ * @param {{ businessDate: Date, clock: { day: string }, timezone: string, standingOf: Awaited<ReturnType<typeof guestStandingReader>>, sharersOf?: (row: any) => string[] }} context
  */
-function stayRow(row, { businessDate, clock, timezone }) {
+function stayRow(row, { businessDate, clock, timezone, standingOf, sharersOf = () => [] }) {
   const today = businessDate.getTime();
   const checkIn = toUtcDayStart(row.checkIn);
   const checkOut = toUtcDayStart(row.checkOut);
@@ -1179,12 +1232,19 @@ function stayRow(row, { businessDate, clock, timezone }) {
     },
     roomType: { code: row.roomType.code, name: row.roomType.name },
     room: row.room ? { id: row.room.id, number: row.room.number, housekeepingStatus: row.room.housekeepingStatus } : null,
+    // Oda paylaşımı (paket C): aynı odadaki öbür misafirler.
+    sharers: sharersOf(row),
     checkIn: toIsoDay(row.checkIn),
     checkOut: toIsoDay(row.checkOut),
     nights: Math.round((checkOut - checkIn) / 86_400_000),
     adults: row.adults,
     children: row.children,
     companions: row._count?.reservationGuests ?? 0,
+    // İşaretler, ödeme şekli, voucher, tahmini saatler, açık uyarı sayısı (paket A).
+    standing: standingOf(row.guest, row.vipLevel),
+    ...stayProfileDto(row),
+    agency: row.agency,
+    alertCount: row._count?.alerts ?? 0,
     boardType: row.boardType,
     totalPrice: money(row.totalPrice),
     currency: row.currency,
@@ -1225,7 +1285,7 @@ async function roomStates(hotelId, stays, businessDate) {
   const [occupants, blocks] = await Promise.all([
     prisma.reservation.findMany({
       where: { hotelId, roomId: { in: roomIds }, status: 'CHECKED_IN' },
-      select: { id: true, roomId: true, confirmationCode: true, guest: { select: { firstName: true, lastName: true } } },
+      select: { id: true, roomId: true, shareId: true, confirmationCode: true, guest: { select: { firstName: true, lastName: true } } },
     }),
     prisma.roomBlock.findMany({
       where: {
@@ -1240,7 +1300,8 @@ async function roomStates(hotelId, stays, businessDate) {
   ]);
   return stays.map((stay) => {
     if (!stay.room) return null;
-    const occupant = occupants.find((row) => row.roomId === stay.room.id && row.id !== stay.id) ?? null;
+    // Oda arkadaşı (paket C) girişe engel değildir; ekranda ayrıca adı yazar.
+    const occupant = occupants.find((row) => row.roomId === stay.room.id && row.id !== stay.id && !(stay.shareId && row.shareId === stay.shareId)) ?? null;
     const block = blocks.find((row) => row.roomId === stay.room.id) ?? null;
     return {
       id: stay.room.id,
@@ -1288,7 +1349,7 @@ async function scoped(hotelId, search, and) {
  */
 export async function listArrivals(hotelId, query, { now = new Date() } = {}) {
   const { hotel, businessDate, clock } = await loadClock(hotelId, now);
-  const context = { businessDate, clock, timezone: hotel.timezone };
+  const context = { businessDate, clock, timezone: hotel.timezone, standingOf: await guestStandingReader(hotelId) };
   let page;
   if (query.view === 'CHECKED_IN') {
     const { start, end } = hotelDayRange(clock.day, hotel.timezone);
@@ -1304,8 +1365,11 @@ export async function listArrivals(hotelId, query, { now = new Date() } = {}) {
     ]);
     page = await pageOf(where, [{ checkIn: 'asc' }, { id: 'asc' }], query);
   }
-  const rooms = query.view === 'EXPECTED' ? await roomStates(hotelId, page.rows, businessDate) : page.rows.map(() => null);
-  const items = page.rows.map((row, index) => ({ ...stayRow(row, context), roomState: rooms[index] }));
+  const [rooms, sharersOf] = await Promise.all([
+    query.view === 'EXPECTED' ? roomStates(hotelId, page.rows, businessDate) : page.rows.map(() => null),
+    sharerNamesReader(prisma, hotelId, page.rows),
+  ]);
+  const items = page.rows.map((row, index) => ({ ...stayRow(row, { ...context, sharersOf }), roomState: rooms[index] }));
   return withMeta(buildPage(items, page.total, query), page.totalCapped, businessDate);
 }
 
@@ -1319,7 +1383,7 @@ export async function listArrivals(hotelId, query, { now = new Date() } = {}) {
  */
 export async function listDepartures(hotelId, query, { now = new Date() } = {}) {
   const { hotel, businessDate, clock } = await loadClock(hotelId, now);
-  const context = { businessDate, clock, timezone: hotel.timezone };
+  const context = { businessDate, clock, timezone: hotel.timezone, standingOf: await guestStandingReader(hotelId) };
   let page;
   if (query.view === 'CHECKED_OUT') {
     const { start, end } = hotelDayRange(clock.day, hotel.timezone);
@@ -1340,7 +1404,7 @@ export async function listDepartures(hotelId, query, { now = new Date() } = {}) 
  */
 export async function listInHouse(hotelId, query, { now = new Date() } = {}) {
   const { hotel, businessDate, clock } = await loadClock(hotelId, now);
-  const context = { businessDate, clock, timezone: hotel.timezone };
+  const context = { businessDate, clock, timezone: hotel.timezone, standingOf: await guestStandingReader(hotelId) };
   const where = await scoped(hotelId, query.search, [{ status: 'CHECKED_IN' }]);
   const orderBy =
     query.sort === 'CHECK_IN_DESC'
@@ -1359,8 +1423,8 @@ export async function listInHouse(hotelId, query, { now = new Date() } = {}) {
  * @param {{ businessDate: Date, clock: { day: string }, timezone: string }} context
  */
 async function withBalances(hotelId, page, query, context) {
-  const balances = await stayBalances(prisma, hotelId, page.rows.map((row) => row.id));
-  const items = page.rows.map((row) => ({ ...stayRow(row, context), balance: balances.get(row.id)?.balance ?? null }));
+  const [balances, sharersOf] = await Promise.all([stayBalances(prisma, hotelId, page.rows.map((row) => row.id)), sharerNamesReader(prisma, hotelId, page.rows)]);
+  const items = page.rows.map((row) => ({ ...stayRow(row, { ...context, sharersOf }), balance: balances.get(row.id)?.balance ?? null }));
   return withMeta(buildPage(items, page.total, query), page.totalCapped, context.businessDate);
 }
 

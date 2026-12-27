@@ -439,11 +439,19 @@ export const posPaymentParamSchema = z.object({ checkId: uuid('Geçersiz adisyon
 export const posPaymentRefParamSchema = z.object({ paymentId: uuid('Geçersiz ödeme') });
 export const voidPosPaymentSchema = z.object({ reason: reasonField('Gerekçe') });
 
-export const posRoomChargeSchema = z.object({
-  requestId: uuid('Geçersiz istek'),
-  reservationId: uuid('Oda / misafir seçin'),
-  amount: positiveMoney('Tutar'),
-});
+export const posRoomChargeSchema = z
+  .object({
+    requestId: uuid('Geçersiz istek'),
+    reservationId: uuid('Oda / misafir seçin').nullish(),
+    /** Otelde kalmayan müşterinin hesabı (paket B). */
+    houseAccountId: uuid('Geçersiz hesap').nullish(),
+    amount: positiveMoney('Tutar'),
+  })
+  .superRefine((value, ctx) => {
+    if (Boolean(value.reservationId) === Boolean(value.houseAccountId)) {
+      ctx.addIssue({ code: 'custom', path: ['reservationId'], message: 'Oda / misafir ya da müşteri hesabı seçin' });
+    }
+  });
 export const posInHouseQuerySchema = z.object({ search: z.string().trim().min(1, 'Oda numarası ya da soyadı yazın').max(40) });
 
 /** Adisyonu bölme: seçilen kalemler (adetleriyle) yeni adisyona. */

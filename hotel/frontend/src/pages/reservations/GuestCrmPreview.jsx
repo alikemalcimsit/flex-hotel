@@ -1,13 +1,19 @@
-import { Badge } from '@hotelos/ui';
+import { Alert, Badge } from '@hotelos/ui';
+import { useI18n, useT } from '../../i18n/index.jsx';
+import { languageName } from '../../lib/countryNames.js';
+import { formatDate } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { allergenLabel, prefCategoryLabel, useGuestPreview } from '../../lib/crm.js';
 
 /**
  * Rezervasyon formunda seçili misafirin CRM önizlemesi (modül 22): etiketler ve
- * tercihler personelin gözüne girsin (alerji, kat / yastık). Yalnız okuma; CRM
- * yetkisi yoksa gösterilmez.
+ * tercihler personelin gözüne girsin (alerji, kat / yastık). Sorunlu işaretliyse
+ * sebebi rezervasyon açılmadan okunur (paket A). Yalnız okuma; CRM yetkisi
+ * yoksa gösterilmez.
  */
 export function GuestCrmPreview({ guestId }) {
+  const t = useT();
+  const { locale } = useI18n();
   const can = useCan();
   const query = useGuestPreview(can(PERMISSIONS.GUESTS_VIEW) ? guestId : null);
   const guest = query.data;
@@ -15,13 +21,22 @@ export function GuestCrmPreview({ guestId }) {
 
   const tags = guest.tags ?? [];
   const prefs = guest.preferences ?? [];
-  if (tags.length === 0 && prefs.length === 0) return null;
+  const memberships = guest.memberships ?? [];
+  const facts = [guest.language ? `${t('stay.guest.language')}: ${languageName(guest.language, locale)}` : null, ...memberships.map((entry) => `${entry.program}: ${entry.number}`)].filter(Boolean);
+  if (tags.length === 0 && prefs.length === 0 && facts.length === 0 && !guest.problem) return null;
 
   return (
-    <div className="w-full basis-full rounded-item border border-dashed border-line-strong bg-canvas p-3">
+    <div className="flex w-full basis-full flex-col gap-2 rounded-item border border-dashed border-line-strong bg-canvas p-3">
+      {guest.problem && (
+        <Alert tone="danger" title={t('stay.notice.problem')}>
+          <p className="whitespace-pre-wrap text-sm text-ink">{guest.problem.reason ?? t('stay.notice.noReason')}</p>
+          <p className="mt-1 text-xs">{t('stay.notice.problemAt', { date: formatDate(guest.problem.at) })}</p>
+        </Alert>
+      )}
+      {facts.length > 0 && <p className="text-xs text-ink-soft">{facts.join(' · ')}</p>}
       {tags.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-1">
-          {tags.map((t) => <Badge key={t} tone={t.toLowerCase() === 'vip' ? 'success' : t.toLowerCase() === 'sorunlu' ? 'danger' : 'neutral'}>{t}</Badge>)}
+        <div className="flex flex-wrap gap-1">
+          {tags.map((tag) => <Badge key={tag} tone="neutral">{tag}</Badge>)}
         </div>
       )}
       {prefs.length > 0 && (

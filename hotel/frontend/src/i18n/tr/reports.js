@@ -27,6 +27,7 @@ export default Object.freeze({
   'reports.measure': 'Ölçü',
   'reports.byRoomType': 'Oda tipine göre',
   'reports.bySource': 'Rezervasyon kaynağına göre',
+  'reports.bySegment': 'Pazar bölümüne göre',
   'reports.kpi.occupancy': 'Doluluk',
   'reports.kpi.roomNights': '{sold} / {sellable} oda gecesi',
   'reports.kpi.adrHint': 'Oda geliri / satılan gece',

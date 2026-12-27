@@ -291,7 +291,7 @@ export default Object.freeze({
   'invoices.buyer.emailPhone': 'Email / phone',
   'invoices.draft.saved': 'Draft saved',
   'invoices.draft.title': 'Buyer and draft',
-  'invoices.draft.description': "If the folio was transferred to an account the buyer is that account, otherwise the guest; the address comes from the same buyer's last invoice. On issue, the buyer's e-Invoice taxpayer status is checked.",
+  'invoices.draft.description': "If the folio was transferred to an account the buyer is that account, otherwise the guest. The guest's billing address is used if there is one, otherwise the address on their last invoice. On issue, the buyer's e-Invoice taxpayer status is checked.",
   'invoices.draft.buyerType': 'Buyer type',
   'invoices.draft.foreignTaxId': 'Tax no. in home country (optional; shown in invoice note)',
   'invoices.draft.taxAuthorityOptional': 'Tax authority (optional)',
@@ -317,4 +317,9 @@ export default Object.freeze({
   'invoices.cancel.info': 'Another authorized user approves the cancellation from the approval queue; sending is paused until a decision is made. The source (folio / event) can be invoiced again afterwards.',
   'invoices.cancel.reason': 'Reason',
   'invoices.cancel.portalReference': 'GİB portal cancellation / objection reference',
+
+  // Misafirin kayıtlı adresi (107, paket C)
+  'invoices.address.label': 'Invoice address',
+  'invoices.address.fill': 'Fill in from the guest’s saved addresses',
+  'invoices.address.saved': 'Invoice address changed',
 });

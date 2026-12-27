@@ -13,6 +13,14 @@ export const reservationKeys = Object.freeze({
   list: (filters) => ['reservations', 'list', filters],
   /** @param {string} id */
   detail: (id) => ['reservations', 'detail', id],
+  /** Açık uyarılar ve sorunlu misafir işareti (paket A). @param {string} id */
+  attention: (id) => ['reservations', 'attention', id],
+  /** Oda paylaşımı (paket C). @param {string} id */
+  share: (id) => ['reservations', 'share', id],
+  /** @param {string} id @param {string} search */
+  shareCandidates: (id, search) => ['reservations', 'share', id, 'candidates', search],
+  /** @param {string} id @param {object} input */
+  sharePreview: (id, input) => ['reservations', 'share', id, 'preview', input],
   /** @param {string} id */
   history: (id) => ['reservations', 'history', id],
   /** Bütün fiyat önizlemeleri (kontrat / stop-sale değişince hepsi bayatlar). */

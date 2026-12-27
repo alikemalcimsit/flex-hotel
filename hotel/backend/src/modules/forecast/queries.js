@@ -70,6 +70,7 @@ export async function loadPickupPoints(tx, hotelId, currency, points) {
         AND r."currency" = ${currency}
       WHERE n."hotelId" = ${hotelId}
         AND n."deletedAt" IS NULL
+        AND NOT n."shared"
         AND n."date" IN (SELECT DISTINCT points."day"::timestamp FROM points)
     )
     SELECT points."position" AS "position",

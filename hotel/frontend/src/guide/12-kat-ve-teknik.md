@@ -49,6 +49,8 @@ Aktörün yanında iki **zamanlanmış iş** vardır (aktörden bağımsız, sun
 | Detaylı temizlik | Arıza kaydı kapanınca (aktör) ya da şef elle | 3 — Normal |
 | Misafir isteği | Temizlik / havlu kategorili istekten (aktör); elle **açılamaz** | İsteğin önceliğinden |
 
+**Odanın bugünü:** görevde ve kat haritasında "Bugün giriş var · ~14:30", "Bugün çıkış var · ~11:00" gibi tahmini saat ve **VIP** işareti görünür (saatler rezervasyon kartından gelir). Önce erken gelecek ve VIP odaları yapın. Misafirin adı ve "Sorunlu" işareti kat hizmetlerine gösterilmez.
+
 Öncelik ölçeği: 1 Acil · 2 Yüksek · 3 Normal · 4 Düşük · 5 Boşken.
 
 Görev durumları: **Bekliyor → Temizleniyor → Bitti** (ya da İptal). Önceki günlerden açık kalan görev "bugün" görünümünde **devreden** rozetiyle durur; iş kaybolmaz.
@@ -161,7 +163,7 @@ Her işlem görevin **sürümüyle** gider: liste bayatsa (başka panel aynı g�
 
 Her istek görevin **sürümüyle** gider: başka panel aynı görevi değiştirdiyse "kayıt değişti" uyarısı alır ve liste yenilenir.
 
-**Örnek:** Fatma 204'te 09:10 **Başladım** → harita 204: Dolu değil (çıkış yapılmış), **Temizleniyor** (sarı). 09:45 **Bitti** → 204 **Temiz** (yeşil), Kontrol kuyruğunda. 09:46 şef kontrol eder, onaylar → **Kontrol edildi** (koyu yeşil). 11:00 misafir girişinde oda listesi 204'ü "hazır" gösterir ve oda atama onu öne alır.
+**Örnek:** Fatma 204'te 09:10 **Başladım** → harita 204: Dolu değil (çıkış yapılmış), **Temizleniyor** (mavi). 09:45 **Bitti** → 204 **Temiz** (yeşil), Kontrol kuyruğunda. 09:46 şef kontrol eder, onaylar → **Kontrol edildi** (mor). 11:00 misafir girişinde oda listesi 204'ü "hazır" gösterir ve oda atama onu öne alır.
 
 ### Sorun var → arıza bileti
 
@@ -205,17 +207,19 @@ Ret → oda yeniden **Kirli** + aynı işlemde **öncelikli düzeltme görevi** 
 
 | Görünüm | Anlamı |
 | --- | --- |
-| Kırmızı | Kirli |
-| Sarı | Temizleniyor |
+| Sarı | Kirli |
+| Mavi | Temizleniyor |
 | Yeşil | Temiz |
-| Koyu yeşil | Kontrol edildi |
+| Mor | Kontrol edildi |
 | Dolu işareti | Odada misafir var (doluluk) |
+| Ok işaretleri | Bugün giriş var / bugün çıkış var |
+| Yıldız | Odaya VIP misafir geliyor ya da odada VIP misafir var |
 | Arıza işareti | Bugün odayı kapsayan arıza kaydı (Arızalı / Hizmet dışı) |
 | Görev işareti | Odada açık görev; hem temizlik hem misafir isteği görevi açıksa kutu **temizliği** gösterir |
 
 Harita canlıdır: görevli "Bitti" deyince kutu saniyeler içinde yeşile döner. Kat süzgeciyle tek kat izlenir. Harita yalnızca sizin otelinizin odalarını gösterir.
 
-**Örnek okuma:** Kat 2: 201 kırmızı + dolu (içeride misafir, konaklama temizliği bekliyor), 202 sarı (Fatma temizliyor), 203 yeşil (kontrol bekliyor), 204 koyu yeşil (hazır, 11:00 girişi alabilir), 205 kırmızı + arıza (teknisyen çıktı, detaylı temizlik bekliyor), 206 yeşil + arıza (hizmet dışı: perde değişimi; temiz ama misafir verilmez).
+**Örnek okuma:** Kat 2: 201 sarı + dolu (içeride misafir, konaklama temizliği bekliyor), 202 mavi (Fatma temizliyor), 203 yeşil (kontrol bekliyor), 204 mor (hazır, 11:00 girişi alabilir), 205 sarı + arıza (teknisyen çıktı, detaylı temizlik bekliyor), 206 yeşil + arıza (hizmet dışı: perde değişimi; temiz ama misafir verilmez).
 
 ### Kat hizmetinin diğer ekranlara etkisi
 
@@ -225,7 +229,7 @@ Harita canlıdır: görevli "Bitti" deyince kutu saniyeler içinde yeşile döne
 | Oda Kirli | Giriş penceresi "oda kirli" uyarısı verir (engel değil, onayla girilir) |
 | Gün kapanışı | Dolu odalar Kirli yapılır → sabah konaklama görevleri |
 | Çıkış | Oda aktörü Kirli yapar, kat aktörü görev açar; Gidecekler listesi kat hizmetleri tarafından temizlik sırası için izlenir |
-| Oda değişikliği (içerideki misafir taşındı) | Eski oda boş + Kirli olur; **çıkış temizliği görevi açılmaz** (çıkış değil taşınmadır) — oda kırmızı görünür, sabah zamanlayıcısı ya da şef elle görev açar |
+| Oda değişikliği (içerideki misafir taşındı) | Eski oda boş + Kirli olur; **çıkış temizliği görevi açılmaz** (çıkış değil taşınmadır) — oda sarı görünür, sabah zamanlayıcısı ya da şef elle görev açar |
 
 ## Teknik servis
 
@@ -390,7 +394,7 @@ Oda 512 (Deluxe), 15 Kasım, içeride misafir; 16 Kasım'da yeni misafir girecek
 3. **09:13** Resepsiyon istekten **arıza bileti** açar: Su tesisatı, "Lavabo taşıyor", Acil; "Odayı kullanıma kapat" işaretlemez (oda dolu — reddedilirdi). Bilet isteğe bağlanır → istek **İlgileniliyor**. Teknik servis ziline.
 4. **09:15** Müdür bileti Murat'a **atar** → Murat'ın zili.
 5. **09:25** Murat **Başla**; 09:40 teşhis: sifon değişecek, parça yarın. Oda bu hâliyle kalınamaz.
-6. **09:45** Resepsiyon oda planında misafiri 512'den 508'e **taşır** (sebep "arıza"). 512 Boş + Kirli, 508 Dolu. Çıkış temizliği açılmaz (taşınma); 512 kırmızı.
+6. **09:45** Resepsiyon oda planında misafiri 512'den 508'e **taşır** (sebep "arıza"). 512 Boş + Kirli, 508 Dolu. Çıkış temizliği açılmaz (taşınma); 512 sarı.
 7. **09:50** Müdür bileti düzenler: **Odayı kullanıma kapat: Arızalı, bitiş 17.11**. 512 envanterden düşer. 16 Kasım girişi 512'ye atanmıştı → atama uymuyor → **oda bekliyor**, rezervasyon ziline; Oda aktörü boş Deluxe arar, 515'i atar.
 8. **09:51** Müsaitlik tablosunda Deluxe 15–16 Kasım hücreleri 1 azalır; bekleme listesi taraması (azalma — zil yok).
 9. **16.11 11:00** Parça geldi, Murat tamir eder, fotoğraf ekler, **Çöz** → arıza kaydı 16 Kasım'da **sonlandırılır** (planlanan 17 yerine), 512 Kirli → kat aktörü **Detaylı temizlik** görevi (Normal). İstek **Tamamlandı**. Bekleme listesi taranır: 16 Kasım Deluxe bekleyen varsa **zil**.
@@ -404,7 +408,7 @@ Oda 512 (Deluxe), 15 Kasım, içeride misafir; 16 Kasım'da yeni misafir girecek
 
 1. Gün kapanışının yapıldığını doğrula (Gün kapanış → Geçmiş'te gece kapanmış mı); yoksa pano boş gelir.
 2. Görev panosu → "Atanmamış" süzgeci → toplu atama; bugün giriş olan odaların çıkış temizliğini öne al (Gelecekler listesi oda numaralarını verir).
-3. Kat haritasında kırmızı + arıza işaretli odaları kontrol et: teknisyen çıkmış, detaylı temizlik bekleyen odalar.
+3. Kat haritasında sarı + arıza işaretli odaları kontrol et: teknisyen çıkmış, detaylı temizlik bekleyen odalar.
 4. Devreden rozetli görevleri (dünden kalan) ilk sıraya al.
 
 **Kat şefi (gün içi):** Kontrol kuyruğunu boş tut (onay bekleyen oda satılamaz sayılmaz ama atamada geriye düşer); ret sebeplerini açık yaz.
@@ -434,7 +438,7 @@ Aktör yeniden açılınca olay yeniden gelse de aynı iş ikinci kez yapılmaz.
 
 ## Sık sorulanlar
 
-**Görevli "Bitti" dedi ama harita hâlâ kırmızı.**
+**Görevli "Bitti" dedi ama harita hâlâ sarı.**
 Kat hizmeti aktörü kapalı ya da hata vermiştir; Görevler ekranında "Kat hizmeti" görevi görünür. Odanın rengini Odalar → Oda listesi'nden elle Temiz yapın ve görevi kapatın; Yönetim → Aktörler'den aktörü açın.
 
 **Odayı doğrudan "Kontrol edildi" yapamıyorum.**

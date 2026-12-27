@@ -103,6 +103,7 @@ export function AgencyOverviewTab() {
             <dl className="grid gap-4">
               <Field label={t('agencies.overview.commission')}>{formatPercent(agency.commissionPct)}</Field>
               <Field label={t('agencies.overview.term')}>{agency.paymentTermDays ? t('agencies.overview.termAfterCheckout', { days: agency.paymentTermDays }) : t('agencies.overview.upfront')}</Field>
+              <Field label={t('agencies.overview.roomPayment')}>{agency.paysRoomOnAccount ? t('agencies.overview.agencyPays') : t('agencies.overview.guestPays')}</Field>
               <Field label={t('agencies.overview.status')}><Badge tone={AGENCY_STATUS_TONES[agency.status]}>{t(`agencies.status.${agency.status}`)}</Badge></Field>
             </dl>
             <p className="text-xs text-ink-muted">

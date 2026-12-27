@@ -39,6 +39,26 @@ export const RESERVATION_TONES = Object.freeze({
   },
 });
 
+/**
+ * Misafir işaretleri (paket A): barın rengi durumu söyler, işaret misafiri. Sıra önem sırasıdır; dar barda yalnız ilki
+ * görünür. Adı barın erişilebilir adında ve lejantta yazar.
+ */
+export const STANDING_MARKS = Object.freeze({
+  PROBLEM: { mark: 'bg-sec-strong text-white', symbol: '!', labelKey: 'stay.standing.PROBLEM' },
+  VIP: { mark: 'bg-amber-300 text-amber-950', symbol: '★', labelKey: 'stay.standing.VIP' },
+  LOYAL: { mark: 'bg-violet-500 text-white', symbol: '♥', labelKey: 'stay.standing.LOYAL' },
+});
+
+/**
+ * Misafirin taşıdığı işaretler, önem sırasıyla.
+ * @param {{ vipLevel: number | null, isProblem: boolean, isLoyal: boolean } | null | undefined} standing
+ * @returns {Array<'PROBLEM' | 'VIP' | 'LOYAL'>}
+ */
+export function standingMarks(standing) {
+  if (!standing) return [];
+  return [standing.isProblem ? 'PROBLEM' : null, standing.vipLevel ? 'VIP' : null, standing.isLoyal ? 'LOYAL' : null].filter(Boolean);
+}
+
 export const BLOCK_TONES = Object.freeze({
   OUT_OF_ORDER: {
     bar: 'bg-danger-soft text-danger-ink ring-1 ring-inset ring-danger-line',
@@ -132,12 +152,14 @@ export function remainingStay(stay, today) {
  * @param {{ reservations: Array<object>, blocks: Array<object> }} room
  * @param {{ checkIn: string, checkOut: string }} stay kalan geceler (bkz. `remainingStay`)
  * @param {string} [reservationId] kaydın kendisi engel sayılmaz
+ * @param {string | null} [shareId] odayı paylaştığı misafir de engel sayılmaz
  * @returns {{ kind: 'RESERVATION' | 'BLOCK', label: string } | null}
  */
-export function conflictOnRow(room, stay, reservationId) {
+export function conflictOnRow(room, stay, reservationId, shareId = null) {
   const bar = room.reservations.find(
     (entry) =>
       entry.id !== reservationId &&
+      !(shareId && entry.shareId === shareId) &&
       entry.status !== 'CHECKED_OUT' &&
       // Bar bu odada yalnızca kendi diliminin gecelerini tutar (oda değiştirmiş konaklama).
       overlaps({ checkIn: entry.sliceFrom, checkOut: entry.sliceTo }, stay),

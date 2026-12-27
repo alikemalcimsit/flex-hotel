@@ -191,4 +191,8 @@ export default Object.freeze({
   'extras.express.title': 'Express laundry',
   'extras.express.description': 'Percentage added to the item total for express orders. Open orders keep the percentage in effect when they were taken.',
   'extras.express.label': 'Express surcharge (%)',
+
+  // Paylaşımlı oda (paket C)
+  'extras.minibar.targetShared': 'Guest in the room (choose)',
+  'extras.laundryForm.owner': 'Whose laundry is it?',
 });

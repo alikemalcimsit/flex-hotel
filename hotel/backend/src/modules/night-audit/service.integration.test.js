@@ -162,6 +162,26 @@ describe('gün kapanış (entegrasyon)', { skip }, () => {
     assert.equal(result.shift.countedTotal, '250.00');
   });
 
+  it('beklenen kasa: aynı gün iptal edilen tahsilat sıfırlanır, misafir adına ödeme düşer', async () => {
+    const stay = await seedInHouse({ roomNumber: '101' });
+    const folio = await db.folio.create({ data: { hotelId, reservationId: stay.id, guestId: stay.guestId, window: 1, currency: 'TRY' } });
+    const payment = (data) =>
+      db.payment.create({
+        data: {
+          hotelId, folioId: folio.id, reservationId: stay.id, method: 'CASH', status: 'POSTED', source: 'DESK', currency: 'TRY',
+          businessDate: new Date(day(0)), postedAt: new Date(), receivedAt: new Date(), receivedBy: DESK, folioAmount: data.amount, ...data,
+        },
+        select: { id: true },
+      });
+    const wrong = await payment({ kind: 'PAYMENT', amount: '100.00', voidedAt: new Date(), voidedBy: DESK });
+    await payment({ kind: 'REVERSAL', amount: '-100.00', reversalOfId: wrong.id });
+    await payment({ kind: 'PAYMENT', amount: '700.00' });
+    await payment({ kind: 'PAID_OUT', amount: '-250.00' });
+
+    const status = await nightAudit.getAuditStatus(hotelId);
+    assert.deepEqual(status.expectedCash, [{ method: 'CASH', expected: '450.00' }]);
+  });
+
   it('çıkış günü gelmiş ama çıkışı yapılmamış konaklama varsa gün kapanmaz; durum listeler', async () => {
     const overdue = await seedInHouse({ checkIn: -2, checkOut: 0, roomNumber: '101' });
     await seedInHouse({ checkIn: -1, checkOut: 2, roomNumber: '102' });

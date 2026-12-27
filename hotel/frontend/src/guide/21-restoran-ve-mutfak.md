@@ -225,11 +225,13 @@ Hepsi ekranın gördüğü sürümle gönderilir; arada adisyon değiştiyse sun
 
 Hatalı ödeme "ödeme iptali" ile ters kayıtla düzeltilir (dört göz). Çift dokunuş ikinci ödeme almaz (istek kimliği). Aynı anda iki tam ödeme denemesinden yalnız biri geçer.
 
-#### Odaya yaz
+#### Odaya ya da müşteri hesabına yaz
 
-1. "Odaya yaz": oda numarası ya da soyadıyla içerideki misafir aranır.
+1. "Odaya / hesaba yaz": **Oda** seçiliyken oda numarası ya da soyadıyla içerideki misafir aranır. **Müşteri hesabı** seçilirse otelde kalmayan müşterinin (firma, üye, grup) hesabı adı ya da numarasıyla aranır.
 2. Tutar seçilir (tamamı ya da bir kısmı). Hariç vergili kalemler (servis ücreti gibi) yüzünden kuruşu tutmayan tutar reddedilir ve **en yakın iki tutar önerilir** (yuvarlama önerisi).
 3. Onaylanınca **"odaya yazıldı"** olayı yayınlanır; **Folyo aktörü** kalemleri vergi kategorisiyle misafirin folyosuna işler. Folyo aynı vergi motoruyla toplamı **birebir** bulur.
+
+**Harcamaya kapalı oda** listede görünür ama seçilemez: "Harcamaya kapalı (Hesabını kapattı); peşin ödeme alın". Kapatan ön bürodur; siz peşin alın.
 
 Satış noktasında "odaya yaz" kapalıysa ya da misafir çıkış yapmışsa reddedilir. Yeniden açma yalnızca aynı iş günü, vardiya açıkken ve odaya yazılmamış adisyonda mümkündür.
 
@@ -316,7 +318,7 @@ Pano sütunları: **onay bekleyen / mutfakta / hazır / yolda**; her kartta hede
 ### Teslim
 
 1. Kartta "**Teslim**": varsayılan **odaya yaz**.
-2. Misafir isterse **kapıda nakit / kart** (götürenin kasasına; bölünebilir; para üstü). Kalan odaya yazılır (önizleme).
+2. Misafir isterse **kapıda nakit / kart** (götürenin kasasına; bölünebilir; para üstü). Kalan odaya yazılır (önizleme). Oda harcamaya kapalıysa tamamı kapıda alınır.
 3. Teslim **tek işlemdir**: kapı ödemeleri + kalanın odaya yazılması + adisyonun kapanması + turların "servis edildi" olması + isteğin tamamlanması birlikte. Çift dokunuş ikinci teslim yapmaz.
 
 Teslimden önce adisyon ekranında ödeme / odaya yaz / kapat yoktur; oda servisi adisyonu bölünmez, taşınmaz, birleşmez. Tur eklenebilir (hazır sipariş mutfağa döner; yoldakine eklenmez).

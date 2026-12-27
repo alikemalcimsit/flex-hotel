@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { toDecimal, toIsoDay, toMoneyString } from '@hotelos/core';
-import { LEDGER_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, TREASURY_CHANNEL_LABELS, resolveTreasuryMapping } from '@hotelos/hotel-contracts';
+import { LEDGER_PAYMENT_METHODS, PAYMENT_METHOD_LABELS, TREASURY_CHANNEL_LABELS, houseAccountLabel, resolveTreasuryMapping } from '@hotelos/hotel-contracts';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { sqlTimestamp } from '../../lib/sql-time.js';
 import { AppError, NotFoundError } from '../../lib/errors.js';
@@ -125,7 +125,7 @@ const FOLIO_PAYMENT_SELECT = Object.freeze({
   reference: true,
   ledgerAccountId: true,
   reversalOfId: true,
-  folio: { select: { currency: true } },
+  folio: { select: { currency: true, houseAccount: { select: { code: true, name: true, ledgerAccountId: true } } } },
   reservation: { select: { agencyId: true, confirmationCode: true, room: { select: { number: true } }, guest: { select: { firstName: true, lastName: true } } } },
   reversal: { select: { id: true } },
 });
@@ -152,20 +152,20 @@ async function postFolioPaymentRow(context, hotelId, row, original, memo) {
   // "Acente / cari" ve voucher tahsilat değil: folyonun borcu cariye aktarılır.
   const label = toLedger
     ? row.kind === 'REVERSAL' ? 'Cari aktarımı iptali' : row.kind === 'REFUND' ? 'Cari aktarımından iade' : 'Folyo cariye aktarıldı'
-    : row.kind === 'REVERSAL' ? 'Folyo ödeme iptali' : row.kind === 'REFUND' ? 'Folyo iadesi' : 'Folyo tahsilatı';
+    : row.kind === 'REVERSAL' ? 'Folyo ödeme iptali' : row.kind === 'REFUND' ? 'Folyo iadesi' : row.kind === 'PAID_OUT' ? 'Misafir adına ödeme' : 'Folyo tahsilatı';
   if (row.status !== 'POSTED') return { skipped: `${label}: işlenmemiş (onay bekliyor / reddedildi)` };
   const date = day(row.businessDate);
   if (date < context.startDate) return { skipped: `${label}: başlangıç gününden önce (${date})` };
   if (original && !(await isPosted(hotelId, `PAYMENT:${original.id}`))) return { skipped: `${label}: asıl ödeme muhasebeye işlenmemiş` };
   const sourceKey = `PAYMENT:${row.id}`;
-  const stay = stayLabel(row.reservation);
+  const owner = row.reservation ? stayLabel(row.reservation) || row.reservation.confirmationCode : row.folio?.houseAccount ? houseAccountLabel(row.folio.houseAccount) : '';
   const method = PAYMENT_METHOD_LABELS[row.method] ?? row.method;
-  const description = `${label} · ${stay || row.reservation?.confirmationCode || ''} · ${method}`.replace(/ · ·/g, ' ·');
+  const description = `${label} · ${owner} · ${method}`.replace(/ · ·/g, ' ·');
 
   if (toLedger) {
     const amount = toDecimal(String(row.folioAmount));
     return writeWithEvents(async (tx, stage) => {
-      const ledgerAccountId = original?.ledgerAccountId ?? row.ledgerAccountId;
+      const ledgerAccountId = original?.ledgerAccountId ?? row.ledgerAccountId ?? row.folio?.houseAccount?.ledgerAccountId;
       const agencyId = (original ?? row).reservation?.agencyId;
       const account = ledgerAccountId
         ? await tx.ledgerAccount.findFirst({ where: { id: ledgerAccountId, hotelId }, select: { id: true, name: true, paymentTermDays: true } })

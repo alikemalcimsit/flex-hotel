@@ -107,6 +107,7 @@ describe('registerRealtimeBridge', () => {
       'alertId',
       'approvalId',
       'folioId',
+      'houseAccountId',
       'waitlistId',
       'taskId',
       'itemId',

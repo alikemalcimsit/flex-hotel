@@ -180,6 +180,7 @@ export async function createContract(hotelId, input, { canDiscount }) {
     requestId: input.requestId,
     roomId: berth.roomId,
     manualTotal: finalTotal,
+    marketSegment: 'LONG_STAY',
     priceNote: priceNote.slice(0, 200),
   });
 

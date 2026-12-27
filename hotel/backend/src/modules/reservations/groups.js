@@ -2,6 +2,8 @@ import { sum, toIsoDay, toMoneyString } from '@hotelos/core';
 import { prisma } from '../../db.js';
 import { NotFoundError } from '../../lib/errors.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
+import { groupAccountSummary } from '../house-accounts/group.js';
+import { countRooms, sharerNamesReader } from '../rooms/share.js';
 import { guestFullName } from './guests.js';
 
 /**
@@ -37,7 +39,7 @@ export async function listGroups(hotelId, query) {
         code: true,
         name: true,
         createdAt: true,
-        reservations: { where: { deletedAt: null }, select: { status: true, checkIn: true, checkOut: true } },
+        reservations: { where: { deletedAt: null }, select: { status: true, checkIn: true, checkOut: true, shareId: true } },
       },
       ...toSkipTake(query),
     }),
@@ -53,7 +55,7 @@ export async function listGroups(hotelId, query) {
       id: group.id,
       code: group.code,
       name: group.name,
-      rooms: group.reservations.length,
+      rooms: countRooms(group.reservations),
       open,
       inHouse,
       checkIn: checkIns[0] ?? null,
@@ -62,6 +64,34 @@ export async function listGroups(hotelId, query) {
     };
   });
   return buildPage(rows, total, query);
+}
+
+/** Oda eklenebilen (süren) grubun rezervasyon durumları. */
+export const GROUP_LIVE_STATUSES = Object.freeze(['PENDING', 'CONFIRMED', 'CHECKED_IN']);
+
+/**
+ * Gruba oda eklerken formun hazır gelen alanları: grubun en çok odası olan misafiri (sorumlu), acentesi, kaynağı,
+ * pazar bölümü, ödeme şekli ve tarihleri. Süren rezervasyonu kalmamış gruba oda eklenmez → `null`.
+ * @param {Array<any>} rows açılış sırasıyla
+ */
+function addRoomDefaults(rows) {
+  const live = rows.filter((row) => GROUP_LIVE_STATUSES.includes(row.status));
+  if (live.length === 0) return null;
+  const perGuest = new Map();
+  for (const row of live) perGuest.set(row.guest.id, (perGuest.get(row.guest.id) ?? 0) + 1);
+  const most = Math.max(...perGuest.values());
+  const lead = live.find((row) => perGuest.get(row.guest.id) === most);
+  const days = (field) => live.map((row) => toIsoDay(row[field])).sort();
+  return {
+    guest: { id: lead.guest.id, name: guestFullName(lead.guest), phone: lead.guest.phone, email: lead.guest.email },
+    agency: lead.agency,
+    source: lead.source,
+    marketSegment: lead.marketSegment,
+    plannedPayment: lead.plannedPayment,
+    boardType: lead.boardType,
+    checkIn: days('checkIn')[0],
+    checkOut: days('checkOut').at(-1),
+  };
 }
 
 /**
@@ -84,7 +114,7 @@ export async function getGroupFile(hotelId, groupId) {
       createdAt: true,
       reservations: {
         where: { deletedAt: null },
-        orderBy: [{ createdAt: 'asc' }],
+        orderBy: [{ createdAt: 'asc' }, { confirmationCode: 'asc' }],
         select: {
           id: true,
           confirmationCode: true,
@@ -97,10 +127,14 @@ export async function getGroupFile(hotelId, groupId) {
           totalPrice: true,
           currency: true,
           updatedAt: true,
-          guest: { select: { id: true, firstName: true, lastName: true } },
+          shareId: true,
+          source: true,
+          marketSegment: true,
+          plannedPayment: true,
+          guest: { select: { id: true, firstName: true, lastName: true, phone: true, email: true } },
           roomType: { select: { id: true, code: true, name: true } },
           room: { select: { id: true, number: true } },
-          agency: { select: { id: true, code: true, name: true } },
+          agency: { select: { id: true, code: true, name: true, paysRoomOnAccount: true } },
           folios: { where: { status: { not: 'TRANSFERRED' } }, select: { balance: true, status: true } },
         },
       },
@@ -108,6 +142,7 @@ export async function getGroupFile(hotelId, groupId) {
   });
   if (!group) throw new NotFoundError('Grup bulunamadı');
 
+  const sharersOf = await sharerNamesReader(prisma, hotelId, group.reservations);
   const reservations = group.reservations.map((row) => ({
     id: row.id,
     confirmationCode: row.confirmationCode,
@@ -125,9 +160,11 @@ export async function getGroupFile(hotelId, groupId) {
     guest: { id: row.guest.id, name: guestFullName(row.guest) },
     roomType: row.roomType,
     room: row.room,
-    agency: row.agency,
+    sharers: sharersOf(row),
+    agency: row.agency ? { id: row.agency.id, code: row.agency.code, name: row.agency.name } : null,
   }));
 
+  const masterAccount = await groupAccountSummary(hotelId, groupId);
   const byStatus = {};
   for (const row of reservations) byStatus[row.status] = (byStatus[row.status] ?? 0) + 1;
 
@@ -138,9 +175,14 @@ export async function getGroupFile(hotelId, groupId) {
     notes: group.notes ?? null,
     createdBy: group.createdBy,
     createdAt: group.createdAt.toISOString(),
+    /** Grubun ana hesabı (paket B); açılmadıysa `null`. */
+    masterAccount,
+    /** Oda ekleme formunun hazır değerleri; grup bittiyse `null`. */
+    addRooms: addRoomDefaults(group.reservations),
     reservations,
     summary: {
-      rooms: reservations.length,
+      rooms: countRooms(group.reservations),
+      guests: reservations.length,
       byStatus,
       totalPrice: totalOf(reservations.map((row) => row.totalPrice)),
       openBalance: totalOf(reservations.map((row) => row.balance)),

@@ -10,6 +10,7 @@ import {
   planRoomPostings,
   resolvePostingFolio,
   reversalLine,
+  splitLine,
 } from './rules.js';
 
 const KDV_ROOM = { id: 'kdv', name: 'KDV', rate: '10', isIncluded: true, appliesTo: ['ROOM', 'FNB'] };
@@ -174,21 +175,76 @@ describe('planRoomPostings', () => {
   });
 });
 
+describe('kalem bölme', () => {
+  /** İki parçanın toplamı asıl satıra kuruşu kuruşuna eşit olmalı. */
+  const assertAddsUp = (item, { part, rest }) => {
+    const plus = (a, b) => toDecimal(a).plus(b).toFixed(2);
+    for (const field of ['netAmount', 'taxAmount', 'total']) assert.equal(plus(part[field], rest[field]), toDecimal(item[field]).toFixed(2), field);
+    item.taxLines.forEach((line, index) => assert.equal(plus(part.taxLines[index].amount, rest.taxLines[index].amount), toDecimal(line.amount).toFixed(2), line.name));
+    assertConsistent(part);
+    assertConsistent(rest);
+  };
+
+  it('yarı yarıya: tek kuruş artan tarafta kalır, vergi de bölünür', () => {
+    const item = chargeLine({ amount: '100.01', quantity: 1, taxCategory: 'FNB', taxes: [KDV_ROOM] });
+    const split = splitLine(item, '50.00');
+    assert.equal(split.part.total, '50.00');
+    assert.equal(split.rest.total, '50.01');
+    assertAddsUp(item, split);
+  });
+
+  it('adetli ve fiyata dahil olmayan vergili kalem: parçaların birim fiyatı kendi tutarıdır', () => {
+    const item = chargeLine({ amount: '333.33', quantity: 3, taxCategory: 'ROOM', taxes: [KDV_ROOM, KONAKLAMA_EXCLUDED] });
+    for (const total of ['0.01', '1.00', '333.33', '777.77', toDecimal(item.total).minus('0.01').toFixed(2)]) {
+      const split = splitLine(item, total);
+      assert.equal(split.part.quantity, 1);
+      assertAddsUp(item, split);
+      const excluded = (line) => line.taxLines.filter((tax) => !tax.included).reduce((acc, tax) => acc.plus(tax.amount), toDecimal(0));
+      assert.equal(toDecimal(split.part.amount).plus(excluded(split.part)).toFixed(2), split.part.total, 'fiyat + hariç vergi = toplam');
+    }
+  });
+
+  it('vergisiz kalem de bölünür; bölünen yeniden bölünür', () => {
+    const item = chargeLine({ amount: '10.00', quantity: 1, taxCategory: 'SPA', taxes: [KDV_ROOM] });
+    const first = splitLine(item, '3.33');
+    assertAddsUp(item, first);
+    assertAddsUp(first.rest, splitLine(first.rest, '3.33'));
+  });
+});
+
 describe('resolvePostingFolio', () => {
   const stayFolios = [
     { id: 'f2', window: 2, status: 'OPEN' },
     { id: 'f1', window: 1, status: 'OPEN' },
   ];
 
-  it('yönlendirme açık folyoya gider (başka konaklamanınsa kimliği döner)', () => {
+  it('yönlendirme açık folyoya gider (konaklamanın kendi folyosu değilse "dışarıda" sayılır)', () => {
     const routes = [{ type: 'ROOM', folio: { id: 'master', status: 'OPEN', reservationId: 'grup' } }];
-    assert.deepEqual(resolvePostingFolio({ type: 'ROOM', routes, stayFolios }), { folioId: 'master', routed: true, reservationId: 'grup' });
+    assert.deepEqual(resolvePostingFolio({ type: 'ROOM', routes, stayFolios }), { folioId: 'master', routed: true, external: true });
+    const own = [{ type: 'FNB', folio: { id: 'f2', status: 'OPEN' } }];
+    assert.deepEqual(resolvePostingFolio({ type: 'FNB', routes: own, stayFolios }), { folioId: 'f2', routed: true, external: false });
   });
 
   it('yönlendirme yoksa ya da hedef kapalıysa konaklamanın ilk açık folyosu', () => {
     const routes = [{ type: 'ROOM', folio: { id: 'master', status: 'CLOSED', reservationId: 'grup' } }];
-    assert.deepEqual(resolvePostingFolio({ type: 'ROOM', routes, stayFolios }), { folioId: 'f1', routed: false, reservationId: null });
+    assert.deepEqual(resolvePostingFolio({ type: 'ROOM', routes, stayFolios }), { folioId: 'f1', routed: false, external: false });
     assert.equal(resolvePostingFolio({ type: 'FNB', routes, stayFolios }).folioId, 'f1');
+  });
+
+  it('acentenin penceresi: oda ücreti oraya; misafirin ekstrası ve kendi ücreti (erken giriş, geç çıkış) oraya düşmez', () => {
+    const agency = { id: 'acente', window: 2, status: 'OPEN', reservationId: 'r1', payerAgencyId: 'a1' };
+    const routes = [{ type: 'ROOM', folio: agency }];
+    const stay = [{ id: 'f1', window: 1, status: 'OPEN', payerAgencyId: null }, agency];
+    const target = (type, source, folios = stay) => resolvePostingFolio({ type, source, routes, stayFolios: folios })?.folioId ?? null;
+    assert.equal(target('ROOM', 'ROOM_NIGHT'), 'acente');
+    assert.equal(target('ROOM', 'EARLY_CHECK_IN'), 'f1');
+    assert.equal(target('ROOM', 'LATE_CHECK_OUT'), 'f1');
+    assert.equal(target('MINIBAR', 'HOUSEKEEPING'), 'f1');
+    // Misafirin folyosu kapanmışsa ekstra acenteye yazılmaz: yeni pencere açılmalı.
+    assert.equal(target('MINIBAR', 'HOUSEKEEPING', [{ ...stay[0], status: 'CLOSED' }, agency]), null);
+    // Şirkete elle yönlendirilen oda ücretinde ücretler de şirkete gider (eskisi gibi).
+    const company = [{ type: 'ROOM', folio: { id: 'sirket', status: 'OPEN', reservationId: 'r1', payerAgencyId: null } }];
+    assert.equal(resolvePostingFolio({ type: 'ROOM', source: 'LATE_CHECK_OUT', routes: company, stayFolios: stay }).folioId, 'sirket');
   });
 
   it('açık folyo yoksa null (yeni folyo açılmalı)', () => {

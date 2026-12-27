@@ -39,8 +39,10 @@ export const BUDGET_ITEM_KIND_LABELS = Object.freeze({
   CASH: 'Nakit',
 });
 
-/** Kalemin birimi: para, yüzde. */
-export const BUDGET_UNITS = Object.freeze(['MONEY', 'PCT']);
+/** Kalemin birimi: para, yüzde, adet. */
+export const BUDGET_UNITS = Object.freeze(['MONEY', 'PCT', 'COUNT']);
+/** Adet kaleminin üst sınırı (bir ayın gecelemesi). */
+export const BUDGET_MAX_COUNT = 9_999_999;
 
 /**
  * Sistem kalemleri: gerçekleşeni sistemden hesaplanır, her bütçede vardır.
@@ -57,6 +59,7 @@ export const BUDGET_SYSTEM_ITEMS = Object.freeze([
   { code: 'OTHER_REVENUE', kind: 'REVENUE', unit: 'MONEY', label: 'Diğer gelir' },
   { code: 'OCCUPANCY', kind: 'KPI', unit: 'PCT', label: 'Doluluk' },
   { code: 'ADR', kind: 'KPI', unit: 'MONEY', label: 'ADR (ortalama oda fiyatı)' },
+  { code: 'GUESTS', kind: 'KPI', unit: 'COUNT', label: 'Konaklayan kişi (geceleme)' },
   { code: 'COLLECTIONS', kind: 'CASH', unit: 'MONEY', label: 'Tahsilat' },
 ]);
 
@@ -156,6 +159,9 @@ const percent = (label) => decimalField({ scale: 1, min: 0, max: 100, label });
 /** Bir ayın değeri: boş = planlanmadı. */
 const cell = (label) => z.union([z.null(), z.literal('').transform(() => null), amount(label)]);
 const pctCell = (label) => z.union([z.null(), z.literal('').transform(() => null), percent(label)]);
+const countCell = (label) => z.union([z.null(), z.literal('').transform(() => null), decimalField({ scale: 0, min: 0, max: BUDGET_MAX_COUNT, label })]);
+/** Kalemin hücresi birimine göre; gider kalemleri para. @param {string} item */
+const cellOf = (item) => ({ PCT: pctCell('Doluluk'), COUNT: countCell('Kişi sayısı') })[BUDGET_SYSTEM_ITEMS.find((row) => row.code === item)?.unit] ?? cell('Tutar');
 
 export const budgetYearParamSchema = z.object({ year: yearField });
 
@@ -178,7 +184,7 @@ export const reviseBudgetSchema = z.object({
 /**
  * Taslağın satırlarını kaydeder (ızgaranın tamamı ya da Excel'den yüklenen
  * tablo). Kalem kodu sistem kalemi ya da otelin gider kaleminin kimliği; her
- * satır 12 ay (boş = planlanmadı). Doluluk yüzde (bir ondalık), diğerleri para.
+ * satır 12 ay (boş = planlanmadı). Doluluk yüzde (bir ondalık), kişi tam sayı, diğerleri para.
  */
 export const saveBudgetLinesSchema = z.object({
   expectedUpdatedAt,
@@ -196,7 +202,7 @@ export const saveBudgetLinesSchema = z.object({
   const lines = value.lines.map((line, index) => {
     if (seen.has(line.item)) ctx.addIssue({ code: 'custom', path: ['lines', index, 'item'], message: 'Aynı kalem iki kez' });
     seen.add(line.item);
-    const field = line.item === 'OCCUPANCY' ? pctCell('Doluluk') : cell('Tutar');
+    const field = cellOf(line.item);
     const months = line.months.map((month, monthIndex) => {
       const parsed = field.safeParse(month);
       if (parsed.success) return parsed.data;

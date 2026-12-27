@@ -66,6 +66,7 @@ describe('manifest', () => {
         'laundry.charged',
         'minibar.consumed',
         'night.audit.started',
+        'payment.paid_out',
         'payment.received',
         'payment.refunded',
         'payment.voided',
@@ -108,7 +109,7 @@ describe('giriş ve çıkış', () => {
     });
     await worker.handle({ ...stay, lateCheckOutFee: '255.00', openBalance: '120.00' }, envelope('guest.checked_out', 'evt-out'));
     assert.deepEqual(calls.service[0].args, [HOTEL, RESERVATION, { lateCheckOutFee: '255.00', openBalance: '120.00', eventId: 'evt-out' }]);
-    assert.match(calls.activity[0].message, /2 oda ücreti kalemi, geç çıkış ücreti \(255\.00\), 1 folyo kapandı, 1 folyoda bakiye var/);
+    assert.match(calls.activity[0].message, /2 oda ücreti \/ hizmet kalemi, geç çıkış ücreti \(255\.00\), 1 folyo kapandı, 1 folyoda bakiye var/);
   });
 
   it('geri almada olayın anı iletilir (sonraki yeni girişin ücretine dokunulmaz)', async () => {
@@ -154,7 +155,7 @@ describe('gece oda ücretleri', () => {
     const { worker, calls } = makeHarness();
     await worker.handle({ hotelId: HOTEL, night: '2026-09-29' }, envelope('folio.room_charges.due'));
     assert.deepEqual(calls.service[0].args, [HOTEL, { night: '2026-09-29' }]);
-    assert.match(calls.activity[0].message, /29\.09\.2026 gecesi: 212 konaklamaya 214 oda ücreti kalemi/);
+    assert.match(calls.activity[0].message, /29\.09\.2026 gecesi: 212 konaklamaya 214 oda ücreti \/ hizmet kalemi/);
   });
 
   it('işlenecek gece yoksa bunu söyler (sıfırlı özet yazmaz)', async () => {

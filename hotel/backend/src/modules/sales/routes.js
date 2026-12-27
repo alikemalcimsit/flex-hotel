@@ -1,4 +1,5 @@
 import {
+  contactPersonListQuerySchema,
   createCallLogSchema,
   createLeadSchema,
   createQuoteSchema,
@@ -14,6 +15,7 @@ import {
 } from '@hotelos/hotel-contracts';
 import { PERMISSIONS, requirePermission } from '../../lib/permissions.js';
 import { withHotelContext } from '../../lib/tenant.js';
+import { listContactPersons } from './contact-persons.js';
 import { renderQuotePdf } from './pdf.js';
 import * as service from './service.js';
 
@@ -37,6 +39,11 @@ export async function salesRoutes(app) {
   /* ── Pano ve fırsatlar ── */
 
   app.get('/summary', view, async (request) => ok(await service.getSalesSummary(request.hotelId)));
+
+  /* ── Kontak kişiler (107, paket C): misafir kartında şirketi adına görüşülen kişi olarak işaretlenenler ── */
+  app.get('/contact-persons', { ...view, schema: { querystring: contactPersonListQuerySchema } }, async (request) =>
+    ok(await listContactPersons(request.hotelId, request.query)),
+  );
 
   app.get('/leads', { ...view, schema: { querystring: leadListQuerySchema } }, async (request) =>
     ok(await service.listLeads(request.hotelId, request.query)),

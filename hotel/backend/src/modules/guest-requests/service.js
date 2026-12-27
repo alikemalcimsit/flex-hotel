@@ -159,7 +159,7 @@ async function findInHouseStay(client, hotelId, roomId, businessDate) {
       confirmationCode: true,
       guest: { select: { firstName: true, lastName: true } },
     },
-    orderBy: [{ checkIn: 'desc' }],
+    orderBy: [{ checkIn: 'desc' }, { id: 'asc' }],
   });
   return (
     candidates.find((row) => new Date(openSliceStart(row)).getTime() <= businessDate.getTime()) ??

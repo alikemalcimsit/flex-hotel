@@ -24,8 +24,8 @@ export function decimalField({ scale, min, max, label }) {
     // Türkçe yazım okunur ("1.250,50"; ≤2 ondalıklı alanda "1.000" = bin) — bkz. normalizeDecimalInput.
     .transform((value) => (typeof value === 'number' ? String(value) : normalizeDecimalInput(value, scale)))
     .refine((value) => value.length > 0, { message: `${label} zorunlu` })
-    .refine((value) => new RegExp(`^\\d+(\\.\\d{1,${scale}})?$`).test(value), {
-      message: `${label} pozitif olmalı ve en fazla ${scale} ondalık basamak içerebilir`,
+    .refine((value) => (scale > 0 ? new RegExp(`^\\d+(\\.\\d{1,${scale}})?$`) : /^\d+$/).test(value), {
+      message: scale > 0 ? `${label} pozitif olmalı ve en fazla ${scale} ondalık basamak içerebilir` : `${label} pozitif bir tam sayı olmalı`,
     })
     .transform(normalizeDecimalString)
     // Number() yalnızca aralık *karşılaştırması* için; saklanan/taşınan değer string kalır.

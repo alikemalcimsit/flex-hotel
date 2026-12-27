@@ -8,6 +8,7 @@ import { formatDate } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { partyLabel } from '../reservations/reservationTheme.js';
 import { CheckInDialog } from './CheckInDialog.jsx';
+import { RegistrationCardDialog } from './RegistrationCardDialog.jsx';
 import { RevertStayDialog } from './RevertStayDialog.jsx';
 import { GuestCell, IdentityBadge, StayFilters, useFrontDeskSummary } from './StayParts.jsx';
 import { useStayList } from './useStayList.js';
@@ -25,6 +26,8 @@ export function ArrivalsTab() {
   const summary = useFrontDeskSummary().data;
   const [checkIn, setCheckIn] = useState(null);
   const [revert, setRevert] = useState(null);
+  /** Konaklama belgesi yazdırılacak rezervasyonlar (paket B). */
+  const [printing, setPrinting] = useState(null);
   const expected = list.filters.view === 'EXPECTED';
   const { query } = list;
   const viewLabels = Object.fromEntries(ARRIVAL_VIEWS.map((view) => [view, t(`frontDesk.arrivalView.${view}`)]));
@@ -54,6 +57,7 @@ export function ArrivalsTab() {
           <span>
             {formatDate(row.checkIn)} – {formatDate(row.checkOut)} <span className="text-xs text-ink-muted">{t('frontDesk.list.nights', { count: row.nights })}</span>
           </span>
+          {expected && row.expectedArrivalTime && <span className="text-xs font-semibold text-ink-soft">{t('stay.list.arrivalAt', { time: row.expectedArrivalTime })}</span>}
           {row.lateArrival && <span className="text-xs font-semibold text-warning-ink">{t('frontDesk.arrivals.lateArrival')}</span>}
         </span>
       ),
@@ -99,6 +103,13 @@ export function ArrivalsTab() {
             : t('frontDesk.arrivals.unassignedNote', { count: summary.arrivals.unassigned })}
         </p>
       )}
+      {canManage && query.data?.items.length > 0 && (
+        <div className="-mb-2 flex justify-end">
+          <Button size="sm" variant="outline" icon="fileText" onClick={() => setPrinting(query.data.items.map((row) => row.id))}>
+            {t('frontDesk.card.buttonPage', { count: query.data.items.length })}
+          </Button>
+        </div>
+      )}
       <DataTable
         columns={columns}
         rows={query.data?.items ?? []}
@@ -110,6 +121,7 @@ export function ArrivalsTab() {
         onPageChange={list.setPage}
         emptyTitle={list.filters.search ? t('frontDesk.list.noMatch') : expected ? t('frontDesk.arrivals.emptyExpected') : t('frontDesk.arrivals.emptyCheckedIn')}
         emptyHint={list.filters.search ? t('frontDesk.list.noMatchHint') : undefined}
+        stickyActions
         rowActions={
           canManage
             ? (row) =>
@@ -129,6 +141,7 @@ export function ArrivalsTab() {
         <p className="text-xs text-ink-muted">{t('frontDesk.list.capped', { cap: RESERVATION_COUNT_CAP })}</p>
       )}
       {checkIn && <CheckInDialog reservationId={checkIn} onClose={() => setCheckIn(null)} />}
+      {printing && <RegistrationCardDialog ids={printing} onClose={() => setPrinting(null)} />}
       {revert && <RevertStayDialog kind="checkIn" stay={revert} onClose={() => setRevert(null)} />}
     </div>
   );

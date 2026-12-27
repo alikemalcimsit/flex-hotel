@@ -190,6 +190,9 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     assert.equal(form.submission.people[0].idNumber, 'C01••••47');
     assert.deepEqual(form.submission.people.map((person) => person.photos), [1, 1, 0]);
     assert.equal(form.submission.vehiclePlate, 'M AB 1234');
+    // Geliş saati ve ödeme tercihi rezervasyon kartına geçer (paket A).
+    const card = await db.reservation.findUnique({ where: { id: reservation.id }, select: { expectedArrivalTime: true, plannedPayment: true } });
+    assert.deepEqual(card, { expectedArrivalTime: '16:30', plannedPayment: 'CARD' });
 
     const alert = await db.staffAlert.findFirst({ where: { hotelId, kind: 'ONLINE_CHECKIN' } });
     assert.match(alert.title, new RegExp(reservation.confirmationCode));

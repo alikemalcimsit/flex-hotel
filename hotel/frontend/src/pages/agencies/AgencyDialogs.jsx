@@ -12,7 +12,7 @@ import {
   endContractSchema,
   updateAgencySchema,
 } from '@hotelos/hotel-contracts';
-import { Alert, Button, Input, Select, Textarea } from '@hotelos/ui';
+import { Alert, Button, Checkbox, Input, Select, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { tNow } from '../../i18n/translate.js';
@@ -41,6 +41,7 @@ const EMPTY_AGENCY = Object.freeze({
   taxNumber: '',
   commissionPct: '0',
   paymentTermDays: '0',
+  paysRoomOnAccount: false,
   notes: '',
 });
 
@@ -58,6 +59,7 @@ const draftOf = (agency) =>
         taxNumber: agency.taxNumber ?? '',
         commissionPct: String(agency.commissionPct),
         paymentTermDays: String(agency.paymentTermDays),
+        paysRoomOnAccount: Boolean(agency.paysRoomOnAccount),
         notes: agency.notes ?? '',
       }
     : { ...EMPTY_AGENCY };
@@ -142,6 +144,14 @@ export function AgencyFormDialog({ agency, onClose, onSaved }) {
             <p className="text-xs text-ink-muted">{t('agencies.dialog.termHint')}</p>
           </div>
         </div>
+        <Checkbox
+          label={t('agencies.dialog.paysRoom')}
+          hint={t('agencies.dialog.paysRoomHint')}
+          name="agency-pays-room"
+          checked={values.paysRoomOnAccount}
+          onChange={(event) => setValues((current) => ({ ...current, paysRoomOnAccount: event.target.checked }))}
+          disabled={busy}
+        />
         <Textarea label={t('agencies.dialog.note')} name="agency-notes" rows={3} value={values.notes} onChange={set('notes')} error={errors.notes} disabled={busy} />
       </form>
     </Modal>

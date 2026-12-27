@@ -6,6 +6,10 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { api, apiPost, withQuery } from '../../lib/api.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { MoneyText } from '../../components/MoneyText.jsx';
+import { AlertCountBadge, StandingBadges } from '../../components/StandingBadges.jsx';
+import { countryName } from '../../lib/countryNames.js';
+import { methodLabel } from '../../lib/payments.js';
+import { segmentLabel, vipLabel } from '../../lib/stayProfile.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { GuestPortalCard } from '../guest-portal/GuestPortalCard.jsx';
 import { LoyaltyReservationCard } from '../loyalty/LoyaltyReservationCard.jsx';
@@ -15,16 +19,21 @@ import { GatewayReservationCard } from '../payment-gateway/GatewayReservationCar
 import { reservationKeys } from '../../lib/reservations.js';
 import { RESERVATIONS_CHANNEL } from '../../lib/socket.js';
 import { formatDateTime } from '../../lib/timeFormat.js';
-import { useT } from '../../i18n/index.jsx';
+import { useI18n, useT } from '../../i18n/index.jsx';
 import { useHotelToday } from '../../lib/useHotel.js';
 import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 import { CheckInDialog } from '../front-desk/CheckInDialog.jsx';
 import { CheckOutDialog } from '../front-desk/CheckOutDialog.jsx';
+import { RegistrationCardDialog } from '../front-desk/RegistrationCardDialog.jsx';
+import { StayServicesCard } from '../folios/StayServicesCard.jsx';
 import { FolioSummaryCard } from '../folios/FolioSummaryCard.jsx';
 import { CancelReservationDialog } from './CancelReservationDialog.jsx';
 import { EditReservationDialog } from './EditReservationDialog.jsx';
 import { NoShowDialog } from './NoShowDialog.jsx';
+import { ReservationAlertsCard } from './ReservationAlertsCard.jsx';
+import { RoomShareCard } from './RoomShareCard.jsx';
+import { StayAttentionPopup } from './StayAttention.jsx';
 import { RoomServiceLinkDialog } from '../pos/RoomServiceLinkDialog.jsx';
 import { RESERVATION_STATUS_TONES, boardLong, errorHint, partyLabel, sourceLabel, statusLabel } from './reservationTheme.js';
 
@@ -34,6 +43,7 @@ const HISTORY_FIELDS = new Set([
   'promotionId', 'couponId', 'priceMode', 'priceNote', 'notes', 'cancelReason', 'cancellationFee', 'noShowFee', 'roomNumber',
   'checkedInAt', 'checkedOutAt', 'earlyCheckInFee', 'lateCheckOutFee', 'vehiclePlate', 'depositMethod', 'depositAmount',
   'depositReference', 'checkoutOpenBalance', 'openBalanceReason',
+  'marketSegment', 'vipLevel', 'plannedPayment', 'voucherNo', 'agencyReservationNo', 'expectedArrivalTime', 'expectedDepartureTime',
 ]);
 
 /**
@@ -45,6 +55,7 @@ const HISTORY_FIELDS = new Set([
  */
 export function ReservationDetailPage() {
   const t = useT();
+  const { locale } = useI18n();
   const { reservationId } = useParams();
   const queryClient = useQueryClient();
   const can = useCan();
@@ -53,11 +64,13 @@ export function ReservationDetailPage() {
   const { timeZone } = useHotelToday();
   /** `edit` | `cancel` | `cancelGroup` | `noShow` | `confirm` | `reinstate` | `checkIn` | `checkOut` */
   const [dialog, setDialog] = useState(null);
+  /** Sorunlu misafir uyarısı bu sayfada okunan rezervasyon: giriş penceresi aynı şeyi ikinci kez sormaz. */
+  const [problemReadFor, setProblemReadFor] = useState(null);
 
   useLiveChannel(RESERVATIONS_CHANNEL, {
     queryKeys: (payload) =>
       !payload || payload.reservationId === reservationId || (payload.reservationId && detail?.groupMembers?.some((member) => member.id === payload.reservationId))
-        ? [reservationKeys.detail(reservationId), reservationKeys.history(reservationId)]
+        ? [reservationKeys.detail(reservationId), reservationKeys.history(reservationId), reservationKeys.attention(reservationId), reservationKeys.share(reservationId)]
         : [],
   });
 
@@ -70,6 +83,7 @@ export function ReservationDetailPage() {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: reservationKeys.detail(reservationId) });
     queryClient.invalidateQueries({ queryKey: reservationKeys.history(reservationId) });
+    queryClient.invalidateQueries({ queryKey: reservationKeys.share(reservationId) });
     queryClient.invalidateQueries({ queryKey: reservationKeys.lists });
   };
 
@@ -138,7 +152,11 @@ export function ReservationDetailPage() {
             {detail.group && <Badge tone="violet">{t('reservations.detail.groupName', { name: detail.group.name })}</Badge>}
             {detail.fromWaitlist && <Badge tone="neutral">{t('reservations.detail.fromWaitlist')}</Badge>}
           </span>
-          <span className="text-xl font-bold text-ink">{detail.guest?.name}</span>
+          <span className="flex flex-wrap items-center gap-2 text-xl font-bold text-ink">
+            {detail.guest?.name}
+            <StandingBadges standing={detail.standing} />
+            <AlertCountBadge count={detail.alertCount} />
+          </span>
           <span className="text-sm text-ink-muted">
             {t('reservations.detail.summary', { checkIn: formatDate(detail.checkIn), checkOut: formatDate(detail.checkOut), nights: detail.nights, roomType: detail.roomType.name })}
           </span>
@@ -151,12 +169,22 @@ export function ReservationDetailPage() {
           {actions.has('noShow') && <Button variant="outline" icon="alertCircle" onClick={() => setDialog('noShow')}>{t('reservations.detail.noShow')}</Button>}
           {actions.has('cancel') && <Button variant="dangerSoft" icon="close" onClick={() => setDialog('cancel')}>{t('reservations.detail.cancel')}</Button>}
           {actions.has('reinstate') && <Button variant="outline" icon="rotateCcw" onClick={() => setDialog('reinstate')}>{t('reservations.detail.reinstate')}</Button>}
+          {canStay && !closed && <Button variant="outline" icon="fileText" onClick={() => setDialog('registrationCard')}>{t('frontDesk.card.button')}</Button>}
           {/* Oda servisi (modül 41): misafirin QR sipariş bağlantısı girişte verilir. */}
           {detail.status === 'CHECKED_IN' && (can(PERMISSIONS.POS_OPERATE) || can(PERMISSIONS.REQUESTS_MANAGE)) && (
             <Button variant="outline" icon="link" onClick={() => setDialog('roomServiceLink')}>{t('reservations.detail.roomServiceLink')}</Button>
           )}
         </div>
       </div>
+
+      {/* Kart her açıldığında okunacak uyarılar (paket A); biten konaklamada çıkmaz. */}
+      <StayAttentionPopup
+        key={reservationId}
+        reservationId={reservationId}
+        screen="RESERVATION"
+        enabled={!closed && detail.status !== 'CHECKED_OUT'}
+        onRead={(notices) => notices.problem && setProblemReadFor(reservationId)}
+      />
 
       {closed && (
         <Alert tone={detail.status === 'CANCELLED' ? 'danger' : 'warning'} title={detail.status === 'CANCELLED' ? t('reservations.detail.cancelledTitle') : t('reservations.detail.noShowTitle')}>
@@ -214,6 +242,11 @@ export function ReservationDetailPage() {
                 </Field>
               )}
               <Field label={t('reservations.detail.fieldSource')}>{sourceLabel(detail.source)}</Field>
+              <Field label={t('stay.field.segment')}>{segmentLabel(detail.marketSegment)}</Field>
+              <Field label={t('stay.field.payment')}>{detail.plannedPayment ? methodLabel(detail.plannedPayment) : <span className="text-ink-muted">{t('stay.form.paymentNone')}</span>}</Field>
+              {detail.vipLevel && <Field label={t('stay.field.vip')}>{vipLabel(detail.vipLevel)}</Field>}
+              {detail.expectedArrivalTime && <Field label={t('stay.field.arrivalTime')}>{detail.expectedArrivalTime}</Field>}
+              {detail.expectedDepartureTime && <Field label={t('stay.field.departureTime')}>{detail.expectedDepartureTime}</Field>}
               {detail.agency && (
                 <Field label={t('reservations.detail.fieldAgency')}>
                   {can(PERMISSIONS.AGENCIES_VIEW) ? (
@@ -226,6 +259,8 @@ export function ReservationDetailPage() {
                   <span className="ml-2 font-mono text-xs text-ink-muted">{detail.agency.code}</span>
                 </Field>
               )}
+              {detail.voucherNo && <Field label={t('stay.field.voucher')}><span className="font-mono">{detail.voucherNo}</span></Field>}
+              {detail.agencyReservationNo && <Field label={t('stay.field.agencyNo')}><span className="font-mono">{detail.agencyReservationNo}</span></Field>}
               {/* Kanaldan geldiyse (modül 33): kanal, kanaldaki kod ve bizdeki işlenme durumu. */}
               {detail.channel && (
                 <Field label={t('reservations.detail.fieldChannel')}>
@@ -260,12 +295,20 @@ export function ReservationDetailPage() {
 
           <Card title={t('reservations.detail.guestCard')}>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Field label={t('reservations.detail.fieldGuestName')}>{detail.guest.name}</Field>
-              <Field label={t('reservations.detail.fieldNationality')}>{detail.guest.nationality ?? '—'}</Field>
+              <Field label={t('reservations.detail.fieldGuestName')}>
+                {can(PERMISSIONS.GUESTS_VIEW) ? (
+                  <Link to={`/misafirler/${detail.guest.id}`} className="font-semibold text-info-ink underline-offset-2 hover:underline">{detail.guest.name}</Link>
+                ) : (
+                  detail.guest.name
+                )}
+              </Field>
+              <Field label={t('reservations.detail.fieldNationality')}>{detail.guest.nationality ? countryName(detail.guest.nationality, locale) : '—'}</Field>
               <Field label={t('reservations.detail.fieldPhone')}>{detail.guest.phone ?? '—'}</Field>
               <Field label={t('reservations.detail.fieldEmail')}>{detail.guest.email ?? '—'}</Field>
             </dl>
           </Card>
+
+          <RoomShareCard reservation={detail} canManage={canManage} onChanged={refresh} />
 
           {can(PERMISSIONS.GUEST_PORTAL_VIEW) && <GuestPortalCard reservationId={detail.id} />}
 
@@ -280,13 +323,16 @@ export function ReservationDetailPage() {
           {detail.groupMembers.length > 0 && (
             <Card
               title={t('reservations.detail.groupName', { name: detail.group.name })}
-              description={t('reservations.detail.groupDescription', { code: detail.group.code, count: detail.groupMembers.length })}
+              description={t('reservations.detail.groupDescription', { code: detail.group.code, count: detail.groupRooms })}
               actions={
-                canManage && detail.groupMembers.some((member) => ['PENDING', 'CONFIRMED'].includes(member.status)) ? (
-                  <Button size="sm" variant="dangerSoft" icon="close" onClick={() => setDialog('cancelGroup')}>
-                    {t('reservations.detail.cancelGroup')}
-                  </Button>
-                ) : null
+                <span className="flex flex-wrap gap-2">
+                  <Link to={`/gruplar/${detail.group.id}`}><Button size="sm" variant="outline" icon="users">{t('houseAccount.page.group')}</Button></Link>
+                  {canManage && detail.groupMembers.some((member) => ['PENDING', 'CONFIRMED'].includes(member.status)) && (
+                    <Button size="sm" variant="dangerSoft" icon="close" onClick={() => setDialog('cancelGroup')}>
+                      {t('reservations.detail.cancelGroup')}
+                    </Button>
+                  )}
+                </span>
               }
             >
               <ul className="divide-y divide-line text-sm">
@@ -295,6 +341,7 @@ export function ReservationDetailPage() {
                     <Link to={`/rezervasyonlar/${member.id}`} className={`font-mono text-xs font-bold underline-offset-2 hover:underline ${member.id === detail.id ? 'text-ink' : 'text-info-ink'}`}>
                       {member.confirmationCode}
                     </Link>
+                    <span className="min-w-32 flex-1">{member.guestName}</span>
                     <span>{member.roomType.code}{member.roomNumber ? ` · ${member.roomNumber}` : ''}</span>
                     <span className="text-xs text-ink-muted">{partyLabel(member.adults, member.children)}</span>
                     <span className="font-semibold">{formatMoney(member.totalPrice, currency)}</span>
@@ -309,6 +356,7 @@ export function ReservationDetailPage() {
         </div>
 
         <div className="flex flex-col gap-5">
+          <ReservationAlertsCard reservationId={reservationId} canManage={canManage && !closed && detail.status !== 'CHECKED_OUT'} timeZone={timeZone} />
           <Card title={t('reservations.detail.priceCard')}>
             <table className="w-full text-sm">
               <caption className="sr-only">{t('reservations.detail.nightlyCaption')}</caption>
@@ -322,7 +370,7 @@ export function ReservationDetailPage() {
                         ? night.multiplier
                           ? `${night.seasonName} ×${night.multiplier.replace('.', ',')}`
                           : t('reservations.detail.contractNight', { season: night.seasonName })
-                        : night.multiplier === null
+                        : night.multiplier === null && !detail.splitPrice
                           ? t('reservations.detail.manualNight')
                           : ''}
                     </td>
@@ -360,7 +408,7 @@ export function ReservationDetailPage() {
               <MoneyText value={detail.totalPrice} currency={currency} className="text-right text-lg font-bold" block />
             </div>
             {detail.priceMode === 'MANUAL' && (
-              <p className="mt-1 text-xs text-warning-ink">{t('reservations.detail.manualPrice', { note: detail.priceNote })}</p>
+              <p className="mt-1 text-xs text-warning-ink">{detail.splitPrice ? detail.priceNote : t('reservations.detail.manualPrice', { note: detail.priceNote })}</p>
             )}
             {detail.taxes.included.map((tax) => (
               <p key={tax.name} className="text-xs text-ink-muted">{t('reservations.detail.taxIncluded', { rate: tax.rate, name: tax.name, amount: formatMoney(tax.amount, currency) })}</p>
@@ -379,6 +427,7 @@ export function ReservationDetailPage() {
             )}
           </Card>
           {can(PERMISSIONS.FOLIO_VIEW) && <FolioSummaryCard reservationId={reservationId} />}
+          {can(PERMISSIONS.FOLIO_VIEW) && !closed && <StayServicesCard reservationId={reservationId} currency={currency} />}
         </div>
       </div>
 
@@ -409,6 +458,7 @@ export function ReservationDetailPage() {
       {dialog === 'checkIn' && (
         <CheckInDialog
           reservationId={reservationId}
+          problemRead={problemReadFor === reservationId}
           onClose={() => setDialog(null)}
           onDone={(updated) => {
             queryClient.setQueryData(reservationKeys.detail(reservationId), updated);
@@ -426,6 +476,7 @@ export function ReservationDetailPage() {
           }}
         />
       )}
+      {dialog === 'registrationCard' && <RegistrationCardDialog ids={[reservationId]} onClose={() => setDialog(null)} />}
       {dialog === 'noShow' && (
         <NoShowDialog
           reservation={detail}
@@ -549,8 +600,17 @@ function describeEntry(entry, currency, t) {
     const change = t('reservations.history.statusChange', { from: statusLabel(before.status), to: statusLabel(after.status) });
     return `${change}${fee ? ` · ${t('reservations.history.fee', { fee: formatMoney(fee, currency) })}` : ''}${after.feeWaived ? ` ${t('reservations.history.feeWaived')}` : ''}`;
   }
+  // Rezervasyon uyarısı (paket A): yalnız `before` varsa kapatılmış, yalnız `after` varsa yeni yazılmıştır.
+  if ('alert' in before || 'alert' in after) {
+    if (!after.alert) return t('stay.history.alertClosed', { message: before.alert?.message ?? '' });
+    return t(before.alert ? 'stay.history.alertChanged' : 'stay.history.alertAdded', { message: after.alert.message });
+  }
+  if ('shareId' in after) return t(after.shareId ? 'stay.history.shareJoined' : 'stay.history.shareLeft');
   const show = (field, value) => {
     if (value === null || value === undefined) return '—';
+    if (field === 'marketSegment') return segmentLabel(value);
+    if (field === 'vipLevel') return vipLabel(value);
+    if (field === 'plannedPayment') return methodLabel(value);
     if (field === 'checkIn' || field === 'checkOut') return formatDate(value);
     if (field === 'totalPrice' || field === 'discountTotal') return formatMoney(value, currency);
     // Promosyon / kupon kimlik olarak tutulur: eklendi mi kaldırıldı mı yeter (ad, detayın fiyat kartında).

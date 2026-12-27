@@ -84,7 +84,7 @@ async function businessDay(hotelId) {
 async function roomStays(client, hotelId, roomId, now) {
   const since = new Date(now.getTime() - MINIBAR_LATE_CHARGE_HOURS * 60 * 60 * 1000);
   const [inHouse, checkedOut, moved] = await Promise.all([
-    client.reservation.findFirst({ where: { hotelId, roomId, status: 'CHECKED_IN' }, select: STAY_SELECT }),
+    client.reservation.findMany({ where: { hotelId, roomId, status: 'CHECKED_IN' }, select: STAY_SELECT, orderBy: [{ checkedInAt: 'asc' }, { id: 'asc' }] }),
     client.reservation.findMany({
       where: { hotelId, roomId, status: 'CHECKED_OUT', checkedOutAt: { gte: since } },
       select: STAY_SELECT,
@@ -150,7 +150,9 @@ export async function lookupRoom(hotelId, { number }, { now = new Date() } = {})
       housekeepingStatus: room.housekeepingStatus,
       roomType: room.roomType,
     },
-    inHouse: stayDto(stays.inHouse),
+    inHouse: stayDto(stays.inHouse[0] ?? null),
+    // Oda paylaşımı (paket C): odada kalan öbür misafirler; personel kime yazacağını seçer.
+    roommates: stays.inHouse.slice(1).map(stayDto),
     late: stays.late.map((stay) => ({
       ...stayDto(stay),
       // Çıkış yaptıysa çıkış anı; hâlâ içerideyse (taşındı) şimdiki odası.

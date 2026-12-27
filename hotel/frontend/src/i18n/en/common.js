@@ -47,4 +47,7 @@ export default Object.freeze({
   'common.taxAppliesTo.LAUNDRY': 'Laundry',
   'common.taxAppliesTo.SPA': 'Spa',
   'common.taxAppliesTo.OTHER': 'Other',
+
+  // Yenile
+  'common.refresh': 'Refresh',
 });

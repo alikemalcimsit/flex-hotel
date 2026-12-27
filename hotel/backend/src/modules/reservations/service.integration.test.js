@@ -26,6 +26,7 @@ describe('rezervasyon yönetimi (entegrasyon)', { skip }, () => {
   /** @type {any} */ let core;
   /** @type {any} */ let service;
   /** @type {any} */ let waitlist;
+  /** @type {any} */ let getGroupFile;
   /** @type {any} */ let subscribers;
   /** @type {any} */ let approvals;
   /** @type {any} */ let alerts;
@@ -45,6 +46,7 @@ describe('rezervasyon yönetimi (entegrasyon)', { skip }, () => {
     core = await import('@hotelos/core');
     contracts = await import('@hotelos/hotel-contracts');
     service = await import('./service.js');
+    ({ getGroupFile } = await import('./groups.js'));
     waitlist = await import('./waitlist.js');
     subscribers = await import('./subscribers.js');
     approvals = await import('../approvals/service.js');
@@ -305,6 +307,44 @@ describe('rezervasyon yönetimi (entegrasyon)', { skip }, () => {
       const cancelled = await as(DESK, () => service.cancelGroup(hotelId, result.groupId, { reason: 'Grup vazgeçti', waiveFee: false }));
       assert.equal(cancelled.cancelled, 3);
       assert.equal(await db.reservation.count({ where: { hotelId, groupId: result.groupId, status: 'CANCELLED' } }), 3);
+    });
+
+    it('açılmış gruba oda eklenir: grubun hesabına bağlanır, sınırı aşamaz; biten gruba eklenmez', async () => {
+      const opened = await as(DESK, () => service.createGroupReservation(hotelId, groupInput({ masterAccount: { routeTypes: ['ROOM'] }, lines: [{ roomTypeId: types.dlx.id, adults: 2, children: 0, boardType: 'HB', quantity: 1 }, { roomTypeId: types.std.id, adults: 2, children: 0, boardType: 'HB', quantity: 1 }] })));
+      const { groupId } = opened;
+      const file = await getGroupFile(hotelId, groupId);
+      assert.deepEqual([file.summary.rooms, file.addRooms.guest.name, file.addRooms.checkIn, file.addRooms.checkOut, file.addRooms.source], [2, 'Can Demir', day(5), day(7), 'EMAIL']);
+
+      const more = groupInput({ groupId, groupName: null, guest: null, guestId: file.addRooms.guest.id, lines: [{ roomTypeId: types.std.id, adults: 1, children: 0, boardType: 'HB', quantity: 1, guest: { firstName: 'Ece', lastName: 'Demir', phone: null, email: null, nationality: null } }] });
+      const added = await as(DESK, () => service.createGroupReservation(hotelId, more));
+      assert.deepEqual([added.outcome, added.groupId, added.reservation.guest.name], ['CREATED', groupId, 'Ece Demir']);
+      const again = await as(DESK, () => service.createGroupReservation(hotelId, more));
+      assert.deepEqual([again.outcome, again.reservation.id], ['EXISTING', added.reservation.id], 'çift tık ikinci oda açmaz');
+      const account = await db.houseAccount.findFirst({ where: { hotelId, groupId }, select: { id: true } });
+      assert.equal(await db.folioRoute.count({ where: { hotelId, folio: { houseAccountId: account.id }, reservationId: added.reservation.id, type: 'ROOM' } }), 1);
+      const log = await db.auditLog.findMany({ where: { hotelId, entity: 'ReservationGroup', entityId: groupId, action: 'UPDATE' } });
+      assert.deepEqual(log.map((row) => [row.before.rooms, row.after.rooms]), [[2, 3]]);
+
+      const full = { ...more, requestId: randomUUID(), lines: [{ ...more.lines[0], guest: null, quantity: 48 }] };
+      await assert.rejects(as(DESK, () => service.createGroupReservation(hotelId, full)), /en fazla 50 oda olabilir; bu grupta 3 oda var/);
+      await assert.rejects(as(DESK, () => service.createGroupReservation(hotelId, { ...more, requestId: randomUUID() })), { code: 'NO_AVAILABILITY' });
+      await assert.rejects(as(DESK, () => service.createGroupReservation(hotelId, { ...more, requestId: randomUUID(), groupId: randomUUID() })), /Grup bulunamadı/);
+
+      assert.equal((await as(DESK, () => service.cancelGroup(hotelId, groupId, { reason: 'Vazgeçti', waiveFee: false }))).cancelled, 3);
+      assert.equal((await getGroupFile(hotelId, groupId)).addRooms, null);
+      await assert.rejects(as(DESK, () => service.createGroupReservation(hotelId, { ...more, requestId: randomUUID() })), { code: 'GROUP_CLOSED' });
+    });
+
+    it('oda ekleme ile grup iptali aynı anda gelirse açıkta oda kalmaz', async () => {
+      const { groupId } = await as(DESK, () => service.createGroupReservation(hotelId, groupInput({ lines: [{ roomTypeId: types.dlx.id, adults: 2, children: 0, boardType: 'HB', quantity: 1 }, { roomTypeId: types.std.id, adults: 2, children: 0, boardType: 'HB', quantity: 1 }] })));
+      const { addRooms } = await getGroupFile(hotelId, groupId);
+      const [added, cancelled] = await Promise.allSettled([
+        as(DESK, () => service.createGroupReservation(hotelId, groupInput({ groupId, groupName: null, guest: null, guestId: addRooms.guest.id, lines: [{ roomTypeId: types.std.id, adults: 1, children: 0, boardType: 'HB', quantity: 1 }] }))),
+        as(DESK, () => service.cancelGroup(hotelId, groupId, { reason: 'Vazgeçti', waiveFee: false })),
+      ]);
+      assert.equal(cancelled.status, 'fulfilled');
+      if (added.status === 'rejected') assert.equal(added.reason.code, 'GROUP_CLOSED');
+      assert.equal(await db.reservation.count({ where: { hotelId, groupId, status: { not: 'CANCELLED' } } }), 0);
     });
 
     it('bir oda bile sığmazsa hiçbiri açılmaz (ya hep ya hiç)', async () => {

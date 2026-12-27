@@ -96,7 +96,7 @@ export async function loadProductionTotals(client, hotelId, specs, businessDate,
   const otb = onTheBooks
     ? Prisma.sql`,
       booked AS (
-        SELECT ru."id" AS "ruleId", count(*)::int AS "nights", COALESCE(sum(n."amount"), 0) AS "gross"
+        SELECT ru."id" AS "ruleId", (count(*) FILTER (WHERE NOT n."shared"))::int AS "nights", COALESCE(sum(n."amount"), 0) AS "gross"
         FROM rules ru
         JOIN "Reservation" r ON ${reservationJoin(hotelId)} AND r."status" IN (${ON_THE_BOOKS})
         JOIN "ReservationNight" n ON n."reservationId" = r."id"
@@ -109,7 +109,7 @@ export async function loadProductionTotals(client, hotelId, specs, businessDate,
   const rows = await client.$queryRaw`
     WITH rules AS (SELECT * FROM ${rulesSource(specs)}),
     stayed AS (
-      SELECT ru."id" AS "ruleId", count(*)::int AS "nights"
+      SELECT ru."id" AS "ruleId", (count(*) FILTER (WHERE NOT n."shared"))::int AS "nights"
       FROM rules ru
       JOIN "Reservation" r ON ${reservationJoin(hotelId)} AND r."status" IN (${STAYED})
       JOIN "ReservationNight" n ON n."reservationId" = r."id"
@@ -201,7 +201,7 @@ function productionLinesSql(hotelId, spec, businessDate) {
       JOIN "Reservation" r ON ${reservationJoin(hotelId)} AND r."status" IN (${STAYED})
     ),
     stayed AS (
-      SELECT n."reservationId" AS "id", count(*)::int AS "nights"
+      SELECT n."reservationId" AS "id", (count(*) FILTER (WHERE NOT n."shared"))::int AS "nights"
       FROM stays s
       CROSS JOIN rules ru
       JOIN "ReservationNight" n ON n."reservationId" = s."id"
@@ -277,7 +277,7 @@ export function loadMonthlyProduction(client, hotelId, spec, businessDate) {
   return client.$queryRaw`
     WITH rules AS (SELECT * FROM ${rulesSource([spec])}),
     stayed AS (
-      SELECT to_char(n."date", 'YYYY-MM') AS "month", count(*)::int AS "nights"
+      SELECT to_char(n."date", 'YYYY-MM') AS "month", (count(*) FILTER (WHERE NOT n."shared"))::int AS "nights"
       FROM rules ru
       JOIN "Reservation" r ON ${reservationJoin(hotelId)} AND r."status" IN (${STAYED})
       JOIN "ReservationNight" n ON n."reservationId" = r."id"
@@ -300,7 +300,7 @@ export function loadMonthlyProduction(client, hotelId, spec, businessDate) {
       GROUP BY 1
     ),
     booked AS (
-      SELECT to_char(n."date", 'YYYY-MM') AS "month", count(*)::int AS "nights", sum(n."amount") AS "gross"
+      SELECT to_char(n."date", 'YYYY-MM') AS "month", (count(*) FILTER (WHERE NOT n."shared"))::int AS "nights", sum(n."amount") AS "gross"
       FROM rules ru
       JOIN "Reservation" r ON ${reservationJoin(hotelId)} AND r."status" IN (${ON_THE_BOOKS})
       JOIN "ReservationNight" n ON n."reservationId" = r."id"

@@ -54,7 +54,10 @@ export function InHouseTab() {
             {row.overdue ? (
               <span className="text-xs font-semibold text-sec-strong">{t('frontDesk.list.overdue')}</span>
             ) : row.departsToday ? (
-              <span className="text-xs font-semibold text-warning-ink">{t('frontDesk.inHouse.departsToday')}</span>
+              <span className="text-xs font-semibold text-warning-ink">
+                {t('frontDesk.inHouse.departsToday')}
+                {row.expectedDepartureTime ? ` · ${row.expectedDepartureTime}` : ''}
+              </span>
             ) : left !== null ? (
               <span className="text-xs text-ink-muted">{t('frontDesk.inHouse.nightsLeft', { count: left })}</span>
             ) : null}

@@ -10,8 +10,10 @@ import {
   PERMISSIONS,
   folioActionError,
   folioDisplayName,
+  folioPath,
   paymentCurrencyError,
   paymentVoidError,
+  vouchersMatch,
 } from '@hotelos/hotel-contracts';
 import { Prisma } from '@prisma/client';
 import { prisma, prismaUnfiltered } from '../../db.js';
@@ -24,6 +26,7 @@ import { findActiveStaffByEmail } from '../../lib/staff.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { decideApproval, requestApproval } from '../approvals/service.js';
 import { EVENT_PAYMENT_SELECT, EVENT_REF_SELECT, toEventPaymentDto } from '../banquet/payments.js';
+import { FOLIO_OWNER_SELECT, accountRef, folioOwner, folioOwnerIds, folioOwnerOf, lockFolioOwner } from '../folios/owner.js';
 import { createStayFolio, dayStart, money, refreshFolioTotals } from '../folios/posting.js';
 import { POS_PAYMENT_SELECT, POS_REF_SELECT, posCheckRef, toPosPaymentDto } from '../pos/payments.js';
 import { paymentView as toSpaPaymentDto } from '../spa/appointments.js';
@@ -37,12 +40,12 @@ import {
   needsLargePaymentApproval,
   paymentSourceForStay,
   rateText,
-  refundableAmount,
+  refundLimit,
   resolvePaymentRate,
   sameRate,
   summarizeCash,
   toFolioAmount,
-  voidLeavesRefundsCovered,
+  folioVoidLeavesRefundsCovered,
 } from './rules.js';
 
 /**
@@ -68,6 +71,8 @@ import {
  * - **Giriş teminatı:** girişte alınan nakit / havale teminatı ödeme olarak
  *   işlenir (kart provizyonu ödeme değildir; çıkışta kartla tahsil edilir).
  *   Giriş geri alınınca teminat ödemesi iptal kaydıyla düşer.
+ * - **Misafir adına ödeme** (paket B, `PAID_OUT`): taksiciye, çiçekçiye kasadan çıkan para. Kasa azalır, misafirin
+ *   borcu artar; otelin geliri değildir, vergisi ve faturada satırı yoktur.
  *
  * ### Kilit sırası
  *
@@ -86,6 +91,9 @@ const ENDED_STAY_STATUSES = Object.freeze(['CHECKED_OUT', 'CANCELLED', 'NO_SHOW'
 
 /** @param {{ reservation?: { status?: string } }} folio */
 const stayEnded = (folio) => ENDED_STAY_STATUSES.includes(folio.reservation?.status ?? '');
+
+/** Ödemenin kaynağı: girişten önceyse ön ödeme; müşteri hesabında her zaman resepsiyon. @param {{ reservation?: any }} folio */
+const paymentSourceOf = (folio) => (folio.reservation ? paymentSourceForStay(folio.reservation.status) : 'DESK');
 
 /** Giriş teminatı olarak ödemeye çevrilen yöntemler (kart provizyonu ödeme değil). */
 const DEPOSIT_PAYMENT_METHODS = Object.freeze({ CASH: 'CASH', TRANSFER: 'TRANSFER' });
@@ -119,6 +127,7 @@ const STAY_REF_SELECT = Object.freeze({
   confirmationCode: true,
   status: true,
   agencyId: true,
+  voucherNo: true,
   room: { select: { number: true } },
   guest: { select: { firstName: true, lastName: true } },
 });
@@ -226,6 +235,8 @@ const FOLIO_FOR_PAYMENT_SELECT = Object.freeze({
   currency: true,
   balance: true,
   reservation: { select: STAY_REF_SELECT },
+  houseAccountId: true,
+  houseAccount: FOLIO_OWNER_SELECT.houseAccount,
 });
 
 /**
@@ -249,10 +260,17 @@ function assertFolioOpen(folio) {
 }
 
 /**
- * Konaklamanın etiketi (onay ekranı ve zil için): "ABC123 · oda 204 · Ayşe Kaya".
- * @param {any} stay
+ * Misafirin getirdiği voucher, rezervasyona yazılan numarayla aynı olmalı (paket A). Numara yazılmamışsa denetim yoktur.
+ * @param {string | null | undefined} expected @param {string | null | undefined} presented
  */
-const stayLabel = (stay) => `${stay.confirmationCode} · oda ${stay.room?.number ?? '—'} · ${guestFullName(stay.guest)}`;
+function assertVoucherMatches(expected, presented) {
+  if (vouchersMatch(expected, presented) !== false) return;
+  throw new ConflictError(
+    `Voucher uyuşmuyor: rezervasyonda "${expected}", girilen "${presented}". Misafirin elindeki belgeyi kontrol edin; doğrusu buysa önce rezervasyondaki voucher numarasını düzeltin.`,
+    'VOUCHER_MISMATCH',
+    { field: 'reference', expected },
+  );
+}
 
 /* ══════════════════ Kurlar ══════════════════ */
 
@@ -405,7 +423,7 @@ export async function listRateHistory(hotelId, query) {
 /**
  * Ödeme / iade formunun canlı hesabı: kur, folyoya girecek tutar, onaya gidip gitmeyeceği.
  * @param {string} hotelId
- * @param {{ amount: string, currency?: string | null, kind: 'PAYMENT' | 'REFUND' }} input
+ * @param {{ amount: string, currency?: string | null, kind: 'PAYMENT' | 'REFUND' | 'PAID_OUT' }} input
  */
 export async function quotePayment(hotelId, input) {
   const [businessDate, hotel] = await Promise.all([businessDay(hotelId), getHotelSettings(hotelId)]);
@@ -456,42 +474,61 @@ async function priceInFolioCurrency(tx, { hotelId, hotelCurrency, folio, method,
 }
 
 /**
- * Folyonun ödeme durumu: işlenmiş net ödeme ve onay bekleyen iadeler (folyo para biriminde).
+ * Folyonun ve sahibinin (konaklama / müşteri hesabı) ödeme durumu, folyo para biriminde: işlenmiş net ödeme ve
+ * onay bekleyen iadeler. `...Received` toplamlarında misafir adına yapılan ödeme yoktur (alınan para değildir).
+ *
  * @param {import('@prisma/client').Prisma.TransactionClient | typeof prisma} client
  * @param {string} hotelId
- * @param {string} folioId
+ * @param {{ id: string, balance: unknown, reservationId: string | null, houseAccountId: string | null }} folio
  */
-async function folioPaymentState(client, hotelId, folioId) {
+async function folioPaymentState(client, hotelId, folio) {
   const [row] = await client.$queryRaw`
-    SELECT COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'POSTED'), 0)::text AS "postedNet",
-           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'PENDING' AND p."kind" = 'REFUND'), 0)::text AS "pendingRefunds",
-           COUNT(*) FILTER (WHERE p."status" = 'PENDING')::int AS "pending",
-           COUNT(*) FILTER (WHERE p."voidRequestedAt" IS NOT NULL)::int AS "pendingVoids"
+    SELECT COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'POSTED' AND own), 0)::text AS "postedNet",
+           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'POSTED' AND own AND received), 0)::text AS "postedReceived",
+           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'PENDING' AND own AND p."kind" = 'REFUND'), 0)::text AS "pendingRefunds",
+           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'POSTED'), 0)::text AS "ownerNet",
+           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'POSTED' AND received), 0)::text AS "ownerReceived",
+           COALESCE(SUM(p."folioAmount") FILTER (WHERE p."status" = 'PENDING' AND p."kind" = 'REFUND'), 0)::text AS "ownerPendingRefunds",
+           COUNT(*) FILTER (WHERE p."status" = 'PENDING' AND own)::int AS "pending",
+           COUNT(*) FILTER (WHERE p."voidRequestedAt" IS NOT NULL AND own)::int AS "pendingVoids"
     FROM "Payment" p
-    WHERE p."hotelId" = ${hotelId} AND p."folioId" = ${folioId} AND p."deletedAt" IS NULL`;
+    JOIN "Folio" f ON f."id" = p."folioId"
+    LEFT JOIN "Payment" o ON o."id" = p."reversalOfId"
+    CROSS JOIN LATERAL (SELECT f."id" = ${folio.id} AS own, COALESCE(o."kind", p."kind") <> 'PAID_OUT' AS received) k
+    WHERE p."hotelId" = ${hotelId} AND p."deletedAt" IS NULL
+      AND ${folio.houseAccountId ? Prisma.sql`f."houseAccountId" = ${folio.houseAccountId}` : Prisma.sql`f."reservationId" = ${folio.reservationId}`}`;
   return {
-    postedNet: money(row?.postedNet ?? '0'),
-    pendingRefunds: money(row?.pendingRefunds ?? '0'),
-    pending: row?.pending ?? 0,
-    pendingVoids: row?.pendingVoids ?? 0,
+    balance: money(folio.balance),
+    postedNet: money(row.postedNet),
+    postedReceived: money(row.postedReceived),
+    pendingRefunds: money(row.pendingRefunds),
+    ownerNet: money(row.ownerNet),
+    ownerReceived: money(row.ownerReceived),
+    ownerPendingRefunds: money(row.ownerPendingRefunds),
+    pending: row.pending,
+    pendingVoids: row.pendingVoids,
   };
 }
 
 /**
  * "Acente / cari" ve voucher'ın carisi (modül 47): seçilen cari (otelin, kullanımda) ya da seçilmediyse
- * rezervasyonun acentesinin carisi (yoksa açılır). Acentesiz rezervasyonda seçim zorunlu.
+ * rezervasyonun acentesinin ya da müşteri hesabının carisi (acenteninki yoksa açılır). İkisi de yoksa seçim zorunlu.
  *
- * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {string} hotelId @param {any} folio @param {string | null} ledgerAccountId
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {string} hotelId @param {any} folio @param {string | null} chosenAccountId
  */
-async function paymentLedgerAccount(tx, hotelId, folio, ledgerAccountId) {
+async function paymentLedgerAccount(tx, hotelId, folio, chosenAccountId) {
+  const ledgerAccountId = chosenAccountId ?? folio.houseAccount?.ledgerAccountId ?? null;
   if (ledgerAccountId) {
     const account = await tx.ledgerAccount.findFirst({ where: { id: ledgerAccountId, hotelId }, select: { id: true, name: true, isActive: true } });
     if (!account?.isActive) throw new ValidationError('Seçilen cari bulunamadı ya da kullanımda değil', { field: 'ledgerAccountId' });
     return account;
   }
   if (folio.reservation?.agencyId) return ensurePartnerAccount(tx, hotelId, { agencyId: folio.reservation.agencyId });
-  throw new ValidationError('Cari hesap seçin: rezervasyonun acentesi yok', { field: 'ledgerAccountId' });
+  throw new ValidationError(folio.houseAccount ? 'Cari hesap seçin: müşteri hesabına bağlı cari yok' : 'Cari hesap seçin: rezervasyonun acentesi yok', { field: 'ledgerAccountId' });
 }
+
+/** Onay ekranında ve zilde görünen adı. */
+const PAYMENT_WHAT = Object.freeze({ PAYMENT: 'Büyük ödeme', REFUND: 'İade', PAID_OUT: 'Misafir adına ödeme' });
 
 /**
  * Ödeme / iade satırını yazar (folyo kilitli, açık olmalı). Eşik üstü ödeme ve
@@ -503,7 +540,7 @@ async function paymentLedgerAccount(tx, hotelId, folio, ledgerAccountId) {
  * @param {{
  *   hotelId: string,
  *   folio: any,
- *   kind: 'PAYMENT' | 'REFUND',
+ *   kind: 'PAYMENT' | 'REFUND' | 'PAID_OUT',
  *   source: 'DESK' | 'ADVANCE' | 'CHECK_IN_DEPOSIT',
  *   input: { method: string, amount: string, currency?: string | null, expectedRate?: string | null, reference?: string | null, note?: string | null, reason?: string, ledgerAccountId?: string | null },
  *   sourceKey: string,
@@ -518,8 +555,9 @@ async function writePayment(tx, stage, { hotelId, folio, kind, source, input, so
   if (existing) return { paymentId: existing.id, created: false, status: existing.status, approvalId: existing.approvalId };
 
   assertFolioOpen(folio);
+  if (kind === 'PAYMENT' && input.method === 'VOUCHER') assertVoucherMatches(folio.reservation?.voucherNo, input.reference);
   const currency = input.currency ?? folio.currency;
-  const signed = kind === 'REFUND' ? toMoneyString(toDecimal(input.amount).negated()) : toMoneyString(input.amount);
+  const signed = kind === 'PAYMENT' ? toMoneyString(input.amount) : toMoneyString(toDecimal(input.amount).negated());
   const { rate, folioAmount } = await priceInFolioCurrency(tx, {
     hotelId,
     hotelCurrency: hotel.currency,
@@ -531,9 +569,8 @@ async function writePayment(tx, stage, { hotelId, folio, kind, source, input, so
     businessDate,
   });
 
-  const state = await folioPaymentState(tx, hotelId, folio.id);
   if (kind === 'REFUND') {
-    const limit = refundableAmount(state);
+    const limit = refundLimit(await folioPaymentState(tx, hotelId, folio));
     if (toDecimal(folioAmount).abs().gt(toDecimal(limit))) {
       throw new ValidationError(
         toDecimal(limit).isZero()
@@ -553,17 +590,17 @@ async function writePayment(tx, stage, { hotelId, folio, kind, source, input, so
   if (pending) {
     const balanceAfter = toMoneyString(toDecimal(money(folio.balance)).minus(toDecimal(folioAmount)));
     const approvalType = kind === 'REFUND' ? 'REFUND' : 'LARGE_PAYMENT';
-    const what = kind === 'REFUND' ? 'İade' : 'Büyük ödeme';
+    const owner = folioOwner(folio);
     ({ approvalId } = await requestApproval(tx, stage, {
       hotelId,
       type: approvalType,
-      summary: `${what}: ${folio.reservation.room?.number ?? '—'} · ${guestFullName(folio.reservation.guest)} — ${priced(signed.replace('-', ''), currency)} ${PAYMENT_METHOD_LABELS[input.method]}`.slice(0, 200),
-      reason: input.reason ?? (kind === 'PAYMENT' ? `Tutar büyük ödeme eşiğine (${priced(money(hotel.largePaymentThreshold), hotel.currency)}) eşit ya da üstünde` : null),
+      summary: `${PAYMENT_WHAT[kind]}: ${owner.short} — ${priced(signed.replace('-', ''), currency)} ${PAYMENT_METHOD_LABELS[input.method]}`.slice(0, 200),
+      reason: input.reason ?? (kind !== 'REFUND' ? `Tutar büyük ödeme eşiğine (${priced(money(hotel.largePaymentThreshold), hotel.currency)}) eşit ya da üstünde` : null),
       amount: toMoneyString(toDecimal(folioAmount).abs()),
       currency: folio.currency,
       // Onay ekranı veriyi yorumlamadan gösterir: onaylayanın okuyacağı etiketlerle.
       data: {
-        Konaklama: stayLabel(folio.reservation),
+        [owner.title]: owner.label,
         Folyo: folioDisplayName(folio),
         Tür: `${PAYMENT_KIND_LABELS[kind]} · ${PAYMENT_SOURCE_LABELS[source]}`,
         Yöntem: PAYMENT_METHOD_LABELS[input.method],
@@ -610,20 +647,12 @@ async function writePayment(tx, stage, { hotelId, folio, kind, source, input, so
   });
   await recordAudit(tx, { hotelId, entity: 'Payment', entityId: created.id, action: 'CREATE', after: paymentAudit(created) });
   if (pending) {
-    await stage('payment.requested', { hotelId, folioId: folio.id, reservationId: folio.reservationId, paymentId, kind, approvalId });
+    await stage('payment.requested', { hotelId, folioId: folio.id, ...folioOwnerIds(folio), paymentId, kind, approvalId });
   } else {
     await refreshFolioTotals(tx, [folio.id]);
-    await stage('payment.received', {
-      hotelId,
-      folioId: folio.id,
-      reservationId: folio.reservationId,
-      paymentId,
-      stayEnded: stayEnded(folio),
-      method: input.method,
-      source,
-      amount: folioAmount,
-      currency: folio.currency,
-    });
+    const event = { hotelId, folioId: folio.id, ...folioOwnerIds(folio), paymentId, stayEnded: stayEnded(folio), amount: folioAmount, currency: folio.currency };
+    if (kind === 'PAID_OUT') await stage('payment.paid_out', event);
+    else await stage('payment.received', { ...event, method: input.method, source });
   }
   return { paymentId, created: true, status: created.status, approvalId };
 }
@@ -656,7 +685,7 @@ export async function receivePayment(hotelId, folioId, input) {
         hotelId,
         folio,
         kind: 'PAYMENT',
-        source: paymentSourceForStay(folio.reservation.status),
+        source: paymentSourceOf(folio),
         input,
         sourceKey: `manual:${input.requestId}`,
         receivedBy: actor,
@@ -694,7 +723,7 @@ export async function receiveStayPayment(hotelId, reservationId, input) {
         hotelId,
         folio,
         kind: 'PAYMENT',
-        source: paymentSourceForStay(folio.reservation.status),
+        source: paymentSourceOf(folio),
         input,
         sourceKey: `manual:${input.requestId}`,
         receivedBy: actor,
@@ -735,7 +764,7 @@ export async function recordGatewayPaymentInTx(tx, stage, input) {
     hotelId: input.hotelId,
     folio,
     kind: 'PAYMENT',
-    source: paymentSourceForStay(folio.reservation.status),
+    source: paymentSourceOf(folio),
     input: { method: 'VIRTUAL_POS', amount: input.amount, currency: input.currency, reference: input.reference, note: input.note },
     sourceKey,
     receivedBy: 'payment-gateway',
@@ -771,7 +800,7 @@ export async function recordGatewayRefundInTx(tx, stage, input) {
     hotelId: input.hotelId,
     folio,
     kind: 'REFUND',
-    source: paymentSourceForStay(folio.reservation.status),
+    source: paymentSourceOf(folio),
     input: { method: 'VIRTUAL_POS', amount: input.amount, currency: original.currency, reference: input.reference, note: input.note },
     sourceKey,
     receivedBy: input.decidedBy,
@@ -784,10 +813,10 @@ export async function recordGatewayRefundInTx(tx, stage, input) {
 }
 
 /**
- * Folyonun bakiyesini bir cariye aktarır ("Acente / cari" yöntemi; modül 64 apart'ın aylık döngüsü). Sistem aktarımıdır: para
+ * Folyonun bakiyesini bir cariye aktarır ("Acente / cari" yöntemi; modül 64 apart'ın aylık döngüsü, çıkışta acentenin payı). Sistem aktarımıdır: para
  * kasaya girmez, büyük ödeme onayına gitmez. Folyo kilitli olmalı. Aynı anahtar ikinci kez yazılmaz.
  * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {Function} stage
- * @param {{ hotelId: string, folioId: string, ledgerAccountId: string, amount: string, sourceKey: string, note: string }} input
+ * @param {{ hotelId: string, folioId: string, ledgerAccountId: string, amount: string, sourceKey: string, note: string, receivedBy: string }} input
  * @returns {Promise<string>} ödeme kimliği
  */
 export async function transferFolioToLedgerInTx(tx, stage, input) {
@@ -797,10 +826,10 @@ export async function transferFolioToLedgerInTx(tx, stage, input) {
     hotelId: input.hotelId,
     folio,
     kind: 'PAYMENT',
-    source: paymentSourceForStay(folio.reservation.status),
+    source: paymentSourceOf(folio),
     input: { method: 'AGENCY', amount: input.amount, currency: folio.currency, reference: null, note: input.note, ledgerAccountId: input.ledgerAccountId },
     sourceKey: input.sourceKey,
-    receivedBy: 'system:apartment',
+    receivedBy: input.receivedBy,
     businessDate,
     hotel,
     settled: true,
@@ -829,7 +858,7 @@ async function stayPaymentFolio(tx, stage, { hotelId, reservationId, folioId, fi
   if (!stay) throw new NotFoundError('Konaklama bulunamadı');
   const folios = await tx.folio.findMany({
     where: { hotelId, reservationId },
-    select: { id: true, window: true, status: true },
+    select: { id: true, window: true, status: true, payerAgencyId: true },
     orderBy: { window: 'asc' },
   });
   if (folioId) {
@@ -837,7 +866,8 @@ async function stayPaymentFolio(tx, stage, { hotelId, reservationId, folioId, fi
     if (!chosen) throw new NotFoundError('Folyo bu konaklamanın değil; ekranı yenileyin.');
     return chosen.id;
   }
-  const open = folios.filter((folio) => folio.status === 'OPEN');
+  // Acentenin penceresi misafirin parasını almaz (çıkışta carisine geçer); seçim yalnız misafirin pencereleri arasında.
+  const open = folios.filter((folio) => folio.status === 'OPEN' && !folio.payerAgencyId);
   // Birden fazla pencere (ör. oda ücreti şirkete, ekstralar misafire): para doğru pencereye düşmeli;
   // tahmin edilirse toplam sıfırlanır ama pencereler ters bakiyeyle açık kalır.
   if (open.length > 1 && !firstOpen) {
@@ -866,6 +896,41 @@ async function stayPaymentFolio(tx, stage, { hotelId, reservationId, folioId, fi
  * @param {object} input `refundRequestSchema` çıktısı
  */
 export async function requestRefund(hotelId, folioId, input) {
+  const [businessDate, hotel, owner] = await Promise.all([businessDay(hotelId), getHotelSettings(hotelId), folioOwnerOf(hotelId, folioId)]);
+  const actor = currentActor();
+  try {
+    const outcome = await writeWithEvents(async (tx, stage) => {
+      // Sınır sahibin bütün folyolarına bakar: aynı anda iki folyodan istenen iade aynı parayı saymasın.
+      await lockFolioOwner(tx, hotelId, owner);
+      if (!(await lockFolios(tx, hotelId, [folioId])).has(folioId)) throw new NotFoundError('Folyo bulunamadı');
+      const folio = await findFolio(tx, hotelId, folioId);
+      return writePayment(tx, stage, {
+        hotelId,
+        folio,
+        kind: 'REFUND',
+        source: paymentSourceOf(folio),
+        input,
+        sourceKey: `manual:${input.requestId}`,
+        receivedBy: actor,
+        businessDate,
+        hotel,
+      });
+    });
+    return { payment: await readPayment(hotelId, outcome.paymentId), created: outcome.created };
+  } catch (error) {
+    rethrowPrismaError(error);
+  }
+}
+
+/**
+ * Misafir adına ödeme (paid out): kasadan başkasına ödenen para misafirin borcuna yazılır. Yalnızca nakit; büyük
+ * ödeme eşiğinin üstündeyse ikinci bir yetkilinin onayına gider. Ne için ödendiği yazılmadan kaydedilmez.
+ *
+ * @param {string} hotelId
+ * @param {string} folioId
+ * @param {object} input `paidOutSchema` çıktısı
+ */
+export async function recordPaidOut(hotelId, folioId, input) {
   const [businessDate, hotel] = await Promise.all([businessDay(hotelId), getHotelSettings(hotelId)]);
   const actor = currentActor();
   try {
@@ -875,9 +940,9 @@ export async function requestRefund(hotelId, folioId, input) {
       return writePayment(tx, stage, {
         hotelId,
         folio,
-        kind: 'REFUND',
-        source: paymentSourceForStay(folio.reservation.status),
-        input,
+        kind: 'PAID_OUT',
+        source: paymentSourceOf(folio),
+        input: { ...input, method: 'CASH' },
         sourceKey: `manual:${input.requestId}`,
         receivedBy: actor,
         businessDate,
@@ -909,8 +974,8 @@ export async function requestPaymentVoid(hotelId, paymentId, { reason }) {
       const blocked = paymentVoidError({ ...payment, voidPending: Boolean(payment.voidRequestedAt) });
       if (blocked) throw new ConflictError(blocked, 'PAYMENT_RULE');
       if (payment.kind === 'PAYMENT') {
-        const state = await folioPaymentState(tx, hotelId, folio.id);
-        if (!voidLeavesRefundsCovered({ ...state, paymentFolioAmount: money(payment.folioAmount) })) {
+        const state = await folioPaymentState(tx, hotelId, folio);
+        if (!folioVoidLeavesRefundsCovered({ ...state, paymentFolioAmount: money(payment.folioAmount) })) {
           throw new ConflictError(
             'Bu ödemeden iade yapılmış ya da iade bekliyor; iptal edilirse iade edilen para karşılıksız kalır. Önce iadeyi düzeltin.',
             'PAYMENT_RULE',
@@ -918,16 +983,17 @@ export async function requestPaymentVoid(hotelId, paymentId, { reason }) {
         }
       }
 
+      const owner = folioOwner(folio);
       const what = `${PAYMENT_KIND_LABELS[payment.kind]} ${priced(money(payment.amount).replace('-', ''), payment.currency)} ${PAYMENT_METHOD_LABELS[payment.method]}`;
       const { approvalId } = await requestApproval(tx, stage, {
         hotelId,
         type: 'PAYMENT_VOID',
-        summary: `Ödeme iptali: ${folio.reservation.room?.number ?? '—'} · ${guestFullName(folio.reservation.guest)} — ${what}`.slice(0, 200),
+        summary: `Ödeme iptali: ${owner.short} — ${what}`.slice(0, 200),
         reason,
         amount: toMoneyString(toDecimal(money(payment.folioAmount)).abs()),
         currency: folio.currency,
         data: {
-          Konaklama: stayLabel(folio.reservation),
+          [owner.title]: owner.label,
           Folyo: folioDisplayName(folio),
           Satır: what,
           'Folyoya giren': priced(money(payment.folioAmount), folio.currency),
@@ -952,7 +1018,7 @@ export async function requestPaymentVoid(hotelId, paymentId, { reason }) {
         before: { voidPending: false },
         after: { voidPending: true, approvalId, reason },
       });
-      await stage('payment.void_requested', { hotelId, folioId: folio.id, reservationId: folio.reservationId, paymentId: payment.id, approvalId });
+      await stage('payment.void_requested', { hotelId, folioId: folio.id, ...folioOwnerIds(folio), paymentId: payment.id, approvalId });
       return { approvalId };
     });
   } catch (error) {
@@ -1026,7 +1092,7 @@ export async function applyPaymentDecision(payload, envelope) {
         );
 
   if (!outcome.stale) {
-    await alertRequester(hotelId, approval, granted ? (outcome.applied ? 'GRANTED' : 'FAILED') : envelope.name, outcome.folio);
+    await alertRequester(hotelId, approval, granted ? (outcome.applied ? 'GRANTED' : 'FAILED') : envelope.name, outcome);
   }
   return { handled: true, applied: Boolean(outcome.applied) };
 }
@@ -1040,8 +1106,8 @@ export async function applyPaymentDecision(payload, envelope) {
 async function applyPending(tx, stage, { hotelId, approval, payment, granted, outcomeName, businessDate }) {
   if (payment.approvalId !== approval.id || payment.status !== 'PENDING') return { stale: true };
   const folio = await findFolio(tx, hotelId, payment.folioId);
-  const ref = { reservationId: folio.reservationId, folioId: folio.id };
-  const event = { hotelId, folioId: folio.id, reservationId: folio.reservationId, paymentId: payment.id };
+  const result = { link: folioPath(folio), paymentKind: payment.kind };
+  const event = { hotelId, folioId: folio.id, ...folioOwnerIds(folio), paymentId: payment.id };
 
   if (granted && folio.status === 'OPEN') {
     const now = new Date();
@@ -1061,6 +1127,8 @@ async function applyPending(tx, stage, { hotelId, approval, payment, granted, ou
     });
     if (payment.kind === 'REFUND') {
       await stage('payment.refunded', { ...event, stayEnded: stayEnded(folio), method: payment.method, amount: money(payment.folioAmount), currency: folio.currency, approvalId: approval.id });
+    } else if (payment.kind === 'PAID_OUT') {
+      await stage('payment.paid_out', { ...event, stayEnded: stayEnded(folio), amount: money(payment.folioAmount), currency: folio.currency, approvalId: approval.id });
     } else {
       await stage('payment.received', {
         ...event,
@@ -1072,7 +1140,7 @@ async function applyPending(tx, stage, { hotelId, approval, payment, granted, ou
         approvalId: approval.id,
       });
     }
-    return { applied: true, folio: ref };
+    return { applied: true, ...result };
   }
 
   // Reddedildi, süresi doldu ya da (yalnızca yarışla) folyo kapandı: satır işlenmez.
@@ -1086,7 +1154,7 @@ async function applyPending(tx, stage, { hotelId, approval, payment, granted, ou
     after: { status: 'DECLINED', outcome: granted ? 'FOLIO_NOT_OPEN' : outcomeName, approvalId: approval.id },
   });
   await stage('payment.declined', { ...event, kind: payment.kind, approvalId: approval.id, outcome: granted ? 'FOLIO_CLOSED' : outcomeName });
-  return { applied: false, folio: ref };
+  return { applied: false, ...result };
 }
 
 /**
@@ -1098,7 +1166,7 @@ async function applyPending(tx, stage, { hotelId, approval, payment, granted, ou
 async function applyVoid(tx, stage, { hotelId, approval, payment, granted, outcomeName, businessDate }) {
   if (payment.voidApprovalId !== approval.id || !payment.voidRequestedAt) return { stale: true };
   const folio = await findFolio(tx, hotelId, payment.folioId);
-  const ref = { reservationId: folio.reservationId, folioId: folio.id };
+  const result = { link: folioPath(folio), paymentKind: payment.kind };
 
   if (granted && folio.status === 'OPEN' && payment.status === 'POSTED' && !payment.voidedAt) {
     await reversePayment(tx, stage, {
@@ -1110,7 +1178,7 @@ async function applyVoid(tx, stage, { hotelId, approval, payment, granted, outco
       approvalId: approval.id,
       voidedBy: approval.decidedBy ?? currentActor(),
     });
-    return { applied: true, folio: ref };
+    return { applied: true, ...result };
   }
 
   await tx.payment.update({
@@ -1134,7 +1202,7 @@ async function applyVoid(tx, stage, { hotelId, approval, payment, granted, outco
       permission: PERMISSIONS.FOLIO_ADJUST,
       title: 'Onaylanan ödeme iptali uygulanamadı',
       body: `${approval.summary}: folyo kapalı. Folyoyu yeniden açıp iptali tekrar isteyin.`,
-      link: `/folyolar/${folio.reservationId}?folyo=${folio.id}`,
+      link: result.link,
       entityType: 'Payment',
       entityId: payment.id,
     });
@@ -1142,12 +1210,12 @@ async function applyVoid(tx, stage, { hotelId, approval, payment, granted, outco
   await stage('payment.void_declined', {
     hotelId,
     folioId: folio.id,
-    reservationId: folio.reservationId,
+    ...folioOwnerIds(folio),
     paymentId: payment.id,
     approvalId: approval.id,
     outcome: granted ? 'FOLIO_CLOSED' : outcomeName,
   });
-  return { applied: false, folio: ref };
+  return { applied: false, ...result };
 }
 
 /**
@@ -1203,7 +1271,7 @@ async function reversePayment(tx, stage, { hotelId, payment, folio, reason, busi
   await stage('payment.voided', {
     hotelId,
     folioId: folio.id,
-    reservationId: folio.reservationId,
+    ...folioOwnerIds(folio),
     paymentId: payment.id,
     stayEnded: stayEnded(folio),
     reversalId: reversal.id,
@@ -1219,9 +1287,9 @@ async function reversePayment(tx, stage, { hotelId, payment, folio, reason, busi
  * @param {string} hotelId
  * @param {{ id: string, type: string, requestedBy: string, note: string | null, summary: string }} approval
  * @param {string} outcome
- * @param {{ reservationId: string, folioId: string } | undefined} folio
+ * @param {{ link: string, paymentKind: string }} target
  */
-async function alertRequester(hotelId, approval, outcome, folio) {
+async function alertRequester(hotelId, approval, outcome, { link, paymentKind }) {
   const staff = approval.requestedBy?.includes('@')
     ? await findActiveStaffByEmail(prismaUnfiltered, hotelId, approval.requestedBy.toLowerCase())
     : null;
@@ -1233,9 +1301,10 @@ async function alertRequester(hotelId, approval, outcome, folio) {
     'approval.expired': `${label} onayının süresi doldu: ${approval.summary}`,
   };
   const pendingPayment = approval.type !== 'PAYMENT_VOID';
+  const undo = paymentKind === 'PAID_OUT' ? 'para kasadan çıktıysa geri alın' : 'para alındıysa misafire geri verin';
   const body =
     outcome === 'approval.denied'
-      ? `Gerekçe: ${approval.note ?? '—'}${pendingPayment ? '. Ödeme işlenmedi; para alındıysa misafire geri verin ya da doğru tutarla yeniden girin.' : ''}`
+      ? `Gerekçe: ${approval.note ?? '—'}${pendingPayment ? `. Ödeme işlenmedi; ${undo} ya da doğru tutarla yeniden girin.` : ''}`
       : outcome === 'approval.expired' && pendingPayment
         ? 'Ödeme işlenmedi. Gerekiyorsa yeniden girin.'
         : null;
@@ -1246,7 +1315,7 @@ async function alertRequester(hotelId, approval, outcome, folio) {
       severity: outcome === 'GRANTED' ? 'INFO' : 'WARNING',
       title: (titles[outcome] ?? approval.summary).slice(0, 200),
       body,
-      link: folio ? `/folyolar/${folio.reservationId}?folyo=${folio.folioId}` : `/onaylar/gecmis?onay=${approval.id}`,
+      link,
       userId: staff?.id ?? null,
       permission: staff ? null : PERMISSIONS.PAYMENT_RECEIVE,
       entityType: 'Approval',
@@ -1357,7 +1426,7 @@ export async function reverseCheckInDeposits(hotelId, reservationId, { reason, o
         await releaseFolioInvoices(tx, stage, { hotelId, folioIds: [folio.id] });
         await tx.folio.update({ where: { id: folio.id }, data: { status: 'OPEN', closedAt: null, closedBy: null } });
         await recordAudit(tx, { hotelId, entity: 'Folio', entityId: folio.id, action: 'UPDATE', before: { status: 'CLOSED' }, after: { status: 'OPEN', reason: 'Giriş geri alındı' } });
-        await stage('folio.reopened', { hotelId, folioId: folio.id, reservationId: folio.reservationId, reason: 'Giriş geri alındı' });
+        await stage('folio.reopened', { hotelId, folioId: folio.id, ...folioOwnerIds(folio), reason: 'Giriş geri alındı' });
       } else if (folio.status !== 'OPEN') {
         continue;
       }
@@ -1395,7 +1464,7 @@ export async function reverseCheckInDeposits(hotelId, reservationId, { reason, o
  * @param {{ cursor?: string, limit: number }} query
  */
 export async function listFolioPayments(hotelId, folioId, query) {
-  const folio = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { id: true, currency: true } });
+  const folio = await prisma.folio.findFirst({ where: { id: folioId, hotelId }, select: { id: true, currency: true, balance: true, reservationId: true, houseAccountId: true } });
   if (!folio) throw new NotFoundError('Folyo bulunamadı');
   const cursor = parseCursor(query.cursor);
   const [rows, state] = await Promise.all([
@@ -1405,7 +1474,7 @@ export async function listFolioPayments(hotelId, folioId, query) {
       orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
       take: query.limit + 1,
     }),
-    folioPaymentState(prisma, hotelId, folioId),
+    folioPaymentState(prisma, hotelId, folio),
   ]);
   const page = rows.slice(0, query.limit);
   const last = page.at(-1);
@@ -1413,7 +1482,7 @@ export async function listFolioPayments(hotelId, folioId, query) {
     payments: page.map(toPaymentDto),
     nextCursor: rows.length > query.limit && last ? encodeCursor({ at: last.receivedAt, id: last.id }) : null,
     currency: folio.currency,
-    refundable: refundableAmount(state),
+    refundable: refundLimit(state),
     pending: state.pending,
     pendingVoids: state.pendingVoids,
   };
@@ -1444,7 +1513,8 @@ export async function stayPaymentStatus(client, hotelId, stay) {
   for (const row of pendingRows) {
     pendingByFolio.set(row.folioId, (pendingByFolio.get(row.folioId) ?? 0) + row._count._all);
     const sum = toDecimal(String(row._sum.folioAmount ?? 0));
-    if (row.kind === 'REFUND') pendingRefunds = pendingRefunds.plus(sum);
+    // Misafir adına bekleyen ödeme de iade gibi eksidir: onaylanınca borcu artırır.
+    if (row.kind !== 'PAYMENT') pendingRefunds = pendingRefunds.plus(sum);
     else pendingPayments = pendingPayments.plus(sum);
   }
   // Teminat yalnızca içerideki konaklamada anlamlı (çıkışta iade / provizyon hatırlatması).
@@ -1471,6 +1541,18 @@ export async function stayPaymentStatus(client, hotelId, stay) {
 
 /** Etkinlik ödemesinin kasadaki dosya bilgisi (modül 37). @param {any} event */
 const eventRef = (event) => ({ id: event.id, code: event.code, name: event.name, status: event.status, clientName: event.client?.name ?? null });
+
+/** Kasa satırının folyosu. */
+const CASH_FOLIO_SELECT = Object.freeze({ id: true, window: true, payerName: true, reservationId: true, houseAccountId: true, houseAccount: FOLIO_OWNER_SELECT.houseAccount });
+
+/** Folyo ödemesinin kasadaki sahibi ve ekranı. @param {any} row */
+const cashFolioRef = (row) => ({
+  origin: 'FOLIO',
+  stay: stayRef(row.reservation),
+  account: accountRef(row.folio.houseAccount),
+  folioName: folioDisplayName(row.folio),
+  folioLink: folioPath(row.folio),
+});
 
 /**
  * Kasa görünümü: günün işlenen hareketleri yöntem (ve döviz) bazında,
@@ -1522,7 +1604,7 @@ export async function getCashSummary(hotelId, query) {
       GROUP BY 1, 2, 3`,
     prisma.payment.findMany({
       where: { hotelId, status: 'PENDING', ...byActor },
-      select: { ...PAYMENT_SELECT, reservation: { select: STAY_REF_SELECT } },
+      select: { ...PAYMENT_SELECT, reservation: { select: STAY_REF_SELECT }, folio: { select: CASH_FOLIO_SELECT } },
       orderBy: [{ receivedAt: 'asc' }, { id: 'asc' }],
       take: CASH_PENDING_LIMIT,
     }),
@@ -1552,7 +1634,7 @@ export async function getCashSummary(hotelId, query) {
   const summary = summarizeCash([...rows, ...eventRows, ...posRows, ...spaRows], PAYMENT_METHODS);
   // En uzun bekleyen en üstte; iki kaynak birlikte sıralanıp üst sınırla kesilir.
   const pendingItems = [
-    ...pendingRows.map((row) => ({ ...toPaymentDto(row), origin: 'FOLIO', stay: stayRef(row.reservation), event: null, pos: null, spa: null })),
+    ...pendingRows.map((row) => ({ ...toPaymentDto(row), ...cashFolioRef(row), event: null, pos: null, spa: null })),
     ...spaPendingRows.map((row) => ({ ...toSpaPaymentDto(row), origin: 'SPA', source: null, exchangeRate: null, folioAmount: money(row.amount), converted: money(row.amount), stay: null, event: null, pos: null, spa: spaRef(row.appointment) })),
     ...eventPendingRows.map((row) => ({ ...toEventPaymentDto(row), origin: 'EVENT', source: null, exchangeRate: null, folioAmount: money(row.amount), converted: money(row.amount), stay: null, event: eventRef(row.event), pos: null, spa: null })),
     ...posPendingRows.map((row) => ({ ...toPosPaymentDto(row), origin: 'POS', source: null, exchangeRate: null, folioAmount: money(row.amount), converted: money(row.amount), stay: null, event: null, pos: posCheckRef(row.check), spa: null })),
@@ -1607,7 +1689,7 @@ export async function listCashMovements(hotelId, query) {
       ? []
       : prisma.payment.findMany({
           where: shared,
-          select: { ...PAYMENT_SELECT, reservation: { select: STAY_REF_SELECT }, folio: { select: { window: true, payerName: true } } },
+          select: { ...PAYMENT_SELECT, reservation: { select: STAY_REF_SELECT }, folio: { select: CASH_FOLIO_SELECT } },
           orderBy,
           take: query.limit + 1,
         }),
@@ -1637,7 +1719,7 @@ export async function listCashMovements(hotelId, query) {
         }),
   ]);
   const merged = [
-    ...folioRows.map((row) => ({ at: row.postedAt, id: row.id, dto: { ...toPaymentDto(row), origin: 'FOLIO', stay: stayRef(row.reservation), folioName: folioDisplayName(row.folio), event: null, pos: null, spa: null } })),
+    ...folioRows.map((row) => ({ at: row.postedAt, id: row.id, dto: { ...toPaymentDto(row), ...cashFolioRef(row), event: null, pos: null, spa: null } })),
     ...spaRows.map((row) => ({
       at: row.postedAt,
       id: row.id,

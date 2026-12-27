@@ -556,7 +556,7 @@ Günlük durum, oda planı, gün kapanışı özeti ve raporlar **aynı tanımla
 
 ### Gelir raporları
 
-Hazır aralıklar (bu ay, geçen ay, son 30 gün, önümüzdeki 30 gün, yılbaşından bugüne, son 12 ay) + özel aralık (en çok 366 gün, en ileri iş günü + 730 gün); gruplama gün / hafta / ay. Dört gösterge kartı (doluluk, ADR, RevPAR, oda geliri — geçen yıl ve değişim), çizgi grafik (bu dönem vurgulu, geçen yıl gri, eldeki dönem gölgeli), tablo görünümü (toplam satırıyla), **oda tipine göre** ve **rezervasyon kaynağına göre** kırılım (gece, ADR, geçen yıl), "rakamlar nasıl hesaplanıyor" açıklaması. "N gece başka para biriminde" uyarısı çıkabilir.
+Hazır aralıklar (bu ay, geçen ay, son 30 gün, önümüzdeki 30 gün, yılbaşından bugüne, son 12 ay) + özel aralık (en çok 366 gün, en ileri iş günü + 730 gün); gruplama gün / hafta / ay. Dört gösterge kartı (doluluk, ADR, RevPAR, oda geliri — geçen yıl ve değişim), çizgi grafik (bu dönem vurgulu, geçen yıl gri, eldeki dönem gölgeli), tablo görünümü (toplam satırıyla), **oda tipine göre**, **rezervasyon kaynağına göre** ve **pazar bölümüne göre** (Münferit, Walk-in, Kurumsal, Tur / acente…) kırılım (gece, ADR, geçen yıl), "rakamlar nasıl hesaplanıyor" açıklaması. "N gece başka para biriminde" uyarısı çıkabilir.
 
 Geçmiş günler saatlik işin ürettiği özetten okunur; son 14 gün, eldeki rezervasyon ve özeti olmayan gün canlı hesaplanır — rapor her zaman doğrudur, özet yalnızca hızlandırır. Çok uzun aralıkta süre sınırı aşılırsa "daha kısa aralık" uyarısı gelir.
 

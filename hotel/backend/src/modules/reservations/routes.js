@@ -5,17 +5,24 @@ import {
   closeWaitlistSchema,
   createGroupReservationSchema,
   createReservationSchema,
+  createSharerSchema,
   createWaitlistSchema,
   guestSearchQuerySchema,
+  leaveShareSchema,
+  linkSharerSchema,
   listQuerySchema,
   noShowBatchSchema,
   noShowReservationSchema,
+  reservationAlertParamSchema,
+  reservationAlertSchema,
   reservationGroupParamSchema,
   reservationListQuerySchema,
   reservationParamSchema,
   reservationQuoteSchema,
   reservationUpdatePreviewSchema,
   reservationVersionSchema,
+  shareCandidatesQuerySchema,
+  sharerPreviewSchema,
   updateReservationSchema,
   waitlistListQuerySchema,
   waitlistParamSchema,
@@ -24,8 +31,10 @@ import { PERMISSIONS, assertRequestPermission, requirePermission } from '../../l
 import { withHotelContext } from '../../lib/tenant.js';
 import { getHotelSettings } from '../settings/service.js';
 import { searchGuests } from './guests.js';
+import * as alerts from './alerts.js';
 import * as groups from './groups.js';
 import * as service from './service.js';
+import * as share from './share.js';
 import * as waitlist from './waitlist.js';
 
 /**
@@ -141,6 +150,39 @@ export async function reservationRoutes(app) {
 
   /* ── Tek rezervasyon ── */
 
+  /* ── Oda paylaşımı (107, paket C) ── */
+
+  app.get('/:reservationId/share', { ...view, schema: { params: reservationParamSchema } }, async (request) => ({
+    success: true,
+    data: await share.getRoomShare(request.hotelId, request.params.reservationId),
+  }));
+
+  app.get('/:reservationId/share/candidates', { ...view, schema: { params: reservationParamSchema, querystring: shareCandidatesQuerySchema } }, async (request) => ({
+    success: true,
+    data: await share.listShareCandidates(request.hotelId, request.params.reservationId, request.query),
+  }));
+
+  app.post('/:reservationId/share/preview', { ...manage, schema: { params: reservationParamSchema, body: sharerPreviewSchema } }, async (request) => {
+    const canOverridePrice = request.body.manualTotal != null ? priceOverride(request) : false;
+    return { success: true, data: await share.previewSharer(request.hotelId, request.params.reservationId, request.body, { canOverridePrice }) };
+  });
+
+  app.post('/:reservationId/share', { ...manage, schema: { params: reservationParamSchema, body: createSharerSchema } }, async (request, reply) => {
+    const canOverridePrice = request.body.manualTotal != null ? priceOverride(request) : false;
+    const data = await share.addSharer(request.hotelId, request.params.reservationId, request.body, { canOverridePrice });
+    return reply.status(OUTCOME_STATUS[data.outcome]).send({ success: true, data });
+  });
+
+  app.post('/:reservationId/share/link', { ...manage, schema: { params: reservationParamSchema, body: linkSharerSchema } }, async (request) => ({
+    success: true,
+    data: await share.linkSharer(request.hotelId, request.params.reservationId, request.body),
+  }));
+
+  app.post('/:reservationId/share/leave', { ...manage, schema: { params: reservationParamSchema, body: leaveShareSchema } }, async (request) => ({
+    success: true,
+    data: await share.leaveShare(request.hotelId, request.params.reservationId, request.body),
+  }));
+
   app.get('/:reservationId', { ...view, schema: { params: reservationParamSchema } }, async (request) => ({
     success: true,
     data: await service.getReservation(request.hotelId, request.params.reservationId),
@@ -152,6 +194,43 @@ export async function reservationRoutes(app) {
     async (request) => ({
       success: true,
       data: await service.getReservationHistory(request.hotelId, request.params.reservationId, request.query),
+    }),
+  );
+
+  /* ── Uyarılar (paket A) ── */
+
+  // Açık uyarılar ve misafirin işaretleri; sorunlu işaretinin sebebi yalnız misafir kartını görebilene.
+  app.get('/:reservationId/attention', { ...view, schema: { params: reservationParamSchema } }, async (request) => ({
+    success: true,
+    data: await alerts.getReservationAttention(request.hotelId, request.params.reservationId, {
+      canSeeReason: request.auth.permissions.includes(PERMISSIONS.GUESTS_VIEW),
+    }),
+  }));
+
+  app.post(
+    '/:reservationId/alerts',
+    { ...manage, schema: { params: reservationParamSchema, body: reservationAlertSchema } },
+    async (request, reply) => {
+      reply.status(201);
+      return { success: true, data: await alerts.createReservationAlert(request.hotelId, request.params.reservationId, request.body) };
+    },
+  );
+
+  app.patch(
+    '/:reservationId/alerts/:alertId',
+    { ...manage, schema: { params: reservationAlertParamSchema, body: reservationAlertSchema } },
+    async (request) => ({
+      success: true,
+      data: await alerts.updateReservationAlert(request.hotelId, request.params.reservationId, request.params.alertId, request.body),
+    }),
+  );
+
+  app.post(
+    '/:reservationId/alerts/:alertId/close',
+    { ...manage, schema: { params: reservationAlertParamSchema } },
+    async (request) => ({
+      success: true,
+      data: await alerts.closeReservationAlert(request.hotelId, request.params.reservationId, request.params.alertId),
     }),
   );
 

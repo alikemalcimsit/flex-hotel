@@ -46,10 +46,12 @@ const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'gün "YYYY-MM-DD" biçim
 /** Folyo olaylarının ortak gövdesi (modül 15): hangi folyo, hangi konaklamanın. */
 const folioEvent = hotelScoped.extend({
   folioId: z.string().uuid(),
-  reservationId: z.string().uuid(),
+  /** Müşteri hesabının folyosunda boş (`houseAccountId` dolu). */
+  reservationId: z.string().uuid().nullable(),
+  houseAccountId: z.string().uuid().nullable().default(null),
 });
 
-/** Ödeme olaylarının ortak gövdesi (modül 17): hangi ödeme, hangi folyoda, hangi konaklamanın. */
+/** Ödeme olaylarının ortak gövdesi (modül 17): hangi ödeme, hangi folyoda, hangi konaklamanın ya da hesabın. */
 const paymentEvent = folioEvent.extend({ paymentId: z.string().uuid() });
 
 /**
@@ -68,6 +70,8 @@ const balanceChange = { stayEnded: z.boolean().default(false) };
 const externalCharge = hotelScoped
   .extend({
     reservationId: z.string().uuid().nullable().default(null),
+    /** Müşteri hesabına yazılan harcama (restoran, paket B). */
+    houseAccountId: z.string().uuid().nullable().default(null),
     roomId: z.string().uuid().nullable().default(null),
     /** Kaynaktaki kayıt no (adisyon, tüketim fişi) — folyoda ve denetimde görünür. */
     reference: z.string().min(1).max(60),
@@ -87,7 +91,7 @@ const externalCharge = hotelScoped
       .min(1)
       .max(50),
   })
-  .refine((value) => Boolean(value.reservationId || value.roomId), { message: 'konaklama ya da oda gerekli' });
+  .refine((value) => Boolean(value.reservationId || value.roomId || value.houseAccountId), { message: 'konaklama, oda ya da müşteri hesabı gerekli' });
 
 /** Onay olaylarının ortak gövdesi (modül 11). */
 const approvalEvent = hotelScoped.extend({
@@ -701,7 +705,7 @@ export const EVENT_CATALOG = Object.freeze({
     fromFolioId: z.string().uuid(),
     toFolioId: z.string().uuid(),
     /** Etkilenen konaklamalar (kaynak ve hedef). */
-    reservationIds: z.array(z.string().uuid()).min(1).max(2),
+    reservationIds: z.array(z.string().uuid()).max(2),
     itemIds: z.array(z.string().uuid()).min(1).max(200),
   }),
   /** Folyo bölündü: aynı konaklamada yeni folyo açıldı, seçilen kalemler taşındı. */
@@ -709,12 +713,18 @@ export const EVENT_CATALOG = Object.freeze({
     newFolioId: z.string().uuid(),
     itemIds: z.array(z.string().uuid()).max(200),
   }),
+  /** Tek kalem bölündü (yüzde ya da tutar): ayrılan pay yeni kalem oldu, başka folyoya geçmiş olabilir. */
+  'folio.item.split': folioEvent.extend({ itemId: z.string().uuid(), partId: z.string().uuid(), toFolioId: z.string().uuid() }),
   /** Folyolar bu folyoda birleşti (grup hesabı): kaynaklar "birleştirildi" oldu. */
   'folio.merged': folioEvent.extend({
     sourceFolioIds: z.array(z.string().uuid()).min(1).max(20),
     /** Kaynak folyoların konaklamaları (sonraki kalemleri buraya yönlendi). */
-    reservationIds: z.array(z.string().uuid()).min(1).max(21),
+    reservationIds: z.array(z.string().uuid()).max(21),
   }),
+  /** Müşteri hesabı açıldı, düzenlendi, kapatıldı ya da grubun yönlendirmesi değişti (paket B). */
+  'folio.account.changed': hotelScoped.extend({ accountId: z.string().uuid() }),
+  /** Konaklama harcamaya kapatıldı / açıldı ya da planlı hizmeti değişti (paket B). */
+  'folio.stay.changed': hotelScoped.extend({ reservationId: z.string().uuid(), change: z.enum(['CHARGES_BLOCKED', 'CHARGES_ALLOWED', 'SERVICES']) }),
   /** Konaklamanın yönlendirmesi değişti (hangi tip hangi folyoya düşer). */
   'folio.routes.changed': hotelScoped.extend({ reservationId: z.string().uuid() }),
   /** Folyo kapandı (bakiye sıfır). Fatura modülü taslak faturayı buradan üretir. */
@@ -1576,12 +1586,19 @@ export const EVENT_CATALOG = Object.freeze({
      kapatır; gece kapanışı (18) kasayı veritabanından okur. */
 
   /** Ödeme ya da iade onaya gitti (eşik üstü ödeme, her iade): bakiyeye henüz girmedi. */
-  'payment.requested': paymentEvent.extend({ kind: z.enum(['PAYMENT', 'REFUND']), approvalId: z.string().uuid() }),
+  'payment.requested': paymentEvent.extend({ kind: z.enum(['PAYMENT', 'REFUND', 'PAID_OUT']), approvalId: z.string().uuid() }),
   /** Ödeme işlendi (doğrudan ya da onaylanınca): bakiye düştü. */
   'payment.received': paymentEvent.extend({
     ...balanceChange,
     method: z.string().min(1),
     source: z.string().min(1),
+    amount: moneyText,
+    currency: z.string().length(3),
+    approvalId: z.string().uuid().nullable().default(null),
+  }),
+  /** Misafir adına kasadan ödendi (paid out): bakiye arttı, kasa azaldı. */
+  'payment.paid_out': paymentEvent.extend({
+    ...balanceChange,
     amount: moneyText,
     currency: z.string().length(3),
     approvalId: z.string().uuid().nullable().default(null),
@@ -1599,7 +1616,7 @@ export const EVENT_CATALOG = Object.freeze({
    * onaylandığında folyo kapanmıştı (yalnızca yarışla).
    */
   'payment.declined': paymentEvent.extend({
-    kind: z.enum(['PAYMENT', 'REFUND']),
+    kind: z.enum(['PAYMENT', 'REFUND', 'PAID_OUT']),
     approvalId: z.string().uuid(),
     outcome: z.enum(['DENIED', 'EXPIRED', 'FOLIO_CLOSED']),
   }),
@@ -1717,8 +1734,15 @@ export const LIVE_VIEW_EVENTS = Object.freeze([
   ...new Set([...INVENTORY_CHANGED_EVENTS, 'room.status.changed', 'reservation.confirmed']),
 ]);
 
+/**
+ * Misafir kartının ekranlara yansıyan değişikliği: ad, VIP, sorunlu ve sadık işaretleri rezervasyon listesinde, ön büroda
+ * ve oda planında görünür. Envanteri değiştirmez (`INVENTORY_CHANGED_EVENTS`'e girmez: kanal senkronunu tetiklemesin).
+ */
+export const GUEST_CARD_EVENTS = Object.freeze(['guest.card.updated', 'guest.card.merged']);
+
 /** Rezervasyon listesi ve detayını etkileyen event'ler (canlı yayın: `reservations.changed`). */
 export const RESERVATIONS_CHANGED_EVENTS = Object.freeze([
+  ...GUEST_CARD_EVENTS,
   'reservation.created',
   'reservation.updated',
   'reservation.confirmed',

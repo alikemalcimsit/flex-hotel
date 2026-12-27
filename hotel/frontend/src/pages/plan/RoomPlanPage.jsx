@@ -24,11 +24,12 @@ import { useRoomTypes } from '../rooms/useRoomTypes.js';
 import { DateChangeDialog } from './DateChangeDialog.jsx';
 import { decideDrop } from './dateDrag.js';
 import { MoveConfirmDialog } from './MoveConfirmDialog.jsx';
+import { ShareMoveDialog } from './ShareMoveDialog.jsx';
 import { MoveRoomDialog } from './MoveRoomDialog.jsx';
 import { PlanGrid } from './PlanGrid.jsx';
 import { ReservationDrawer } from './ReservationDrawer.jsx';
 import { UnassignedStrip } from './UnassignedStrip.jsx';
-import { BLOCK_TONES, RESERVATION_TONES, addDays, conflictOnRow, remainingStay } from './planTheme.js';
+import { BLOCK_TONES, RESERVATION_TONES, STANDING_MARKS, addDays, conflictOnRow, remainingStay } from './planTheme.js';
 
 /**
  * Oda planı — otelin tamamının tek ekranda görüldüğü yer.
@@ -187,6 +188,8 @@ export function RoomPlanPage() {
   const [pendingMove, setPendingMove] = useState(null);
   const [pendingDates, setPendingDates] = useState(null);
   const [unassignTarget, setUnassignTarget] = useState(null);
+  /** Oda paylaşılıyor: birlikte mi, yalnız bu misafir mi (paket C). `{ vars, sharers }` */
+  const [shareMove, setShareMove] = useState(null);
 
   const { isLive } = useLiveInventory([['plan'], ['rooms']]);
 
@@ -212,15 +215,25 @@ export function RoomPlanPage() {
   }, [queryClient]);
 
   const changeRoomMutation = useMutation({
-    mutationFn: ({ reservationId, roomId, reason }) =>
-      apiPut(`/plan/reservations/${reservationId}/room`, { roomId, reason: reason || null }),
+    mutationFn: ({ reservationId, roomId, reason, shareMode }) =>
+      apiPut(`/plan/reservations/${reservationId}/room`, { roomId, reason: reason || null, shareMode }),
     onSuccess: (data) => {
       toastSuccess(changeRoomMessage(t, data));
       setPendingMove(null);
       setMoveTarget(null);
+      setShareMove(null);
       refresh();
     },
-    onError: (error) => toastError(error.message),
+    onError: (error, vars) => {
+      // Oda arkadaşı var: sunucu karar ister; seçim aynı isteği `shareMode` ile yineler.
+      if (error.code === 'SHARE_DECISION_REQUIRED') {
+        setPendingMove(null);
+        setMoveTarget(null);
+        setShareMove({ vars, sharers: error.details?.sharers ?? [] });
+        return;
+      }
+      toastError(error.message);
+    },
   });
 
   const unassignMutation = useMutation({
@@ -295,6 +308,7 @@ export function RoomPlanPage() {
           room,
           remainingStay({ ...payload, checkIn: decision.checkIn, checkOut: decision.checkOut }, today),
           payload.reservationId,
+          payload.shareId,
         );
         setPendingDates({
           reservationId: payload.reservationId,
@@ -318,7 +332,7 @@ export function RoomPlanPage() {
       // Ekrandaki veriyle görülebilen çakışmayı sunucuya sormadan söylüyoruz:
       // kullanıcı "neden olmadı" cevabını bir tık beklemeden almalı. Görünmeyen
       // engelleri (kapasite, overbooking, pencere dışı konaklama) sunucu söyler.
-      const conflict = conflictOnRow(room, remainingStay(payload, today), payload.reservationId);
+      const conflict = conflictOnRow(room, remainingStay(payload, today), payload.reservationId, payload.shareId);
       if (conflict) {
         toastError(
           t(conflict.kind === 'BLOCK' ? 'roomPlan.plan.conflictBlock' : 'roomPlan.plan.conflictBooked', {
@@ -612,6 +626,19 @@ export function RoomPlanPage() {
         />
       )}
 
+      {shareMove && (
+        <ShareMoveDialog
+          sharers={shareMove.sharers}
+          isPending={changeRoomMutation.isPending}
+          error={changeRoomMutation.error?.code === 'SHARE_DECISION_REQUIRED' ? null : changeRoomMutation.error}
+          onPick={(shareMode) => changeRoomMutation.mutate({ ...shareMove.vars, shareMode })}
+          onClose={() => {
+            setShareMove(null);
+            changeRoomMutation.reset();
+          }}
+        />
+      )}
+
       {pendingDates && (
         <DateChangeDialog
           key={`${pendingDates.reservationId}-${pendingDates.checkIn}-${pendingDates.checkOut}`}
@@ -670,6 +697,12 @@ function Legend() {
       {Object.entries(BLOCK_TONES).map(([key, tone]) => (
         <span key={key} className="flex items-center gap-2" title={t(tone.hintKey)}>
           <span aria-hidden="true" className={`inline-block size-3.5 rounded-[5px] ${tone.swatch}`} />
+          {t(tone.labelKey)}
+        </span>
+      ))}
+      {Object.entries(STANDING_MARKS).map(([key, tone]) => (
+        <span key={key} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className={`grid size-4 place-items-center rounded-full text-[0.6rem] font-black leading-none ${tone.mark}`}>{tone.symbol}</span>
           {t(tone.labelKey)}
         </span>
       ))}

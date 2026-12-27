@@ -41,6 +41,7 @@ export const billingWorkerManifest = defineActor({
     'payment.received',
     'payment.refunded',
     'payment.voided',
+    'payment.paid_out',
     'folio.closed',
   ],
   publishes: [

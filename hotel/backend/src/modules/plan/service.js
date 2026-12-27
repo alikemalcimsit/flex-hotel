@@ -7,7 +7,9 @@ import { LIVE_SCOPES, liveVersion } from '../../lib/live-version.js';
 import { buildPage } from '../../lib/pagination.js';
 import { createReadCache } from '../../lib/read-cache.js';
 import { containsText, isFuzzyToken, MATCH_NOTHING, matchGuestIds, searchTokens } from '../../lib/search.js';
+import { GUEST_STANDING_SELECT, guestStandingReader } from '../guests/standing.js';
 import { naturalRoomPage } from '../rooms/service.js';
+import { liveSharers, sharerName } from '../rooms/share.js';
 import { buildRoomSegments, planDays, summarizeDays } from './rules.js';
 
 /**
@@ -52,13 +54,17 @@ const SEGMENT_RESERVATION_SELECT = Object.freeze({
   confirmationCode: true,
   roomId: true,
   roomTypeId: true,
+  shareId: true,
   checkIn: true,
   checkOut: true,
   roomSince: true,
   status: true,
   adults: true,
   children: true,
-  guest: { select: { firstName: true, lastName: true } },
+  vipLevel: true,
+  expectedArrivalTime: true,
+  expectedDepartureTime: true,
+  guest: { select: { firstName: true, lastName: true, ...GUEST_STANDING_SELECT } },
   roomType: { select: ROOM_TYPE_SUMMARY },
 });
 
@@ -70,6 +76,7 @@ const SUMMARY_RESERVATION_SELECT = Object.freeze({
   checkOut: true,
   roomSince: true,
   status: true,
+  shareId: true,
 });
 
 /** @param {Date} date */
@@ -151,13 +158,17 @@ const guestNameOf = (row) => (row.guest ? `${row.guest.firstName} ${row.guest.la
  * @param {object} row
  * @param {{ roomTypeId: string }} room
  */
-function toBarDto(row, room) {
+function toBarDto(row, room, standingOf) {
   return {
     key: row.key,
     id: row.id,
     segmentId: row.segmentId,
     confirmationCode: row.confirmationCode,
     guestName: guestNameOf(row),
+    // İşaretler (paket A): VIP, sorunlu, sadık barda renkli rozetle görünür.
+    standing: standingOf(row.guest, row.vipLevel),
+    expectedArrivalTime: row.expectedArrivalTime,
+    expectedDepartureTime: row.expectedDepartureTime,
     status: row.status,
     checkIn: isoDay(row.checkIn),
     checkOut: isoDay(row.checkOut),
@@ -177,6 +188,10 @@ function toBarDto(row, room) {
     moveReason: row.segmentReason ?? null,
     startIndex: row.startIndex,
     span: row.span,
+    // Oda paylaşımı (paket C): üst üste binen barların alt satırı.
+    lane: row.lane ?? 0,
+    /** Aynı paylaşımın barları (paket C) birbirinin engeli sayılmaz. */
+    shareId: row.shareId ?? null,
     continuesBefore: row.continuesBefore,
     continuesAfter: row.continuesAfter,
   };
@@ -289,9 +304,10 @@ async function computeRoomPlan(hotelId, query, businessDate) {
     AND: [conditionWhere(query.condition, businessDate), await searchWhere(hotelId, query.search, window)],
   };
 
-  const [{ ids, total }, summarySource] = await Promise.all([
+  const [{ ids, total }, summarySource, standingOf] = await Promise.all([
     naturalRoomPage(prisma, where, query),
     loadSummarySource(hotelId, window),
+    guestStandingReader(hotelId),
   ]);
 
   const [roomRows, reservations, blocks, segments] =
@@ -377,7 +393,7 @@ async function computeRoomPlan(hotelId, query, businessDate) {
           occupancy: room.occupancy,
           housekeepingStatus: room.housekeepingStatus,
           condition: currentBlock ? currentBlock.type : 'IN_SERVICE',
-          reservations: row.reservations.map((entry) => toBarDto(entry, room)),
+          reservations: row.reservations.map((entry) => toBarDto(entry, room, standingOf)),
           blocks: row.blocks.map(toBlockBarDto),
         };
       }),
@@ -433,12 +449,15 @@ async function computeUnassigned(hotelId, query) {
     }),
     prisma.reservation.count({ where }),
   ]);
+  const standingOf = await guestStandingReader(hotelId);
 
   return {
     items: rows.map((row) => ({
       id: row.id,
       confirmationCode: row.confirmationCode,
       guestName: guestNameOf(row),
+      standing: standingOf(row.guest, row.vipLevel),
+      expectedArrivalTime: row.expectedArrivalTime,
       status: row.status,
       checkIn: isoDay(row.checkIn),
       checkOut: isoDay(row.checkOut),
@@ -472,12 +491,12 @@ const ROOM_CHANGEABLE_STATUSES = new Set(['PENDING', 'CONFIRMED', 'CHECKED_IN'])
  * @param {string} reservationId
  */
 export async function getReservationDetail(hotelId, reservationId) {
-  const [row, businessDate] = await Promise.all([
+  const [row, businessDate, standingOf] = await Promise.all([
     prisma.reservation.findFirst({
       where: { id: reservationId, hotelId },
       include: {
         guest: {
-          select: { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true },
+          select: { id: true, firstName: true, lastName: true, phone: true, email: true, nationality: true, ...GUEST_STANDING_SELECT },
         },
         roomType: {
           select: { id: true, code: true, name: true, capacityAdults: true, capacityChildren: true },
@@ -508,8 +527,10 @@ export async function getReservationDetail(hotelId, reservationId) {
       },
     }),
     getBusinessDate(hotelId),
+    guestStandingReader(hotelId),
   ]);
   if (!row) throw new NotFoundError('Rezervasyon bulunamadı');
+  const sharers = (await liveSharers(prisma, hotelId, row)).map(sharerName);
 
   const stayEnded = toUtcDayStart(row.checkOut) <= businessDate.getTime();
   const changeable = ROOM_CHANGEABLE_STATUSES.has(row.status);
@@ -565,9 +586,12 @@ export async function getReservationDetail(hotelId, reservationId) {
     totalPrice: row.totalPrice.toString(),
     currency: row.currency,
     notes: row.notes,
-    guest: row.guest,
+    guest: { id: row.guest.id, firstName: row.guest.firstName, lastName: row.guest.lastName, phone: row.guest.phone, email: row.guest.email, nationality: row.guest.nationality },
+    standing: standingOf(row.guest, row.vipLevel),
     roomType: row.roomType,
     room: row.room,
+    /** Oda arkadaşları (paket C). */
+    sharers,
     roomHistory,
     folio,
     createdAt: row.createdAt.toISOString(),

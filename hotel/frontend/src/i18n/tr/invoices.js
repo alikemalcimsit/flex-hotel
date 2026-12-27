@@ -277,7 +277,7 @@ export default Object.freeze({
   'invoices.buyer.emailPhone': 'E-posta / telefon',
   'invoices.draft.saved': 'Taslak kaydedildi',
   'invoices.draft.title': 'Alıcı ve taslak',
-  'invoices.draft.description': 'Folyo cariye aktarıldıysa alıcı cari, değilse misafirdir; adres aynı alıcının son faturasından gelir. Kesimde alıcının e-Fatura mükellefi olup olmadığı sorgulanır.',
+  'invoices.draft.description': 'Folyo cariye aktarıldıysa alıcı cari, değilse misafirdir. Misafirin kartında fatura adresi varsa o, yoksa son faturasındaki adres gelir. Kesimde alıcının e-Fatura mükellefi olup olmadığı sorgulanır.',
   'invoices.draft.buyerType': 'Alıcı türü',
   'invoices.draft.foreignTaxId': 'Kendi ülkesindeki vergi no (isteğe bağlı; faturada notta)',
   'invoices.draft.taxAuthorityOptional': 'Vergi makamı (isteğe bağlı)',
@@ -303,4 +303,9 @@ export default Object.freeze({
   'invoices.cancel.info': 'İptali başka bir yetkili onay kuyruğundan onaylar; karar çıkana kadar gönderim durur. Kaynağı (folyo / etkinlik) sonra yeniden faturalanabilir.',
   'invoices.cancel.reason': 'Gerekçe',
   'invoices.cancel.portalReference': 'GİB portalı iptal / itiraz referansı',
+
+  // Misafirin kayıtlı adresi (107, paket C)
+  'invoices.address.label': 'Faturanın adresi',
+  'invoices.address.fill': 'Misafirin kayıtlı adresinden doldur',
+  'invoices.address.saved': 'Faturanın adresi değiştirildi',
 });
