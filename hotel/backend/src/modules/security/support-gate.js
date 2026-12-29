@@ -7,7 +7,7 @@ import { EXPORT_ROUTES } from './export-routes.js';
  * Destek oturumunun kapısı (modül 71). İzin listesinden bağımsız çalışır: bir uç yanlış izinle yazılmış olsa da destek
  *
  * - hiçbir şeyi değiştiremez (yalnız GET),
- * - dosya indiremez (fatura PDF'i, toplu liste, kimlik fotoğrafı, imza),
+ * - dosya indiremez (fatura PDF'i, toplu liste, pasaport fotoğrafı, imza),
  * - kişinin kendi hesabına ait uçları (giriş, zil, görevler) kullanamaz,
  * - kimlik no, IBAN, doğum tarihi gibi alanları maskeli görür.
  *
@@ -28,6 +28,7 @@ export const CLOSED_ROUTES = Object.freeze([
   '/night-audit/closures/:day/report.pdf',
   '/purchasing/orders/:orderId/pdf',
   '/sales/quotes/:quoteId/pdf',
+  '/privacy/requests/:requestId/report.pdf',
 ]);
 
 const CLOSED_PATTERNS = new Set([...CLOSED_ROUTES, ...EXPORT_ROUTES.keys()]);

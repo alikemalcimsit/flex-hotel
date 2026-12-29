@@ -1,7 +1,7 @@
 import { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE, THUMB_MAX_BYTES, THUMB_MAX_EDGE } from './limits.js';
 
 /**
- * Telefonla çekilen belge fotoğrafını yüklemeye hazırlar: uzun kenar sınırına küçültür, JPEG'e çevirir (konum ve
+ * Telefonla çekilen pasaport fotoğrafını yüklemeye hazırlar: uzun kenar sınırına küçültür, JPEG'e çevirir (konum ve
  * cihaz bilgisi — EXIF — bu sırada düşer), önizlemeyi üretir. Sunucu türü ve boyutu yeniden denetler.
  */
 

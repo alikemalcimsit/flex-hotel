@@ -2,7 +2,7 @@
 
 #let musteri(veri) = tanitim(
   veri,
-  giris: [Resepsiyonist misafirin pasaportunu ya da kimlik kartını kameraya tutar; birkaç saniye içinde ad, soyad, TC kimlik ya da pasaport numarası, uyruk ve doğum tarihi giriş formuna yazılır. Okunan, misafir kartında kayıtlı olanla yan yana gösterilir; farklı alanda hangisinin geçerli olacağına personel karar verir. Belgenin görüntüsü bilgisayardan ya da telefondan hiçbir yere gitmez ve saklanmaz: okuma tarayıcının içinde yapılır, kayda yalnızca bilgiler ve "kimlikten okundu" işareti yazılır. Online check-in'de misafirin yüklediği belge fotoğrafı da aynı yolla okunur ve misafirin yazdıklarıyla karşılaştırılır.],
+  giris: [Resepsiyonist misafirin pasaportunu ya da kimlik kartını kameraya tutar; birkaç saniye içinde ad, soyad, TC kimlik ya da pasaport numarası, uyruk ve doğum tarihi giriş formuna yazılır. Okunan, misafir kartında kayıtlı olanla yan yana gösterilir; farklı alanda hangisinin geçerli olacağına personel karar verir. Belgenin görüntüsü bilgisayardan ya da telefondan hiçbir yere gitmez ve saklanmaz: okuma tarayıcının içinde yapılır, kayda yalnızca bilgiler ve "kimlikten okundu" işareti yazılır. Online check-in'de misafirin eklediği pasaport fotoğrafı da aynı yolla okunur ve misafirin yazdıklarıyla karşılaştırılır.],
   rakam: (("1–5 sn", "okuma, cihazda"), ("0 görüntü", "saklanmaz, gönderilmez"), ("Sağlama", "her alanın kontrol hanesi"), ("Pasaport + TC kimlik", "makine okunur satır")),
   adimlar: (("Kimlik tara", "kamera · dosya · online belge"), ("Okuma", "cihazda, birkaç saniye"), ("Doğrulama", "kontrol haneleri"), ("Karşılaştırma", "kayıttaki · belgedeki"), ("Forma yaz", "personel seçer"), ("Giriş", "kimlikten okundu")),
   akis-aciklama: [Pasaportun fotoğraflı sayfasındaki ve yeni TC kimlik kartının arka yüzündeki "<<<" dolgulu satırlar (makine okunur satır, MRZ) uluslararası standarttır; her önemli alanın sonunda bir kontrol hanesi bulunur. Okuyucu bu haneleri hesaplar: belge numarası, doğum tarihi ya da son kullanma tarihi yanlış okunduysa okuma kabul edilmez. Sunucu aynı denetimi bir kez daha yapar; okunan bilgi elle değiştirilmişse "kimlikten okundu" işareti verilmez.],
@@ -21,7 +21,7 @@
   ),
   baglantilar: (
     "*Check-in / check-out (6):* kimlik alanları, refakatçiler ve kimlik politikası; okuma girişle aynı işlemde kayda geçer.",
-    "*Misafir portalı ve online check-in (53):* misafirin yüklediği belge fotoğrafı okuyucunun kaynağı; karşılaştırma inceleme penceresinde.",
+    "*Misafir portalı ve online check-in (53):* misafirin eklediği pasaport fotoğrafı okuyucunun kaynağı; karşılaştırma inceleme penceresinde.",
     "*CRM / misafir kartı (22):* kartın kimliği, \"kimlikten okundu\" işareti, birleştirmede işaret kalan kimlikle gider.",
     "*Kiosk (73):* misafirin kendisinin okutması aynı bileşenle.",
   ),

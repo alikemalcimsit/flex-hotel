@@ -1,3 +1,4 @@
+import { SSO_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
 import { Badge, Button, Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
 import { formatDateTime } from '../lib/format.js';
@@ -9,7 +10,7 @@ const HANDHELD = /iPhone|iPad|Android/;
  * Açık oturumlar: cihaz, adres, son görülme. Kişinin kendi listesi (Hesabım) ve yöneticinin gördüğü liste aynı.
  *
  * @param {{
- *   items: Array<{ id: string, device: string | null, ip: string | null, hotelName: string, createdAt: string, lastSeenAt: string, isCurrent: boolean }>,
+ *   items: Array<{ id: string, device: string | null, ip: string | null, hotelName: string, ssoProvider: 'GOOGLE' | 'MICROSOFT' | null, createdAt: string, lastSeenAt: string, isCurrent: boolean }>,
  *   total: number,
  *   onClose?: (session: { id: string }) => void,
  *   closingId?: string | null,
@@ -32,7 +33,7 @@ export function SessionList({ items, total, onClose, closingId = null }) {
                 {session.isCurrent && <Badge tone="success">{t('auth.sessions.current')}</Badge>}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">
-                {[session.hotelName, session.ip].filter(Boolean).join(' · ')}
+                {[session.hotelName, session.ip, session.ssoProvider && t('auth.sso.sessionVia', { provider: SSO_PROVIDER_LABELS[session.ssoProvider] })].filter(Boolean).join(' · ')}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">
                 {t(session.isCurrent ? 'auth.sessions.timesCurrent' : 'auth.sessions.times', {

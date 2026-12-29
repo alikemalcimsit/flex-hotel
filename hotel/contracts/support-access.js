@@ -44,6 +44,7 @@ export const SUPPORT_HIDDEN_PERMISSIONS = Object.freeze([
   PERMISSIONS.KBS_VIEW,
   PERMISSIONS.CHAIN_VIEW,
   PERMISSIONS.AUDIT_VIEW,
+  PERMISSIONS.PRIVACY_VIEW,
 ]);
 
 /** Yalnız okuma açtığı halde adı `.view` ile bitmeyen izinler. */

@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader.jsx';
 import { PasswordInput } from '../../components/PasswordInput.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SessionList } from '../../components/SessionList.jsx';
+import { SsoIdentityList } from '../../components/SsoIdentityList.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
@@ -28,6 +29,11 @@ export function MyAccountPage() {
           <TwoFactorCard twoFactor={query.data.twoFactor} />
           <SessionsCard />
           <PasswordCard security={query.data} />
+          {query.data.ssoIdentities.length > 0 && (
+            <Card title={t('auth.sso.title')} description={t('auth.sso.accountDescription')}>
+              <SsoIdentityList items={query.data.ssoIdentities} />
+            </Card>
+          )}
         </div>
       ) : (
         <QueryFallback query={query} errorTitle={t('auth.account.loadFailed')} />

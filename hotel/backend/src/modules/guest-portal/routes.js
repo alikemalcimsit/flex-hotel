@@ -5,6 +5,7 @@ import {
   guestPortalReservationParamSchema,
   guestPortalSettingsSchema,
   guestPortalTokenSchema,
+  guestPrivacyRequestSchema,
   onlineCheckinApproveSchema,
   onlineCheckinDocumentOcrSchema,
   onlineCheckinDocumentStaffParamSchema,
@@ -23,12 +24,13 @@ import * as invites from './invites.js';
 import * as links from './links.js';
 import * as guest from './public.js';
 import { portalPayment } from '../payment-gateway/integrations.js';
+import * as privacy from '../privacy/requests.js';
 import * as service from './service.js';
 
 /**
  * Misafir portalı ve online check-in — personel route'ları (modül 53), `/guest-portal` altında.
  *
- * - `guest_portal.view`: online check-in listesi / ayrıntısı, belge fotoğrafları, imza, portal bağlantısı, ayarlar.
+ * - `guest_portal.view`: online check-in listesi / ayrıntısı, pasaport fotoğrafları, imza, portal bağlantısı, ayarlar.
  * - `guest_portal.manage`: onay / düzeltme isteği, bağlantı ver / yenile / iptal, daveti gönder.
  * - `guest_portal.setup`: ayarlar.
  *
@@ -108,6 +110,11 @@ export async function publicGuestPortalRoutes(app) {
   app.get('/:token/requests', { ...limited(GUEST_LIMITS.read), schema: params }, async (req) => ok(await guest.portalRequests(req.params.token)));
   app.post('/:token/requests', { ...limited(GUEST_LIMITS.write), schema: { ...params, body: guestPortalRequestSchema } }, async (req, reply) =>
     reply.status(201).send(ok(await guest.createPortalRequest(req.params.token, req.body))),
+  );
+  // KVKK başvurusu (modül 71): bilgi, silme, düzeltme, itiraz.
+  app.get('/:token/privacy-requests', { ...limited(GUEST_LIMITS.read), schema: params }, async (req) => ok(await privacy.portalRequests(req.params.token)));
+  app.post('/:token/privacy-requests', { ...limited(GUEST_LIMITS.write), schema: { ...params, body: guestPrivacyRequestSchema } }, async (req, reply) =>
+    reply.code(201).send(ok(await privacy.createPortalRequest(req.params.token, req.body))),
   );
   app.post('/:token/room-service', { ...limited(GUEST_LIMITS.write), schema: params }, async (req) => ok(await guest.portalRoomService(req.params.token)));
   // Sanal POS (50): açık bakiye için ödeme sayfası.

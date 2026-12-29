@@ -189,5 +189,7 @@ export const securityPolicySchema = z.object({
     .int('Uzunluk tam sayı olmalı')
     .min(MIN_PASSWORD_LENGTH, `En az ${MIN_PASSWORD_LENGTH} olmalı`)
     .max(MAX_MIN_PASSWORD_LENGTH, `En fazla ${MAX_MIN_PASSWORD_LENGTH} olabilir`),
+  /** Toplu kişisel veri dosyasını indirmek için ikinci bir yetkilinin onayı. */
+  exportApproval: z.boolean({ error: 'Dosya onayı seçimi zorunlu' }),
   expectedUpdatedAt: expectedUpdatedAt.nullable(),
 });

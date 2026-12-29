@@ -23,6 +23,13 @@ Sorun giderirken üç ekranı yanınızda tutun:
 - **Bağlantı "artık çalışmıyor" diyorsa:** süresi dolmuş, daha önce kullanılmış ya da arada şifreniz değişmiştir. Aynı ekrandan yenisini isteyin.
 - **Posta hiç gelmiyorsa:** istenmeyen klasörüne bakın, sonra yöneticinizden Ayarlar → Kullanıcılar'dan yeni şifre isteyin. Kimseye posta gitmiyorsa sunucuda `PLATFORM_SMTP_URL` ve `PLATFORM_MAIL_FROM` ayarlı değildir.
 
+### Google / Microsoft ile giremiyorum
+
+- **"… ile girilemiyor":** otelinizde bu yol kapalıdır ya da panelde o e-postayla aktif bir kullanıcı yoktur. Yönetici Ayarlar → Güvenlik'ten açar, Kullanıcılar'da e-postanızı kontrol eder. Birkaç otelde çalışıyorsanız hepsinde açık olmalıdır.
+- **"Daha önce başka bir hesapla girmiş":** adresiniz aynı ama hesap yenidir (yeniden açılmış ya da başkasına verilmiş). Yönetici Ayarlar → Kullanıcılar → **Güvenlik** penceresinden **Eşleşmeyi kaldır** der.
+- **"Bu giriş artık geçerli değil":** seçim 10 dakikadan uzun sürmüş ya da başka sekmede başlamıştır. Giriş ekranından yeniden başlayın.
+- **"Yanıt vermiyor":** Google ya da Microsoft'a ulaşılamıyor. Şifrenizle girin. Uzun sürüyorsa sunucudaki uygulama kaydının gizli anahtarı eskimiş olabilir (`SSO_*_CLIENT_SECRET`); sebep sunucu günlüğünde yazar.
+
 ### Oturum düştü / sürekli giriş ekranına atıyor
 
 - **Belirti:** sayfa yenilenince giriş ekranı; istekler 401.
@@ -487,7 +494,11 @@ Link ayrıntısını açın (**Sanal POS → İşlemler** → satır, `/sanal-po
 
 **Biri hesabıma girmeye çalışmış olabilir mi?** Ayarlar → Güvenlik olayları. Girişler ve şifreler süzgecinde hatalı denemeleri, başarılı girişleri ve hangi cihazdan yapıldıklarını görürsünüz.
 
-**Sildiğim kayıt nerede?** Hiçbir para kaydı silinmez; iptal **ters kayıttır** ve üstü çizili görünür. Tanımlar (menü ürünü, kategori, alan, hizmet) silinmez, **pasife alınır**. Demo verisi dışında silme yoktur.
+**Misafir "verimi silin" dedi, ne yapacağım?** Yazılı isteyin (e-posta, dilekçe ya da portalındaki **Kişisel verilerim**). Misafir kartında **KVKK başvurusu ekle**'ye basın; pencere sizi adım adım götürür. Cevap için 30 gününüz var.
+
+**Dosya indirirken neden şifre ya da onay istiyor?** Dosyada kişisel bilgi (maaş, IBAN, kimlik) var. Şifre her zaman sorulur; onay ise yalnız Ayarlar → Güvenlik'te açıksa. Sebep yazıp onay isteyin; onaylanınca zil çalar, dosyayı 24 saat içinde indirin.
+
+**Sildiğim kayıt nerede?** Hiçbir para kaydı silinmez; iptal **ters kayıttır** ve üstü çizili görünür. Tanımlar (menü ürünü, kategori, alan, hizmet) silinmez, **pasife alınır**. Kişisel veri bunun dışındadır: KVKK sayfasından silinen ya da süresi dolan misafir bilgisi geri gelmez.
 
 **İki kişi aynı anda aynı şeyi yaparsa?** Satır kilidi + sürüm damgası: biri kazanır, diğeri "başkası değiştirdi" ya da "zaten karara bağlandı" (409) görür. Son oda, aynı adisyon, aynı görev, aynı onay, aynı sayım satırı — hepsi testli.
 
@@ -616,7 +627,7 @@ Durum sözlüğü: **Tamam** = görev listesindeki maddelerin tümü işaretli v
 
 ### FLEXAI 2.0 (69–104)
 
-Göç sihirbazı, çevrimdışı ön büro, lisans / paketler, iki adımlı giriş, oturum yönetimi, süreli destek erişimi ve güvenlik olayları **hazır**; gerisi **planlı**, kodu yok. Başlıklar: 69–74 sağlam zemin (göç sihirbazı, kesintisiz çalışma, güvenlik / 2FA / SSO, gözlem ve lisans, mobil temel, yazarkasa / e-Adisyon); 75–79 sahip ve okul (patron uygulaması, personel mobil, Akademi, staj ağı, uygulama içi yardım); 80–84 lüks misafir deneyimi (misafir tanıma, servis kurtarma, concierge masası, upsell, ödeme güvencesi / hediye çeki); 85–89 otonom operasyon (otomasyon stüdyosu, işlem yapan asistan + MCP, gece müdürü ajanı, işgücü planlama, akıllı oda / enerji); 90–93 gelir ve kârlılık (no-show tahmini, rakip fiyat, kontrat kârlılığı, USALI); 94–97 uyum ve finans otomasyonu (uyum merkezi, gelen e-belge, dış muhasebe aktarımı — Logo / Mikro / Netsis / Luca, banka mutabakatı); 98–101 resort ve dağıtım (tur operatörü, tesis rezervasyonu, acente B2B portalı, sesli santral); 102–104 kalite, sürdürülebilirlik, anonim pazar karşılaştırması. Mevcut modüllerde bunlara yer bırakılmıştır (ör. fiyat önerisinin yapılandırılmış girdileri, gün kapanışı olayı, portalın sayfa kaydı).
+Göç sihirbazı, çevrimdışı ön büro, lisans / paketler, iki adımlı giriş, Google / Microsoft ile giriş, oturum yönetimi, süreli destek erişimi, güvenlik olayları ve KVKK araçları **hazır**; gerisi **planlı**, kodu yok. Başlıklar: 69–74 sağlam zemin (göç sihirbazı, kesintisiz çalışma, güvenlik / 2FA / SSO, gözlem ve lisans, mobil temel, yazarkasa / e-Adisyon); 75–79 sahip ve okul (patron uygulaması, personel mobil, Akademi, staj ağı, uygulama içi yardım); 80–84 lüks misafir deneyimi (misafir tanıma, servis kurtarma, concierge masası, upsell, ödeme güvencesi / hediye çeki); 85–89 otonom operasyon (otomasyon stüdyosu, işlem yapan asistan + MCP, gece müdürü ajanı, işgücü planlama, akıllı oda / enerji); 90–93 gelir ve kârlılık (no-show tahmini, rakip fiyat, kontrat kârlılığı, USALI); 94–97 uyum ve finans otomasyonu (uyum merkezi, gelen e-belge, dış muhasebe aktarımı — Logo / Mikro / Netsis / Luca, banka mutabakatı); 98–101 resort ve dağıtım (tur operatörü, tesis rezervasyonu, acente B2B portalı, sesli santral); 102–104 kalite, sürdürülebilirlik, anonim pazar karşılaştırması. Mevcut modüllerde bunlara yer bırakılmıştır (ör. fiyat önerisinin yapılandırılmış girdileri, gün kapanışı olayı, portalın sayfa kaydı).
 
 ### Özet sayılar
 

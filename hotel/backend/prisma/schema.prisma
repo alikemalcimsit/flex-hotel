@@ -329,6 +329,8 @@ enum StaffAlertKind {
   LICENSE
   /// Modül 71: destek erişimi isteği, şüpheli giriş, toplu veri indirme (kullanıcı yöneticisine).
   SECURITY
+  /// Modül 71: yeni KVKK başvurusu, cevap süresi yaklaşan / geçen başvuru.
+  PRIVACY
 }
 
 /// Rezervasyon fiyatının kaynağı (modül 4): sistem hesabı ya da yetkili
@@ -867,6 +869,10 @@ model Hotel {
   refreshTokens          RefreshToken[]
   userSessions           UserSession[]
   securityPolicy         HotelSecurityPolicy?
+  sso                    HotelSso?
+  privacyPolicy            HotelPrivacyPolicy?
+  privacyRequests          PrivacyRequest[]
+  erasureRecords           DataErasureRecord[]
   supportAccess          SupportAccess[]
   rolePermissions        RolePermission[]
   aiSettings             AiSettings?
@@ -1148,6 +1154,7 @@ model User {
   twoFactor     UserTwoFactor?
   recoveryCodes UserRecoveryCode[]
   passwordResets PasswordReset[]
+  ssoIdentities UserSsoIdentity[]
   hotels        UserHotel[]
 
   assignedConversations Conversation[]   @relation("ConversationAssignee")
@@ -1216,6 +1223,8 @@ model UserSession {
   revokedAt     DateTime?
   revokedReason SessionRevokeReason?
   revokedBy     String?
+  /// Oturum kurumsal hesapla açıldıysa sağlayıcı; şifreyle açıldıysa boş.
+  ssoProvider   SsoProvider?
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   hotel         Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
@@ -1224,6 +1233,44 @@ model UserSession {
   @@index([userId, revokedAt, lastSeenAt])
   @@index([hotelId])
   @@index([expiresAt])
+}
+
+enum SsoProvider {
+  GOOGLE
+  MICROSOFT
+}
+
+/// Otelin kurumsal giriş ayarı (modül 71). Microsoft için şirketin alan adından bulunan kurum kimliği saklanır: başka bir kurumun
+/// yöneticisi aynı e-postayı kendi hesabına yazıp giremesin.
+model HotelSso {
+  hotelId           String   @id
+  googleEnabled     Boolean  @default(false)
+  microsoftDomain   String?
+  microsoftTenantId String?
+  /// Kurumsal hesabın kendi doğrulaması yeterli: telefondaki kod ayrıca sorulmaz.
+  trusted           Boolean  @default(false)
+  updatedBy         String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+}
+
+/// Kişinin ilk girişte eşleşen kurumsal hesabı. `subject` sağlayıcının değişmeyen kimliğidir: işten ayrılanın e-postası sonradan
+/// başkasına verilirse yeni kişi eski hesaba giremez.
+model UserSsoIdentity {
+  id          String      @id @default(uuid())
+  userId      String
+  provider    SsoProvider
+  subject     String
+  email       String
+  lastLoginAt DateTime
+  createdAt   DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@unique([provider, subject])
 }
 
 /// İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer.
@@ -1288,6 +1335,8 @@ model HotelSecurityPolicy {
   twoFactorRoles     UserRole[]
   twoFactorGraceDays Int        @default(14)
   minPasswordLength  Int        @default(8)
+  /// Toplu kişisel veri dosyası (bordro, cari, acente primi) ikinci bir yetkilinin onayıyla iner.
+  exportApproval     Boolean    @default(false)
   updatedBy          String?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
@@ -1961,6 +2010,9 @@ model Guest {
   isContactPerson Boolean     @default(false)
   company       String?
   jobTitle      String?
+  /// Verisi silindi (KVKK, modül 71): `LIMITED` yalnız yasal kayıt kaldı, `ERASED` hepsi silindi.
+  privacyState GuestPrivacyState?
+  privacyAt    DateTime?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   deletedAt   DateTime?
@@ -1992,6 +2044,7 @@ model Guest {
   timeshareOwner    TimeshareOwner?
   /// Klinikte (modül 68) hasta kartı.
   clinicPatient     ClinicPatient?
+  privacyRequests   PrivacyRequest[]
 
   @@index([phone])
   @@index([email])
@@ -2537,6 +2590,8 @@ model ReservationGuest {
   guest       Guest       @relation(fields: [guestId], references: [id])
 
   @@unique([reservationId, guestId])
+  /// Misafirin refakatçi olduğu konaklamalar (kart geçmişi, saklama süresi).
+  @@index([hotelId, guestId])
 }
 
 // Modül 28: oda tipi × pansiyon × tarih aralığında sabit gecelik fiyat. Sezon
@@ -8378,6 +8433,8 @@ model GuestPortalSettings {
   checkinOpenDays       Int      @default(7)
   /// Belge fotoğrafları çıkıştan (gelmeyen / iptalde giriş gününden) kaç gün sonra silinir (KVKK).
   documentRetentionDays Int      @default(7)
+  /// Misafire pasaport fotoğrafı ekleme seçeneği (isteğe bağlı; kimlik kartının fotoğrafı hiç alınmaz).
+  askPassportPhoto      Boolean  @default(true)
   /// Davet bağlantısının tabanı ("https://hotel.flexai.tr"); boşsa otomatik davet gönderilmez.
   publicBaseUrl         String?
   /// Misafire gösterilen metinler: { tr: { welcome, houseRules, privacyNotice }, en: …, de: …, ru: … }.
@@ -8459,6 +8516,7 @@ model OnlineCheckin {
 
   @@index([hotelId, arrivalDate, submittedAt, id])
   @@index([hotelId, status, arrivalDate, submittedAt, id])
+  @@index([documentsPurgedAt, arrivalDate])
   @@index([searchText(ops: raw("gin_trgm_ops"))], map: "OnlineCheckin_searchText_trgm_idx", type: Gin)
 }
 
@@ -12607,4 +12665,125 @@ enum AccountingExportStatus {
 enum AccountingExportTrigger {
   MANUAL
   AUTO
+}
+
+/// ───────────── Kişisel veriler (KVKK, modül 71) ─────────────
+
+enum GuestPrivacyState {
+  LIMITED
+  ERASED
+}
+
+enum PrivacyRequestKind {
+  ACCESS
+  ERASE
+  CORRECT
+  OBJECT
+}
+
+enum PrivacyRequestChannel {
+  PORTAL
+  EMAIL
+  LETTER
+  KEP
+  IN_PERSON
+}
+
+enum PrivacyRequestStatus {
+  OPEN
+  ANSWERED
+  REJECTED
+  WITHDRAWN
+}
+
+enum DataErasureTrigger {
+  SCHEDULE
+  REQUEST
+}
+
+/// Otelin saklama süreleri. Otomatik silme, yönetici neyin silineceğini görüp açana kadar kapalıdır.
+model HotelPrivacyPolicy {
+  hotelId       String    @id
+  autoErase     Boolean   @default(false)
+  /// { grup: ay }; yazılmayan grup varsayılan süreyle.
+  retention     Json      @default("{}")
+  /// Gecelik silmenin tamamlandığı son otel günü.
+  lastRunOn     DateTime? @db.Date
+  /// Süreç başına tek tur: üstlenen sürecin kirası.
+  runLeaseUntil DateTime?
+  updatedBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+}
+
+/// Kişinin başvurusu: bilgi, silme, düzeltme, itiraz. 30 günde cevaplanır.
+model PrivacyRequest {
+  id         String                @id @default(uuid())
+  hotelId    String
+  reference  String
+  kind       PrivacyRequestKind
+  channel    PrivacyRequestChannel
+  status     PrivacyRequestStatus  @default(OPEN)
+  name       String
+  /// Cevabın gideceği adres (e-posta ya da posta adresi).
+  contact    String
+  message    String
+  language   String                @default("tr")
+  guestId    String?
+  receivedOn DateTime              @db.Date
+  dueOn      DateTime              @db.Date
+  /// Başvuranın kimliğini kim, nasıl doğruladı.
+  verifiedAt DateTime?
+  verifiedBy String?
+  verifyNote String?
+  /// Silme yapıldıysa kapsamı (`LIMITED` / `FULL`).
+  eraseLevel String?
+  erasedAt   DateTime?
+  erasedBy   String?
+  answer     String?
+  answeredAt DateTime?
+  answeredBy String?
+  /// Zile düşen son uyarı: 0 yok, 1 az kaldı, 2 süresi geçti.
+  warned     Int                   @default(0)
+  createdBy  String
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+
+  hotel   Hotel               @relation(fields: [hotelId], references: [id])
+  guest   Guest?              @relation(fields: [guestId], references: [id], onDelete: Restrict)
+  records DataErasureRecord[]
+
+  @@unique([hotelId, reference])
+  @@index([hotelId, status, dueOn, id])
+  @@index([hotelId, status, answeredAt, id])
+  @@index([guestId])
+}
+
+/// Silme tutanağı: ne zaman, hangi gruptan, kaç kayıt. Silinen verinin kendisi yazılmaz. En az 3 yıl saklanır (sistem silmez).
+model DataErasureRecord {
+  id          String             @id @default(uuid())
+  hotelId     String
+  trigger     DataErasureTrigger
+  requestId   String?
+  /// Saklama grubu (`RETENTION_RULES`) ya da başvuruda `GUEST_CARD`.
+  category    String
+  action      String
+  /// Bu günden önceki kayıtlar silindi (gecelik işte).
+  cutoff      DateTime?          @db.Date
+  runOn       DateTime           @db.Date
+  records     Int
+  /// Tablo → kayıt sayısı.
+  details     Json               @default("{}")
+  /// Başvuruyla silmede o anki tablo: { kept: [{ key, until }], sharedWith }. Cevabın dayanağı; kişinin adı yazılmaz.
+  outcome     Json?
+  performedBy String
+  performedAt DateTime           @default(now())
+
+  hotel   Hotel           @relation(fields: [hotelId], references: [id])
+  request PrivacyRequest? @relation(fields: [requestId], references: [id], onDelete: Restrict)
+
+  @@index([hotelId, performedAt, id])
+  @@index([requestId])
 }

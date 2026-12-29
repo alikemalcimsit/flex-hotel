@@ -16,6 +16,7 @@ const CLOCK_TICK_MS = 30_000;
 
 const KIND_ICONS = Object.freeze({
   SECURITY: 'lock',
+  PRIVACY: 'lock',
   GUEST_MESSAGE: 'message',
   URGENT_REQUEST: 'alertTriangle',
   OVERDUE_REQUEST: 'clock',

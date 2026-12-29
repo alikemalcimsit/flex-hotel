@@ -48,6 +48,8 @@ export async function resetAliDemo(tx, hotelId, actor) {
   const demoGuests = `SELECT "id" FROM "Guest" WHERE "hotelId" = $1 AND 'demo' = ANY("tags")`;
   await run(`DELETE FROM "GuestPreference" WHERE "hotelId" = $1 AND "guestId" IN (${demoGuests}) AND $2 = $2`);
   await run(`DELETE FROM "GuestNote" WHERE "hotelId" = $1 AND "guestId" IN (${demoGuests}) AND $2 = $2`);
+  // 71: demo misafire bağlı KVKK başvurusu misafire kısıtlı bağlı; başvuru kalır, bağ çözülür.
+  await run(`UPDATE "PrivacyRequest" SET "guestId" = NULL WHERE "hotelId" = $1 AND "guestId" IN (${demoGuests}) AND $2 = $2`);
   // 36: demo aktörünün fırsatları (aramalar ve teklifler fırsatla gider).
   await run(`DELETE FROM "Lead" WHERE "hotelId" = $1 AND "createdBy" = $2`);
   // 20: demo aktörünün arıza kayıtları (fotoğraflarıyla).

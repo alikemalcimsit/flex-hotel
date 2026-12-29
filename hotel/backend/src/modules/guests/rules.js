@@ -12,6 +12,8 @@ export const GUEST_REASSIGN_MODELS = Object.freeze([
   'guestPreference', 'guestNote', 'lead', 'surveyInvitation', 'surveyResponse', 'spaAppointment', 'kbsNotification',
   // Kira sözleşmesi (modül 64): kiracı birleştirilince sözleşmeleri kalan karta geçer.
   'lease',
+  // KVKK başvurusu (modül 71).
+  'privacyRequest',
   // Müşteri hesabı (paket B): karta bağlı hesap kalan karta geçer.
   'houseAccount',
 ]);

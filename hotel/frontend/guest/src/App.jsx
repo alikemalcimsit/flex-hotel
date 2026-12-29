@@ -8,6 +8,7 @@ import { CheckInPage } from './pages/CheckInPage.jsx';
 import { FolioPage } from './pages/FolioPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { MenuPage } from './pages/MenuPage.jsx';
+import { MyDataPage } from './pages/MyDataPage.jsx';
 import { OrderPage } from './pages/OrderPage.jsx';
 import { OrderTrackPage } from './pages/OrderTrackPage.jsx';
 import { PayPage } from './pages/PayPage.jsx';
@@ -26,6 +27,8 @@ export const PORTAL_PAGES = Object.freeze([
   { key: 'checkin', path: 'check-in', label: 'nav.checkin', icon: 'user', visible: (overview) => overview.features.checkin, Component: CheckInPage },
   { key: 'folio', path: 'folyo', label: 'nav.folio', icon: 'wallet', visible: (overview) => overview.features.folio, Component: FolioPage },
   { key: 'requests', path: 'istek', label: 'nav.requests', icon: 'bell', visible: (overview) => overview.features.requests, Component: RequestsPage },
+  // Kişisel verilerim (KVKK, modül 71): alt menüde yer kaplamaz, ana sayfanın altından açılır.
+  { key: 'mydata', path: 'verilerim', label: 'mydata.title', icon: 'lock', visible: () => false, Component: MyDataPage },
   // Spa (modül 57): randevu ve ders kaydı; otel spa ayarında portalı açtıysa.
   { key: 'spa', path: 'spa', label: 'nav.spa', icon: 'sparkles', visible: (overview) => Boolean(overview.features.spa), Component: SpaPage },
 ]);

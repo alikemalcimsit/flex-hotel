@@ -25,7 +25,7 @@ const viewOptions = (t) => [
 ];
 
 /**
- * Online check-in'ler (modül 53): misafirin portaldan gönderdiği kimlik, belge fotoğrafı ve imza. Resepsiyon girişten
+ * Online check-in'ler (modül 53): misafirin portaldan gönderdiği kimlik bilgisi, varsa pasaport fotoğrafı ve imza. Resepsiyon girişten
  * önce inceler (onay ya da düzeltme isteği); misafir gelince giriş penceresi bu bilgilerle dolu açılır.
  */
 export function OnlineCheckinTab() {
@@ -80,7 +80,7 @@ export function OnlineCheckinTab() {
         row.documentsPurged ? (
           <span className="text-xs text-ink-muted">{t('guestPortal.dialog.purgedKvkk')}</span>
         ) : (
-          <span className="tabular-nums">{t('guestPortal.list.photos', { count: row.photoCount })}</span>
+          <span className="tabular-nums">{row.photoCount > 0 ? t('guestPortal.list.photos', { count: row.photoCount }) : '—'}</span>
         ),
     },
     { key: 'payment', header: t('guestPortal.list.payment'),

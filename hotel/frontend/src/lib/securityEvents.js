@@ -1,4 +1,8 @@
-import { ROLE_LABELS } from '@hotelos/hotel-contracts';
+import { ROLE_LABELS, SSO_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
+
+/** Girişin cümlesi: kurumsal hesap, telefondaki kod ya da yalnız şifre. */
+const loginKey = (detail) => (SSO_PROVIDER_LABELS[detail.method] ? 'loginSso' : detail.twoFactor ? 'loginTwoFactor' : 'login');
+const FAILED_KEYS = Object.freeze({ PASSWORD: 'loginFailed', TWO_FACTOR: 'loginFailedCode', SSO: 'loginFailedSso' });
 
 /**
  * Güvenlik olayını okunur cümleye çevirir (modül 71; saf, testte de yüklenir).
@@ -15,9 +19,9 @@ export function describeSecurityEvent(t, { name, person, actor, actorName, detai
 
   switch (name) {
     case 'security.login.succeeded':
-      return { title: text(detail.twoFactor ? 'loginTwoFactor' : 'login'), icon: 'check', tone: 'neutral' };
+      return { title: text(loginKey(detail), { provider: SSO_PROVIDER_LABELS[detail.method] }), icon: 'check', tone: 'neutral' };
     case 'security.login.failed':
-      return { title: text(detail.locked ? 'loginLocked' : detail.step === 'TWO_FACTOR' ? 'loginFailedCode' : 'loginFailed', { count: detail.failures }), icon: 'alertTriangle', tone: detail.locked ? 'danger' : 'warning' };
+      return { title: text(detail.locked ? 'loginLocked' : (FAILED_KEYS[detail.step] ?? 'loginFailed'), { count: detail.failures }), icon: 'alertTriangle', tone: detail.locked ? 'danger' : 'warning' };
     case 'security.session.revoked':
       return { title: text(`revoked.${detail.reason}`, { count: detail.sessions }), icon: 'logout', tone: detail.reason === 'TOKEN_REUSE' ? 'danger' : 'neutral' };
     case 'security.password.reset':
@@ -26,6 +30,12 @@ export function describeSecurityEvent(t, { name, person, actor, actorName, detai
       return { title: text(`twoFactor.${detail.change}`), icon: 'phone', tone: ['DISABLED', 'RESET', 'RECOVERY_CODE_USED'].includes(detail.change) ? 'warning' : 'neutral' };
     case 'security.policy.updated':
       return { title: text('policy', { roles: detail.twoFactorRoles.map(role).join(', ') || t('settings.events.noRole') }), icon: 'sliders', tone: 'neutral' };
+    case 'security.sso.updated':
+      return {
+        title: text(detail.providers.length === 0 ? 'ssoOff' : detail.trusted ? 'ssoTrusted' : 'sso', { providers: detail.providers.map((provider) => SSO_PROVIDER_LABELS[provider]).join(', ') }),
+        icon: 'key',
+        tone: 'warning',
+      };
     case 'security.permission.changed':
       return { title: text(`permission.${detail.change}`, { role: role(detail.role), previousRole: role(detail.previousRole) }), icon: 'users', tone: 'warning' };
     case 'security.data.exported':

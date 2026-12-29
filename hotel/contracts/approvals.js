@@ -38,6 +38,7 @@ export const APPROVAL_TYPES = Object.freeze([
   'LEAVE',
   'GATEWAY_REFUND',
   'MIGRATION_COMMIT',
+  'DATA_EXPORT',
   'OTHER',
 ]);
 
@@ -60,12 +61,13 @@ export const APPROVAL_TYPE_LABELS = Object.freeze({
   LEAVE: 'İzin talebi',
   GATEWAY_REFUND: 'Sanal POS iadesi (karta)',
   MIGRATION_COMMIT: 'Eski sistemden geçişi canlıya alma',
+  DATA_EXPORT: 'Kişisel veri dosyası indirme',
   OTHER: 'Diğer',
 });
 
 /**
  * Dört göz kuralı: bu türlerde isteyen kişi kendi isteğini **onaylayamaz**.
- * Hepsi paranın izini değiştirir: nakit alınmış bir harcamayı ya da ödemeyi
+ * Çoğu paranın izini değiştirir: nakit alınmış bir harcamayı ya da ödemeyi
  * iptal edip farkı cebe atmak, kendine iade yazmak klasik kasa açığıdır;
  * büyük ödemede yazım hatası (100.000 yerine 10.000) misafiri "ödendi" diye
  * çıkarır. İkinci bir yetkili görmeli. Reddetmek (isteği geri çekmek)
@@ -89,6 +91,8 @@ export const APPROVAL_SELF_DECISION_FORBIDDEN_TYPES = Object.freeze([
   'GATEWAY_REFUND',
   // Göçü canlıya alma (modül 69): aktarılan misafir / rezervasyon / tutar ikinci bir yetkilinin gözünden geçer.
   'MIGRATION_COMMIT',
+  // Toplu kişisel veri dosyası (modül 71): bordroyu, misafir listesini tek kişi tek başına dışarı çıkaramasın.
+  'DATA_EXPORT',
 ]);
 
 /**

@@ -119,6 +119,10 @@ export function HomePage() {
           </span>
         </section>
       )}
+
+      <Link to={`/p/${token}/verilerim`} className="inline-flex items-center gap-1.5 self-center text-xs font-semibold text-ink-muted underline underline-offset-4">
+        <Icon name="lock" className="size-3.5" /> {t('home.myData')}
+      </Link>
     </div>
   );
 }

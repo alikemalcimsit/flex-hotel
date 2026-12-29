@@ -13,7 +13,7 @@ import { PORTAL_SYSTEM_ACTOR } from './shared.js';
  * | İş                          | Sıklık | Neden |
  * |-----------------------------|--------|-------|
  * | Online check-in davetleri   | 30 dk  | Girişten N gün önce; gün dönünce yeni günün varışları sıraya girer |
- * | Belge fotoğraflarının silinmesi | 1 sa | KVKK: saklama süresi dolan kimlik fotoğrafı ve gönderime bağlanmamış yükleme |
+ * | Belge fotoğraflarının silinmesi | 1 sa | KVKK: saklama süresi dolan pasaport fotoğrafı ve formdaki kimlik no, gönderime bağlanmamış yükleme, kimlik kartı fotoğrafı |
  */
 const INVITE_INTERVAL_MS = 30 * 60_000;
 const PURGE_INTERVAL_MS = 60 * 60_000;
@@ -43,7 +43,7 @@ export function startGuestPortalJobs(logger) {
           for (let round = 0; round < MAX_PURGE_ROUNDS; round += 1) {
             const result = await purgeExpiredDocuments(new Date(), logger);
             purged += result.purged;
-            if (result.purged === 0) break;
+            if (result.purged === 0 && result.scrubbed === 0) break;
           }
           if (purged > 0) logger.info({ purged }, 'Saklama süresi dolan online check-in belgeleri silindi');
         }),

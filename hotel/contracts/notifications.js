@@ -476,14 +476,14 @@ export const DEFAULT_NOTIFICATION_TEMPLATES = Object.freeze([
     'CHECKIN_INVITE',
     'EMAIL',
     'Online check-in — {otelAdi}',
-    'Sayın {misafirAdi},\n\n{girisTarihi} tarihindeki konaklamanız için online check-in açıldı. Kimlik bilgilerinizi ve belgenizin fotoğrafını şimdiden gönderin; girişte beklemeden odanıza geçin.\n\nOnline check-in: {portalLinki}\n\nAynı bağlantıdan rezervasyonunuzu, konaklamanızda folyonuzu ve isteklerinizi görebilirsiniz. Bağlantı size özeldir; lütfen paylaşmayın.\n\nGiriş saati {girisSaati}. Sorularınız için: {otelTelefonu}\n{otelAdi}',
+    'Sayın {misafirAdi},\n\n{girisTarihi} tarihindeki konaklamanız için online check-in açıldı. Kimlik bilgilerinizi şimdiden gönderin; girişte beklemeden odanıza geçin.\n\nOnline check-in: {portalLinki}\n\nAynı bağlantıdan rezervasyonunuzu, konaklamanızda folyonuzu ve isteklerinizi görebilirsiniz. Bağlantı size özeldir; lütfen paylaşmayın.\n\nGiriş saati {girisSaati}. Sorularınız için: {otelTelefonu}\n{otelAdi}',
   ),
   tr('CHECKIN_INVITE', 'SMS', null, '{otelAdi} online check-in: {portalLinki}'),
   en(
     'CHECKIN_INVITE',
     'EMAIL',
     'Online check-in — {otelAdi}',
-    'Dear {misafirAdi},\n\nOnline check-in for your stay on {girisTarihi} is now open. Send your identity details and a photo of your document in advance and go straight to your room on arrival.\n\nOnline check-in: {portalLinki}\n\nThe same link shows your reservation and, during your stay, your bill and requests. The link is personal; please do not share it.\n\nCheck-in is from {girisSaati}. Questions: {otelTelefonu}\n{otelAdi}',
+    'Dear {misafirAdi},\n\nOnline check-in for your stay on {girisTarihi} is now open. Send your identity details in advance and go straight to your room on arrival.\n\nOnline check-in: {portalLinki}\n\nThe same link shows your reservation and, during your stay, your bill and requests. The link is personal; please do not share it.\n\nCheck-in is from {girisSaati}. Questions: {otelTelefonu}\n{otelAdi}',
   ),
   en('CHECKIN_INVITE', 'SMS', null, '{otelAdi} online check-in: {portalLinki}'),
   tr(
@@ -628,6 +628,7 @@ export const STAFF_ALERT_KINDS = Object.freeze([
   'CLINIC',
   'LICENSE',
   'SECURITY',
+  'PRIVACY',
 ]);
 
 export const STAFF_ALERT_KIND_LABELS = Object.freeze({
@@ -670,6 +671,7 @@ export const STAFF_ALERT_KIND_LABELS = Object.freeze({
   CLINIC: 'Klinik (kendiliğinden gelmedi işaretlenen randevular)',
   LICENSE: 'Paket ve lisans (deneme / abonelik bitiyor, askıya alındı)',
   SECURITY: 'Güvenlik (destek erişimi isteği, şüpheli giriş, toplu veri indirme)',
+  PRIVACY: 'KVKK başvurusu (yeni başvuru, cevap süresi)',
 });
 
 export const STAFF_ALERT_SEVERITIES = Object.freeze(['INFO', 'WARNING', 'CRITICAL']);

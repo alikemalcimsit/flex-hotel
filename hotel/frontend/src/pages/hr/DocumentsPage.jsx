@@ -111,7 +111,7 @@ export function DocumentsPage() {
       header: t('hr.documentDialog.file'),
       render: (row) =>
         row.hasFile ? (
-          <button type="button" className="block max-w-[12rem] text-left hover:underline" onClick={() => openHrDocument(row.id)}>
+          <button type="button" className="block max-w-[12rem] text-left hover:underline" onClick={() => openHrDocument(row.id, row.fileName)}>
             <span className="block truncate text-sm text-ink">{row.fileName}</span>
             <span className="block text-xs text-ink-muted">{sizeText(row.size)}</span>
           </button>
@@ -162,7 +162,7 @@ export function DocumentsPage() {
         rowActions={(row) => (
           <span className="inline-flex justify-end gap-1">
             {row.hasFile && (
-              <Button type="button" size="sm" variant="ghost" icon="eye" onClick={() => openHrDocument(row.id)}>
+              <Button type="button" size="sm" variant="ghost" icon="eye" onClick={() => openHrDocument(row.id, row.fileName)}>
                 {t('hr.documents.open')}
               </Button>
             )}

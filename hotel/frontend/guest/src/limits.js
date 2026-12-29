@@ -7,10 +7,14 @@ export const PHOTO_MAX_BYTES = 1_500_000;
 export const THUMB_MAX_EDGE = 320;
 export const THUMB_MAX_BYTES = 60_000;
 export const MAX_PHOTOS_PER_PERSON = 2;
+export const PHOTO_ID_TYPE = 'PASSPORT';
 export const SIGNATURE_MAX_BYTES = 200_000;
 export const PORTAL_LANGUAGES = Object.freeze(['tr', 'en', 'de', 'ru']);
 export const PAYMENT_PREFERENCES = Object.freeze(['CARD_AT_DESK', 'CASH_AT_DESK', 'PREPAID', 'COMPANY']);
 export const REQUEST_CATEGORIES = Object.freeze(['HOUSEKEEPING', 'AMENITY', 'MAINTENANCE', 'ROOM_SERVICE', 'WAKE_UP', 'TRANSPORT', 'INFORMATION', 'COMPLAINT', 'OTHER']);
+/** Kişisel veri başvurusu (KVKK, 71): türler ve açıklamanın en uzun hâli. */
+export const PRIVACY_REQUEST_KINDS = Object.freeze(['ACCESS', 'ERASE', 'CORRECT', 'OBJECT']);
+export const PRIVACY_MESSAGE_MAX = 2000;
 export const ID_TYPES = Object.freeze(['NATIONAL_ID', 'PASSPORT', 'OTHER']);
 /** Online paket sipariş (42'nin public sayfası): bir siparişte en fazla kalem, bir kalemde en fazla adet. */
 export const MAX_ONLINE_ORDER_LINES = 30;

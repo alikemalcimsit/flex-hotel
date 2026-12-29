@@ -77,6 +77,11 @@ export async function userRoutes(app) {
     data: await security.resetUserTwoFactor(request.hotelId, request.params.id, request.auth),
   }));
 
+  app.post('/:id/unlink-sso', { ...sensitive, schema: { params: idParamSchema } }, async (request) => ({
+    success: true,
+    data: await security.unlinkUserSso(request.hotelId, request.params.id, request.auth),
+  }));
+
   app.post('/:id/unlock', { ...manage, schema: { params: idParamSchema } }, async (request) => ({
     success: true,
     data: await security.unlockUser(request.hotelId, request.params.id, request.auth),

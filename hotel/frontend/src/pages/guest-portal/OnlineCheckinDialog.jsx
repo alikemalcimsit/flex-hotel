@@ -24,7 +24,7 @@ import { CheckInDialog } from '../front-desk/CheckInDialog.jsx';
 const countryName = (code) => COUNTRY_OPTIONS.find((option) => option.value === code)?.label ?? code ?? '—';
 
 /**
- * Online check-in'in incelenmesi (modül 53): kişiler ve belge fotoğrafları, imza, onaylar. Resepsiyon belgeyi
+ * Online check-in'in incelenmesi (modül 53): kişiler, varsa pasaport fotoğrafı, imza, onaylar. Resepsiyon belgeyi
  * görüp onaylar ya da misafire gidecek sebeple düzeltme ister; giriş günü geldiyse giriş penceresi buradan açılır
  * (bilgiler dolu). Belgeler otelin saklama süresi sonunda silinir.
  *
@@ -172,6 +172,8 @@ export function OnlineCheckinDialog({ onlineCheckinId, onClose }) {
             </div>
           )}
 
+          {['SUBMITTED', 'APPROVED'].includes(detail.status) && !detail.documentsPurgedAt && <Alert tone="info">{t('guestPortal.dialog.checkAtDesk')}</Alert>}
+
           {people.map((person, index) => (
             <PersonCard key={index} person={person} index={index} detail={detail} onZoom={setZoom} onRead={canManage ? readDocument : null} readingId={readingId} busy={readAllBusy} />
           ))}
@@ -189,6 +191,7 @@ export function OnlineCheckinDialog({ onlineCheckinId, onClose }) {
               {t(detail.consents.marketing ? 'guestPortal.dialog.consentsWantsMarketing' : 'guestPortal.dialog.consentsNoMarketing', {
                 date: formatDateTime(detail.consents.privacyAt),
               })}
+              {detail.consents.documentPhotosAt ? ` · ${t('guestPortal.dialog.consentsPhotos')}` : ''}
             </Row>
             {detail.note && <Row label={t('guestPortal.dialog.guestNote')}>{detail.note}</Row>}
           </dl>
@@ -240,7 +243,7 @@ function Row({ label, children }) {
   );
 }
 
-/** Kişinin kimliği ve belge fotoğrafları (okuma sonucuyla). */
+/** Kişinin kimliği ve varsa pasaport fotoğrafı (okuma sonucuyla). */
 function PersonCard({ person, index, detail, onZoom, onRead, readingId, busy }) {
   const t = useT();
   const photos = detail.documents.filter((doc) => doc.person === index);

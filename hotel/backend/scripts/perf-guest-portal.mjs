@@ -142,7 +142,7 @@ if (arrivingLink) {
   const token = portalToken(arrivingLink);
   await measure('Misafir: online check-in formu', () => as(() => guest.checkinForm(token)));
   const [full, thumb, signature] = await Promise.all(['ornek-belge.jpg', 'ornek-belge-kucuk.jpg', 'ornek-imza.png'].map((name) => readFile(path.join(import.meta.dirname, 'assets', name))));
-  const photo = { contentType: 'image/jpeg', image: full.toString('base64'), thumbnail: thumb.toString('base64') };
+  const photo = { idType: 'PASSPORT', contentType: 'image/jpeg', image: full.toString('base64'), thumbnail: thumb.toString('base64') };
   const ids = [];
   await measure('Misafir: belge fotoğrafı yükleme', async () => ids.push((await as(() => documents.uploadDocumentPhoto(token, photo))).id), 3);
   const body = {

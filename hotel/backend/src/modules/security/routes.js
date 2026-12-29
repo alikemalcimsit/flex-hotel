@@ -1,23 +1,28 @@
-import { securityEventsQuerySchema, securityPolicySchema, supportAccessListQuerySchema, supportAccessLogQuerySchema, supportAccessParamSchema } from '@hotelos/hotel-contracts';
+import { exportApprovalRequestSchema, securityEventsQuerySchema, securityPolicySchema, ssoSettingsSchema, supportAccessListQuerySchema, supportAccessLogQuerySchema, supportAccessParamSchema } from '@hotelos/hotel-contracts';
 import { ForbiddenError } from '../../lib/errors.js';
-import { PERMISSIONS, markAuthGuard, requirePermission } from '../../lib/permissions.js';
+import { PERMISSIONS, markAuthGuard, requireAnyPermission, requirePermission } from '../../lib/permissions.js';
 import { requireRecentAuth } from '../../lib/sessions.js';
 import { withHotelContext } from '../../lib/tenant.js';
 import { listSecurityEvents } from './events.js';
+import { requestExportApproval } from './export-approval.js';
 import * as policy from './policy.js';
+import { getSsoSettings, saveSsoSettings } from './sso-settings.js';
 import * as support from './support-access.js';
 
-/** Otelin verisini dışarıya açan kararı yalnız yönetici verir; rol izinleri değiştirilerek başkasına geçirilemez. */
-const requireAdmin = markAuthGuard(async function adminGuard(request) {
-  if (request.auth?.role !== 'ADMIN') throw new ForbiddenError('Destek erişimini yalnız yönetici onaylayabilir');
-});
+/** Hesaplara başka yoldan girmeyi açan kararı yalnız yönetici verir; rol izinleri değiştirilerek başkasına geçirilemez. */
+const requireAdmin = (message) =>
+  markAuthGuard(async function adminGuard(request) {
+    if (request.auth?.role !== 'ADMIN') throw new ForbiddenError(message);
+  });
 
 /**
  * Otelin güvenliği (modül 71): kural, güvenlik olayları, destek erişimi. Kişinin kendi güvenliği `/auth` altında, başkasınınki
  * `/users/:id` altındadır.
  *
  * - `GET|PUT /policy`
+ * - `GET|PUT /sso` — Google / Microsoft hesabıyla giriş (değiştirmek: yönetici + şifre)
  * - `GET /events` — giriş, iki adımlı giriş, yetki, dosya indirme, destek erişimi
+ * - `POST /export-approvals` — toplu kişisel veri dosyası için ikinci yetkilinin onayını ister
  * - `GET /support-access`, `GET /support-access/open`, `GET /support-access/:accessId/log`
  * - `POST /support-access/:accessId/approve` (yönetici + şifre), `/deny`, `/end` (şifresiz: kesmek hızlı olmalı)
  *
@@ -36,10 +41,25 @@ export async function securityRoutes(app) {
     async (request) => ok(await policy.savePolicy(request.hotelId, request.body, request.auth)),
   );
 
+  app.get('/sso', view, async (request) => ok(await getSsoSettings(request.hotelId)));
+
+  app.put(
+    '/sso',
+    { preValidation: [...manage.preValidation, requireAdmin('Kurumsal girişi yalnız yönetici ayarlayabilir'), requireRecentAuth], schema: { body: ssoSettingsSchema } },
+    async (request) => ok(await saveSsoSettings(request.hotelId, request.body, request.auth)),
+  );
+
   app.get(
     '/events',
     { preValidation: [withHotelContext, requirePermission(PERMISSIONS.AUDIT_VIEW)], schema: { querystring: securityEventsQuerySchema } },
     async (request) => ok(await listSecurityEvents(request.hotelId, request.query)),
+  );
+
+  // Dosyayı görebilen her rol isteyebilir; hangi iznin gerektiği dosyanın türüne bağlıdır (servis denetler).
+  app.post(
+    '/export-approvals',
+    { preValidation: [withHotelContext, requireAnyPermission(PERMISSIONS.PAYROLL_VIEW, PERMISSIONS.LEDGER_VIEW, PERMISSIONS.AGENCY_BONUS_VIEW)], schema: { body: exportApprovalRequestSchema } },
+    async (request) => ok(await requestExportApproval(request, request.body)),
   );
 
   app.get('/support-access', { ...view, schema: { querystring: supportAccessListQuerySchema } }, async (request) => ok(await support.listAccess(request.hotelId, request.query)));
@@ -52,7 +72,7 @@ export async function securityRoutes(app) {
 
   app.post(
     '/support-access/:accessId/approve',
-    { preValidation: [...manage.preValidation, requireAdmin, requireRecentAuth], schema: { params: supportAccessParamSchema } },
+    { preValidation: [...manage.preValidation, requireAdmin('Destek erişimini yalnız yönetici onaylayabilir'), requireRecentAuth], schema: { params: supportAccessParamSchema } },
     async (request) => ok(await support.approveAccess(request.hotelId, request.params.accessId, request.auth)),
   );
 

@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { toIsoDay } from '@hotelos/core';
 import {
+  GUEST_PORTAL_DEFAULT_SETTINGS,
   ONLINE_CHECKIN_MAX_UPLOADS,
   ONLINE_CHECKIN_ORPHAN_PHOTO_HOURS,
+  ONLINE_CHECKIN_PHOTO_ID_TYPE,
   ONLINE_CHECKIN_PHOTO_MAX_BYTES,
   ONLINE_CHECKIN_SIGNATURE_MAX_BYTES,
   ONLINE_CHECKIN_THUMB_MAX_BYTES,
@@ -17,11 +20,11 @@ import { resolvePortalToken, touchPortalLink } from './links.js';
 import { prisma } from './shared.js';
 
 /**
- * Online check-in belgeleri (modül 53): kimlik / pasaport fotoğrafları ve imza.
+ * Online check-in belgeleri (modül 53): pasaport fotoğrafları (isteğe bağlı; kimlik kartınınki alınmaz) ve imza.
  *
  * - Tarayıcı fotoğrafı küçültür (EXIF / konum bu sırada düşer), önizlemeyi üretir; sunucu türü dosyanın imzasından,
  *   boyutu sınırdan doğrular. Dosyalar sunucu diskinde (`lib/file-storage.js`), yalnız yetki denetleyen personel
- *   route'u okur. **Misafire geri gösterilmez**: bağlantı ele geçse de kimlik fotoğrafı sızmasın; misafir yalnız
+ *   route'u okur. **Misafire geri gösterilmez**: bağlantı ele geçse de pasaport fotoğrafı sızmasın; misafir yalnız
  *   kaç fotoğraf yüklediğini görür.
  * - Yükleme gönderimden önce, kişi başına ayrı istekle; gönderim fotoğrafları kimlikleriyle kişilere bağlar.
  *   Bağlanmayan fotoğraf 48 saat sonra, bağlanan otelin saklama süresi sonunda silinir (dosya gider, satır
@@ -85,7 +88,7 @@ export function decodeSignature(input) {
 }
 
 /**
- * Misafir belge fotoğrafı yükler (online check-in açıkken; rezervasyon başına üst sınır). Dosya önce yazılır, sonra
+ * Misafir pasaport fotoğrafı yükler (online check-in açıkken; rezervasyon başına üst sınır). Dosya önce yazılır, sonra
  * satır; satır yazılamazsa dosyalar silinir.
  *
  * @param {string} token @param {{ contentType: string, image: string, thumbnail: string }} input
@@ -99,6 +102,7 @@ export async function uploadDocumentPhoto(token, input) {
     { today, openDays: settings.checkinOpenDays, submission, enabled: settings.enabled },
   );
   if (!window.open) throw new ConflictError('Online check-in şu an açık değil.', `CHECKIN_${window.reason}`);
+  if (!settings.askPassportPhoto) throw new ConflictError('Otel pasaport fotoğrafı almıyor.', 'PHOTO_NOT_ASKED');
   const decoded = decodeDocumentPhoto(input);
 
   const id = randomUUID();
@@ -148,56 +152,69 @@ export async function openSignature(hotelId, onlineCheckinId) {
 
 /* ══════════════════ Saklama süresi ══════════════════ */
 
+/** Konaklaması biteli (gelmeyende giriş gününden beri) otelin saklama süresi geçmiş rezervasyon; ayarsız otelde varsayılan süre. */
+const stayExpired = (now) => {
+  const limit = Prisma.sql`${sqlTimestamp(now)} - make_interval(days => COALESCE(s."documentRetentionDays", ${GUEST_PORTAL_DEFAULT_SETTINGS.documentRetentionDays}::int))`;
+  return Prisma.sql`((r."status" IN ('CHECKED_OUT', 'PENDING', 'CONFIRMED') AND r."checkOut" < ${limit}) OR (r."status" IN ('CANCELLED', 'NO_SHOW') AND r."checkIn" < ${limit}))`;
+};
+/** Fotoğrafın bağlı olduğu kişinin belge türü (0: rezervasyon sahibi, sonrası refakatçi sırası). */
+const PHOTO_ID_TYPE = Prisma.sql`(CASE WHEN d."person" = 0 THEN c."guest"->>'idType' ELSE c."companions"->(d."person" - 1)->>'idType' END)`;
+
 /**
- * Süresi dolan belge fotoğraflarını siler (bir tur):
- * - gönderime bağlanmamış, yükleneli 48 saati geçmiş;
- * - bağlı: çıkış yapılmış ve çıkıştan `documentRetentionDays` gün geçmiş; iptal / gelmedi rezervasyonda girişten
- *   bu kadar gün geçmiş; kapatılmamış (gelmedi işaretlenmemiş) rezervasyonda çıkış gününden bu kadar gün geçmiş.
- *   Ayarı olmayan otelde varsayılan süre.
+ * Saklanmaması gerekeni siler (bir tur):
+ * - gönderime bağlanmamış, yükleneli 48 saati geçmiş fotoğraf;
+ * - pasaport dışındaki belgenin fotoğrafı (kural değişmeden önce yüklenmiş kimlik kartları), konaklama sürse de;
+ * - konaklaması biteli otelin saklama süresi geçmiş kaydın fotoğrafları ve formdaki kimlik numarası ile doğum tarihi kopyası
+ *   (giriş yapıldıysa misafir kartında; gelmeyende hiç gerekmez). Adlar, belge türü, uyruk ve imza kalır.
  * Önce satırlar "silindi" işaretlenir (işlem), sonra dosyalar silinir; dosya silinemezse yetim dosya log'a düşer.
- * Bütün belgeleri silinen online check-in'e silinme anı yazılır ve kayıttaki kimlik numarası ile doğum tarihi kopyası
- * da temizlenir (giriş yapıldıysa misafir kartında; gelmeyende hiç gerekmez). Adlar, belge türü, uyruk ve imza kalır.
  *
  * @param {Date} [now] @param {{ warn?: Function }} [logger]
- * @returns {Promise<{ purged: number }>}
+ * @returns {Promise<{ purged: number, scrubbed: number }>}
  */
 export async function purgeExpiredDocuments(now = new Date(), logger = console) {
   const orphanBefore = new Date(now.getTime() - ONLINE_CHECKIN_ORPHAN_PHOTO_HOURS * 3_600_000);
-  const rows = /** @type {Array<{ id: string, hotelId: string, contentType: string, onlineCheckinId: string | null, reservationId: string }>} */ (
+  const rows = /** @type {Array<{ id: string, hotelId: string, contentType: string }>} */ (
     await prisma.$queryRaw`
-      SELECT d."id", d."hotelId", d."contentType", d."onlineCheckinId", d."reservationId"
+      SELECT d."id", d."hotelId", d."contentType"
       FROM "OnlineCheckinDocument" d
       JOIN "Reservation" r ON r."id" = d."reservationId"
+      LEFT JOIN "OnlineCheckin" c ON c."id" = d."onlineCheckinId"
       LEFT JOIN "GuestPortalSettings" s ON s."hotelId" = d."hotelId"
       WHERE d."purgedAt" IS NULL AND (
         (d."onlineCheckinId" IS NULL AND d."createdAt" < ${sqlTimestamp(orphanBefore)})
-        OR (r."status" = 'CHECKED_OUT' AND r."checkOut" < ${sqlTimestamp(now)} - make_interval(days => COALESCE(s."documentRetentionDays", 7)))
-        OR (r."status" IN ('CANCELLED', 'NO_SHOW') AND r."checkIn" < ${sqlTimestamp(now)} - make_interval(days => COALESCE(s."documentRetentionDays", 7)))
-        OR (r."status" IN ('PENDING', 'CONFIRMED') AND r."checkOut" < ${sqlTimestamp(now)} - make_interval(days => COALESCE(s."documentRetentionDays", 7)))
+        OR (d."onlineCheckinId" IS NOT NULL AND ${PHOTO_ID_TYPE} IS DISTINCT FROM ${ONLINE_CHECKIN_PHOTO_ID_TYPE})
+        OR ${stayExpired(now)}
       )
       ORDER BY d."createdAt"
       LIMIT ${PURGE_BATCH}`
   );
-  if (rows.length === 0) return { purged: 0 };
-  const checkins = [...new Set(rows.map((row) => row.onlineCheckinId).filter(Boolean))];
-  await writeWithEvents(async (tx, stage) => {
-    await tx.onlineCheckinDocument.updateMany({ where: { id: { in: rows.map((row) => row.id) }, purgedAt: null }, data: { purgedAt: now } });
-    for (const onlineCheckinId of checkins) {
-      const left = await tx.onlineCheckinDocument.count({ where: { onlineCheckinId, purgedAt: null } });
-      if (left > 0) continue;
-      const current = await tx.onlineCheckin.findUnique({ where: { id: onlineCheckinId }, select: { guest: true, companions: true } });
-      const scrub = (person) => (person ? { ...person, idNumber: null, birthDate: null } : person);
-      const checkin = await tx.onlineCheckin.update({
-        where: { id: onlineCheckinId },
-        data: { documentsPurgedAt: now, guest: scrub(current.guest), companions: (current.companions ?? []).map(scrub) },
-        select: { id: true, hotelId: true, reservationId: true, status: true },
-      });
-      await stage('online_checkin.changed', { hotelId: checkin.hotelId, onlineCheckinId, reservationId: checkin.reservationId, status: checkin.status, change: 'DOCUMENTS_PURGED' });
-    }
-  });
+  if (rows.length) await prisma.onlineCheckinDocument.updateMany({ where: { id: { in: rows.map((row) => row.id) }, purgedAt: null }, data: { purgedAt: now } });
+  const scrubbed = await scrubExpiredForms(now);
   const failed = await removeFiles(rows.flatMap((row) => Object.values(documentKeys(row))));
   if (failed.length) logger.warn?.({ failed: failed.length }, 'Online check-in belgelerinin bir kısmı diskten silinemedi');
-  return { purged: rows.length };
+  return { purged: rows.length, scrubbed };
+}
+
+/** Süresi dolan formdaki kimlik numarası ve doğum tarihi kopyası; fotoğrafı duran form sonraki tura kalır. @param {Date} now @returns {Promise<number>} */
+async function scrubExpiredForms(now) {
+  const due = await prisma.$queryRaw`
+    SELECT c."id" FROM "OnlineCheckin" c
+    JOIN "Reservation" r ON r."id" = c."reservationId"
+    LEFT JOIN "GuestPortalSettings" s ON s."hotelId" = c."hotelId"
+    WHERE c."documentsPurgedAt" IS NULL AND ${stayExpired(now)}
+      AND NOT EXISTS (SELECT 1 FROM "OnlineCheckinDocument" d WHERE d."onlineCheckinId" = c."id" AND d."purgedAt" IS NULL)
+    ORDER BY c."arrivalDate", c."id"
+    LIMIT ${PURGE_BATCH}`;
+  if (!due.length) return 0;
+  const scrub = (person) => (person ? { ...person, idNumber: null, birthDate: null } : person);
+  await writeWithEvents(async (tx, stage) => {
+    const forms = await tx.onlineCheckin.findMany({ where: { id: { in: due.map((row) => row.id) } }, select: { id: true, hotelId: true, reservationId: true, status: true, guest: true, companions: true } });
+    for (const form of forms) {
+      await tx.onlineCheckin.update({ where: { id: form.id }, data: { documentsPurgedAt: now, guest: scrub(form.guest), companions: (form.companions ?? []).map(scrub) } });
+      await stage('online_checkin.changed', { hotelId: form.hotelId, onlineCheckinId: form.id, reservationId: form.reservationId, status: form.status, change: 'DOCUMENTS_PURGED' });
+    }
+  });
+  return due.length;
 }
 
 /**

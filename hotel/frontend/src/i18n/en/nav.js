@@ -229,6 +229,7 @@ export default Object.freeze({
   'nav./ayarlar/roller': 'Roles & permissions',
   'nav./ayarlar/guvenlik': 'Security',
   'nav./ayarlar/guvenlik-olaylari': 'Security events',
+  'nav./kvkk': 'Personal data (KVKK)',
   'nav./ayarlar/ai': 'AI assistant',
   'nav./ayarlar/mesaj-kanallari': 'Messaging channels',
 });

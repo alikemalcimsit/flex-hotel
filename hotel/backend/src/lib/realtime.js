@@ -213,6 +213,8 @@ export const JOBS_CHANNEL = 'jobs.changed';
 export const SUPPORT_ACCESS_CHANNEL = 'support-access.changed';
 /** Güvenlik olayları ekranı (modül 71). */
 export const SECURITY_CHANNEL = 'security.changed';
+/** Kişisel veriler ekranı (modül 71). */
+export const PRIVACY_CHANNEL = 'privacy.changed';
 
 /**
  * Aktivite akışı kanalı (modül 10). Olaydan değil aktivite satırından beslenir
@@ -275,6 +277,7 @@ const CHANNEL_EVENTS = Object.freeze({
   [JOBS_CHANNEL]: ['job.changed'],
   [SUPPORT_ACCESS_CHANNEL]: SECURITY_EVENT_GROUPS.SUPPORT,
   [SECURITY_CHANNEL]: SECURITY_EVENT_NAMES,
+  [PRIVACY_CHANNEL]: ['privacy.request.changed', 'privacy.policy.updated', 'privacy.guest.erased'],
 });
 
 /** @param {string} hotelId */

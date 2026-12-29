@@ -1,9 +1,9 @@
 import { tNow } from '../i18n/translate.js';
-import { apiBlob } from './api.js';
+import { withQuery } from './api.js';
+import { openFileInTab } from './openFile.js';
 import { PAYROLL_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 export { parsePeriod, periodLabel, periodOptions } from './payrollPeriod.js';
-import { toastError } from '../store/toast.js';
 
 /**
  * Personel ve bordro (modül 51): sorgu anahtarları, canlı tazeleme, durum tonları, PDF ve dosya çıktıları.
@@ -45,25 +45,7 @@ export const PAYROLL_RUN_STATUS_TONES = Object.freeze({ DRAFT: 'neutral', CALCUL
 export const EMPLOYEE_STATUS_TONES = Object.freeze({ ACTIVE: 'success', TERMINATED: 'neutral' });
 
 /** Bordro PDF'ini yeni sekmede açar. @param {string} runId @param {Record<string, string | number>} query @param {string} fileName */
-export async function openPayrollPdf(runId, query, fileName) {
-  const tab = window.open('', '_blank');
-  try {
-    const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined && value !== '').map(([key, value]) => [key, String(value)]));
-    const blob = await apiBlob(`/payroll/runs/${runId}/pdf?${params}`);
-    const url = URL.createObjectURL(blob);
-    if (tab) tab.location.href = url;
-    else {
-      const link = window.document.createElement('a');
-      link.href = url;
-      link.download = `${fileName}.pdf`;
-      link.click();
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (error) {
-    tab?.close();
-    toastError(/** @type {Error} */ (error).message);
-  }
-}
+export const openPayrollPdf = (runId, query, fileName) => openFileInTab(withQuery(`/payroll/runs/${runId}/pdf`, query), `${fileName}.pdf`);
 
 const header = (labels) => labels.map((value) => ({ value, fontWeight: 'bold', backgroundColor: '#eef2f7' }));
 const text = (value) => ({ value: value ?? '', type: String });

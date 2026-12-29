@@ -3,13 +3,15 @@ import { Alert, Badge, Button, Checkbox, Icon, Input, Select, Spinner, Textarea 
 import { guestApi, portalPath } from '../api.js';
 import { usePortal } from '../App.jsx';
 import { errorText, useI18n } from '../i18n.jsx';
-import { ID_TYPES, MAX_PHOTOS_PER_PERSON, PAYMENT_PREFERENCES, idNumberProblem } from '../limits.js';
+import { ID_TYPES, MAX_PHOTOS_PER_PERSON, PAYMENT_PREFERENCES, PHOTO_ID_TYPE, idNumberProblem } from '../limits.js';
 import { preparePhoto } from '../photo.js';
 import { SignaturePad } from '../SignaturePad.jsx';
 import { useLoad } from '../useLoad.js';
 
 const STEPS = Object.freeze(['people', 'arrival', 'consent']);
 const newKey = () => globalThis.crypto.randomUUID();
+/** Fotoğrafı istenebilen tek belge (sözleşmedeki `ONLINE_CHECKIN_PHOTO_ID_TYPE`). */
+const takesPhoto = (person, data) => data.askPassportPhoto && person.idType === PHOTO_ID_TYPE;
 const defaultIdType = (nationality) => (nationality ? (nationality === 'TR' ? 'NATIONAL_ID' : 'PASSPORT') : '');
 
 /** @param {{ kind: 'primary' | 'adult' | 'child', firstName?: string, lastName?: string, nationality?: string | null, idType?: string | null }} seed */
@@ -27,8 +29,8 @@ const newPerson = (seed) => ({
 
 /**
  * Online check-in (modül 53). Rezervasyondaki kişi sayısı kadar satır açılır (eksik kişi kaldırılabilir); her
- * yetişkine kimlik bilgisi ve en az bir belge fotoğrafı zorunlu, çocuğa isteğe bağlı. Fotoğraf seçilince küçültülüp
- * hemen yüklenir; gönderim fotoğrafları kimlikleriyle bağlar. Gönderilmişse özet maskeli görünür; pencere açıksa
+ * yetişkine kimlik bilgisi zorunlu, çocuğa isteğe bağlı. Fotoğraf yalnız pasaportla girende ve isteğe bağlıdır (kimlik kartının
+ * fotoğrafı alınmaz); seçilince küçültülüp hemen yüklenir; gönderim fotoğrafları kimlikleriyle bağlar. Gönderilmişse özet maskeli görünür; pencere açıksa
  * değiştirip yeniden gönderilir (fotoğraflar yeniden çekilir).
  */
 export function CheckInPage() {
@@ -93,7 +95,8 @@ function Summary({ submission }) {
           <li key={index} className="flex flex-wrap justify-between gap-2 py-2">
             <span className="font-semibold">{[person.firstName, person.lastName].filter(Boolean).join(' ') || t('checkin.primary')}</span>
             <span className="text-ink-soft">
-              {person.idType ? `${t(`idType.${person.idType}`)} ${person.idNumber ?? ''} · ${fmt.country(person.nationality)}` : t('checkin.child')} · {t('checkin.photos', { count: person.photos })}
+              {person.idType ? `${t(`idType.${person.idType}`)} ${person.idNumber ?? ''} · ${fmt.country(person.nationality)}` : t('checkin.child')}
+              {person.photos > 0 ? ` · ${t('checkin.photos', { count: person.photos })}` : ''}
             </span>
           </li>
         ))}
@@ -138,6 +141,10 @@ function Wizard({ data, onSubmitted }) {
   const adults = people.filter((person) => person.kind !== 'child').length;
   const children = people.filter((person) => person.kind === 'child').length;
   const update = (key, patch) => setPeople((current) => current.map((person) => (person.key === key ? { ...person, ...patch } : person)));
+  // Belge türü pasaporttan değişirse önceden seçilen fotoğraf gönderilmez.
+  const ids = (person) => (takesPhoto(person, data) ? person.photos.filter((photo) => photo.status === 'done').map((photo) => photo.id) : []);
+  const hasPhotos = people.some((person) => ids(person).length > 0);
+  const previousPhotos = previous?.people.reduce((sum, person) => sum + person.photos, 0) ?? 0;
   const updatePhotos = (key, fn) => setPeople((current) => current.map((person) => (person.key === key ? { ...person, photos: fn(person.photos) } : person)));
 
   const addPhoto = async (person, file) => {
@@ -146,7 +153,7 @@ function Wizard({ data, onSubmitted }) {
     try {
       const prepared = await preparePhoto(file);
       updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, previewUrl: prepared.previewUrl } : photo)));
-      const { id } = await guestApi(portalPath(token, '/check-in/photos'), { method: 'POST', body: { contentType: prepared.contentType, image: prepared.image, thumbnail: prepared.thumbnail } });
+      const { id } = await guestApi(portalPath(token, '/check-in/photos'), { method: 'POST', body: { idType: PHOTO_ID_TYPE, contentType: prepared.contentType, image: prepared.image, thumbnail: prepared.thumbnail } });
       updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, id, status: 'done' } : photo)));
       setErrors((current) => ({ ...current, [`${person.key}.photos`]: undefined }));
     } catch (error) {
@@ -176,15 +183,13 @@ function Wizard({ data, onSubmitted }) {
           if (problem) next[`${person.key}.idNumber`] = t(`error.${problem}`);
         }
         if (!person.birthDate || person.birthDate > today || person.birthDate < '1900-01-01') next[`${person.key}.birthDate`] = t('error.birthDate');
-        const uploaded = person.photos.filter((photo) => photo.status === 'done').length;
-        if (!child && uploaded === 0) next[`${person.key}.photos`] = t('error.photo');
-        if (person.photos.some((photo) => photo.status === 'uploading')) next[`${person.key}.photos`] = t('photo.uploading');
+        if (takesPhoto(person, data) && person.photos.some((photo) => photo.status === 'uploading')) next[`${person.key}.photos`] = t('photo.uploading');
       }
     } else if (STEPS[index] === 'arrival') {
       if (arrival.arrivalTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival.arrivalTime)) next.arrivalTime = t('error.time');
       if (!arrival.paymentPreference) next.paymentPreference = t('error.required');
     } else {
-      for (const key of ['privacy', 'rules', 'documentPhotos']) if (!consents[key]) next[`consent.${key}`] = t('error.consent');
+      for (const key of ['privacy', 'rules', ...(hasPhotos ? ['documentPhotos'] : [])]) if (!consents[key]) next[`consent.${key}`] = t('error.consent');
       if (!signed) next.signature = t('error.signature');
     }
     setErrors(next);
@@ -206,7 +211,6 @@ function Wizard({ data, onSubmitted }) {
     }
     const identity = (person) =>
       person.idType || person.idNumber.trim() ? { idType: person.idType || null, idNumber: person.idNumber.trim() || null, nationality: person.nationality || null, birthDate: person.birthDate || null } : { idType: null, idNumber: null, nationality: null, birthDate: null };
-    const ids = (person) => person.photos.filter((photo) => photo.status === 'done').map((photo) => photo.id);
     const [primary, ...companions] = people;
     setSending(true);
     setServerError(null);
@@ -220,7 +224,7 @@ function Wizard({ data, onSubmitted }) {
           arrivalTime: arrival.arrivalTime || null,
           paymentPreference: arrival.paymentPreference,
           note: arrival.note.trim() || null,
-          consents,
+          consents: { ...consents, documentPhotos: hasPhotos && consents.documentPhotos },
           signature: { contentType: 'image/png', image },
           language,
         },
@@ -249,7 +253,7 @@ function Wizard({ data, onSubmitted }) {
           </li>
         ))}
       </ol>
-      {previous && <Alert tone="info">{t('photo.previous', { count: previous.people.reduce((sum, person) => sum + person.photos, 0) })}</Alert>}
+      {previousPhotos > 0 && <Alert tone="info">{t('photo.previous', { count: previousPhotos })}</Alert>}
 
       {STEPS[step] === 'people' && (
         <>
@@ -281,7 +285,9 @@ function Wizard({ data, onSubmitted }) {
                 <Input label={t('field.birthDate')} type="date" value={person.birthDate} max={new Date().toISOString().slice(0, 10)} onChange={(event) => update(person.key, { birthDate: event.target.value })} error={fieldError(person, 'birthDate')} />
               </div>
               <Input label={t('field.idNumber')} value={person.idNumber} onChange={(event) => update(person.key, { idNumber: event.target.value })} error={fieldError(person, 'idNumber')} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={30} />
-              <PhotoField person={person} error={fieldError(person, 'photos')} onAdd={(file) => addPhoto(person, file)} onRemove={(key) => updatePhotos(person.key, (photos) => photos.filter((photo) => photo.key !== key))} />
+              {takesPhoto(person, data) && (
+                <PhotoField person={person} error={fieldError(person, 'photos')} onAdd={(file) => addPhoto(person, file)} onRemove={(key) => updatePhotos(person.key, (photos) => photos.filter((photo) => photo.key !== key))} />
+              )}
             </section>
           ))}
           <p className="text-xs text-ink-muted">{t('checkin.partyLimit', { adults: data.party.adults, children: data.party.children })}</p>
@@ -326,7 +332,7 @@ function Wizard({ data, onSubmitted }) {
           {[
             ['rules', t('consent.rules')],
             ['privacy', t('consent.privacy')],
-            ['documentPhotos', t('consent.photos')],
+            ...(hasPhotos ? [['documentPhotos', t('consent.photos')]] : []),
             ['marketing', `${t('consent.marketing')} (${t('common.optional')})`],
           ].map(([key, label]) => (
             <div key={key}>
@@ -381,7 +387,7 @@ function ConsentText({ title, text }) {
   );
 }
 
-/** Kişinin belge fotoğrafları: çek / seç (arka kamera), önizleme, kaldır. */
+/** Pasaport fotoğrafı (isteğe bağlı): çek / seç (arka kamera), önizleme, kaldır. */
 function PhotoField({ person, error, onAdd, onRemove }) {
   const { t } = useI18n();
   const input = useRef(null);
@@ -389,8 +395,7 @@ function PhotoField({ person, error, onAdd, onRemove }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold text-ink">
-        {t('photo.title')}
-        {person.kind === 'child' ? ` (${t('common.optional')})` : ''}
+        {t('photo.title')} ({t('common.optional')})
       </span>
       <p className="text-xs text-ink-muted">{t('photo.hint')}</p>
       <div className="flex flex-wrap gap-2">
@@ -421,7 +426,7 @@ function PhotoField({ person, error, onAdd, onRemove }) {
               if (file) onAdd(file);
             }}
           />
-          <Button type="button" size="sm" variant={person.photos.length ? 'outline' : 'primary'} icon="camera" onClick={() => input.current?.click()} className="self-start">
+          <Button type="button" size="sm" variant="outline" icon="camera" onClick={() => input.current?.click()} className="self-start">
             {person.photos.length ? t('photo.addBack') : t('photo.take')}
           </Button>
         </>

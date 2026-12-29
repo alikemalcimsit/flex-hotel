@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ID_DOCUMENT_TYPE_LABELS, SUGGESTED_GUEST_TAGS, guestCardUpdateSchema, hasLoyalTag, maskIdNumber } from '@hotelos/hotel-contracts';
-import { Badge, Button, Icon, Input } from '@hotelos/ui';
+import { Alert, Badge, Button, Icon, Input } from '@hotelos/ui';
 import { IdReadBadge, IdScanDialog } from '../../components/IdScanDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
@@ -13,6 +13,7 @@ import { countryName } from '../../lib/countryNames.js';
 import { formatDate, formatMoney } from '../../lib/format.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { contactText, useCardActions, useGuestCard } from '../../lib/crm.js';
+import { PRIVACY_PATH } from '../../lib/privacy.js';
 import { stillFromDocument } from '../../lib/idScan.js';
 import { kbsExtrasBody, kbsExtrasForm } from '../../lib/kbsFormat.js';
 import { useHotelToday } from '../../lib/useHotel.js';
@@ -66,6 +67,12 @@ export function GuestCardPage() {
         }
       />
 
+      {guest.privacyState === 'LIMITED' && (
+        <Alert tone="info" title={t('guests.card.privacyTitle')}>
+          {t('guests.card.privacyText')}
+        </Alert>
+      )}
+
       {/* İşaretler (VIP, sorunlu, sadık) ve etiketler; "Sadık" etiketi varken aynı söz iki kez yazılmaz */}
       <div className="flex flex-wrap items-center gap-2">
         <StandingBadges standing={guest.standing && { ...guest.standing, isLoyal: guest.standing.isLoyal && !hasLoyalTag(guest.tags) }} />
@@ -87,6 +94,12 @@ export function GuestCardPage() {
         <Icon name="user" className="size-4 text-ink-muted" />
         {guest.idType ? `${ID_DOCUMENT_TYPE_LABELS[guest.idType] ? t(`frontDesk.idType.${guest.idType}`) : guest.idType} · ${maskIdNumber(guest.idNumber) ?? '—'}${guest.nationality ? ` · ${countryName(guest.nationality, locale)}` : ''}${guest.birthDate ? ` · ${formatDate(guest.birthDate)}` : ''}` : `${t('guests.card.noIdentity')}${guest.nationality ? ` · ${countryName(guest.nationality, locale)}` : ''}`}
         <IdReadBadge read={guest.idRead} />
+        {/* KVKK (modül 71): resepsiyonda "verimi silin" diyen misafirin başvurusu buradan açılır. */}
+        {can(PERMISSIONS.PRIVACY_MANAGE) && (
+          <Link to={PRIVACY_PATH} state={{ guest: { id: guest.id, name: guest.name, phone: guest.phone, email: guest.email } }} className="ml-auto text-xs font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
+            {t('guests.card.privacyRequest')}
+          </Link>
+        )}
       </p>
 
       {/* Özet */}

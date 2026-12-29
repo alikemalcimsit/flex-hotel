@@ -79,7 +79,13 @@ export const ONLINE_CHECKIN_PHOTO_MAX_EDGE = 1600;
 export const ONLINE_CHECKIN_PHOTO_MAX_BYTES = 1_500_000;
 export const ONLINE_CHECKIN_THUMB_MAX_EDGE = 320;
 export const ONLINE_CHECKIN_THUMB_MAX_BYTES = 60_000;
-/** Kişi başına belge fotoğrafı (ön + arka yüz). */
+/**
+ * Fotoğrafı istenebilen tek belge: pasaport. T.C. kimlik kartının görüntüsünü almak, kimlik doğrulamak için bile ölçülü sayılmıyor
+ * (KVK Kurulu ilke kararı 2025/2120, RG 9.12.2025); kart girişte görülür, kopyası tutulmaz. Pasaportta da isteğe bağlıdır: açık
+ * rıza hizmetin şartı yapılamaz.
+ */
+export const ONLINE_CHECKIN_PHOTO_ID_TYPE = 'PASSPORT';
+/** Kişi başına pasaport fotoğrafı. */
 export const ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON = 2;
 /** Bir rezervasyona yüklenebilecek fotoğraf (yeniden çekimler dahil; bağlantı ele geçse de disk dolmasın). */
 export const ONLINE_CHECKIN_MAX_UPLOADS = 40;
@@ -108,6 +114,8 @@ export const GUEST_PORTAL_DEFAULT_SETTINGS = Object.freeze({
   checkinOpenDays: 7,
   /** Belge fotoğrafları çıkıştan (gelmeyen / iptal için giriş gününden) kaç gün sonra silinir (KVKK). */
   documentRetentionDays: 7,
+  /** Misafire pasaport fotoğrafı ekleme seçeneği sunulur mu (isteğe bağlı). */
+  askPassportPhoto: true,
 });
 
 /** Otelin portalda yazdığı metinler (dil başına). */
@@ -125,28 +133,28 @@ export const GUEST_PORTAL_DEFAULT_TEXTS = Object.freeze({
     houseRules:
       'Giriş saati {checkInTime}, çıkış saati {checkOutTime}. Konaklama süresince odada sigara içilmez. Odadaki eksik ya da hasar çıkışta folyoya yansıtılır. Yasal zorunluluk gereği her yetişkin misafirin kimlik bilgisi girişte kayıt altına alınır. Ziyaretçiler resepsiyona bildirilmelidir.',
     privacyNotice:
-      '6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca kimlik bilgileriniz ve belge fotoğrafınız; konaklama sözleşmesinin kurulması, 1774 sayılı Kimlik Bildirme Kanunu kapsamındaki yasal bildirim yükümlülüğü ve girişte kimliğinizin doğrulanması amacıyla işlenir. Belge fotoğrafları bu amaç sona erince, en geç çıkışınızdan sonra ayarlarda belirtilen süre içinde silinir. Verileriniz yetkili kamu kurumları dışında üçüncü kişilerle paylaşılmaz. Kanunun 11. maddesindeki haklarınız için otelimize başvurabilirsiniz.',
+      '6698 sayılı Kişisel Verilerin Korunması Kanunu uyarınca kimlik bilgileriniz ve isterseniz eklediğiniz pasaport fotoğrafı; konaklama sözleşmesinin kurulması, 1774 sayılı Kimlik Bildirme Kanunu kapsamındaki yasal bildirim yükümlülüğü ve girişte kimliğinizin doğrulanması amacıyla işlenir. Kimlik kartınızın fotoğrafı ya da fotokopisi alınmaz. Pasaport fotoğrafı bu amaç sona erince, en geç çıkışınızdan sonra ayarlarda belirtilen süre içinde silinir. Verileriniz yetkili kamu kurumları dışında üçüncü kişilerle paylaşılmaz. Kanunun 11. maddesindeki haklarınız için otelimize başvurabilirsiniz.',
   }),
   en: Object.freeze({
     welcome: 'We are getting ready for your stay. Check in online and go straight to your room on arrival.',
     houseRules:
       'Check-in is from {checkInTime} and check-out is until {checkOutTime}. Smoking is not permitted in the rooms. Missing items or damage are charged to your bill at check-out. By law, the identity of every adult guest is recorded at check-in. Visitors must be announced at the front desk.',
     privacyNotice:
-      'Under the Turkish Personal Data Protection Law No. 6698, your identity details and document photo are processed to perform the accommodation contract, to meet the statutory guest registration duty (Law No. 1774) and to verify your identity at check-in. Document photos are deleted once this purpose is fulfilled, at the latest within the period set by the hotel after your check-out. Your data is not shared with third parties other than the authorities. You may contact the hotel to exercise your rights under Article 11 of the Law.',
+      'Under the Turkish Personal Data Protection Law No. 6698, your identity details and, if you choose to add it, your passport photo are processed to perform the accommodation contract, to meet the statutory guest registration duty (Law No. 1774) and to verify your identity at check-in. No photo or copy of a national ID card is taken. Passport photos are deleted once this purpose is fulfilled, at the latest within the period set by the hotel after your check-out. Your data is not shared with third parties other than the authorities. You may contact the hotel to exercise your rights under Article 11 of the Law.',
   }),
   de: Object.freeze({
     welcome: 'Wir bereiten Ihren Aufenthalt vor. Checken Sie online ein und gehen Sie bei der Ankunft direkt auf Ihr Zimmer.',
     houseRules:
       'Check-in ab {checkInTime} Uhr, Check-out bis {checkOutTime} Uhr. In den Zimmern ist das Rauchen nicht gestattet. Fehlende Gegenstände oder Schäden werden beim Check-out berechnet. Gesetzlich wird die Identität jedes erwachsenen Gastes beim Check-in erfasst. Besucher sind an der Rezeption anzumelden.',
     privacyNotice:
-      'Gemäß dem türkischen Datenschutzgesetz Nr. 6698 werden Ihre Ausweisdaten und das Foto Ihres Dokuments zur Erfüllung des Beherbergungsvertrags, zur gesetzlichen Meldepflicht (Gesetz Nr. 1774) und zur Prüfung Ihrer Identität beim Check-in verarbeitet. Dokumentfotos werden gelöscht, sobald dieser Zweck erfüllt ist, spätestens innerhalb der vom Hotel festgelegten Frist nach Ihrer Abreise. Ihre Daten werden außer an Behörden nicht an Dritte weitergegeben. Zur Ausübung Ihrer Rechte nach Artikel 11 des Gesetzes wenden Sie sich bitte an das Hotel.',
+      'Gemäß dem türkischen Datenschutzgesetz Nr. 6698 werden Ihre Ausweisdaten und, falls Sie es hinzufügen, das Foto Ihres Reisepasses zur Erfüllung des Beherbergungsvertrags, zur gesetzlichen Meldepflicht (Gesetz Nr. 1774) und zur Prüfung Ihrer Identität beim Check-in verarbeitet. Von Personalausweisen wird weder ein Foto noch eine Kopie angefertigt. Passfotos werden gelöscht, sobald dieser Zweck erfüllt ist, spätestens innerhalb der vom Hotel festgelegten Frist nach Ihrer Abreise. Ihre Daten werden außer an Behörden nicht an Dritte weitergegeben. Zur Ausübung Ihrer Rechte nach Artikel 11 des Gesetzes wenden Sie sich bitte an das Hotel.',
   }),
   ru: Object.freeze({
     welcome: 'Мы готовимся к вашему приезду. Пройдите онлайн-регистрацию и сразу отправляйтесь в номер.',
     houseRules:
       'Заселение с {checkInTime}, выезд до {checkOutTime}. Курение в номерах запрещено. Недостающие вещи и повреждения включаются в счёт при выезде. По закону данные удостоверения личности каждого взрослого гостя регистрируются при заселении. О посетителях необходимо сообщать на ресепшн.',
     privacyNotice:
-      'В соответствии с Законом Турции о защите персональных данных № 6698 ваши паспортные данные и фотография документа обрабатываются для исполнения договора проживания, выполнения обязанности по регистрации гостей (Закон № 1774) и проверки вашей личности при заселении. Фотографии документов удаляются после достижения этой цели, не позднее срока, установленного отелем после вашего выезда. Ваши данные не передаются третьим лицам, кроме государственных органов. Для реализации прав по статье 11 Закона обратитесь в отель.',
+      'В соответствии с Законом Турции о защите персональных данных № 6698 ваши паспортные данные и, если вы её добавите, фотография паспорта обрабатываются для исполнения договора проживания, выполнения обязанности по регистрации гостей (Закон № 1774) и проверки вашей личности при заселении. Фотографии и копии национальных удостоверений личности не делаются. Фотографии паспорта удаляются после достижения этой цели, не позднее срока, установленного отелем после вашего выезда. Ваши данные не передаются третьим лицам, кроме государственных органов. Для реализации прав по статье 11 Закона обратитесь в отель.',
   }),
 });
 
@@ -204,16 +212,16 @@ function shiftDay(day, days) {
 }
 
 /**
- * Yetişkin sayısı kadar kişinin (rezervasyon sahibi + refakatçiler) belgesi istenir; çocukta isteğe bağlı.
- * @param {{ primary: { documentIds: string[] }, companions: Array<{ person: { isChild: boolean }, documentIds: string[] }> }} input
- * @returns {Array<{ person: number, problem: 'PHOTO_REQUIRED' | 'TOO_MANY_PHOTOS' }>}
+ * Fotoğraf yalnız pasaportla giren kişide ve isteğe bağlıdır.
+ * @param {{ primary: { identity: { idType: string | null }, documentIds: string[] }, companions: Array<{ person: { idType: string | null }, documentIds: string[] }> }} input
+ * @returns {Array<{ person: number, problem: 'PHOTO_NOT_ALLOWED' | 'TOO_MANY_PHOTOS' }>}
  */
 export function onlineCheckinPhotoProblems(input) {
-  const people = [{ child: false, ids: input.primary.documentIds }, ...input.companions.map((row) => ({ child: row.person.isChild, ids: row.documentIds }))];
+  const people = [{ idType: input.primary.identity.idType, ids: input.primary.documentIds }, ...input.companions.map((row) => ({ idType: row.person.idType, ids: row.documentIds }))];
   const problems = [];
   people.forEach((person, index) => {
-    if (person.ids.length > ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON) problems.push({ person: index, problem: 'TOO_MANY_PHOTOS' });
-    else if (!person.child && person.ids.length === 0) problems.push({ person: index, problem: 'PHOTO_REQUIRED' });
+    if (person.ids.length > 0 && person.idType !== ONLINE_CHECKIN_PHOTO_ID_TYPE) problems.push({ person: index, problem: 'PHOTO_NOT_ALLOWED' });
+    else if (person.ids.length > ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON) problems.push({ person: index, problem: 'TOO_MANY_PHOTOS' });
   });
   return problems;
 }
@@ -262,8 +270,9 @@ const base64Field = (label, maxBytes) =>
     .min(1, `${label} zorunlu`)
     .max(Math.ceil((maxBytes * 4) / 3) + 4, `${label} çok büyük`);
 
-/** Belge fotoğrafı yükleme (kişi başına ayrı istek; gönderimde kimlikleriyle bağlanır). */
+/** Pasaport fotoğrafı yükleme (kişi başına ayrı istek; gönderimde kimlikleriyle bağlanır). */
 export const onlineCheckinPhotoSchema = z.object({
+  idType: z.literal(ONLINE_CHECKIN_PHOTO_ID_TYPE, { error: 'Yalnız pasaport fotoğrafı yüklenebilir; kimlik kartının fotoğrafı alınmaz' }),
   contentType: z.enum(ONLINE_CHECKIN_PHOTO_TYPES, { error: 'Fotoğraf JPEG ya da WebP olmalı' }),
   image: base64Field('Fotoğraf', ONLINE_CHECKIN_PHOTO_MAX_BYTES),
   thumbnail: base64Field('Önizleme', ONLINE_CHECKIN_THUMB_MAX_BYTES),
@@ -294,7 +303,7 @@ export const onlineCheckinSubmitSchema = z
     consents: z.object({
       privacy: z.literal(true, { error: 'Aydınlatma metni onaylanmalı' }),
       rules: z.literal(true, { error: 'Konaklama kuralları onaylanmalı' }),
-      documentPhotos: z.literal(true, { error: 'Belge fotoğrafı için açık rıza gerekli' }),
+      documentPhotos: z.boolean().default(false),
       marketing: z.boolean().default(false),
     }),
     signature: z.object({ contentType: z.literal('image/png'), image: base64Field('İmza', ONLINE_CHECKIN_SIGNATURE_MAX_BYTES) }),
@@ -303,10 +312,11 @@ export const onlineCheckinSubmitSchema = z
   .superRefine((value, ctx) => {
     for (const { person, problem } of onlineCheckinPhotoProblems(value)) {
       const path = person === 0 ? ['primary', 'documentIds'] : ['companions', person - 1, 'documentIds'];
-      ctx.addIssue({ code: 'custom', path, message: problem === 'PHOTO_REQUIRED' ? 'Belge fotoğrafı zorunlu' : 'Fazla fotoğraf' });
+      ctx.addIssue({ code: 'custom', path, message: problem === 'PHOTO_NOT_ALLOWED' ? 'Yalnız pasaport fotoğrafı alınır' : 'Fazla fotoğraf' });
     }
     const all = [value.primary.documentIds, ...value.companions.map((row) => row.documentIds)].flat();
     if (new Set(all).size !== all.length) ctx.addIssue({ code: 'custom', path: ['companions'], message: 'Aynı fotoğraf iki kişiye bağlanamaz' });
+    if (all.length > 0 && !value.consents.documentPhotos) ctx.addIssue({ code: 'custom', path: ['consents', 'documentPhotos'], message: 'Pasaport fotoğrafı için açık rıza gerekli' });
   });
 
 /** Misafirin portaldan isteği (konaklamada). Kategoriler resepsiyonun istek kategorileri. */
@@ -349,6 +359,7 @@ export const guestPortalSettingsSchema = z.object({
   inviteDaysBefore: limitField('inviteDaysBefore', 'Davet günü'),
   checkinOpenDays: limitField('checkinOpenDays', 'Açılış günü'),
   documentRetentionDays: limitField('documentRetentionDays', 'Saklama süresi'),
+  askPassportPhoto: z.boolean().default(GUEST_PORTAL_DEFAULT_SETTINGS.askPassportPhoto),
   /** Davet bağlantısının tabanı: panelin herkese açık adresi. Boşsa otomatik davet gitmez. */
   publicBaseUrl: z
     .string()

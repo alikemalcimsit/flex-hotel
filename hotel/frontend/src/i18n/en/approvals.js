@@ -19,6 +19,7 @@ export default Object.freeze({
   'approvals.type.ACCOUNTING_PAYMENT': 'Payment voucher (above threshold)',
   'approvals.type.INVOICE_CANCEL': 'Invoice cancellation',
   'approvals.type.MIGRATION_COMMIT': 'Taking the migration from the previous system live',
+  'approvals.type.DATA_EXPORT': 'Downloading a personal data file',
   'approvals.type.PAYROLL': 'Payroll approval',
   'approvals.type.LEAVE': 'Leave request',
   'approvals.type.GATEWAY_REFUND': 'Online payment refund (to card)',

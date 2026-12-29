@@ -114,6 +114,7 @@ export default Object.freeze({
   'layout.twoFactor.later': 'Later',
   // Time-limited support access (module 71).
   'layout.alertKind.SECURITY': 'Security',
+  'layout.alertKind.PRIVACY': 'Data protection request',
   'layout.support.viewing': 'You are viewing {hotel} as FlexAI support. You can\'t change anything, and everything you open is logged for the hotel.',
   'layout.support.minutesLeft': '{count} minutes left',
   'layout.support.minutesLeftOne': '1 minute left',

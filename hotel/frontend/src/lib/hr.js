@@ -1,9 +1,9 @@
-import { api, apiBlob, withQuery } from './api.js';
+import { api, withQuery } from './api.js';
+import { openFileInTab } from './openFile.js';
 import { HR_CHANNEL, PAYROLL_CHANNEL } from './socket.js';
 import { useLiveChannel } from './useLiveChannel.js';
 import { getIntlLocale } from '../i18n/current.js';
 import { tNow } from '../i18n/translate.js';
-import { toastError } from '../store/toast.js';
 
 /**
  * İK (modül 52): sorgu anahtarları, canlı tazeleme, personel seçici sorgusu, rozet tonları ve süre yazımı.
@@ -81,20 +81,8 @@ export function minutesText(minutes) {
 /** Gün sayısı yazımı: 14 → "14", 1.5 → "1,5". @param {number | string | null | undefined} days */
 export const daysText = (days) => (days === null || days === undefined ? '—' : Number(days).toLocaleString(getIntlLocale(), { maximumFractionDigits: 1 }));
 
-/** Belge dosyasını yeni sekmede açar (oturum başlığıyla indirilir, `<a href>` gönderemez). @param {string} documentId */
-export async function openHrDocument(documentId) {
-  const tab = window.open('', '_blank');
-  try {
-    const blob = await apiBlob(`/hr/documents/${documentId}/file`);
-    const url = URL.createObjectURL(blob);
-    if (tab) tab.location.href = url;
-    else window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch (error) {
-    tab?.close();
-    toastError(/** @type {Error} */ (error).message);
-  }
-}
+/** Belge dosyasını yeni sekmede açar. @param {string} documentId @param {string} fileName */
+export const openHrDocument = (documentId, fileName) => openFileInTab(`/hr/documents/${documentId}/file`, fileName);
 
 /**
  * Dosyayı base64 okur (data URL'nin virgülden sonrası); sunucu `file.data` olarak bekler.

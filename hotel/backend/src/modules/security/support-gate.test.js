@@ -34,9 +34,10 @@ describe('destek oturumunun kapısı', () => {
   });
 
   it('gizli izinle açılan uçların hiçbirini destek izinleri açmaz', () => {
-    // İzinlerden biri yetiyorsa ('any') destek, gizli alana öteki izinle girebilirdi.
+    // İzinlerden biri yetiyorsa ('any') destek, gizli alana öteki izinle girebilirdi. Yazan uçlar destek kapısında zaten kapalı.
     const open = app.registeredRoutes.filter(
-      ({ required }) =>
+      ({ method, required }) =>
+        [method].flat().some((name) => ['GET', 'HEAD'].includes(name)) &&
         required?.mode === 'any' &&
         required.permissions.some((permission) => SUPPORT_HIDDEN_PERMISSIONS.includes(permission)) &&
         required.permissions.some((permission) => SUPPORT_PERMISSIONS.includes(permission)),

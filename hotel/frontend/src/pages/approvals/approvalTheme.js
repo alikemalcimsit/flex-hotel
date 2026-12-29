@@ -17,6 +17,7 @@ export const TYPE_ICONS = Object.freeze({
   ACCOUNTING_PAYMENT: 'coins',
   INVOICE_CANCEL: 'fileText',
   MIGRATION_COMMIT: 'database',
+  DATA_EXPORT: 'download',
   OTHER: 'clipboard',
 });
 

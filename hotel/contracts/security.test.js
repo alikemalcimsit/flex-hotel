@@ -82,7 +82,7 @@ describe('şemalar', () => {
   });
 
   it('kural: roller tekilleşir ve sıralanır; sınır dışı süre ve uzunluk reddedilir', () => {
-    const base = { twoFactorRoles: ['MANAGER', 'ADMIN', 'ADMIN'], twoFactorGraceDays: 14, minPasswordLength: 10, expectedUpdatedAt: null };
+    const base = { twoFactorRoles: ['MANAGER', 'ADMIN', 'ADMIN'], twoFactorGraceDays: 14, minPasswordLength: 10, exportApproval: true, expectedUpdatedAt: null };
     assert.deepEqual(securityPolicySchema.parse(base).twoFactorRoles, ['ADMIN', 'MANAGER']);
     assert.equal(securityPolicySchema.safeParse({ ...base, twoFactorGraceDays: 61 }).success, false);
     assert.equal(securityPolicySchema.safeParse({ ...base, minPasswordLength: 7 }).success, false);

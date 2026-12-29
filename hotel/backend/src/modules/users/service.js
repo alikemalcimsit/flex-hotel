@@ -156,6 +156,9 @@ export async function updateUser(hotelId, id, { email, name, role, isActive, exp
       rethrowPrismaError(error, { uniqueMessage: DUPLICATE_EMAIL_MESSAGE });
     }
 
+    // E-posta değişti ya da kişi pasife alındı: adres başka birine verilmiş olabilir. Google / Microsoft eşleşmesi sonraki girişte baştan kurulur.
+    if (before.email !== email || !isActive) await tx.userSsoIdentity.deleteMany({ where: { userId: id } });
+
     // Pasife alındıysa açık oturumlar kapanır; rolü değiştiyse açık oturumlar yeni rolle hemen devam eder.
     if (before.isActive && !isActive) {
       await closeSessions(tx, stage, afterCommit, { userId: id, hotelId, reason: 'DEACTIVATED', by: actor.email });

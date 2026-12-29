@@ -84,9 +84,10 @@ const CORE = [
   }),
   defineModule({
     key: 'access', number: 2, name: 'Kullanıcı, rol ve yetki', nameEn: 'Users, roles and permissions',
-    description: 'Personel hesapları, roller ve izin matrisi; iki adımlı giriş, oturumlar ve güvenlik kuralı.', core: true, permissionGroups: ['admin'],
-    routePrefixes: ['/users', '/roles', '/security'], navPaths: ['/ayarlar/kullanicilar', '/ayarlar/roller', '/ayarlar/guvenlik', '/ayarlar/guvenlik-olaylari'],
-    eventPrefixes: ['security'],
+    description: 'Personel hesapları, roller ve izin matrisi; iki adımlı giriş, oturumlar, güvenlik kuralı; kişisel veriler (KVKK).', core: true, permissionGroups: ['admin', 'privacy'],
+    routePrefixes: ['/users', '/roles', '/security', '/privacy'], navPaths: ['/ayarlar/kullanicilar', '/ayarlar/roller', '/ayarlar/guvenlik', '/ayarlar/guvenlik-olaylari', '/kvkk'],
+    // Dosya indirme onayının sonucu (modül 71).
+    subscribers: ['security:export-approval'], eventPrefixes: ['security', 'privacy'],
   }),
   defineModule({
     key: 'rooms', number: 3, includes: [5], name: 'Odalar ve oda planı', nameEn: 'Rooms and room plan',

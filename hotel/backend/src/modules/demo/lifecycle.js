@@ -48,9 +48,14 @@ export async function purgeDemo(request, now = new Date()) {
       await tx.refreshToken.deleteMany(owned);
       await tx.userTwoFactor.deleteMany(owned);
       await tx.userRecoveryCode.deleteMany(owned);
+      await tx.userSsoIdentity.deleteMany(owned);
       // Destek erişiminde onaylayanın e-postası, güvenlik uyarısında kişinin adı durur (bakış kayıtları erişimle birlikte silinir).
       await tx.supportAccess.deleteMany({ where: { hotelId: request.hotelId } });
-      await tx.staffAlert.deleteMany({ where: { hotelId: request.hotelId, kind: 'SECURITY' } });
+      await tx.staffAlert.deleteMany({ where: { hotelId: request.hotelId, kind: { in: ['SECURITY', 'PRIVACY'] } } });
+      // KVKK başvurusu: başvuranın adı, iletişimi ve metni; tutanakta ve kuralda kullanıcının e-postası.
+      await tx.dataErasureRecord.deleteMany({ where: { hotelId: request.hotelId } });
+      await tx.privacyRequest.deleteMany({ where: { hotelId: request.hotelId } });
+      await tx.hotelPrivacyPolicy.deleteMany({ where: { hotelId: request.hotelId } });
       await tx.guest.updateMany({
         where: { hotelId: request.hotelId },
         data: { firstName: 'Silindi', lastName: 'Silindi', phone: null, email: null, idNumber: null, birthDate: null, birthPlace: null, fatherName: null, motherName: null, notes: null, deletedAt: now },

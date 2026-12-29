@@ -237,5 +237,8 @@ export * from './jobs.js';
 export * from './migration.js';
 export * from './system-health.js';
 export * from './security.js';
+export * from './sso.js';
 export * from './support-access.js';
 export * from './security-events.js';
+export * from './privacy.js';
+export * from './privacy-inventory.js';

@@ -569,6 +569,7 @@ export const EVENT_CATALOG = Object.freeze({
       'CLINIC',
       'LICENSE',
       'SECURITY',
+      'PRIVACY',
     ]),
     userId: z.string().uuid().nullable(),
     permission: z.string().nullable(),
@@ -1227,7 +1228,8 @@ export const EVENT_CATALOG = Object.freeze({
    */
   'security.login.failed': hotelScoped.extend({
     userId: z.string().uuid(),
-    step: z.enum(['PASSWORD', 'TWO_FACTOR']),
+    /** `SSO`: doğru e-posta, ama daha önce eşleşenden başka bir Google / Microsoft hesabı. */
+    step: z.enum(['PASSWORD', 'TWO_FACTOR', 'SSO']),
     failures: z.number().int().positive(),
     locked: z.boolean(),
   }),
@@ -1243,8 +1245,10 @@ export const EVENT_CATALOG = Object.freeze({
   /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). */
   'security.password.reset': hotelScoped.extend({ userId: z.string().uuid(), step: z.enum(['REQUESTED', 'COMPLETED']) }),
   'security.policy.updated': hotelScoped.extend({ twoFactorRoles: z.array(z.string()) }),
+  /** Kurumsal girişte açık yöntemler; `trusted`: telefondaki kod ayrıca sorulmuyor. */
+  'security.sso.updated': hotelScoped.extend({ providers: z.array(z.enum(['GOOGLE', 'MICROSOFT'])), trusted: z.boolean() }),
   /** Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). */
-  'security.login.succeeded': hotelScoped.extend({ userId: z.string().uuid(), sessionId: z.string().uuid(), twoFactor: z.boolean() }),
+  'security.login.succeeded': hotelScoped.extend({ userId: z.string().uuid(), sessionId: z.string().uuid(), twoFactor: z.boolean(), method: z.enum(['PASSWORD', 'GOOGLE', 'MICROSOFT']).default('PASSWORD') }),
   /** Yetki değişikliği: kullanıcı açıldı / kapatıldı, rolü ya da rolün izinleri değişti, zincirde otel erişimi, API anahtarı. */
   'security.permission.changed': hotelScoped.extend({
     change: z.enum([
@@ -1277,6 +1281,13 @@ export const EVENT_CATALOG = Object.freeze({
     outcome: z.enum(['DENIED', 'CANCELLED', 'ENDED']),
     by: z.enum(['HOTEL', 'SUPPORT']),
   }),
+  /** Kişisel veriler (KVKK, modül 71): başvurunun adımları, saklama kuralı, verisi silinen misafir. Ad ve iletişim taşınmaz. */
+  'privacy.request.changed': hotelScoped.extend({
+    requestId: z.string().uuid(),
+    change: z.enum(['CREATED', 'LINKED', 'VERIFIED', 'ERASED', 'ANSWERED', 'REJECTED', 'WITHDRAWN']),
+  }),
+  'privacy.policy.updated': hotelScoped.extend({ autoErase: z.boolean() }),
+  'privacy.guest.erased': hotelScoped.extend({ guestId: z.string().uuid(), level: z.enum(['LIMITED', 'FULL']) }),
   /** İlk kurulum sihirbazı (modül 105): boş otel kuruldu (tesis türü, oda tipi / oda sayısı, açılan modül sayısı). */
   'setup.completed': hotelScoped.extend({
     sessionId: z.string().uuid(),

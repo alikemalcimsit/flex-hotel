@@ -8,6 +8,7 @@ import {
   guestPortalSettingsSchema,
   guestPortalText,
   onlineCheckinPhotoProblems,
+  onlineCheckinPhotoSchema,
   onlineCheckinSubmitSchema,
   onlineCheckinToCheckInValues,
   onlineCheckinWindow,
@@ -52,19 +53,39 @@ describe('misafir portalı kuralları', () => {
     assert.equal(guestPortalText({ de: { welcome: '   ' } }, 'de', 'welcome'), GUEST_PORTAL_DEFAULT_TEXTS.de.welcome);
   });
 
-  it('belge fotoğrafı: her yetişkine zorunlu, çocuğa değil; kişi başına en fazla 2', () => {
-    const input = (primary, companions) => ({ primary: { documentIds: primary }, companions: companions.map(([isChild, ids]) => ({ person: { isChild }, documentIds: ids })) });
-    assert.deepEqual(onlineCheckinPhotoProblems(input(['a'], [[true, []]])), []);
-    assert.deepEqual(onlineCheckinPhotoProblems(input([], [[false, ['b', 'c', 'd']]])), [
-      { person: 0, problem: 'PHOTO_REQUIRED' },
+  it('fotoğraf yalnız pasaportta ve isteğe bağlı; kimlik kartınınki hiç alınmaz; kişi başına en fazla 2', () => {
+    const input = (primary, companions) => ({ primary: { identity: { idType: primary[0] }, documentIds: primary[1] }, companions: companions.map(([idType, ids]) => ({ person: { idType }, documentIds: ids })) });
+    assert.deepEqual(onlineCheckinPhotoProblems(input(['NATIONAL_ID', []], [['PASSPORT', []], [null, []]])), []);
+    assert.deepEqual(onlineCheckinPhotoProblems(input(['PASSPORT', ['a', 'b']], [])), []);
+    assert.deepEqual(onlineCheckinPhotoProblems(input(['NATIONAL_ID', ['a']], [['PASSPORT', ['b', 'c', 'd']], [null, ['e']]])), [
+      { person: 0, problem: 'PHOTO_NOT_ALLOWED' },
       { person: 1, problem: 'TOO_MANY_PHOTOS' },
+      { person: 2, problem: 'PHOTO_NOT_ALLOWED' },
     ]);
+  });
+
+  it('pasaport fotoğrafı açık rızasız gönderilemez; fotoğraf yoksa rıza sorulmaz; kimlik kartı yüklenemez', () => {
+    const base = {
+      primary: { identity: { idType: 'PASSPORT', idNumber: 'C01X00T47', nationality: 'DE', birthDate: '1990-01-01' }, documentIds: [] },
+      companions: [],
+      paymentPreference: 'CASH_AT_DESK',
+      consents: { privacy: true, rules: true },
+      signature: { contentType: 'image/png', image: 'iVBORw0KGgo=' },
+    };
+    assert.equal(onlineCheckinSubmitSchema.safeParse(base).success, true);
+    const withPhoto = { ...base, primary: { ...base.primary, documentIds: ['11111111-1111-4111-8111-111111111111'] } };
+    assert.equal(onlineCheckinSubmitSchema.safeParse(withPhoto).success, false);
+    assert.equal(onlineCheckinSubmitSchema.safeParse({ ...withPhoto, consents: { ...base.consents, documentPhotos: true } }).success, true);
+    const photo = { contentType: 'image/jpeg', image: 'aa', thumbnail: 'aa' };
+    assert.equal(onlineCheckinPhotoSchema.safeParse({ ...photo, idType: 'PASSPORT' }).success, true);
+    assert.equal(onlineCheckinPhotoSchema.safeParse({ ...photo, idType: 'NATIONAL_ID' }).success, false);
+    assert.equal(onlineCheckinPhotoSchema.safeParse(photo).success, false);
   });
 
   it('gönderim şeması: onaylar zorunlu, TC kimlik sağlaması, aynı fotoğraf iki kişiye bağlanamaz, plaka büyük harf', () => {
     const id = '11111111-1111-4111-8111-111111111111';
     const base = {
-      primary: { identity: { idType: 'NATIONAL_ID', idNumber: '10000000146', nationality: 'TR', birthDate: '1990-01-01' }, documentIds: [id] },
+      primary: { identity: { idType: 'NATIONAL_ID', idNumber: '10000000146', nationality: 'TR', birthDate: '1990-01-01' }, documentIds: [] },
       companions: [],
       vehiclePlate: '06 abc 123',
       paymentPreference: 'CASH_AT_DESK',
@@ -75,7 +96,8 @@ describe('misafir portalı kuralları', () => {
     assert.deepEqual([parsed.vehiclePlate, parsed.language, parsed.consents.marketing], ['06 ABC 123', 'tr', false]);
     assert.equal(onlineCheckinSubmitSchema.safeParse({ ...base, consents: { privacy: true, rules: false, documentPhotos: true } }).success, false);
     assert.equal(onlineCheckinSubmitSchema.safeParse({ ...base, primary: { ...base.primary, identity: { ...base.primary.identity, idNumber: '10000000147' } } }).success, false);
-    const shared = onlineCheckinSubmitSchema.safeParse({ ...base, companions: [{ person: { firstName: 'Ali', lastName: 'Kaya', idType: 'PASSPORT', idNumber: 'U1234567', nationality: 'TR' }, documentIds: [id] }] });
+    const passport = { identity: { idType: 'PASSPORT', idNumber: 'U7654321', nationality: 'TR', birthDate: '1990-01-01' }, documentIds: [id] };
+    const shared = onlineCheckinSubmitSchema.safeParse({ ...base, primary: passport, companions: [{ person: { firstName: 'Ali', lastName: 'Kaya', idType: 'PASSPORT', idNumber: 'U1234567', nationality: 'TR' }, documentIds: [id] }] });
     assert.equal(shared.success, false);
     assert.match(shared.error.issues.map((issue) => issue.message).join(' '), /iki kişiye/);
   });

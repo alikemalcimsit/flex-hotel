@@ -428,7 +428,7 @@ describe('giriş güvenliği (entegrasyon)', { skip }, () => {
 
     it('otelin şifre kuralı yeni kullanıcıda ve sıfırlamada uygulanır', async () => {
       const { accessToken: token } = await signIn(users.admin);
-      const saved = await call('PUT', '/security/policy', { token, body: { twoFactorRoles: ['ADMIN'], twoFactorGraceDays: 7, minPasswordLength: 20, expectedUpdatedAt: null } });
+      const saved = await call('PUT', '/security/policy', { token, body: { twoFactorRoles: ['ADMIN'], twoFactorGraceDays: 7, minPasswordLength: 20, exportApproval: false, expectedUpdatedAt: null } });
       assert.equal(saved.statusCode, 200, saved.body);
       const created = await call('POST', '/users', { token, body: { email: 'yeni@guvenlik.local', name: 'Yeni', role: 'FNB', password: NEW_PASSWORD } });
       assert.equal(created.statusCode, 422);
@@ -513,7 +513,7 @@ describe('giriş güvenliği (entegrasyon)', { skip }, () => {
       const overview = (await call('GET', '/security/policy', { token })).json().data;
       assert.deepEqual(overview.policy.twoFactorRoles, ['ADMIN', 'MANAGER', 'ACCOUNTING']);
       assert.deepEqual([overview.people, overview.enabled, overview.pendingTotal, overview.exempt], [4, 0, 3, null]);
-      const body = { twoFactorRoles: [], twoFactorGraceDays: 14, minPasswordLength: 8, expectedUpdatedAt: null };
+      const body = { twoFactorRoles: [], twoFactorGraceDays: 14, minPasswordLength: 8, exportApproval: false, expectedUpdatedAt: null };
       const first = await call('PUT', '/security/policy', { token, body });
       assert.equal(first.statusCode, 200);
       assert.equal(first.json().data.pendingTotal, 0);

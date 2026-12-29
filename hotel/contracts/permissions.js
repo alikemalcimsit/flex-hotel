@@ -251,7 +251,7 @@ export const PERMISSIONS = Object.freeze({
   REVIEWS_REPLY: 'reviews.reply',
   /** Yorum eklemek, dosyadan yüklemek, etiketi düzeltmek, silmek, yeniden analiz. */
   REVIEWS_MANAGE: 'reviews.manage',
-  /** Online check-in listesi ve ayrıntısı (belge fotoğrafları dahil), misafir portalı bağlantıları (modül 53). */
+  /** Online check-in listesi ve ayrıntısı (pasaport fotoğrafları dahil), misafir portalı bağlantıları (modül 53). */
   GUEST_PORTAL_VIEW: 'guest_portal.view',
   /** Online check-in onayı / düzeltme isteği; portal bağlantısı ver / iptal et, daveti gönder. */
   GUEST_PORTAL_MANAGE: 'guest_portal.manage',
@@ -364,6 +364,11 @@ export const PERMISSIONS = Object.freeze({
   /** Mükerrer kartları birleştir (geri alınamaz). */
   GUESTS_MERGE: 'guests.merge',
 
+  /** KVKK (modül 71): başvurular, veri envanteri, silme kayıtları. */
+  PRIVACY_VIEW: 'privacy.view',
+  /** Başvuruyu yanıtla, misafirin verisini kalıcı sil, saklama sürelerini değiştir. */
+  PRIVACY_MANAGE: 'privacy.manage',
+
   /** Demirbaş (modül 46): liste, kart, hareket geçmişi, amortisman tablosu, garanti listesi. */
   ASSETS_VIEW: 'assets.view',
   /** Demirbaş sayımında etiket okut (sayım ekranı). */
@@ -472,6 +477,8 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.GUESTS_VIEW]: 'Misafir kartlarını görüntüle (CRM)',
   [PERMISSIONS.GUESTS_MANAGE]: 'Misafir kartı düzenle, tercih / not / etiket',
   [PERMISSIONS.GUESTS_MERGE]: 'Mükerrer misafir kartlarını birleştir',
+  [PERMISSIONS.PRIVACY_VIEW]: 'KVKK başvurularını ve silme kayıtlarını gör',
+  [PERMISSIONS.PRIVACY_MANAGE]: 'KVKK başvurusunu yanıtla, misafir verisini kalıcı sil, saklama sürelerini belirle',
   [PERMISSIONS.ASSETS_VIEW]: 'Demirbaşları, hareketlerini, amortisman tablosunu ve garanti listesini görüntüle',
   [PERMISSIONS.ASSETS_COUNT]: 'Demirbaş sayımında etiket okut',
   [PERMISSIONS.ASSETS_MANAGE]: 'Demirbaş kartı aç / düzelt, Excel ile yükle, taşı, zimmetle, etiket bas, sayım aç / kapat, tanımlar',
@@ -500,7 +507,7 @@ export const PERMISSION_LABELS = Object.freeze({
   [PERMISSIONS.REVIEWS_VIEW]: 'Misafir yorumlarını, AI etiketlerini ve trendi görüntüle',
   [PERMISSIONS.REVIEWS_REPLY]: 'Yoruma cevap taslağı yaz, cevaplandı olarak işaretle',
   [PERMISSIONS.REVIEWS_MANAGE]: 'Yorum ekle / dosyadan yükle, etiketi düzelt, sil, yeniden analiz et',
-  [PERMISSIONS.GUEST_PORTAL_VIEW]: 'Online check-in\'leri ve belge fotoğraflarını gör, misafir portalı bağlantısını gör',
+  [PERMISSIONS.GUEST_PORTAL_VIEW]: 'Online check-in\'leri ve pasaport fotoğraflarını gör, misafir portalı bağlantısını gör',
   [PERMISSIONS.GUEST_PORTAL_MANAGE]: 'Online check-in onayla / düzeltme iste; portal bağlantısı ver, iptal et, davet gönder',
   [PERMISSIONS.GUEST_PORTAL_SETUP]: 'Misafir portalı ayarları: davet ve açılış günleri, belge saklama süresi, metinler',
   [PERMISSIONS.SURVEYS_VIEW]: 'Anket cevaplarını, NPS raporunu, takipleri ve AI özetlerini gör',
@@ -618,6 +625,7 @@ export const PERMISSION_GROUPS = Object.freeze([
   { key: 'night_audit', label: 'Gün kapanış', permissions: [PERMISSIONS.NIGHT_AUDIT_VIEW, PERMISSIONS.NIGHT_AUDIT_CLOSE] },
   { key: 'maintenance', label: 'Teknik servis', permissions: [PERMISSIONS.MAINTENANCE_VIEW, PERMISSIONS.MAINTENANCE_OPERATE, PERMISSIONS.MAINTENANCE_MANAGE] },
   { key: 'guests', label: 'Misafir CRM', permissions: [PERMISSIONS.GUESTS_VIEW, PERMISSIONS.GUESTS_MANAGE, PERMISSIONS.GUESTS_MERGE] },
+  { key: 'privacy', label: 'Kişisel veriler (KVKK)', permissions: [PERMISSIONS.PRIVACY_VIEW, PERMISSIONS.PRIVACY_MANAGE] },
   { key: 'budget', label: 'Bütçe', permissions: [PERMISSIONS.BUDGET_VIEW, PERMISSIONS.BUDGET_MANAGE, PERMISSIONS.BUDGET_APPROVE] },
   { key: 'agencies', label: 'Acente ve kontrat', permissions: [PERMISSIONS.AGENCIES_VIEW, PERMISSIONS.AGENCIES_MANAGE] },
   { key: 'sales', label: 'Satış CRM', permissions: [PERMISSIONS.SALES_VIEW, PERMISSIONS.SALES_MANAGE] },
@@ -706,6 +714,9 @@ export const ROLE_LABELS = Object.freeze({
 export const DEFAULT_ROLE_PERMISSIONS = Object.freeze({
   ADMIN: PERMISSION_VALUES,
   MANAGER: Object.freeze([
+    // KVKK (modül 71): başvuruya 30 günde cevap müdürün işidir.
+    PERMISSIONS.PRIVACY_VIEW,
+    PERMISSIONS.PRIVACY_MANAGE,
     // Sadakat (modül 56): program ayarı, düzeltme ve puan kullanımı.
     PERMISSIONS.LOYALTY_VIEW,
     PERMISSIONS.LOYALTY_REDEEM,

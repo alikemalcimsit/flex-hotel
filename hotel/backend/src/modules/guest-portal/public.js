@@ -36,7 +36,7 @@ import { iso, prisma, shortGuestName } from './shared.js';
 /**
  * Misafir portalının uçları (modül 53), `/public/portal/:token` altında. Oturumsuzdur; kimlik bağlantının imzasıdır,
  * hız sınırı route'ta bağlantı başına (üstünde IP tavanı). Misafire en az veri gider: adının baş harfli kısa hâli, rezervasyonun özeti; daha
- * önce gönderdiği belge numarası maskeli, belge fotoğrafı hiç (yalnız sayısı). Hata mesajları Türkçedir; portal
+ * önce gönderdiği belge numarası maskeli, pasaport fotoğrafı hiç (yalnız sayısı). Hata mesajları Türkçedir; portal
  * `code`'a bakıp misafirin dilinde yazar.
  */
 
@@ -150,6 +150,7 @@ export async function checkinForm(token) {
     party: { adults: reservation.adults, children: reservation.children },
     primary: { firstName: reservation.guest?.firstName ?? null, lastName: reservation.guest?.lastName ?? null, nationality: reservation.guest?.nationality ?? null },
     maxPhotosPerPerson: ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON,
+    askPassportPhoto: settings.askPassportPhoto,
     texts: Object.fromEntries(
       GUEST_PORTAL_LANGUAGES.map((language) => [language, Object.fromEntries(GUEST_PORTAL_TEXT_KEYS.filter((key) => key !== 'welcome').map((key) => [key, guestPortalText(settings.texts, language, key, hotel)]))]),
     ),
@@ -207,6 +208,7 @@ export async function submitCheckin(token, input) {
         throw new ConflictError('Kişi sayısı rezervasyondakinden fazla; değişiklik için otelle görüşün.', 'PARTY_MISMATCH');
       }
       if (allIds.length) {
+        if (!settings.askPassportPhoto) throw new ConflictError('Otel pasaport fotoğrafı almıyor; fotoğrafı kaldırıp gönderin.', 'PHOTO_NOT_ASKED');
         const docs = await tx.onlineCheckinDocument.findMany({ where: { id: { in: allIds }, reservationId, purgedAt: null, OR: [{ onlineCheckinId: null }, { onlineCheckinId: id }] }, select: { id: true } });
         if (docs.length !== allIds.length) throw new ConflictError('Fotoğraflardan biri bulunamadı; lütfen yeniden yükleyin.', 'DOCUMENT_MISSING');
       }
@@ -224,7 +226,7 @@ export async function submitCheckin(token, input) {
         paymentPreference: input.paymentPreference,
         note: input.note ?? null,
         language: input.language,
-        consents: { privacyAt: now.toISOString(), rulesAt: now.toISOString(), documentPhotosAt: now.toISOString(), marketing: input.consents.marketing },
+        consents: { privacyAt: now.toISOString(), rulesAt: now.toISOString(), documentPhotosAt: allIds.length ? now.toISOString() : null, marketing: input.consents.marketing },
         signatureKey: newSignatureKey,
         submittedAt: now,
         reviewedAt: null,
@@ -255,7 +257,7 @@ export async function submitCheckin(token, input) {
         kind: 'ONLINE_CHECKIN',
         severity: 'INFO',
         title: `Online check-in: ${reservation.confirmationCode}`,
-        body: `${toIsoDay(reservation.checkIn).split('-').reverse().join('.')} girişli rezervasyon${current ? ' düzeltilip yeniden' : ''} gönderildi (${people.length} kişi). Belgeyi görüp onaylayın ya da düzeltme isteyin.`,
+        body: `${toIsoDay(reservation.checkIn).split('-').reverse().join('.')} girişli rezervasyon${current ? ' düzeltilip yeniden' : ''} gönderildi (${people.length} kişi). Bilgileri kontrol edip onaylayın ya da düzeltme isteyin.`,
         link: '/on-buro/online-check-in',
         permission: PERMISSIONS.GUEST_PORTAL_MANAGE,
         entityType: 'OnlineCheckin',

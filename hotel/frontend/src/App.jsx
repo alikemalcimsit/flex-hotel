@@ -4,6 +4,7 @@ import { Spinner } from '@hotelos/ui';
 import { useAuthStore } from './store/auth.js';
 import { useT } from './i18n/index.jsx';
 import { AppLayout } from './layout/AppLayout.jsx';
+import { ExportApprovalHost } from './components/ExportApprovalHost.jsx';
 import { ReauthHost } from './components/ReauthHost.jsx';
 import { ToastHost } from './components/ToastHost.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -53,10 +54,15 @@ const RolePermissionsTab = lazy(() =>
 );
 const SecurityTab = lazy(() => import('./pages/settings/SecurityTab.jsx').then((m) => ({ default: m.SecurityTab })));
 const SettingsFormGate = lazy(() => import('./pages/settings/SettingsFormGate.jsx').then((m) => ({ default: m.SettingsFormGate })));
+const PrivacyPage = lazy(() => import('./pages/privacy/PrivacyPage.jsx').then((m) => ({ default: m.PrivacyPage })));
+const PrivacyRequestsTab = lazy(() => import('./pages/privacy/RequestsTab.jsx').then((m) => ({ default: m.RequestsTab })));
+const PrivacyRetentionTab = lazy(() => import('./pages/privacy/RetentionTab.jsx').then((m) => ({ default: m.RetentionTab })));
+const PrivacyRecordsTab = lazy(() => import('./pages/privacy/RecordsTab.jsx').then((m) => ({ default: m.RecordsTab })));
 const SecurityEventsTab = lazy(() => import('./pages/settings/SecurityEventsTab.jsx').then((m) => ({ default: m.SecurityEventsTab })));
 const MyAccountPage = lazy(() => import('./pages/account/MyAccountPage.jsx').then((m) => ({ default: m.MyAccountPage })));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx').then((m) => ({ default: m.ResetPasswordPage })));
+const SsoCallbackPage = lazy(() => import('./pages/auth/SsoCallbackPage.jsx').then((m) => ({ default: m.SsoCallbackPage })));
 const TwoFactorGatePage = lazy(() => import('./pages/account/TwoFactorGatePage.jsx').then((m) => ({ default: m.TwoFactorGatePage })));
 const ActivityPage = lazy(() => import('./pages/activity/ActivityPage.jsx').then((m) => ({ default: m.ActivityPage })));
 const LiveFeedTab = lazy(() => import('./pages/activity/LiveFeedTab.jsx').then((m) => ({ default: m.LiveFeedTab })));
@@ -485,6 +491,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />
           <Route path="/sifre-yenile" element={<ResetPasswordPage />} />
+          <Route path="/giris/kurumsal" element={<SsoCallbackPage />} />
           {/* Platform: AYRI oturum (store/platformAuth.js) ve kabuk; otel oturumu burada geçmez, platform oturumu otel rotalarını açmaz. */}
           <Route path="/platform/giris" element={<PlatformLoginPage />} />
           <Route
@@ -989,6 +996,11 @@ export default function App() {
             <Route path="teknik-servis/planlama" element={<RequirePermission permission={PERMISSIONS.MAINTENANCE_MANAGE}><PlansPage /></RequirePermission>} />
             <Route path="teknik-servis/:id" element={<RequirePermission permission={PERMISSIONS.MAINTENANCE_VIEW}><TicketDetailPage /></RequirePermission>} />
             <Route path="misafirler" element={<RequirePermission permission={PERMISSIONS.GUESTS_VIEW}><GuestsPage /></RequirePermission>} />
+            <Route path="kvkk" element={<RequirePermission permission={PERMISSIONS.PRIVACY_VIEW}><PrivacyPage /></RequirePermission>}>
+              <Route index element={<PrivacyRequestsTab />} />
+              <Route path="saklama" element={<PrivacyRetentionTab />} />
+              <Route path="tutanaklar" element={<PrivacyRecordsTab />} />
+            </Route>
             <Route path="misafirler/:id" element={<RequirePermission permission={PERMISSIONS.GUESTS_VIEW}><GuestCardPage /></RequirePermission>} />
             <Route path="butce" element={<Navigate to="/butce/plan" replace />} />
             <Route
@@ -2041,6 +2053,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <ReauthHost />
+      <ExportApprovalHost />
       <ToastHost />
     </>
   );

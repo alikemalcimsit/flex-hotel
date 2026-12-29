@@ -11,6 +11,7 @@ import {
   MAX_POS_LINE_QUANTITY,
   ONLINE_CHECKIN_MAX_PHOTOS_PER_PERSON,
   ONLINE_CHECKIN_PAYMENT_PREFERENCES,
+  ONLINE_CHECKIN_PHOTO_ID_TYPE,
   ONLINE_CHECKIN_PHOTO_MAX_BYTES,
   ONLINE_CHECKIN_PHOTO_MAX_EDGE,
   ONLINE_CHECKIN_SIGNATURE_MAX_BYTES,
@@ -19,6 +20,8 @@ import {
   GUEST_REQUEST_CATEGORIES,
   SURVEY_ANSWER_TEXT_MAX,
   SPA_MAX_ENROLL_GUESTS,
+  PRIVACY_MESSAGE_MAX,
+  PRIVACY_REQUEST_KINDS,
   SPA_NOTE_MAX,
   identityNumberError,
 } from '@hotelos/hotel-contracts';
@@ -34,6 +37,7 @@ describe('misafir uygulaması ↔ sözleşme', () => {
     assert.equal(limits.PHOTO_MAX_EDGE, ONLINE_CHECKIN_PHOTO_MAX_EDGE);
     assert.equal(limits.MAX_ONLINE_ORDER_LINES, MAX_ONLINE_ORDER_LINES);
     assert.equal(limits.MAX_ONLINE_LINE_QUANTITY, MAX_POS_LINE_QUANTITY);
+    assert.equal(limits.PHOTO_ID_TYPE, ONLINE_CHECKIN_PHOTO_ID_TYPE);
     assert.equal(limits.PHOTO_MAX_BYTES, ONLINE_CHECKIN_PHOTO_MAX_BYTES);
     assert.equal(limits.THUMB_MAX_EDGE, ONLINE_CHECKIN_THUMB_MAX_EDGE);
     assert.equal(limits.THUMB_MAX_BYTES, ONLINE_CHECKIN_THUMB_MAX_BYTES);
@@ -48,6 +52,8 @@ describe('misafir uygulaması ↔ sözleşme', () => {
     assert.equal(limits.SURVEY_TEXT_MAX, SURVEY_ANSWER_TEXT_MAX);
     assert.equal(limits.SPA_MAX_ENROLL_GUESTS, SPA_MAX_ENROLL_GUESTS);
     assert.equal(limits.SPA_NOTE_MAX, SPA_NOTE_MAX);
+    assert.deepEqual([...limits.PRIVACY_REQUEST_KINDS], [...PRIVACY_REQUEST_KINDS]);
+    assert.equal(limits.PRIVACY_MESSAGE_MAX, PRIVACY_MESSAGE_MAX);
   });
 
   it('belge numarası kuralı sözleşmedekiyle aynı sonucu verir', () => {

@@ -210,7 +210,8 @@ export function ApprovalDetailDialog({ approvalId, canDecide, timeZone, initialM
             <Field label={t('approvals.detail.requester')}>{item.actorName ? t('approvals.common.actorRequester', { name: item.actorName }) : item.requestedBy}</Field>
             <Field label={t('approvals.detail.requestedAt')}>{formatDateTime(item.createdAt, timeZone)}</Field>
             <Field label={t('approvals.detail.deadline')}>{item.expiresAt ? formatDateTime(item.expiresAt, timeZone) : t('approvals.common.noExpiry')}</Field>
-            {item.entityType && (
+            {/* Dosya indirme isteğinin kaydı yukarıdaki tabloda adıyla yazar; iç kimliği gösterilmez. */}
+            {item.entityType && item.entityType !== 'DataExport' && (
               <Field label={t('approvals.detail.record')}>
                 {ENTITY_LINKS[item.entityType] && can(ENTITY_LINKS[item.entityType].permission) ? (
                   <Link to={ENTITY_LINKS[item.entityType].to(item.entityId)} className="font-semibold text-info-ink hover:underline">

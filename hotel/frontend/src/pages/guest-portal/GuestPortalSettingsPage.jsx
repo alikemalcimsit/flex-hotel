@@ -36,12 +36,13 @@ const toForm = (data) => ({
   inviteDaysBefore: String(data.inviteDaysBefore),
   checkinOpenDays: String(data.checkinOpenDays),
   documentRetentionDays: String(data.documentRetentionDays),
+  askPassportPhoto: data.askPassportPhoto,
   texts: data.texts,
 });
 
 /**
- * Misafir portalı ayarları (modül 53): portal açık mı, davet bağlantısının adresi, davet / açılış günleri, belge
- * fotoğraflarının saklama süresi (KVKK) ve misafire gösterilen metinler (dört dil; boş bırakılan varsayılan metne düşer).
+ * Misafir portalı ayarları (modül 53): portal açık mı, davet bağlantısının adresi, davet / açılış günleri, pasaport
+ * fotoğrafı ve saklama süresi (KVKK) ve misafire gösterilen metinler (dört dil; boş bırakılan varsayılan metne düşer).
  */
 export function GuestPortalSettingsPage() {
   const t = useT();
@@ -123,6 +124,7 @@ export function GuestPortalSettingsPage() {
               disabled={!canSetup}
             />
           </div>
+          <Checkbox label={t('guestPortal.settings.askPassport')} checked={form.askPassportPhoto} onChange={set('askPassportPhoto')} disabled={!canSetup} hint={t('guestPortal.settings.askPassportHint')} />
           {!data.webchat.enabled ? (
             <Alert tone="info">{t('guestPortal.settings.webchatOff')}</Alert>
           ) : !data.webchat.originAllowed ? (

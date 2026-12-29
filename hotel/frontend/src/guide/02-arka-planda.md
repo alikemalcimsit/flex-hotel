@@ -449,7 +449,9 @@ Olaylar sistemin ana tetikleyicisidir; zamanlanmış işler **güvenlik ağı** 
 | Teknik servis | Kapanmış bilet fotoğrafı | 24 sa | Çözülen biletlerin fotoğrafları süre dolunca silinir |
 | Kayıp eşya | Fotoğraf temizliği | 1 sa | Teslim edilen / kapatılan eşyanın fotoğrafı bir ay sonra silinir (kişisel veri, disk) |
 | Misafir portalı | Online check-in davetleri | 30 dk | Girişten ayardaki gün kadar önce davet; yeni günün varışları sıraya girer |
-| Misafir portalı | Belge fotoğrafı silme | 1 sa | KVKK: saklama süresi dolan kimlik fotoğrafı |
+| Kişisel veriler (KVKK) | Süresi dolan veriyi silme | 15 dk | Otelin saatiyle 04.00'ten sonra günde bir tur, yalnız anahtarı açık otelde: süresi dolan kişisel veriyi siler, tutanağını yazar. Bitmeyen tur sonraki uyanışta sürer |
+| Kişisel veriler (KVKK) | Başvuru süresi uyarısı | 1 sa | 30 günlük cevap süresine 7 gün kala ve süre geçince yöneticinin ziline birer uyarı |
+| Misafir portalı | Pasaport fotoğrafı silme | 1 sa | KVKK: saklama süresi dolan pasaport fotoğrafı ve formdaki kimlik numarası |
 | Anketler | Anket davetleri | 15 dk | Çıkış sonrası ve ara anket, otelin ayarladığı saatte (saatin ilk çeyreğinde gider) |
 | Misafir yorumları | Yorum analiz kuyruğu | 1 dk (ve yeni yorum gelince hemen) | **Analiz bekliyor** yorumlardan en çok **40**'ını geri bildirim ajanına gönderir (`review.analysis.requested`); 30 dakikada sonuç gelmeyeni yeniden gönderir. Sunucuda AI anahtarı yoksa ya da ajan o otelde kapalıysa o otelin yorumlarını istemez (30 dakika sonra yeniden bakar) |
 | Misafir yorumları | Olumsuz konu artışı | 6 sa | Son 7 günde yorumu olan her otelde konu başına olumsuz + karışık yorum sayısını önceki 4 haftanın haftalık ortalamasıyla karşılaştırır; **≥ 3 ve ≥ 2 kat** ise ("Diğer" hariç) artışı yazar ve `reviews.manage` sahiplerine zil (`REVIEW`, uyarı): "Temizlik şikâyeti bu hafta 3 kat arttı"; tıklayınca konu süzgeçli yorum listesi. Aynı konuda son 7 günde zil çaldıysa (yeni hafta başlasa da) yeniden çalmaz |
@@ -505,7 +507,7 @@ Onay kararları, aktör açma / kapama, ayar değişiklikleri, kullanıcı işle
 - **Yetki:** Her uç, isteğin gövdesi doğrulanmadan **önce** kimlik ve izin denetiminden geçer: anonim → 401, izinsiz → 403. Korumalı bir ucun alan listesi yetkisize sızmaz.
 - **Otel kapsamı:** Oturum oteli taşır; her sorgu otelle süzülür. Başka otelin kaydı adres değiştirerek de görünmez.
 - **Sırlar:** SMTP ve SMS parolaları, WhatsApp token'ları AES-256-GCM ile şifreli saklanır (`SETTINGS_SECRET_KEY`); hiçbir cevapta geri dönmez. Anahtar değişirse parolalar yeniden girilir.
-- **Kişisel veri:** Kimlik numaraları maskeli; olay gövdelerinde telefon / e-posta / kart maskelenir; AI ajanları anket yorumunu kişi adı ve iletişim bilgisi olmadan görür; misafir yorumlarında yazanın adı modele gitmez; kimlik ve eşya fotoğrafları saklama süresi dolunca silinir; rapor tasarımcısında belge numarası sütunu yoktur.
+- **Kişisel veri:** Kimlik numaraları maskeli; olay gövdelerinde telefon / e-posta / kart maskelenir; AI ajanları anket yorumunu kişi adı ve iletişim bilgisi olmadan görür; misafir yorumlarında yazanın adı modele gitmez; pasaport ve eşya fotoğrafları saklama süresi dolunca silinir, kimlik kartının fotoğrafı hiç alınmaz; rapor tasarımcısında belge numarası sütunu yoktur.
 - **Hız sınırı:** IP + personel başına (varsayılan dakikada 600 istek). Web chat'te IP ve oturum başına ayrı sınır.
 - **Soft delete:** Silinen kayıt veritabanından silinmez, "silindi" işaretlenir; listelerde görünmez ama izi kalır. Silinen oda numarası ya da oda tipi kodu yeniden kullanılabilir.
 - **Para:** Tutarlar metin olarak taşınır ve özel para aritmetiğiyle hesaplanır; kayan nokta hatası (0,1 + 0,2) olmaz. Envanteri azaltan yazmalar kilitle yapılır: iki resepsiyonist son odayı aynı anda satamaz.

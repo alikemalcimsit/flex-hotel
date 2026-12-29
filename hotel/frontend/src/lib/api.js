@@ -1,5 +1,6 @@
 import { tNow } from '../i18n/translate.js';
 import { useAuthStore } from '../store/auth.js';
+import { askExportApproval } from '../store/exportApproval.js';
 import { requestReauth } from '../store/reauth.js';
 import { API_URL, ApiError } from './apiCore.js';
 
@@ -23,6 +24,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 /** 401'i gerçek hata olan uçlar (yenileme döngüsüne girmez). */
 const NO_REFRESH_PATHS = new Set([
   '/auth/login', '/auth/login/two-factor', '/auth/refresh', '/auth/logout', '/auth/password-reset', '/auth/password-reset/check', '/auth/password-reset/complete',
+  '/auth/sso/providers', '/auth/sso/start', '/auth/sso/callback',
 ]);
 
 /**
@@ -197,6 +199,8 @@ export async function api(path, options = {}) {
     throw new ApiError(tNow('auth.reauth.cancelled'), { code: 'REAUTH_CANCELLED', status: 403 });
   }
 
+  if (response.status === 403 && body?.code === 'EXPORT_APPROVAL_REQUIRED') throw exportApprovalError(body);
+
   if (!response.ok || !body?.success) {
     throw new ApiError(body?.error ?? `Beklenmeyen cevap (HTTP ${response.status})`, {
       code: body?.code,
@@ -209,6 +213,12 @@ export async function api(path, options = {}) {
   return body.data;
 }
 
+/** İkinci yetkilinin onayını bekleyen dosya (modül 71): onay penceresini açar, indirme düşer. @param {any} body */
+function exportApprovalError(body) {
+  askExportApproval(body.details);
+  return new ApiError(tNow('components.exportApproval.blocked'), { code: body.code, details: body.details, status: 403 });
+}
+
 /**
  * Yetki isteyen dosya (ör. kayıp eşya fotoğrafı). `<img src>` oturum başlığı
  * gönderemez; dosya oturumla çekilip `Blob` olarak döner (token süresi
@@ -216,10 +226,10 @@ export async function api(path, options = {}) {
  * fotoğraf ikinci kez ağdan inmez.
  *
  * @param {string} path
- * @param {{ signal?: AbortSignal }} [options]
+ * @param {{ signal?: AbortSignal, onPrompt?: () => void }} [options] `onPrompt`: bu sekmede şifre ya da onay penceresi açılıyor
  * @returns {Promise<Blob>}
  */
-export async function apiBlob(path, { signal } = {}) {
+export async function apiBlob(path, { signal, onPrompt } = {}) {
   const send = async () => {
     try {
       return await fetch(`${API_URL}${path}`, { signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: authHeader() });
@@ -235,7 +245,19 @@ export async function apiBlob(path, { signal } = {}) {
     response = await send();
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
+    let body = await response.json().catch(() => null);
+    // Kişisel veri içeren dosya şifreyi yeniden isteyebilir (`api` ile aynı kural).
+    if (response.status === 403 && body?.code === 'REAUTH_REQUIRED') {
+      onPrompt?.();
+      if (!(await requestReauth())) throw new ApiError(tNow('auth.reauth.cancelled'), { code: 'REAUTH_CANCELLED', status: 403 });
+      response = await send();
+      if (response.ok) return response.blob();
+      body = await response.json().catch(() => null);
+    }
+    if (response.status === 403 && body?.code === 'EXPORT_APPROVAL_REQUIRED') {
+      onPrompt?.();
+      throw exportApprovalError(body);
+    }
     throw new ApiError(body?.error ?? `Dosya açılamadı (HTTP ${response.status})`, { code: body?.code, status: response.status });
   }
   return response.blob();

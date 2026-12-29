@@ -38,6 +38,8 @@ Dürüst bir sınır listesi, sistemi başkasına anlatırken en çok işe yaray
 3. **Giriş yap** düğmesine basın. Hatalı bilgide "E-posta veya şifre hatalı" görünür.
 4. Hesabınızda **iki adımlı giriş** açıksa ikinci bir ekran gelir: telefonunuzdaki doğrulama uygulamasında görünen **6 haneyi** yazın. Telefonunuz yanınızda değilse "Telefonum yanımda değil" deyip **yedek kodlarınızdan** birini kullanın.
 
+**Google / Microsoft ile gir:** oteliniz açtıysa şifre yazmadan, işteki Google ya da Microsoft hesabınızla girersiniz. Düğmeye basın, açılan sayfada hesabınızı seçin; panele geri dönersiniz. Panelde sizin için açılmış kullanıcının e-postası o hesapla aynı olmalı. "Girilemiyor" yazıyorsa oteliniz bu yolu açmamıştır ya da panelde o e-postayla kullanıcı yoktur; şifrenizle girin ya da yöneticinize sorun. İki adımlı girişiniz açıksa telefondaki kod yine sorulur (oteliniz kapatmadıysa).
+
 Art arda 5 hatalı denemede hesap kısa süre bekler: önce 1 dakika, her yeni hatada iki katı, en çok 30 dakika. Ekran kalan süreyi geri sayar. Beklemek istemezseniz yönetici Ayarlar → Kullanıcılar → **Güvenlik**'ten kilidi hemen açar.
 
 Giriş yaptığınızda sistem size bir **oturum anahtarı** (JWT) verir; panel bu anahtarla konuşur ve süresi dolunca kendiliğinden yeniler (refresh). Oturum, **hangi otelde** çalıştığınızı ve **hangi izinlere** sahip olduğunuzu taşır. Menüde görmediğiniz bir şey, yetkinizin olmadığı bir şeydir; adresi elle yazsanız da sunucu reddeder ("yetkiniz yok", 403). Menünün gizlemesi görsel bir kolaylıktır; **gerçek yetki kontrolü sunucudadır**.
@@ -68,7 +70,7 @@ Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesab�
 
 ### Şifre neden yeniden soruluyor?
 
-Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi hesapları ve yetkileri etkileyen işlerde panel şifrenizi bir kez daha sorar. Açık bırakılmış bir bilgisayarın başına geçen biri kendine yetki veremesin diye. Doğru yazınca işlem kendiliğinden devam eder ve **10 dakika** yeniden sorulmaz; yeni giriş yaptıysanız da sorulmaz.
+Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi hesapları ve yetkileri etkileyen işlerde panel şifrenizi bir kez daha sorar. Açık bırakılmış bir bilgisayarın başına geçen biri kendine yetki veremesin diye. Doğru yazınca işlem kendiliğinden devam eder ve **10 dakika** yeniden sorulmaz; yeni giriş yaptıysanız da sorulmaz. Google ya da Microsoft ile girseniz de burada **panel şifreniz** sorulur; hatırlamıyorsanız "Şifremi unuttum" ile yenisini alın ya da çıkıp yeniden girin.
 
 ### Oturumun ömrü
 

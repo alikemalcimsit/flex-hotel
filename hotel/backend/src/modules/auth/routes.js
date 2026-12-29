@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import jwt from '@fastify/jwt';
 import {
+  SSO_FLOW_TTL_MINUTES,
   changePasswordSchema,
   loginSchema,
   loginSessionParamSchema,
@@ -10,11 +11,14 @@ import {
   passwordResetRequestSchema,
   reauthenticateSchema,
   refreshSchema,
+  ssoCallbackSchema,
+  ssoStartSchema,
   switchHotelSchema,
   twoFactorConfirmSchema,
   twoFactorLoginSchema,
   userPreferencesSchema,
 } from '@hotelos/hotel-contracts';
+import { prisma } from '../../db.js';
 import { UnauthorizedError } from '../../lib/errors.js';
 import { resolveJwtSecret } from '../../lib/http-security.js';
 import { requireAuth } from '../../lib/permissions.js';
@@ -22,14 +26,17 @@ import { TWO_FACTOR_SETUP_LIMIT, requireRecentAuth } from '../../lib/sessions.js
 import { getLicense, licenseSummary } from '../licensing/service.js';
 import { resolveEffectivePermissions } from '../roles/service.js';
 import * as sessions from '../security/sessions.js';
+import { ssoTrusted } from '../security/sso-settings.js';
 import * as twoFactor from '../security/two-factor.js';
 import * as passwordReset from './password-reset.js';
 import * as service from './service.js';
+import { configuredProviders, startFlow } from './sso-providers.js';
+import { completeSso } from './sso.js';
 
 /**
  * Kimlik doğrulama route'ları (modül 2; otel geçişi modül 63; oturumlar ve iki adımlı giriş modül 71).
  *
- * `/login`, `/login/two-factor`, `/password-reset*`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
+ * `/login`, `/login/two-factor`, `/sso/*`, `/password-reset*`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
  * yok ya da süresi dolmuş) — bu yüzden `withHotelContext`/`requirePermission` yok. IP başına
  * hız sınırı uygulanır; tek hesaba yönelen deneme ayrıca hesap başına artan beklemeyle
  * yavaşlar (`lib/login-throttle.js`). Ötekiler geçerli bir erişim token'ı ister.
@@ -65,7 +72,20 @@ const CHALLENGE_TTL = '5m';
 const CHALLENGE_AUDIENCE = 'login-challenge';
 const CHALLENGE_SECRET_CONTEXT = 'hotelos:login-challenge:v1';
 
+/** Sağlayıcının sayfasına giden kişinin tarayıcısında bekleyen belirteç: dönüş aynı tarayıcıdan mı, bununla anlaşılır. */
+const SSO_FLOW_TTL = `${SSO_FLOW_TTL_MINUTES}m`;
+const SSO_FLOW_AUDIENCE = 'sso-flow';
+const SSO_FLOW_SECRET_CONTEXT = 'hotelos:sso-flow:v1';
+
 export async function authRoutes(app) {
+  await app.register(jwt, {
+    secret: createHmac('sha256', resolveJwtSecret(app.log)).update(SSO_FLOW_SECRET_CONTEXT).digest('hex'),
+    namespace: 'ssoFlow',
+    jwtVerify: 'ssoFlowVerify',
+    jwtSign: 'ssoFlowSign',
+    sign: { aud: SSO_FLOW_AUDIENCE, expiresIn: SSO_FLOW_TTL },
+    verify: { allowedAud: SSO_FLOW_AUDIENCE },
+  });
   await app.register(jwt, {
     secret: createHmac('sha256', resolveJwtSecret(app.log)).update(CHALLENGE_SECRET_CONTEXT).digest('hex'),
     namespace: 'loginChallenge',
@@ -113,13 +133,16 @@ export async function authRoutes(app) {
   const authenticated = { preValidation: [requireAuth] };
   const recentlyAuthenticated = { preValidation: [requireAuth, requireRecentAuth] };
 
+  /** İkinci adım bekleniyorsa ara token. @param {import('@prisma/client').User} user @param {'GOOGLE' | 'MICROSOFT' | null} sso */
+  const challengeFor = (user, sso = null) => ({
+    twoFactorRequired: true,
+    challengeToken: app.jwt.loginChallenge.sign({ userId: user.id, pw: service.passwordFingerprint(user), ...(sso ? { sso } : {}) }),
+  });
+
   app.post('/login', { schema: { body: loginSchema }, config: LOGIN_RATE_LIMIT }, async (request) => {
     const { email, password } = request.body;
     const user = await service.authenticate(email, password, request.log);
-    if (await twoFactor.twoFactorEnabled(user.id)) {
-      const challengeToken = app.jwt.loginChallenge.sign({ userId: user.id, pw: service.passwordFingerprint(user) });
-      return { success: true, data: { twoFactorRequired: true, challengeToken } };
-    }
+    if (await twoFactor.twoFactorEnabled(user.id)) return { success: true, data: challengeFor(user) };
     return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request))) };
   });
 
@@ -131,7 +154,31 @@ export async function authRoutes(app) {
       throw new UnauthorizedError('Giriş süresi doldu; şifrenizi yeniden girin');
     }
     const user = await service.authenticateSecondFactor(challenge, request.body.code, request.log);
-    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request))) };
+    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), challenge.sso ?? null)) };
+  });
+
+  /* ─────────────── Kurumsal hesapla giriş (modül 71) ─────────────── */
+
+  /** Giriş ekranındaki düğmeler: sunucuda kurulu yöntemler. Hangi otelde açık olduğu kişi belli olmadan bilinemez. */
+  app.get('/sso/providers', { config: REFRESH_RATE_LIMIT }, async () => ({ success: true, data: { providers: configuredProviders() } }));
+
+  app.post('/sso/start', { schema: { body: ssoStartSchema }, config: LOGIN_RATE_LIMIT }, async (request, reply) => {
+    noStore(reply);
+    const { url, flow } = startFlow(request.body.provider);
+    return { success: true, data: { url, state: flow.state, flowToken: app.jwt.ssoFlow.sign(flow) } };
+  });
+
+  app.post('/sso/callback', { schema: { body: ssoCallbackSchema }, config: LOGIN_RATE_LIMIT }, async (request) => {
+    let flow;
+    try {
+      flow = app.jwt.ssoFlow.verify(request.body.flowToken);
+    } catch {
+      throw new UnauthorizedError('Giriş süresi doldu. Giriş ekranından yeniden deneyin.');
+    }
+    if (flow.state !== request.body.state) throw new UnauthorizedError('Giriş tamamlanamadı. Giriş ekranından yeniden deneyin.');
+    const user = await completeSso(flow, request.body.code, request.log);
+    if ((await twoFactor.twoFactorEnabled(user.id)) && !(await ssoTrusted(prisma, user, flow.provider))) return { success: true, data: challengeFor(user, flow.provider) };
+    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), flow.provider)) };
   });
 
   /* ─────────────── Şifremi unuttum (modül 71) ─────────────── */

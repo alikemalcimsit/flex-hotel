@@ -92,6 +92,7 @@ Alanlar: **Tutar**, **İsteyen** ("billing-worker (aktör)" ya da kişinin e-pos
 | Ödeme fişi | Ön muhasebe eşiği üstü ödeme fişi | Fiş işlenmez |
 | Fatura iptali | Kesilmiş fatura iptali istendi | Fatura kalır |
 | Bordro onayı | Bordro hesaplanıp onaya gönderildi | Bordro taslak kalır |
+| Kişisel veri dosyası indirme | Bordro, muhasebe aktarımı ya da acente primi dökümü indirilmek istendi (Ayarlar → Güvenlik'te açıksa) | Dosya inmez |
 
 Varsayılan bekleme süresi **1 gün**; isteyen 30 güne kadar verebilir ya da süresiz bırakabilir. Süresi dolan onay için zile "Süresi doldu, yapılmadı: …" uyarısı gider.
 
@@ -320,6 +321,54 @@ Liste en yeni önce; süzgeç: uygulama, durum, olay. Satıra basınca giden gö
 - *Misafir kartlarını okuma* kapsamı kişisel veri açar: dış sistemle KVKK kapsamında veri işleme sözleşmeniz olmalı.
 - Anahtarı e-posta gövdesine, mesajlaşma grubuna yazmayın. Sızdığından şüphelenirseniz hemen **İptal et** — en geç bir dakika içinde reddedilir.
 
+## Kişisel veriler (KVKK)
+
+**Nerede:** Yönetim → Kişisel veriler (KVKK), `/kvkk`. **Kim görür:** varsayılan yönetici ve müdür (`privacy.view`, `privacy.manage`).
+
+Misafir "bende ne bilginiz var" ya da "verimi silin" derse kanunen **30 gün** içinde cevap vermeniz gerekir. Süresi dolan bilgiyi de silmeniz beklenir. Bu sayfa ikisini de yürütür.
+
+### Başvurular (`/kvkk`)
+
+Başvuru iki yoldan gelir:
+
+- **Misafir portalından:** misafir, portal ana sayfasının altındaki **Kişisel verilerim** bağlantısından yazar. Başvuru kendiliğinden düşer, zil çalar.
+- **E-posta, dilekçe, KEP ya da elden:** **Başvuru ekle** ile siz kaydedersiniz. Misafir resepsiyondaysa kartındaki **KVKK başvurusu ekle** bağlantısı formu onun bilgileriyle açar. Telefonla gelen istek başvuru sayılmaz; yazılı isteyin.
+
+Listede kalan gün yazar. 7 gün kala ve süre geçince yöneticinin ziline uyarı düşer. Başvuruyu açınca sırayla dört adım görürsünüz:
+
+1. **Kim olduğunu bulun:** misafir kartını seçin.
+2. **Kimliğini doğrulayın:** başka birinin bilgisini vermemek için. Başvuru karttaki e-postadan geldiyse yeter; değilse karttaki numarayı arayın. Nasıl doğruladığınızı yazın.
+3. **İsteğini yapın:** bilgi isteyene **Dökümü aç (PDF)** ile her şeyi tek dosyada verin; silmek isteyen için **Kalıcı olarak sil**; düzeltmek isteyen için kartını açıp düzeltin.
+4. **Cevaplayın:** taslak hazırdır. Sistem postayı kendisi göndermez: metni kopyalayıp (ya da **E-posta programında aç** ile) kendi adresinizden yollayın, sonra **Gönderdim, kapat** deyin. Kapanan başvuru değiştirilemez.
+
+**Silince ne olur?** Pencere silmeden önce neyin gideceğini ve neyin kalacağını yazar.
+
+| Misafir | Ne silinir | Ne kalır |
+| --- | --- | --- |
+| Son 5 yılda konaklamış | Bütün telefon, e-posta ve adresleri, yazışmalar, notlar, tercihler, VIP ve sorunlu işareti, rezervasyon uyarıları, fotoğraflar, anketler, sadakat üyeliği | Adı, kimliği ve konaklama tarihleri (1774 sayılı Kanun, izleyen yılbaşından 5 yıl) |
+| Hiç konaklamamış ya da süresi dolmuş | Hepsi; konaklama satırında "Silinmiş Misafir" yazar | Gece sayısı ve ciro raporlarda isimsiz durur |
+
+Kesilmiş fatura her durumda 10 yıl kalır. Konaklaması süren, borcu, tamamlanmamış faturası ya da açık müşteri hesabı olan misafir silinemez; pencere önce neyin kapanması gerektiğini söyler. Misafir bir şirketin hesabında görüşülen kişiyse şirketin hesabı durur, yalnız onun adı ve iletişimi silinir.
+
+**Örnek:** Geçen yaz kalan Ayşe Hanım e-postayla "bilgilerimi silin" yazdı. Müdür **Başvuru ekle** ile kaydetti, kartını seçti. Adres karttakiyle aynıydı, "karttaki e-postadan yazdı" diye doğruladı. Telefon, e-posta ve yazışmalar silindi; kimlik kaydı yasal süreye kadar kaldı. Taslak cevap bunu tarihiyle yazıyordu; müdür kopyalayıp gönderdi ve başvuruyu kapattı.
+
+### Saklama ve silme (`/kvkk/saklama`)
+
+Her bilgi grubunun yanında kaç ay saklandığı ve o süreyle **şu an kaç kaydın süresinin dolduğu** yazar. Süreyi değiştirince sayı kendiliğinden yenilenir; kanunun alt sınırının altına inilemez.
+
+**Süresi dolan veriyi her gece sil** anahtarı **kapalı gelir**, çünkü ilk gece yıllardır biriken veri silinir. Açarken kaç kaydın gideceği sorulur; ondan sonra her gece 04.00'ten sonra çalışır. **Kontak kişi** işaretli misafirler (şirketi adına görüştükleriniz) gecelik silmeye girmez; iş ilişkisi bitince işareti kaldırın. Kanun süresi dolan verinin en geç 6 ayda bir silinmesini istediği için anahtarı açmanızı öneririz.
+
+### Silme tutanakları (`/kvkk/tutanaklar`)
+
+Neyin ne zaman, neden silindiğinin listesi. İçinde kimsenin adı yoktur; denetimde bunu gösterirsiniz. Buradan silinemez.
+
+### Dikkat
+
+- **Silinen bilgi geri gelmez.** Yedeklerde de kendi süresi dolunca kaybolur.
+- Misafirin bilgisi Booking.com gibi bir kanaldan geldiyse ya da bağlı bir uygulamaya gittiyse, sildiğinizi onlara da bildirmeniz gerekir; pencere kimlere gittiğini söyler.
+- Aynı kişinin ikinci bir kartı varsa pencere uyarır. O kart kendiliğinden silinmez.
+- **Bazı bilgiler başka şirketlerin hizmetinden geçer:** AI asistanı açıksa misafir mesajları OpenAI'ye, bildirimler bağladığınız e-posta, SMS ve WhatsApp hizmetine, personelin şifre yenileme postası FlexHotel'in posta hizmetine, Google ya da Microsoft ile giren personelin e-postası o şirkete gider. Bunların bir kısmı yurt dışındadır. Aydınlatma metninizde yazın; yurt dışına aktarımın şartını KVKK danışmanınıza sorun.
+
 ## Ayarlar
 
 **Nerede:** Yönetim → Ayarlar, `/ayarlar`. Menüde **yalnızca Yönetici** görür. Alt sekmeler: Otel bilgileri, Oda tipleri, Vergiler, Sezonlar, Fiyat planları, Paketler, Dinamik fiyat, Genel parametreler, Kullanıcılar, Roller & İzinler, Güvenlik, AI asistanı, Mesaj kanalları.
@@ -375,13 +424,14 @@ Arama (ad / e-posta). **Yeni kullanıcı**: Ad, E-posta, Rol, Aktif, Şifre (en 
 - **Sıfırla:** telefonunu **ve** yedek kodlarını kaybeden kişinin iki adımlı girişini kaldırır, açık oturumlarını kapatır. Rolü için zorunluysa bir sonraki girişinde yeniden kurar. Telefonla arayıp "sıfırlar mısın" diyen kişinin gerçekten o olduğundan emin olun: bu, hesap çalmanın en bilinen yoludur.
 - **Tek yönetici kapıda kaldıysa** (telefon da yedek kodlar da yok): panelden çözülmez. Sunucuya erişimi olan FlexAI ekibi, kişiyi bilinen telefonundan arayıp doğruladıktan sonra `hotel/backend` klasöründe `node --env-file-if-exists=../../.env scripts/reset-two-factor.mjs <e-posta>` çalıştırır. Bu duruma düşmemek için otelde en az iki yönetici hesabı olsun.
 - **Şifre sıfırla:** şifresini unutan kişiye yenisini verirsiniz; açık oturumları kapanır.
+- **Eşleşmeyi kaldır:** kişinin Google / Microsoft hesabı değiştiyse. İlk girişte e-postası eşleşir ve o hesap sabitlenir: aynı adres sonradan başkasına verilirse yeni kişi giremez. Kaldırınca adresin o günkü sahibi eşleşir, bu yüzden adresin hâlâ aynı kişide olduğundan emin olun. Kişinin e-postasını değiştirmek ya da onu pasife almak da eşleşmeyi kaldırır.
 - **Açık oturumlar:** kişinin hangi cihazlarda açık olduğu; tek tek ya da hepsi birden kapatılır. İşten ayrılan kişiyi pasife almak bütün oturumlarını zaten kapatır.
 
 Yönetici hesaplarına **yalnız yönetici** dokunabilir: kullanıcı yönetme izni verdiğiniz başka bir rol, yöneticinin şifresini sıfırlayamaz, kendine ya da başkasına Yönetici rolü veremez. Kişi zincirin başka bir otelinde yöneticiyse de aynı kural geçerlidir.
 
 ### Roller & İzinler (`/ayarlar/roller`)
 
-Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), sütun izin; izinler gruplara bölünür (Ayarlar, Odalar, Rezervasyonlar, Giriş / çıkış, Misafir iletişimi, Bildirimler, Onaylar, Yönetim, Günlük durum, Folyo, Ödeme ve kasa, Minibar ve çamaşır, Kat hizmetleri, Kayıp eşya, Raporlar, Gün kapanış, Teknik servis, Misafir CRM, Bütçe, Acente ve kontrat, Satış CRM, Promosyon ve kupon, Banket ve etkinlik, Restoran POS ve menü, Reçete ve maliyet, Satın alma, Stok ve depo, Demirbaş, Ön muhasebe, Fatura ve e-belge, Personel, Bordro, Misafir portalı, Anket, Spa, Acente primi, Kanal yönetimi, İzleme, Aktörler). Yönetici satırı yoktur: her zaman tüm izinler. Kaydedilince veritabanı kaynak olur; o günkü izin kataloğu da kaydedilir, sonradan eklenen izinler rolün varsayılanıyla gelir. Değişiklik oturumla uygulanır (çıkış-giriş).
+Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), sütun izin; izinler gruplara bölünür (Ayarlar, Odalar, Rezervasyonlar, Giriş / çıkış, Misafir iletişimi, Bildirimler, Onaylar, Yönetim, Günlük durum, Folyo, Ödeme ve kasa, Minibar ve çamaşır, Kat hizmetleri, Kayıp eşya, Raporlar, Gün kapanış, Teknik servis, Misafir CRM, Bütçe, Acente ve kontrat, Satış CRM, Promosyon ve kupon, Banket ve etkinlik, Restoran POS ve menü, Reçete ve maliyet, Satın alma, Stok ve depo, Demirbaş, Ön muhasebe, Fatura ve e-belge, Personel, Bordro, Misafir portalı, Anket, Spa, Acente primi, Kanal yönetimi, Kişisel veriler (KVKK), İzleme, Aktörler). Yönetici satırı yoktur: her zaman tüm izinler. Kaydedilince veritabanı kaynak olur; o günkü izin kataloğu da kaydedilir, sonradan eklenen izinler rolün varsayılanıyla gelir. Değişiklik oturumla uygulanır (çıkış-giriş).
 
 **Örnek:** Otel, şef garsona ikram yetkisi vermek istiyor ama bütün garsonlara değil. Yönetici "Şef garson" adında ayrı rol açamaz (roller sabittir); bunun yerine Yiyecek & İçecek rolüne "POS: ikram, indirim…" iznini **açmaz**, şef garsona **Müdür** rolü vermek yerine ikram onayını onay kuyruğundan müdürün vermesini tercih eder (adisyon düzeltmesi zaten onaya gider). Kat tarafında ise Kat hizmetleri rolünden "temizlik görevi aç, ata, iptal et" ve "kontrol" izinlerini kaldırıp kat şefine Müdür rolü verir.
 
@@ -389,11 +439,24 @@ Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), s
 
 - **İki adımlı giriş:** hangi rollere zorunlu olduğunu işaretlersiniz (varsayılan: Yönetici, Müdür, Muhasebe) ve kurulum süresini verirsiniz (varsayılan 14 gün). Süre kişinin ilk girişinde başlar; başlamış süreler sonradan değişmez. Süre dolunca kişi kapıda kalmaz, panel yerine kurulum ekranı açılır.
 - **En kısa şifre:** 8 ile 32 karakter arası; yeni konan şifrelere uygulanır.
+- **Dosya indirme:** bordro, personel belgesi, muhasebe ve acente primi dosyaları inerken şifre her zaman yeniden sorulur. **Toplu dosyaları ikinci bir yetkili onaylasın** seçeneğini açarsanız indiren kişi önce sebep yazıp onay ister; onay verebilen başka biri **Onaylar**'dan karar verir ve dosya 24 saat boyunca indirilebilir. Kimse kendi isteğini onaylayamaz, bu yüzden açmak için onay verebilen en az iki kişi gerekir.
+- **Google / Microsoft ile giriş:** personel şifre yazmadan, işteki hesabıyla girer (aşağıda). Yalnız yönetici değiştirir.
 - **Kimler kurdu?:** zorunlu rollerde olup henüz kurmayanlar ve kalan günleri.
 
 Kişi zincirde birkaç otelde çalışıyorsa oteller arasında **en sıkı kural** geçerlidir. Demo otellerde ve sunucuda `SETTINGS_SECRET_KEY` tanımlı değilken zorunluluk işlemez; ekran bunu söyler.
 
 **Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği ve kural değişikliği **Güvenlik olayları** sekmesine düşer; kim neyi değiştirdi Denetim kaydında kalır.
+
+#### Google / Microsoft ile giriş
+
+1. Kişiyi önce **Kullanıcılar**'da, işteki e-postasıyla açın. Google ya da Microsoft yalnız kişinin kim olduğunu söyler; rolünü ve iznini siz verirsiniz, kendiliğinden kullanıcı açılmaz.
+2. **Google ile girilebilsin:** Google Workspace ve Gmail adresleri için. Başka bir ayar istemez.
+3. **Microsoft ile girilebilsin:** Microsoft 365 kullanan şirketler için. **Şirketinizin alan adını** yazın (`otelim.com`); yalnız sizin kurumunuzun hesapları girebilir. Kişisel Outlook ve Hotmail hesapları giremez. Kurumunuz dış uygulamalara kapalıysa Microsoft ilk girişte bilgi işlem sorumlunuzun onayını ister.
+4. **Bu hesapla girene telefondaki kod sorulmasın:** yalnız Google ya da Microsoft tarafında iki adımlı doğrulamayı herkese zorunlu tuttuysanız açın. Şifreyle girene kod yine sorulur.
+
+Şifreyle giriş açık kalır; Google ya da Microsoft'a ulaşılamazsa herkes şifresiyle girer. İşten ayrılanı panelde de **pasife alın**: şirket hesabını kapatmak panel şifresini kapatmaz. Zincirde birkaç otelde çalışan kişi, bu yol o otellerin **hepsinde** açıksa girebilir (Microsoft'ta alan adı da aynı olmalı).
+
+Kart görünmüyorsa sunucuda bu yöntem kurulu değildir (`SSO_GOOGLE_CLIENT_ID`, `SSO_MICROSOFT_CLIENT_ID` ve gizli anahtarları); FlexAI ekibi bir kez kurar.
 
 #### FlexAI destek erişimi
 

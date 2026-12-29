@@ -135,7 +135,7 @@ export function GuestPortalCard({ reservationId }) {
         {checkin && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
             <span>
-              {t('guestPortal.card.checkinSummary', { people: checkin.people, photos: checkin.photoCount, date: formatDateTime(checkin.submittedAt) })}
+              {t('guestPortal.card.checkinSummary', { people: checkin.people, date: formatDateTime(checkin.submittedAt) })}
             </span>
             <Button type="button" size="sm" variant={checkin.status === 'SUBMITTED' ? 'primary' : 'outline'} icon="eye" onClick={() => setReviewing(true)}>
               {checkin.status === 'SUBMITTED' ? t('guestPortal.card.review') : t('guestPortal.card.view')}

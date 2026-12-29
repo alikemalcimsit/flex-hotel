@@ -663,6 +663,8 @@ export const NAV_SECTIONS = Object.freeze([
         icon: 'server',
         permission: PERMISSIONS.ACTORS_VIEW,
       },
+      // KVKK (modül 71): misafirin veri başvuruları, saklama süreleri, silme tutanakları.
+      { label: 'Kişisel veriler (KVKK)', to: '/kvkk', icon: 'lock', permission: PERMISSIONS.PRIVACY_VIEW },
       {
         label: 'Ayarlar',
         to: '/ayarlar',

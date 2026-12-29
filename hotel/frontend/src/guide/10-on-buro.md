@@ -538,7 +538,7 @@ Girişte misafire imzalattığınız belge: oda, tarih, kişi, kimlik bilgileri,
 
 **Adım adım:**
 
-1. **Kimlik tara**'ya basın. Kaynak seçin: **Kamerayla tara** (telefon / tablette arka kamera; çerçevedeki kesikli alana `<<<` satırlarını hizalayıp **Çek ve oku**), **Fotoğraf / tarama dosyası seç** (belge tarayıcısının çıktısı ya da telefon fotoğrafı) ya da misafir online check-in'de fotoğraf yüklediyse **misafirin yüklediği belge**.
+1. **Kimlik tara**'ya basın. Kaynak seçin: **Kamerayla tara** (telefon / tablette arka kamera; çerçevedeki kesikli alana `<<<` satırlarını hizalayıp **Çek ve oku**), **Fotoğraf / tarama dosyası seç** (belge tarayıcısının çıktısı ya da telefon fotoğrafı) ya da misafir online check-in'de pasaport fotoğrafı eklediyse **misafirin yüklediği belge**.
 2. Okunan satırlar ve özet gelir. **Sağlama haneleri tuttu** yazıyorsa belge numarası, doğum ve son kullanma tarihi doğrulanmıştır. Tutmadıysa satırları belgeye bakarak düzeltebilir (kutu düzenlenebilir) ya da yeniden tarayabilirsiniz. Okunamazsa **Satırları elle yaz** da olur.
 3. **Karşılaştır:** her alan için "Kayıttaki" ve "Belgeden okunan" yan yana; **aynı / farklı** işaretli. Kimlik alanlarında varsayılan belgedeki; **adda** varsayılan kayıttaki (adın sağlaması yoktur, okuma hatası olabilir; MRZ'de Ç, Ş, Ğ, İ, Ö, Ü yoktur — "Öztürk" ile "OZTURK" aynı sayılır). Farklı adı belgedekiyle değiştirmek için o satırda "Belgeden okunan"ı seçin.
 4. **Forma yaz.** Kimlik alanlarının yanında **Kimlikten okundu** rozeti çıkar. Rezervasyon sahibinin adı değiştiyse pencerede "Ad belgedeki gibi düzeltilecek" uyarısı ve **Geri al** görünür; ad girişle birlikte misafir kartına yazılır (denetim izine eski adla).
@@ -587,7 +587,7 @@ Satırda tahmini ayrılış saati, folyo bakiyesi (folyoya bağlantı) ve alına
 - **Kat hizmeti aktörü** odaya **çıkış temizliği** görevi açar (öncelik yüksek). Sabahki konaklama temizliği açıksa onu çıkış temizliğine yükseltir.
 - **Folyo aktörü** kalan geceleri ve geç çıkış ücretini işler; bakiyesi sıfırsa folyoyu **kapatır** ve kapanan folyonun **fatura taslağını** açar. Bakiye kaldıysa (bakiyeyle çıkış değilse) folyo yetkilisinin ziline uyarı düşer.
 - **Bildirim merkezi** teşekkür mesajını kuyruğa alır; **anket** işi çıkış sonrası anketi ayardaki gün ve saatte gönderir.
-- Portal bağlantısı çıkıştan 14 gün sonra kapanır; belge fotoğrafları saklama süresi sonunda silinir.
+- Portal bağlantısı çıkıştan 14 gün sonra kapanır; pasaport fotoğrafı ve formdaki kimlik numarası saklama süresi sonunda silinir.
 
 #### Check-out penceresi — ekranda gördüğünüz alanlar
 
@@ -709,13 +709,17 @@ Bağlantı rezervasyona bağlıdır; yenilenince eskisi geçersiz olur; iptal / 
 
 ### Misafirin yaptığı online check-in
 
-Girişten "Online check-in kaç gün önce açılır" (varsayılan 7) gün önce açılır. Misafir: her yetişkin için kimlik bilgisi + **zorunlu belge fotoğrafı** (telefonda küçültülür, konum bilgisi düşer; en az 1, en fazla 2 fotoğraf), çocuklar, tahmini varış saati, araç plakası, ödeme / teminat tercihi (Girişte kartla / Girişte nakit / Önceden ödendi / Şirket öder — kart numarası hiçbir yerde tutulmaz; online kartla ödemek isteyen misafir portal ana sayfasındaki **Kartla öde** düğmesini kullanır, Sanal POS ayarında portal ödemesi açıksa), konaklama kuralları + KVKK + fotoğraf rızası + ticari ileti tercihi onayları ve **parmakla imza**. Gönderince resepsiyonun **ziline** "online check-in geldi" uyarısı düşer.
+Girişten "Online check-in kaç gün önce açılır" (varsayılan 7) gün önce açılır. Misafir: her yetişkin için kimlik bilgisi, çocuklar, tahmini varış saati, araç plakası, ödeme / teminat tercihi (Girişte kartla / Girişte nakit / Önceden ödendi / Şirket öder — kart numarası hiçbir yerde tutulmaz; online kartla ödemek isteyen misafir portal ana sayfasındaki **Kartla öde** düğmesini kullanır, Sanal POS ayarında portal ödemesi açıksa), konaklama kuralları + KVKK + ticari ileti tercihi onayları ve **parmakla imza**. Gönderince resepsiyonun **ziline** "online check-in geldi" uyarısı düşer.
+
+**Kimlik kartının fotoğrafı alınmaz.** KVK Kurulu, konaklamada T.C. kimlik kartının kopyasını almayı hukuka aykırı buluyor (ilke kararı 2025/2120); misafir kartını girişte gösterir, siz ekrandaki bilgiyle karşılaştırırsınız. **Pasaportla** gelen misafir isterse fotoğraflı sayfayı ekleyebilir (en fazla 2 fotoğraf, telefonda küçültülür, konum bilgisi düşer); eklerse ayrıca açık rızası sorulur, eklemezse form yine gider. Bu seçeneği **Ayarlar**'dan tamamen kapatabilirsiniz.
+
+**Kişisel verilerim:** portal ana sayfasının altındaki bu bağlantıdan misafir, bilgisinin dökümünü, düzeltilmesini ya da silinmesini ister. İstek yöneticinin **Kişisel veriler (KVKK)** sayfasına düşer; misafir burada yalnız durumunu görür, cevap e-postasına gelir.
 
 ### Personelin incelemesi
 
 **Online check-in sekmesi:** giriş gününe göre liste, durum sayıları, görünüm (Gelecek girişler / Tümü), durum süzgeci (İnceleme bekliyor / Onaylandı / Düzeltme istendi / Giriş yapıldı), arama.
 
-**İnceleme penceresi:** kişiler (belge türü, maskeli numara, uyruk, doğum tarihi), belge fotoğrafları (büyütülebilir), imza, onaylar, tahmini varış, plaka, ödeme tercihi, portal dili, misafirin notu.
+**İnceleme penceresi:** kişiler (belge türü, maskeli numara, uyruk, doğum tarihi), eklendiyse pasaport fotoğrafı (büyütülebilir), imza, onaylar, tahmini varış, plaka, ödeme tercihi, portal dili, misafirin notu.
 
 - **Onayla:** "bilgiler ve belge görüldü" demektir. Online check-in girişi **hızlandırır, yerine geçmez**: giriş yine Gelecekler'den ya da bu pencereden "Girişi yap" ile yapılır ve check-in penceresi bu bilgilerle dolu açılır.
 - **Düzeltme iste:** sebep yazın; misafir portalda görür (kendi dilinde), düzeltip yeniden gönderir → yeniden "İnceleme bekliyor".
@@ -740,15 +744,15 @@ Girişten "Online check-in kaç gün önce açılır" (varsayılan 7) gün önce
 | Misafir onaydan sonra değiştirdi | Yeniden **İnceleme bekliyor** | Sekme | — |
 | Giriş yapıldı | **Giriş yapıldı**; geri alınırsa Onaylandı'ya döner | Sekme | — |
 | Rezervasyon tarihi değişti | Kaydın giriş günü eşitlenir | Liste sırası | — |
-| Çıkıştan (gelmeyende girişten) saklama günü geçti | Belge fotoğrafları ve kimlik no / doğum tarihi kopyası silinir | Pencerede "belge silindi" | — |
+| Çıkıştan (gelmeyende girişten) saklama günü geçti | Pasaport fotoğrafı ve kimlik no / doğum tarihi kopyası silinir | Pencerede "belge silindi" | — |
 
-**Örnek:** Rezervasyon 20 Mart girişli; ayar "davet 7 gün önce", online check-in "7 gün önce açılır", saklama 7 gün. 13 Mart 09:00 iş turu: misafirin e-postası var, SMTP kanalı kurulu → davet e-postası kuyruğa, 09:01 gönderildi. 14 Mart misafir telefondan açar (dil: EN, uyruk DE olduğu için portal Almanca açılır, misafir İngilizceye çevirir): 2 yetişkin → 2 pasaport fotoğrafı (her biri 1 adet), çocuk 1 (belge yok), tahmini varış 16:00, plaka yok, ödeme "Girişte kartla", 4 onay kutusu, imza → gönder → resepsiyon ziline. 14 Mart 10:30 resepsiyon inceler: ikinci pasaport fotoğrafı bulanık → "Düzeltme iste: 2. kişinin pasaport fotoğrafı okunmuyor" → misafir 11:00'de yeni fotoğraf yükler → "İnceleme bekliyor" → 11:10 Onaylandı. 20 Mart 15:50 misafir gelir: Gelecekler satırında "Online check-in onaylı" → "Giriş yap" → form 2 pasaport, çocuk, varış bilgisiyle dolu; resepsiyon teminat ve odayı kontrol eder, "Giriş yap" → kayıt "Giriş yapıldı". Çıkış 23 Mart → 30 Mart fotoğraflar ve pasaport numaralarının kopyası silinir; ad, belge türü, uyruk, imza kalır.
+**Örnek:** Rezervasyon 20 Mart girişli; ayar "davet 7 gün önce", online check-in "7 gün önce açılır", saklama 7 gün. 13 Mart 09:00 iş turu: misafirin e-postası var, SMTP kanalı kurulu → davet e-postası kuyruğa, 09:01 gönderildi. 14 Mart misafir telefondan açar (dil: EN, uyruk DE olduğu için portal Almanca açılır, misafir İngilizceye çevirir): 2 yetişkin → pasaport bilgileri ve isteyerek eklenen 2 pasaport fotoğrafı, çocuk 1 (belge yok), tahmini varış 16:00, plaka yok, ödeme "Girişte kartla", onay kutuları, imza → gönder → resepsiyon ziline. 14 Mart 10:30 resepsiyon inceler: ikinci pasaport fotoğrafı bulanık → "Düzeltme iste: 2. kişinin pasaport fotoğrafı okunmuyor" → misafir 11:00'de yeni fotoğraf yükler → "İnceleme bekliyor" → 11:10 Onaylandı. 20 Mart 15:50 misafir gelir: Gelecekler satırında "Online check-in onaylı" → "Giriş yap" → form 2 pasaport, çocuk, varış bilgisiyle dolu; resepsiyon teminat ve odayı kontrol eder, "Giriş yap" → kayıt "Giriş yapıldı". Çıkış 23 Mart → 30 Mart fotoğraflar ve pasaport numaralarının kopyası silinir; ad, belge türü, uyruk, imza kalır.
 
-**KVKK:** belge fotoğrafları çıkıştan (gelmeyende girişten) "Belge fotoğrafı saklama (gün)" sonra silinir; silinince kimlik numarası ve doğum tarihi kopyası da temizlenir (ad, belge türü, uyruk, imza kalır). Bağlanmayan yükleme 48 saat sonra silinir. İşlem kaydına kimlik numarası yazılmaz.
+**KVKK:** pasaport fotoğrafı, formdaki kimlik numarası ve doğum tarihi kopyası çıkıştan (gelmeyende girişten) "Pasaport fotoğrafı ve kimlik no saklama (gün)" sonra silinir; ad, belge türü, uyruk ve imza kalır. Eskiden yüklenmiş kimlik kartı fotoğrafları beklemeden silinir. Bağlanmayan yükleme 48 saat sonra silinir. İşlem kaydına kimlik numarası yazılmaz.
 
 ### Portal ayarları
 
-Yetkili (müdür) için: portal açık/kapalı, **portal adresi** (davet bağlantısının tabanı — boşsa otomatik davet gitmez), davet günü, online check-in açılış günü, belge saklama günü, dört dilde karşılama / konaklama kuralları / KVKK metni (boş bırakılan metin varsayılana düşer; KVKK metnini hukukçuya gözden geçirtin). Web sohbetinin portalda görünmesi için Ayarlar → Mesaj kanalları'ndaki izinli site adreslerine portal adresini ekleyin.
+Yetkili (müdür) için: portal açık/kapalı, **portal adresi** (davet bağlantısının tabanı — boşsa otomatik davet gitmez), davet günü, online check-in açılış günü, saklama günü, pasaport fotoğrafı seçeneği, dört dilde karşılama / konaklama kuralları / KVKK metni (boş bırakılan metin varsayılana düşer; KVKK metnini hukukçuya gözden geçirtin). Web sohbetinin portalda görünmesi için Ayarlar → Mesaj kanalları'ndaki izinli site adreslerine portal adresini ekleyin.
 
 ## Odalar
 

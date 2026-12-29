@@ -116,6 +116,8 @@ import { resolveEffectivePermissions } from './modules/roles/service.js';
 import { registerTwoFactorGate } from './modules/security/gate.js';
 import { registerSupportGate } from './modules/security/support-gate.js';
 import { registerDataWatch } from './modules/security/data-watch.js';
+import { registerExportApprovalSubscribers, registerExportGate } from './modules/security/export-approval.js';
+import { privacyRoutes } from './modules/privacy/routes.js';
 import { securityRoutes } from './modules/security/routes.js';
 import { userRoutes } from './modules/users/routes.js';
 import { guestRequestRoutes } from './modules/guest-requests/routes.js';
@@ -234,6 +236,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   registerPaymentGatewaySubscribers();
   registerMigrationSubscribers();
   registerAgencyBonusSubscribers();
+  registerExportApprovalSubscribers();
   registerBanquetSubscribers();
   registerPosSubscribers();
   registerPurchasingSubscribers();
@@ -356,6 +359,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   registerSupportGate(app);
   // Toplu veri dosyası ve toplu misafir kartı okuma: güvenlik olayı, mesai dışında zil uyarısı (modül 71).
   registerDataWatch(app);
+  // Kişisel veri dosyası: şifre yeniden sorulur, otel kuralı açtıysa ikinci yetkili onaylar (modül 71).
+  registerExportGate(app);
   // Lisans kapısı (modül 72): kimlik çözüldükten sonra; lisanssız modülün ucu 403 MODULE_NOT_LICENSED.
   registerLicenseGate(app);
   // Demo oteli (modül 105): süre + dış bağlantı kilidi + kota. Lisans kapısı gibi KİMLİKTEN SONRA ve HİÇBİR ROTADAN ÖNCE kaydedilir:
@@ -444,6 +449,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(demoPublicRoutes, { prefix: '/demo' });
   await app.register(userRoutes, { prefix: '/users' });
   await app.register(securityRoutes, { prefix: '/security' });
+  await app.register(privacyRoutes, { prefix: '/privacy' });
   await app.register(roleRoutes, { prefix: '/roles' });
   await app.register(settingsRoutes, { prefix: '/settings' });
   await app.register(pricingRoutes, { prefix: '/pricing' });

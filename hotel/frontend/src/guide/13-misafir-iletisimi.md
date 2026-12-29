@@ -601,7 +601,7 @@ Portalın personel tarafı (online check-in incelemesi, davet, ayarlar) **Ön b�
 | Portal sayfası | Ne yapar | Personel tarafında nereye düşer |
 | --- | --- | --- |
 | Rezervasyonum | Tarihler, oda tipi, pansiyon, onay kodu | — |
-| Online check-in | Kimlik + belge fotoğrafı + imza | Ön büro → Online check-in (inceleme); resepsiyon zili |
+| Online check-in | Kimlik bilgisi + imza (pasaportta isteğe bağlı fotoğraf) | Ön büro → Online check-in (inceleme); resepsiyon zili |
 | Folyom | Misafirin ödediği pencereler (şirket / acente penceresi gizli) | — |
 | İstek gönder | Kategori + metin | **İstekler** (kaynak: Misafir portalı), zil |
 | Oda servisi | QR menü, sipariş (içerideki misafire) | Restoran → Oda servisi; folyoya "Restoran siparişi" |

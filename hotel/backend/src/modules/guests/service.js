@@ -168,6 +168,8 @@ export async function getGuestCard(hotelId, guestId) {
     fatherName: guest.fatherName ?? null,
     motherName: guest.motherName ?? null,
     tags: guest.tags,
+    // KVKK (modül 71): `LIMITED` = misafirin isteğiyle iletişimi ve içeriği silindi, yasal kayıt duruyor.
+    privacyState: guest.privacyState,
     // Tanıma alanları (paket A).
     residenceCountry: guest.residenceCountry,
     language: guest.language,

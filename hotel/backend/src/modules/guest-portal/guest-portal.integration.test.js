@@ -131,7 +131,7 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
   }
   const issue = async (reservationId) => json(await call('POST', `/guest-portal/links/${reservationId}`, DESK));
   const tokenFrom = (link) => link.link.path.split('/').pop();
-  const upload = async (token) => json(await open('POST', `/public/portal/${token}/check-in/photos`, { contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG }), 201).id;
+  const upload = async (token) => json(await open('POST', `/public/portal/${token}/check-in/photos`, { idType: 'PASSPORT', contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG }), 201).id;
   const submission = (photos, extra = {}) => ({
     primary: { identity: { idType: 'PASSPORT', idNumber: 'C01X00T47', nationality: 'DE', birthDate: '1985-04-12' }, documentIds: photos.primary },
     companions: [
@@ -170,13 +170,14 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     assert.equal(await db.guestPortalLink.count({ where: { reservationId: reservation.id, revokedAt: null } }), 1);
   });
 
-  it('online check-in: fotoğraf zorunlu, kişi sayısı aşılmaz; gönderim zile düşer, işlem kaydında kimlik no yok; misafire maskeli, personele tam', async () => {
+  it('online check-in: kimlik kartının fotoğrafı alınmaz, kişi sayısı aşılmaz; gönderim zile düşer, işlem kaydında kimlik no yok; misafire maskeli, personele tam', async () => {
     const reservation = await seedReservation();
     const token = tokenFrom(await issue(reservation.id));
-    const missing = await open('POST', `/public/portal/${token}/check-in`, submission({ primary: [], second: [] }));
-    assert.equal(missing.statusCode, 400, missing.body);
-
     const photos = { primary: [await upload(token)], second: [await upload(token)] };
+    const card = { idType: 'NATIONAL_ID', idNumber: '10000000146', nationality: 'TR', birthDate: '1985-04-12' };
+    const refused = await open('POST', `/public/portal/${token}/check-in`, submission(photos, { primary: { identity: card, documentIds: photos.primary } }));
+    assert.equal(refused.statusCode, 400, refused.body);
+    assert.equal((await open('POST', `/public/portal/${token}/check-in/photos`, { idType: 'NATIONAL_ID', contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG })).statusCode, 400);
     const extraAdult = submission(photos, {
       companions: [
         { person: { firstName: 'Lukas', lastName: 'Müller', idType: 'PASSPORT', idNumber: 'C01X00T55', nationality: 'DE', birthDate: '1983-01-02' }, documentIds: photos.second },
@@ -191,8 +192,8 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     assert.deepEqual(form.submission.people.map((person) => person.photos), [1, 1, 0]);
     assert.equal(form.submission.vehiclePlate, 'M AB 1234');
     // Geliş saati ve ödeme tercihi rezervasyon kartına geçer (paket A).
-    const card = await db.reservation.findUnique({ where: { id: reservation.id }, select: { expectedArrivalTime: true, plannedPayment: true } });
-    assert.deepEqual(card, { expectedArrivalTime: '16:30', plannedPayment: 'CARD' });
+    const stay = await db.reservation.findUnique({ where: { id: reservation.id }, select: { expectedArrivalTime: true, plannedPayment: true } });
+    assert.deepEqual(stay, { expectedArrivalTime: '16:30', plannedPayment: 'CARD' });
 
     const alert = await db.staffAlert.findFirst({ where: { hotelId, kind: 'ONLINE_CHECKIN' } });
     assert.match(alert.title, new RegExp(reservation.confirmationCode));
@@ -264,7 +265,7 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     assert.equal((await db.onlineCheckin.findUnique({ where: { reservationId: reservation.id } })).status, 'COMPLETED');
     const overview = json(await open('GET', `/public/portal/${token}`));
     assert.deepEqual([overview.checkin.open, overview.checkin.reason, overview.reservation.roomNumber, overview.features.checkin], [false, 'COMPLETED', '101', false]);
-    const late = await open('POST', `/public/portal/${token}/check-in/photos`, { contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG });
+    const late = await open('POST', `/public/portal/${token}/check-in/photos`, { idType: 'PASSPORT', contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG });
     assert.equal(late.json().code, 'CHECKIN_COMPLETED');
     await as(DESK, () => service.onStayCheckInChanged({ hotelId, reservationId: reservation.id }, 'REVERTED'));
     assert.equal((await db.onlineCheckin.findUnique({ where: { reservationId: reservation.id } })).status, 'APPROVED');
@@ -275,7 +276,7 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     const farToken = tokenFrom(await issue(far.id));
     const overview = json(await open('GET', `/public/portal/${farToken}`));
     assert.deepEqual([overview.checkin.open, overview.checkin.reason, overview.checkin.opensOn], [false, 'NOT_YET', D(5)]);
-    assert.equal((await open('POST', `/public/portal/${farToken}/check-in/photos`, { contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG })).json().code, 'CHECKIN_NOT_YET');
+    assert.equal((await open('POST', `/public/portal/${farToken}/check-in/photos`, { idType: 'PASSPORT', contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG })).json().code, 'CHECKIN_NOT_YET');
     await db.reservation.update({ where: { id: far.id }, data: { status: 'CANCELLED' } });
     assert.equal((await open('GET', `/public/portal/${farToken}`)).json().code, 'PORTAL_CLOSED');
     assert.equal((await call('POST', `/guest-portal/links/${far.id}`, DESK)).json().code, 'PORTAL_CLOSED');
@@ -394,6 +395,39 @@ describe('misafir portalı ve online check-in (entegrasyon)', { skip }, () => {
     await db.reservation.update({ where: { id: stale.id }, data: { checkIn: at(D(-14), '11:00'), checkOut: at(D(-10), '09:00') } });
     assert.equal((await documents.purgeExpiredDocuments()).purged, 1);
     assert.ok((await db.onlineCheckin.findUnique({ where: { reservationId: stale.id } })).documentsPurgedAt);
+  });
+
+  it('KVKK: kimlik kartıyla fotoğrafsız gönderilir ve süresi dolunca numara silinir; eskiden yüklenmiş kart fotoğrafı hemen silinir, form durur', async () => {
+    const card = { idType: 'NATIONAL_ID', idNumber: '10000000146', nationality: 'TR', birthDate: '1985-04-12' };
+    const noPhoto = { primary: { identity: card, documentIds: [] }, companions: [], consents: { privacy: true, rules: true }, language: 'tr' };
+    const reservation = await seedReservation({ adults: 1, children: 0, nationality: 'TR' });
+    const token = tokenFrom(await issue(reservation.id));
+    json(await open('POST', `/public/portal/${token}/check-in`, submission({ primary: [], second: [] }, noPhoto)));
+    const form = () => db.onlineCheckin.findUnique({ where: { reservationId: reservation.id } });
+    assert.equal((await form()).consents.documentPhotosAt, null);
+
+    // Kural gelmeden önce yüklenmiş kart fotoğrafı: girişi beklemeden silinir, form girişte kullanılmak üzere kalır.
+    const old = await upload(token);
+    await db.onlineCheckinDocument.update({ where: { id: old }, data: { onlineCheckinId: (await form()).id, person: 0 } });
+    assert.deepEqual(await documents.purgeExpiredDocuments(), { purged: 1, scrubbed: 0 });
+    assert.equal(existsSync(storagePath(`online-checkin/${hotelId}/${old}.jpg`)), false);
+    assert.deepEqual([(await form()).guest.idNumber, (await form()).documentsPurgedAt], ['10000000146', null]);
+
+    await db.reservation.update({ where: { id: reservation.id }, data: { checkIn: at(D(-14), '11:00'), checkOut: at(D(-10), '09:00') } });
+    assert.deepEqual(await documents.purgeExpiredDocuments(), { purged: 0, scrubbed: 1 });
+    assert.deepEqual([(await form()).guest.idNumber, (await form()).guest.lastName], [null, 'Müller']);
+    assert.ok((await form()).documentsPurgedAt);
+    assert.deepEqual(await documents.purgeExpiredDocuments(), { purged: 0, scrubbed: 0 });
+  });
+
+  it('otel pasaport fotoğrafını kapatırsa seçenek sunulmaz, yükleme reddedilir', async () => {
+    const reservation = await seedReservation();
+    const token = tokenFrom(await issue(reservation.id));
+    assert.equal(json(await open('GET', `/public/portal/${token}/check-in`)).askPassportPhoto, true);
+    await db.guestPortalSettings.create({ data: { hotelId, askPassportPhoto: false } });
+    assert.equal(json(await open('GET', `/public/portal/${token}/check-in`)).askPassportPhoto, false);
+    const response = await open('POST', `/public/portal/${token}/check-in/photos`, { idType: 'PASSPORT', contentType: 'image/jpeg', image: JPEG, thumbnail: JPEG });
+    assert.equal(response.json().code, 'PHOTO_NOT_ASKED');
   });
 
   it('ayarlar: adres biçimi, sürüm kilidi, eksik dil uyarısı; ön büro ayar değiştiremez', async () => {

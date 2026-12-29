@@ -86,7 +86,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Gelecekler | `/on-buro/gelecekler` | üst menüyle aynı |
 | ↳ Gidecekler | `/on-buro/gidecekler` | üst menüyle aynı |
 | ↳ Konaklayanlar | `/on-buro/konaklayanlar` | üst menüyle aynı |
-| ↳ Online check-in | `/on-buro/online-check-in` | Online check-in'leri ve belge fotoğraflarını gör, misafir portalı bağlantısını gör |
+| ↳ Online check-in | `/on-buro/online-check-in` | Online check-in'leri ve pasaport fotoğraflarını gör, misafir portalı bağlantısını gör |
 | **Rezervasyonlar** | `/rezervasyonlar` | Rezervasyonları görüntüle |
 | ↳ Liste | `/rezervasyonlar/liste` | üst menüyle aynı |
 | ↳ Yeni rezervasyon | `/rezervasyonlar/yeni` | Rezervasyonları yönet |
@@ -262,6 +262,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 | ↳ Uygulamalar | `/entegrasyonlar/uygulamalar` | üst menüyle aynı |
 | ↳ Webhook teslimatları | `/entegrasyonlar/teslimatlar` | üst menüyle aynı |
 | **Aktörler** | `/aktorler` | Aktör panelini görüntüle |
+| **Kişisel veriler (KVKK)** | `/kvkk` | KVKK başvurularını ve silme kayıtlarını gör |
 | **Ayarlar** | `/ayarlar` | herkes (giriş yapmış) |
 | ↳ Otel bilgileri | `/ayarlar/otel` | üst menüyle aynı |
 | ↳ Oda tipleri | `/ayarlar/oda-tipleri` | üst menüyle aynı |
@@ -282,7 +283,7 @@ Sol menüdeki her sayfa, yolu ve görmek için gereken izin. Bir sayfa menüde y
 
 ## İzinler ve roller
 
-Sistemde 160 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
+Sistemde 162 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (Ayarlar → Kullanıcılar / roller) bir kullanıcıya izin ekleyip çıkarabilir. Aşağıdaki tablo **varsayılan** dağılımdır.
 
 ### Ayarlar
 
@@ -426,6 +427,13 @@ Sistemde 160 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 | `guests.view` | Misafir kartlarını görüntüle (CRM) | ✓ | ✓ | ✓ |  |  |  |
 | `guests.manage` | Misafir kartı düzenle, tercih / not / etiket | ✓ | ✓ | ✓ |  |  |  |
 | `guests.merge` | Mükerrer misafir kartlarını birleştir | ✓ | ✓ | ✓ |  |  |  |
+
+### Kişisel veriler (KVKK)
+
+| İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `privacy.view` | KVKK başvurularını ve silme kayıtlarını gör | ✓ | ✓ |  |  |  |  |
+| `privacy.manage` | KVKK başvurusunu yanıtla, misafir verisini kalıcı sil, saklama sürelerini belirle | ✓ | ✓ |  |  |  |  |
 
 ### Bütçe
 
@@ -599,7 +607,7 @@ Sistemde 160 izin var; roller bu izinlerin varsayılan paketleridir. Yönetici (
 
 | İzin | Ne yaptırır | Yönetici | Müdür | Ön büro | Kat hizmetleri | Muhasebe | Yiyecek & İçecek |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `guest_portal.view` | Online check-in'leri ve belge fotoğraflarını gör, misafir portalı bağlantısını gör | ✓ | ✓ | ✓ |  |  |  |
+| `guest_portal.view` | Online check-in'leri ve pasaport fotoğraflarını gör, misafir portalı bağlantısını gör | ✓ | ✓ | ✓ |  |  |  |
 | `guest_portal.manage` | Online check-in onayla / düzeltme iste; portal bağlantısı ver, iptal et, davet gönder | ✓ | ✓ | ✓ |  |  |  |
 | `guest_portal.setup` | Misafir portalı ayarları: davet ve açılış günleri, belge saklama süresi, metinler | ✓ | ✓ |  |  |  |  |
 
@@ -905,7 +913,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 251 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 255 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1324,6 +1332,14 @@ Sistem 251 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | --- | --- |
 | `pricing.review.requested` | Modül 34: günlük fiyat değerlendirmesi — pricing-agent bu olayla çalışır. |
 
+### privacy.*
+
+| Olay | Açıklama |
+| --- | --- |
+| `privacy.request.changed` | Kişisel veriler (KVKK, modül 71): başvurunun adımları, saklama kuralı, verisi silinen misafir. Ad ve iletişim taşınmaz. |
+| `privacy.policy.updated` |  |
+| `privacy.guest.erased` |  |
+
 ### promotion.*
 
 | Olay | Açıklama |
@@ -1413,8 +1429,9 @@ Sistem 251 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `security.login.failed` | Giriş güvenliği (modül 71). Gövdelerde e-posta, IP ya da kod yok: yalnız kimlik ve sebep. Var olmayan hesaba yapılan deneme olay üretmez (otel bilinmez); hesap kilidi yine işler. |
 | `security.session.revoked` |  |
 | `security.two_factor.changed` |  |
-| `security.password.reset` | Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
+| `security.password.reset` | `SSO`: doğru e-posta, ama daha önce eşleşenden başka bir Google / Microsoft hesabı. */ step: z.enum(['PASSWORD', 'TWO_FACTOR', 'SSO']), failures: z.number().int().positive(), locked: z.boolean(), }), 'security.session.revoked': hotelScoped.extend({ userId: z.string().uuid(), sessionIds: z.array(z.string().uuid()).min(1), reason: z.enum(['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET', 'TOKEN_REUSE']), }), 'security.two_factor.changed': hotelScoped.extend({ userId: z.string().uuid(), change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']), }), /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
 | `security.policy.updated` |  |
+| `security.sso.updated` | Kurumsal girişte açık yöntemler; `trusted`: telefondaki kod ayrıca sorulmuyor. |
 | `security.login.succeeded` | Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). |
 | `security.permission.changed` | Yetki değişikliği: kullanıcı açıldı / kapatıldı, rolü ya da rolün izinleri değişti, zincirde otel erişimi, API anahtarı. |
 | `security.data.exported` | Toplu veri taşıyan dosya indirildi (bordro, muhasebe, belge). |
@@ -1671,7 +1688,7 @@ Misafir portalının zamanlanmış işleri (yalnızca sunucu sürecinde) ve olay
 | İş                          | Sıklık | Neden |
 |-----------------------------|--------|-------|
 | Online check-in davetleri   | 30 dk  | Girişten N gün önce; gün dönünce yeni günün varışları sıraya girer |
-| Belge fotoğraflarının silinmesi | 1 sa | KVKK: saklama süresi dolan kimlik fotoğrafı ve gönderime bağlanmamış yükleme |
+| Belge fotoğraflarının silinmesi | 1 sa | KVKK: saklama süresi dolan pasaport fotoğrafı ve formdaki kimlik no, gönderime bağlanmamış yükleme, kimlik kartı fotoğrafı |
 
 ### housekeeping
 
@@ -1831,6 +1848,17 @@ Dinamik fiyatın zamanlanmış işi (modül 34; yalnızca sunucu sürecinde).
 2500 oda ölçeği: otel başına tek envanter anlık görüntüsü + tek geçen-yıl
 sorgusu; oteller sırayla işlenir, birinin hatası diğerini durdurmaz.
 
+### privacy
+
+Aralık sabitleri: `RETENTION_INTERVAL_MS` = 15 * 60_000 · `WARNING_INTERVAL_MS` = 60 * 60_000
+
+KVKK'nın zamanlanmış işleri (modül 71, yalnızca sunucu sürecinde).
+
+| İş                      | Sıklık | Neden |
+|-------------------------|--------|-------|
+| Süresi dolanları silme  | 15 dk  | Otelin saatiyle 04:00'ten sonra günde bir tam tur; bitmeyen tur sonraki uyanışta sürer |
+| Başvuru süresi uyarısı  | 1 sa   | 30 günlük cevap süresi yaklaşınca ve geçince zile düşer |
+
 ### reports
 
 Aralık sabitleri: `STATS_INTERVAL_MS` = 60 * 60_000
@@ -1914,19 +1942,21 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 349 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 354 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
 | `Hotel` | 36 |  |
 | `User` | 14 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
 | `RefreshToken` | 9 |  |
-| `UserSession` | 12 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
+| `UserSession` | 13 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
+| `HotelSso` | 8 | Otelin kurumsal giriş ayarı (modül 71). Microsoft için şirketin alan adından bulunan kurum kimliği saklanır: başka bir kurumun yöneticisi aynı e-postayı kendi hesabına yazıp giremesin. |
+| `UserSsoIdentity` | 7 | Kişinin ilk girişte eşleşen kurumsal hesabı. `subject` sağlayıcının değişmeyen kimliğidir: işten ayrılanın e-postası sonradan başkasına verilirse yeni kişi eski hesaba giremez. |
 | `UserTwoFactor` | 8 | İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer. |
 | `UserRecoveryCode` | 5 | Telefon kaybolunca kullanılan tek kullanımlık kod; yalnız anahtarlı özeti durur. |
 | `PasswordReset` | 7 | "Şifremi unuttum" bağlantısı (modül 71): tek kullanımlık, kısa ömürlü; yalnız özeti durur. |
 | `LoginThrottle` | 4 | Art arda hatalı deneme sayacı (modül 71). Anahtar e-postanın özetidir: hesap var olsun olmasın aynı davranır, kilit "bu e-posta kayıtlı" bilgisini sızdırmaz. |
-| `HotelSecurityPolicy` | 7 | Otelin güvenlik kuralı (modül 71); satır yoksa koddaki varsayılanlar geçerlidir. |
+| `HotelSecurityPolicy` | 8 | Otelin güvenlik kuralı (modül 71); satır yoksa koddaki varsayılanlar geçerlidir. |
 | `RolePermission` | 6 | Rol → izin matrisi (modül 2 — RBAC). Bir otelin hiç satırı yoksa çözüm koddaki varsayılanlara düşer; matris kaydedilince tüm roller için satır yazılır ve DB kaynak olur. ADMIN satır tutmaz — kod her zaman ADMIN'e tüm izinleri verir. |
 | `EventLog` | 14 |  |
 | `ProcessedEvent` | 7 |  |
@@ -1947,7 +1977,7 @@ Veritabanında 349 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `RoomType` | 12 |  |
 | `Room` | 13 | Oda durumu üç bağımsız bilgidir: `occupancy` (boş/dolu), `housekeepingStatus` (kirli/temiz...) ve tarihli arıza kaydı (`RoomBlock`). "Arızalı" bir kolon değildir; o günü kapsayan bloktan okunur — böylece ileri tarihli arıza kaydı günü gelince zamanlayıcı gerekmeden etkin olur ve bitince kendiliğinden kalkar. |
 | `RoomBlock` | 11 | Tarihli arıza kaydı: odanın belirli günlerde arızalı ya da hizmet dışı olması. Tarihler UTC gün başıdır (veritabanı kısıtıyla zorunlu). `endDate` boşsa blok süresizdir. Geçmiş kayıt değiştirilmez: süren blok "bitirilir" (bitişi bugüne çekilir), başlamamış blok iptal edilir (soft-delete). Rezervasyonla çakışması veritabanı tetikleyicisiyle engellenir (`Reservation_room_blocked`, `RoomBlock_has_reservations`). |
-| `Guest` | 33 |  |
+| `Guest` | 35 |  |
 | `GuestPreference` | 12 | Misafir tercihi (modül 22): kategori + değer + kaynak + güven + son teyit. Serbest metin değil yapılandırılmış; birleştirmede (`mergeGuests`) hedef misafire taşınır. VIP / sorunlu gibi işaretler `Guest.tags` üzerinde. |
 | `GuestAddress` | 16 | Misafirin adresi (paket C): öncelik sırasıyla. Şirket ünvanı doluysa fatura o şirkete kesilir. |
 | `GuestContact` | 10 | Misafirin asıl telefonu / e-postası dışındakiler (paket C). Asıl olan `Guest.phone` / `Guest.email`'dedir. |
@@ -2130,7 +2160,7 @@ Veritabanında 349 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `ServiceChargePool` | 14 | Servis payı havuzu (ay başına bir): puan ya da eşit payla dağıtılıp ayın kalemlerine yazılır. |
 | `PayrollOpening` | 10 | Yıl içinde bu işverende birikmiş matrahlar (sisteme yıl ortasında geçişte devir). |
 | `PayrollSequence` | 3 |  |
-| `GuestPortalSettings` | 10 | Misafir portalı ayarı (otel başına bir satır; yoksa varsayılanlar). |
+| `GuestPortalSettings` | 11 | Misafir portalı ayarı (otel başına bir satır; yoksa varsayılanlar). |
 | `GuestPortalLink` | 10 | Misafir portalı bağlantısı: rezervasyona bağlı, imzalı (`/misafir/p/<kimlik>.<imza>`). Rezervasyonda tek geçerli bağlantı (kısmi tekil index); yenilemek eskisini öldürür. |
 | `OnlineCheckin` | 24 | Online check-in (rezervasyon başına bir kayıt; misafir düzeltip yeniden gönderir). Kimlik bilgileri girişte personelin penceresini doldurur; belge fotoğrafları ayrı tabloda ve diskte, saklama süresi sonunda silinir. |
 | `OnlineCheckinDocument` | 15 | Belge fotoğrafı (disk: `online-checkin/<otel>/<kimlik>.jpg` + önizleme). Yüklenince gönderime bağlanmamış (`onlineCheckinId` boş) bekler; bağlanmayan 48 saat sonra, bağlanan saklama süresi sonunda silinir. |
@@ -2267,6 +2297,9 @@ Veritabanında 349 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `AccountingExportMapping` | 8 | Hesap / cari → hedef programdaki kod. Eşlemesi olmayan hesap kendi koduyla gider (Tek Düzen ortak). |
 | `AccountingExportBatch` | 28 | Aktarım partisi: kesim gününe kadar aktarılmamış fişler, hedef programın dosyası, mutabakat toplamları. |
 | `AccountingExportItem` | 5 | Partideki fiş. (otel, fiş) tekil: bir fiş bir kez aktarılır; parti geri alınınca satırlar silinir. |
+| `HotelPrivacyPolicy` | 8 | Otelin saklama süreleri. Otomatik silme, yönetici neyin silineceğini görüp açana kadar kapalıdır. |
+| `PrivacyRequest` | 26 | Kişinin başvurusu: bilgi, silme, düzeltme, itiraz. 30 günde cevaplanır. |
+| `DataErasureRecord` | 13 | Silme tutanağı: ne zaman, hangi gruptan, kaç kayıt. Silinen verinin kendisi yazılmaz. En az 3 yıl saklanır (sistem silmez). |
 
 ## Modül durumu
 
@@ -2344,7 +2377,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 68 | Klinik | Ali Kemal | tamamlandı |
 | 69 | Göç sihirbazı | arkadaşın | kısmi (9/10) |
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
-| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (11/16) |
+| 71 | Güvenlik ve kimlik | arkadaşın | kısmi (16/17) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
 | 73 | Mobil temel | arkadaşın | planlı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |
@@ -2379,4 +2412,4 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 103 | Sürdürülebilirlik | arkadaşın | planlı |
 | 104 | Anonim pazar karşılaştırması | Ali Kemal | planlı |
 | 105 | İlk kurulum sihirbazı ve self-servis demo |  | tamamlandı |
-| 107 | Otelci geri bildirimi | Ahmet | kısmi (10/12) |
+| 107 | Otelci geri bildirimi | Ahmet | kısmi (11/12) |

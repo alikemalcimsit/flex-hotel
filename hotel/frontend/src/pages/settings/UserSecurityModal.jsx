@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
 import { SessionList } from '../../components/SessionList.jsx';
+import { SsoIdentityList } from '../../components/SsoIdentityList.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiDelete, apiPost } from '../../lib/api.js';
 import { formatDateTime } from '../../lib/format.js';
@@ -12,10 +13,10 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 
 /**
  * Yöneticinin bir kişinin güvenliğiyle ilgili yapabildikleri (modül 71): kilidi açma, telefonunu kaybedenin iki adımlı
- * girişini sıfırlama, şifre sıfırlama, açık oturumları görme ve kapatma.
+ * girişini sıfırlama, şifre sıfırlama, Google / Microsoft eşleşmesini kaldırma, açık oturumları görme ve kapatma.
  *
  * @param {{
- *   user: { id: string, name: string, email: string, twoFactorEnabled: boolean, lockedUntil: string | null },
+ *   user: { id: string, name: string, email: string, twoFactorEnabled: boolean, lockedUntil: string | null, ssoIdentities: Array<{ provider: 'GOOGLE' | 'MICROSOFT', email: string, lastLoginAt: string }> },
  *   isSelf: boolean,
  *   canManage: boolean,
  *   onResetPassword: () => void,
@@ -25,7 +26,7 @@ import { toastError, toastSuccess } from '../../store/toast.js';
 export function UserSecurityModal({ user, isSelf, canManage, onResetPassword, onClose }) {
   const t = useT();
   const queryClient = useQueryClient();
-  /** Açık onay: `reset` (iki adımlı girişi sıfırla), `closeAll` (oturumları kapat) ya da null. */
+  /** Açık onay: `reset` (iki adımlı girişi sıfırla), `unlink` (eşleşmeyi kaldır), `closeAll` (oturumları kapat) ya da null. */
   const [confirming, setConfirming] = useState(null);
   const sessionsKey = securityKeys.userSessions(user.id);
   const sessions = useQuery({ queryKey: sessionsKey, queryFn: () => api(`/users/${user.id}/sessions`) });
@@ -44,9 +45,10 @@ export function UserSecurityModal({ user, isSelf, canManage, onResetPassword, on
 
   const unlock = useMutation(action(() => apiPost(`/users/${user.id}/unlock`, {}), () => t('settings.userSecurity.unlocked')));
   const reset = useMutation(action(() => apiPost(`/users/${user.id}/reset-two-factor`, {}), () => t('settings.userSecurity.resetDone')));
+  const unlink = useMutation(action(() => apiPost(`/users/${user.id}/unlink-sso`, {}), () => t('settings.userSecurity.unlinked')));
   const closeOne = useMutation(action((session) => apiDelete(`/users/${user.id}/sessions/${session.id}`), () => t('auth.sessions.closed')));
   const closeAll = useMutation(action(() => apiDelete(`/users/${user.id}/sessions`), ({ closed }) => countText(t, 'settings.userSecurity.allClosed', closed)));
-  const busy = unlock.isPending || reset.isPending || closeOne.isPending || closeAll.isPending;
+  const busy = unlock.isPending || reset.isPending || unlink.isPending || closeOne.isPending || closeAll.isPending;
   const hasSessions = (sessions.data?.items.length ?? 0) > 0;
 
   return (
@@ -107,6 +109,21 @@ export function UserSecurityModal({ user, isSelf, canManage, onResetPassword, on
           </section>
         )}
 
+        {user.ssoIdentities.length > 0 && (
+          <section className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 basis-64">
+              <h3 className="text-sm font-bold text-ink">{t('auth.sso.title')}</h3>
+              <p className="mb-3 mt-1 text-sm text-ink-muted">{t('settings.userSecurity.unlinkHint')}</p>
+              <SsoIdentityList items={user.ssoIdentities} />
+            </div>
+            {canManage && (
+              <Button variant="dangerSoft" size="sm" icon="close" disabled={busy} onClick={() => setConfirming('unlink')}>
+                {t('settings.userSecurity.unlink')}
+              </Button>
+            )}
+          </section>
+        )}
+
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm font-bold text-ink">{t('auth.sessions.title')}</h3>
@@ -149,6 +166,16 @@ export function UserSecurityModal({ user, isSelf, canManage, onResetPassword, on
         confirmIcon="rotateCcw"
         isPending={reset.isPending}
         onConfirm={() => reset.mutate()}
+        onClose={() => setConfirming(null)}
+      />
+      <ConfirmDialog
+        open={confirming === 'unlink'}
+        title={t('settings.userSecurity.unlink')}
+        message={t('settings.userSecurity.unlinkConfirm', { email: user.email })}
+        confirmLabel={t('settings.userSecurity.unlink')}
+        confirmIcon="close"
+        isPending={unlink.isPending}
+        onConfirm={() => unlink.mutate()}
         onClose={() => setConfirming(null)}
       />
       <ConfirmDialog

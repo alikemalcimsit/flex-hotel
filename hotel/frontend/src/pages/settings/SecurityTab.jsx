@@ -11,15 +11,17 @@ import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { countText, securityKeys } from '../../lib/security.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { SsoCard } from './SsoCard.jsx';
 import { SupportAccessCard } from './SupportAccessCard.jsx';
 
 const formOf = (policy) => ({
   twoFactorRoles: policy.twoFactorRoles,
   twoFactorGraceDays: String(policy.twoFactorGraceDays),
   minPasswordLength: String(policy.minPasswordLength),
+  exportApproval: policy.exportApproval,
 });
 
-/** Ayarlar › Güvenlik (modül 71): iki adımlı giriş kimlere zorunlu, kimler henüz kurmadı, en kısa şifre. */
+/** Ayarlar › Güvenlik (modül 71): iki adımlı giriş kimlere zorunlu, kimler henüz kurmadı, en kısa şifre, dosya indirme onayı. */
 export function SecurityTab() {
   const t = useT();
   const queryClient = useQueryClient();
@@ -57,8 +59,8 @@ export function SecurityTab() {
     setForm((current) => ({ ...current, twoFactorRoles: checked ? [...current.twoFactorRoles, role] : current.twoFactorRoles.filter((item) => item !== role) }));
   };
   const setField = (key) => (event) => {
-    const { value } = event.target;
-    setForm((current) => ({ ...current, [key]: value }));
+    const { type, value, checked } = event.target;
+    setForm((current) => ({ ...current, [key]: type === 'checkbox' ? checked : value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
@@ -122,8 +124,27 @@ export function SecurityTab() {
           </fieldset>
         </Card>
 
+        <Card title={t('settings.security.exportTitle')} description={t('settings.security.exportDescription')}>
+          <fieldset disabled={!canManage}>
+            <Checkbox
+              name="exportApproval"
+              label={t('settings.security.exportApproval')}
+              hint={t('settings.security.exportApprovalHint')}
+              checked={form.exportApproval}
+              onChange={setField('exportApproval')}
+            />
+            {errors.exportApproval && (
+              <Alert tone="danger" className="mt-4">
+                {errors.exportApproval}
+              </Alert>
+            )}
+          </fieldset>
+        </Card>
+
         {canManage && <FormActions isPending={save.isPending} updatedAt={policy.updatedAt ?? undefined} />}
       </form>
+
+      <SsoCard />
 
       <Card
         title={t('settings.security.statusTitle')}

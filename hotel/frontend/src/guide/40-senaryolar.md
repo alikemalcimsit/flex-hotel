@@ -61,8 +61,8 @@ Telefonla gelen rezervasyonda 1–3. adımların yerine resepsiyon **Rezervasyon
 | Adım | Ekranda ne yapılır | Arka planda ne olur | Nerede görünür |
 | --- | --- | --- | --- |
 | 6 | — | Girişten 7 gün önce (`checkinOpenDays`) zamanlanmış iş (30 dk'da bir) **portal daveti** gönderir: e-posta / SMS şablonu `CHECKIN_INVITE`, içinde imzalı bağlantı `/misafir/p/<kimlik>.<imza>`. Portal adresi ve açık bir kanal yoksa tur başlamaz. | Rezervasyon detayı → **Misafir portalı kartı** (bağlantı, QR, davet durumu, "yeniden gönder"). |
-| 7 | Ayşe telefonunda portalı açar: "Rezervasyonum", **Online check-in** formu — her yetişkin için kimlik bilgisi + **belge fotoğrafı** (zorunlu, telefonda küçültülür), KVKK ve fotoğraf rızası, ticari ileti tercihi, parmakla imza. Gönderir. | Kayıt "inceleme bekliyor" olur; resepsiyon ziline `ONLINE_CHECKIN` uyarısı düşer. Belge fotoğrafları çıkıştan 7 gün sonra kendiliğinden silinir (KVKK). | Ön büro → **Online check-in** sekmesi (giriş günü, durum sayıları, arama). |
-| 8 | Resepsiyon kaydı açar: kişiler, belge fotoğrafları, imza. **Onayla** (ya da "düzeltme iste" — sebep misafire kendi dilinde görünür). | Durum "onaylandı". Ayşe sonradan bir şey değiştirirse yeniden incelemeye düşer. | Aynı ekran; portalda Ayşe "onaylandı" görür. |
+| 7 | Ayşe telefonunda portalı açar: "Rezervasyonum", **Online check-in** formu — her yetişkin için kimlik bilgisi (kartının fotoğrafı istenmez, girişte gösterir), KVKK, ticari ileti tercihi, parmakla imza. Gönderir. | Kayıt "inceleme bekliyor" olur; resepsiyon ziline `ONLINE_CHECKIN` uyarısı düşer. Formdaki kimlik numarası çıkıştan 7 gün sonra kendiliğinden silinir (KVKK). | Ön büro → **Online check-in** sekmesi (giriş günü, durum sayıları, arama). |
+| 8 | Resepsiyon kaydı açar: kişiler, kimlik bilgileri, imza. **Onayla** (ya da "düzeltme iste" — sebep misafire kendi dilinde görünür). | Durum "onaylandı". Ayşe sonradan bir şey değiştirirse yeniden incelemeye düşer. | Aynı ekran; portalda Ayşe "onaylandı" görür. |
 
 ### A3. Giriş günü
 
@@ -113,7 +113,7 @@ Telefonla gelen rezervasyonda 1–3. adımların yerine resepsiyon **Rezervasyon
 | Aynı anda son odaya iki istek | Envanter kilidi: biri açılır, diğeri `NO_AVAILABILITY` | Normal; ikinci misafire alternatif önerilir |
 | Ayşe gelmedi | Gün kapanışında rezervasyon **Gelmedi** olur; folyo aktörü **gelmedi ücreti** (ilk gece 3.000) yazar; personel gerekçeyle vazgeçebilir (denetim izinde politika tutarı kalır) | Gün kapanış → adım 1; Rezervasyonlar → Gelmedi |
 | Ayşe 2 gün önce iptal etti | İptal politikası ("X gün öncesine kadar ücretsiz") içindeyse ücretsiz; dışındaysa toplam × ceza oranı; folyo aktörü **iptal ücreti** kalemi; envanter geri açılır, kanala fark gider | Rezervasyon → İptal (gerekçe) |
-| Online check-in'de belge fotoğrafı okunmuyor | Resepsiyon **Düzeltme iste** (sebep misafire kendi dilinde görünür); misafir yeniden yükler, kayıt yeniden incelemeye düşer | Ön büro → Online check-in |
+| Online check-in'de pasaport fotoğrafı okunmuyor | Resepsiyon **Düzeltme iste** (sebep misafire kendi dilinde görünür); misafir yeniden yükler, kayıt yeniden incelemeye düşer | Ön büro → Online check-in |
 | Oda 204 giriş sabahı arızalı çıktı | Giriş engellenir ("oda arızalı"); oda aktörü atamayı kaldırmış olabilir | Oda planı'nda başka Deluxe'e sürükle; sonra Check-in |
 | Folyo aktörü kapalıyken giriş | `guest.checked_in` **"Folyo" görevine** düşer: "folyo açılacak, teminat işlenecek" | Görevler → üstlen → folyo ekranından yap → tamamla (aynı anahtar, çift kayıt yok) |
 | Minibar fişi yanlış odaya yazıldı | Fiş silinmez / değişmez; düzeltme **folyodaki kalemin iptali** (dört göz) ve doğru odaya yeni fiş | Folyo → kalem → Düzelt / iptal; onaylar |

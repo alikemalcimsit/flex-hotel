@@ -2,11 +2,14 @@ import { DEFAULT_TWO_FACTOR_GRACE_DAYS, DEFAULT_TWO_FACTOR_ROLES, MIN_PASSWORD_L
 import { prisma } from '../../db.js';
 import { recordAudit } from '../../lib/audit.js';
 import { StaleWriteError, ValidationError } from '../../lib/errors.js';
+import { PERMISSIONS } from '../../lib/permissions.js';
 import { secretKeyConfigured } from '../../lib/secret-box.js';
 import { writeWithEvents } from '../../lib/write.js';
+import { ssoTrusted } from './sso-settings.js';
+import { resolveEffectivePermissions } from '../roles/service.js';
 
 /**
- * Otelin güvenlik kuralı (modül 71): iki adımlı girişin zorunlu olduğu roller, kurulum süresi, en kısa şifre.
+ * Otelin güvenlik kuralı (modül 71): iki adımlı girişin zorunlu olduğu roller, kurulum süresi, en kısa şifre, dosya indirme onayı.
  *
  * İki adımlı giriş hesaba bağlıdır, otele değil: kişi zincirde birkaç otelde çalışıyorsa oteller arasında EN SIKI kural geçerlidir
  * (birinde bile zorunluysa zorunlu). Muaf: demo otelleri (ortak kullanılan, süreli hesaplar) ve şifreleme anahtarı
@@ -21,6 +24,7 @@ const DEFAULT_POLICY = Object.freeze({
   twoFactorRoles: DEFAULT_TWO_FACTOR_ROLES,
   twoFactorGraceDays: DEFAULT_TWO_FACTOR_GRACE_DAYS,
   minPasswordLength: MIN_PASSWORD_LENGTH,
+  exportApproval: false,
 });
 
 const POLICY_SELECT = Object.freeze({ twoFactorRoles: true, twoFactorGraceDays: true, minPasswordLength: true });
@@ -53,16 +57,20 @@ export async function rulesFor(client, user) {
  * Kişinin iki adımlı giriş durumu (giriş ve token yenilemede). Zorunluluk kişiyi ilk kez ilgilendirdiğinde kurulum süresi
  * başlar; zorunluluk kalkarsa süre silinir (yeniden gelirse baştan işler).
  *
+ * Kurumsal hesapla açılan oturumda otel o hesabın doğrulamasını yeterli sayıyorsa kurulum istenmez. Kişinin süresine dokunulmaz:
+ * yoksa bir kurumsal bir şifreli girerek süre sonsuza kadar uzatılırdı.
+ *
  * @param {any} client
  * @param {{ id: string, hotelId: string, role: string, twoFactorGraceUntil: Date | null }} user
- * @param {Date} [now]
+ * @param {{ now?: Date, ssoProvider?: 'GOOGLE' | 'MICROSOFT' | null }} [session]
  */
-export async function evaluateTwoFactor(client, user, now = new Date()) {
+export async function evaluateTwoFactor(client, user, { now = new Date(), ssoProvider = null } = {}) {
   const [{ required, graceDays }, record] = await Promise.all([
     rulesFor(client, user),
     client.userTwoFactor.findUnique({ where: { userId: user.id }, select: { enabledAt: true } }),
   ]);
   const enabled = Boolean(record?.enabledAt);
+  if (ssoProvider && (await ssoTrusted(client, user, ssoProvider))) return twoFactorState({ enabled, required: false, graceUntil: null }, now);
   let graceUntil = user.twoFactorGraceUntil;
   if (required && !enabled && !graceUntil) graceUntil = new Date(now.getTime() + graceDays * DAY_MS);
   if (!required) graceUntil = null;
@@ -90,11 +98,12 @@ export async function hotelMinPasswordLength(client, hotelId) {
 /** @param {string} hotelId */
 async function readPolicy(client, hotelId) {
   const row = await client.hotelSecurityPolicy.findUnique({ where: { hotelId } });
-  const { twoFactorRoles, twoFactorGraceDays, minPasswordLength } = row ?? DEFAULT_POLICY;
+  const { twoFactorRoles, twoFactorGraceDays, minPasswordLength, exportApproval } = row ?? DEFAULT_POLICY;
   return {
     twoFactorRoles: ROLES.filter((role) => twoFactorRoles.includes(role)),
     twoFactorGraceDays,
     minPasswordLength,
+    exportApproval,
     updatedAt: row?.updatedAt.toISOString() ?? null,
     updatedBy: row?.updatedBy ?? null,
   };
@@ -148,14 +157,23 @@ export async function getSecurityOverview(hotelId) {
   };
 }
 
+/** İsteyen kendi isteğini onaylayamaz: tek yetkilisi olan otelde kural kimseyi indirtmez. @param {any} client @param {string} hotelId */
+async function assertTwoDeciders(client, hotelId) {
+  const granted = await Promise.all(ROLES.map((role) => resolveEffectivePermissions(hotelId, role)));
+  const roles = ROLES.filter((_, index) => granted[index].includes(PERMISSIONS.APPROVALS_DECIDE));
+  const deciders = await client.user.count({ where: { isActive: true, OR: [{ hotelId, role: { in: roles } }, { hotels: { some: { hotelId, role: { in: roles } } } }] } });
+  if (deciders < 2) throw new ValidationError('Bu kural için onay verebilen en az iki aktif kişi olmalı', { field: 'exportApproval' });
+}
+
 /**
  * @param {string} hotelId
- * @param {{ twoFactorRoles: string[], twoFactorGraceDays: number, minPasswordLength: number, expectedUpdatedAt: Date | null }} input
+ * @param {{ twoFactorRoles: string[], twoFactorGraceDays: number, minPasswordLength: number, exportApproval: boolean, expectedUpdatedAt: Date | null }} input
  * @param {{ email: string }} actor
  */
 export async function savePolicy(hotelId, { expectedUpdatedAt, ...input }, actor) {
   await writeWithEvents(async (tx, stage) => {
     const before = await readPolicy(tx, hotelId);
+    if (input.exportApproval && !before.exportApproval) await assertTwoDeciders(tx, hotelId);
     const data = { ...input, updatedBy: actor.email };
     if (expectedUpdatedAt) {
       const { count } = await tx.hotelSecurityPolicy.updateMany({ where: { hotelId, updatedAt: expectedUpdatedAt }, data });
@@ -165,7 +183,7 @@ export async function savePolicy(hotelId, { expectedUpdatedAt, ...input }, actor
       const { count } = await tx.hotelSecurityPolicy.createMany({ data: { hotelId, ...data }, skipDuplicates: true });
       if (count === 0) throw new StaleWriteError();
     }
-    const fields = ({ twoFactorRoles, twoFactorGraceDays, minPasswordLength }) => ({ twoFactorRoles, twoFactorGraceDays, minPasswordLength });
+    const fields = ({ twoFactorRoles, twoFactorGraceDays, minPasswordLength, exportApproval }) => ({ twoFactorRoles, twoFactorGraceDays, minPasswordLength, exportApproval });
     await recordAudit(tx, { hotelId, entity: 'HotelSecurityPolicy', entityId: hotelId, action: 'UPDATE', before: fields(before), after: fields(input) });
     await stage('security.policy.updated', { hotelId, twoFactorRoles: input.twoFactorRoles });
   });

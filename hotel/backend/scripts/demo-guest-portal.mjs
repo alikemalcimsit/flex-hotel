@@ -29,7 +29,7 @@ const FIRST_NAMES = Object.freeze({
 });
 const REJECT_REASONS = Object.freeze([
   'Pasaport fotoğrafı bulanık; ışıklı bir yerde yeniden çekin.',
-  'Refakatçinin belge fotoğrafı yüklenmemiş görünüyor; lütfen ekleyin.',
+  'Refakatçinin doğum tarihi eksik görünüyor; lütfen kontrol edin.',
 ]);
 
 let seed = 53_2026;
@@ -143,7 +143,7 @@ export async function seedGuestPortalDemo({ prisma, core, contracts, hotelId, to
       paymentPreference: pick(['CARD_AT_DESK', 'CARD_AT_DESK', 'CASH_AT_DESK', 'PREPAID', 'COMPANY']),
       note: rand() < 0.2 ? pick(['Bebek yatağı rica ederiz.', 'Mümkünse yüksek kat.', 'Geç saatte varacağız.']) : null,
       language: contracts.guestPortalLanguageFor(nationality),
-      consents: { privacyAt: submittedAt.toISOString(), rulesAt: submittedAt.toISOString(), documentPhotosAt: submittedAt.toISOString(), marketing: rand() < 0.3 },
+      consents: { privacyAt: submittedAt.toISOString(), rulesAt: submittedAt.toISOString(), documentPhotosAt: [primary, ...companions].some((person) => person.idType === contracts.ONLINE_CHECKIN_PHOTO_ID_TYPE) ? submittedAt.toISOString() : null, marketing: rand() < 0.3 },
       signatureKey: signatureKey(hotelId, id, 1),
       submittedAt,
       reviewedAt: reviewed ? new Date(submittedAt.getTime() + 2 * 3_600_000) : null,
@@ -154,7 +154,8 @@ export async function seedGuestPortalDemo({ prisma, core, contracts, hotelId, to
     });
     writes.push([signatureKey(hotelId, id, 1), signature]);
     [primary, ...companions].forEach((person, index) => {
-      if (person.isChild) return;
+      // Yalnız pasaportun fotoğrafı alınır (kimlik kartınınki alınmaz).
+      if (person.idType !== contracts.ONLINE_CHECKIN_PHOTO_ID_TYPE) return;
       const doc = { id: randomUUID(), hotelId, reservationId: reservation.id, onlineCheckinId: id, person: index, contentType: 'image/jpeg', sizeBytes: full.length, thumbBytes: thumb.length, createdAt: submittedAt };
       documents += 1;
       checkins.at(-1).docs = [...(checkins.at(-1).docs ?? []), doc];

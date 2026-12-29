@@ -51,6 +51,7 @@ export async function getPortalSettings(hotelId) {
     inviteDaysBefore: row.inviteDaysBefore,
     checkinOpenDays: row.checkinOpenDays,
     documentRetentionDays: row.documentRetentionDays,
+    askPassportPhoto: row.askPassportPhoto,
     publicBaseUrl: row.publicBaseUrl,
     texts,
     missingTexts,
@@ -78,12 +79,13 @@ export async function savePortalSettings(hotelId, input) {
       inviteDaysBefore: input.inviteDaysBefore,
       checkinOpenDays: input.checkinOpenDays,
       documentRetentionDays: input.documentRetentionDays,
+      askPassportPhoto: input.askPassportPhoto,
       publicBaseUrl: input.publicBaseUrl ?? null,
       texts: input.texts,
       updatedBy: actor,
     };
     await tx.guestPortalSettings.upsert({ where: { hotelId }, create: { hotelId, ...data }, update: data });
-    const summary = (row) => (row ? { enabled: row.enabled, inviteDaysBefore: row.inviteDaysBefore, checkinOpenDays: row.checkinOpenDays, documentRetentionDays: row.documentRetentionDays, publicBaseUrl: row.publicBaseUrl } : null);
+    const summary = (row) => (row ? { enabled: row.enabled, inviteDaysBefore: row.inviteDaysBefore, checkinOpenDays: row.checkinOpenDays, documentRetentionDays: row.documentRetentionDays, askPassportPhoto: row.askPassportPhoto, publicBaseUrl: row.publicBaseUrl } : null);
     await recordAudit(tx, { hotelId, entity: 'GuestPortalSettings', entityId: hotelId, action: current ? 'UPDATE' : 'CREATE', before: summary(current), after: summary(data) });
     await stage('guest_portal.settings.changed', { hotelId });
   });

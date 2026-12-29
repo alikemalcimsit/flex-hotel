@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Alert, Button, Input } from '@hotelos/ui';
 import { PasswordInput } from '../components/PasswordInput.jsx';
 import { SecondFactorForm } from '../components/SecondFactorForm.jsx';
-import { useI18n, useT } from '../i18n/index.jsx';
-import { savePreferences } from '../i18n/preferences.js';
-import { AuthLayout, localePick } from '../layout/AuthLayout.jsx';
+import { useT } from '../i18n/index.jsx';
+import { AuthLayout } from '../layout/AuthLayout.jsx';
 import { apiPost } from '../lib/api.js';
-import { safeReturnTo } from '../lib/returnTo.js';
 import { formatCountdown, lockSecondsOf, useLockCountdown } from '../lib/security.js';
 import { useAuthStore } from '../store/auth.js';
+import { SsoButtons } from './auth/SsoButtons.jsx';
+import { useFinishLogin } from './auth/useFinishLogin.js';
 
 /**
  * İlk adım: e-posta ve şifre.
@@ -95,6 +95,7 @@ function PasswordStep({ onSession, onChallenge, initialError }) {
           {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
       </form>
+      <SsoButtons />
     </>
   );
 }
@@ -102,17 +103,9 @@ function PasswordStep({ onSession, onChallenge, initialError }) {
 export function LoginPage() {
   const [challengeToken, setChallengeToken] = useState(null);
   const [restartError, setRestartError] = useState('');
-  const setSession = useAuthStore((s) => s.setSession);
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { locale } = useI18n();
-
-  function finish(session) {
-    setSession(session);
-    // Best-effort: kaydedilemezse kullanıcının kayıtlı dili geçerli kalır (savePreferences geri alır).
-    if (localePick.isPicked && session.user && session.user.locale !== locale) savePreferences({ locale }).catch(() => {});
-    navigate(safeReturnTo(location.state?.from), { replace: true });
-  }
+  const { state } = useLocation();
+  const finishLogin = useFinishLogin();
+  const finish = (session) => finishLogin(session, state?.from);
 
   return (
     <AuthLayout>

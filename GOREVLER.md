@@ -4064,6 +4064,9 @@ olay kataloğu, zamanlanmış işler, tablolar, modül durumu; elle düzenlenmez
 > düzeltme istendi (sebep misafire görünür, misafirin dilini gösteren alan) → giriş yapıldı (`guest.checked_in`; geri almada onaylıya
 > döner). Misafir onaydan sonra değiştirirse yeniden incelemeye düşer.
 >
+> **71 ile değişti (24 Ara 2026):** fotoğraf artık yalnız **pasaportta ve isteğe bağlı** (KVK Kurulu ilke kararı 2025/2120: T.C. kimlik
+> kartının kopyası alınamaz); otel ayardan tamamen kapatabilir (`askPassportPhoto`). Eski kart fotoğraflarını saatlik iş siler.
+>
 > **KVKK:** belge fotoğrafları çıkıştan (gelmeyende girişten) `documentRetentionDays` (7) gün sonra, bağlanmayan yükleme 48 saat sonra
 > silinir; silinince kayıttaki kimlik numarası / doğum tarihi kopyası da temizlenir (ad, belge türü, uyruk, imza kalır).
 >
@@ -4929,21 +4932,22 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 **Gün sonu:** Personel iki adımlı doğrulamayla giriş yapıyor; zincir kendi kurumsal hesabıyla (SSO) bağlanabiliyor; aktif oturumlar görülüp uzaktan kapatılabiliyor; FlexAI ekibi otel verisine yalnız otelin onayıyla ve süreli erişiyor; bağımsız sızma testinin bulguları kapalı.
 **Önkoşul:** 2 · **Aktör:** sistem
 - [x] 2FA: TOTP + yedek kodlar; rol bazında zorunluluk (otel ayarı; ADMIN, MANAGER, ACCOUNTING için varsayılan zorunlu, 14 gün kurulum süresi) — OWNER rolü 75 ile gelince aynı listeye eklenecek
-- [ ] SSO: OpenID Connect (Google Workspace, Microsoft Entra); kullanıcı e-postayla eşleşir, rol ve izin yine bizde
+- [x] SSO: OpenID Connect (Google Workspace, Microsoft Entra); kullanıcı ilk girişte e-postayla eşleşir, rol ve izin yine bizde
 - [x] Şifremi unuttum: e-postayla tek kullanımlık bağlantı (30 dk), bütün oturumları kapatır, iki adımlı girişi atlatmaz
 - [x] Oturumlar: cihaz, IP, son görülme; uzaktan kapatma; parola politikası; başarısız girişte artan bekleme ve kilit
 - [x] Socket kimliği: realtime el sıkışmasında JWT doğrulaması (bugünkü "istemcinin söylediği e-posta" sınırı kapanır), otel ve izin odaları token'dan
 - [x] Hassas işlemde yeniden doğrulama: kullanıcı/rol değişikliği, izin matrisi, zincir erişimi, güvenlik kuralı, API anahtarı ve webhook sırrı (61)
-- [ ] Toplu dışa aktarımda yeniden doğrulama (KVKK parçasındaki `DATA_EXPORT` onayıyla birlikte)
+- [x] Toplu dışa aktarımda yeniden doğrulama; otel isterse ikinci yetkilinin onayı (`DATA_EXPORT`)
 - [x] Platform hesabı: FlexAI ekibi için ayrı giriş alanı + zorunlu iki adımlı giriş; otel verisine **süreli destek erişimi** — otel ADMIN'i onaylar, salt okuma, 2 saat, her istek denetim kaydında; 72 ve 79 bunu kullanır
-- [ ] KVKK teknik altyapı: kişisel veri envanteri (tablo, alan, amaç, saklama süresi), süresi dolanı silen imha işi + tutanak, veri sahibi başvurusu (erişim / silme) iş akışı; toplu kişisel veri dışa aktarımı onay türü `DATA_EXPORT` (dört göz)
+- [x] KVKK teknik altyapı: kişisel veri envanteri (tablo, alan, amaç, saklama süresi), süresi dolanı silen imha işi + tutanak, veri sahibi başvurusu (erişim / silme) iş akışı; toplu kişisel veri dışa aktarımı onay türü `DATA_EXPORT` (dört göz)
 - [x] Güvenlik olayları: giriş, 2FA, yetki değişikliği, dışa aktarım ayrı akış; anormal desen (mesai dışı toplu misafir listesi indirme, çok sayıda başarısız giriş) → `staff.alert.raised`
 - [ ] Bağımsız sızma testi + bulguların kapanışı; bağımlılık taraması derleme hattında
 - [x] Ekran: Güvenlik ayarları (`/ayarlar/guvenlik`), Hesabım ve oturumlarım (`/hesabim`), kişinin güvenlik penceresi
 - [x] Ekran: güvenlik olayları (`/ayarlar/guvenlik-olaylari`), destek erişimi kartı, platform Hesabım (`/platform/hesabim`)
-- [ ] Ekran: KVKK başvuruları
+- [x] Ekran: KVKK (`/kvkk`: başvurular, saklama ve silme, silme tutanakları), misafir portalında "Verilerim", Ayarlar → Güvenlik'te Google / Microsoft kartı
 - [x] Olaylar: `security.login.failed`, `security.session.revoked`, `security.two_factor.changed`, `security.policy.updated`, `security.password.reset`
 - [x] Olaylar: `security.access.requested / granted / closed`, `security.login.succeeded`, `security.permission.changed`, `security.data.exported`, `security.data.bulk_read`
+- [x] Olaylar: `security.sso.updated`, KVKK başvuru ve silme olayları
 
 > **📌 Modül 71, 1. parça — giriş güvenliği (23 Aralık 2026, Ahmet).** Kalan parçalar: 2) destek erişimi, platform hesabına 2FA, güvenlik olayları ve uyarılar; 3) KVKK altyapısı ve SSO; ardından bağımsız sızma testi.
 >
@@ -4964,6 +4968,23 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > - **Güvenlik olayları** olay günlüğünden okunur (kısmi index `EventLog_security_idx`); ayrı kopya yoktur. Yeni `security.*` olayı `contracts/security-events.js`'te bir gruba ve `frontend/src/lib/securityEvents.js`'te bir cümleye girmek zorundadır (testli).
 > - **Uyarılar** (`StaffAlert` türü `SECURITY`, izin `users.manage`): hesap kilidi, 10 dakikada 5 farklı hesapta hata, mesai dışı (22–07) toplu dosya, bir saatte 2.000 (mesai dışında 500) farklı misafir kartı. Misafir kartı sayacı süreç içidir.
 > - **Platform hesabı:** iki adımlı giriş süresiz zorunlu; kurmayan 403 `TWO_FACTOR_SETUP_REQUIRED` alır, ekran kurulumu açar. Şifre ya da kurulum değişince eski token'lar düşer, otele açılmış destek oturumu da (`lib/platform-stamp.js`). Telefonunu kaybeden: `create-platform-user.mjs <e-posta> --reset-2fa`.
+
+> **📌 Modül 71, 3. parça — KVKK ve kurumsal giriş (29 Aralık 2026, Ahmet).** Kalan: bağımsız sızma testi, derleme hattında bağımlılık taraması.
+>
+> **KVKK**
+> - **⚠️ Yeni kişisel alan yazarken:** alan `contracts/privacy-inventory.js`'e girer, silme `modules/privacy/erase-guest.js`'e (ya da `retention.js`'e) eklenir; envanter unutulursa `privacy/inventory.test.js` kırılır.
+> - **Silme iki kapsamlı:** 5 yıllık konaklama kaydı süresi sürüyorsa ad, kimlik ve tarihler kalır, gerisi gider; süre bittiyse kişi "Silinmiş Misafir" olur. Rezervasyon ve tutar satırları kalır, raporlar değişmez. Fatura kaydı 10 yıl durur.
+> - **Otomatik silme kapalı gelir** (`HotelPrivacyPolicy.autoErase`): yönetici önce kaç kaydın gideceğini görür. Açıksa otelin saatiyle 04:00'ten sonra çalışır, önizleme ile silme aynı sorguyu kullanır.
+> - **Başvuru:** kaydet → kimliği doğrula → dökümü ver ya da sil → cevapla. Cevabı sistem göndermez, metni hazırlar. Süre 30 gün; yaklaşınca zile düşer.
+> - **Kimlik fotoğrafı:** yalnız pasaport, isteğe bağlı, otel kapatabilir.
+> - **Dosya indirme** (`security/export-approval.js`): kişisel veri dosyasında şifre son 10 dakikada girilmiş olmalı. Otel kuralı açarsa ikinci bir yetkili onaylar; onay yalnız isteyen kişiye, o dosyaya, 24 saat geçer.
+>
+> **Google / Microsoft ile giriş** (`auth/sso.js`, `auth/sso-providers.js`, `security/sso-settings.js`)
+> - Hesap açmaz: kişi önce Kullanıcılar'da olmalı. Rol ve izin bizde kalır. Şifreyle giriş de açık kalır ("yalnız Google" kipi bilerek yok; tek yönetici dışarıda kalabilirdi).
+> - İlk giriş e-postayla eşleşir, sonrası sağlayıcının değişmez kimliğiyle (`UserSsoIdentity.subject`). E-posta değişince ya da kişi pasife alınınca eşleşme düşer.
+> - Zincirde kişinin çalıştığı BÜTÜN oteller o yöntemi açmış olmalı. "Bizim iki adımlı girişimizi isteme" ayarı da öyle; 14 günlük kurulum tarihini değiştirmez.
+> - **Canlıda açmak için (bir kez):** Google Cloud ve Microsoft Entra'da uygulama kaydı, yönlendirme adresi `<PANEL_URL>/giris/kurumsal`, sunucuda `SSO_GOOGLE_*` ve `SSO_MICROSOFT_*` (`.env.example`'da anlatılı). Boşken düğmeler görünmez. Microsoft'un gizli anahtarı en çok 24 ayda biter, yenilenmeli.
+> - Gerçek Google / Microsoft hesabıyla henüz denenmedi; testler sahte sağlayıcıyla.
 
 ### 72. Gözlem, yayın ve paketleme — Ali Kemal
 **Gün sonu:** Bir hata müşteri fark etmeden ekibe düşüyor; herkese açık durum sayfası var; yeni bir özellik önce tek otelde, sonra yüzde yüzde, sonra herkese açılıyor; her yayında kullanıcı "yenilikler"i görüyor. Her modül katalogda; bir otele istenen modüller ya da hazır bir paket verilebiliyor, lisansı olmayan modül o otelde görünmüyor ve çalışmıyor.
@@ -5498,4 +5519,4 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] Panelde günlük bütçe karşılaştırması ("konaklayan kişi" kalemi dahil) ve satışa kapalı günler
 - [x] Misafirde sıralı adresler, ek telefon / e-posta, kontak kişi ve satıştaki listesi; çıkışta faturanın adresini seçme
 - [ ] Vergi muafiyeti ve numarası (**mali müşavir cevabı gelmeden yazılmaz**)
-- [ ] 71'in KVKK parçası birleşince: yeni kişisel alanlar (dil, ülke, VIP, üyelik, sorunlu sebebi, uyarılar, harcama kapatma sebebi, şirket ve görev, `GuestAddress`, `GuestContact`, müşteri hesabının adı ve iletişimi) silme, maskeleme ve başvuru dökümüne eklenir
+- [x] 71'in KVKK parçası birleşince: yeni kişisel alanlar (dil, ülke, VIP, üyelik, sorunlu sebebi, uyarılar, harcama kapatma sebebi, şirket ve görev, `GuestAddress`, `GuestContact`, müşteri hesabının adı ve iletişimi) silme, maskeleme ve başvuru dökümüne eklenir

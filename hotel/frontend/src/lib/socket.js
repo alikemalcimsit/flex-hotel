@@ -143,6 +143,8 @@ export const JOBS_CHANNEL = 'jobs.changed';
 export const SUPPORT_ACCESS_CHANNEL = 'support-access.changed';
 /** Güvenlik olayları (modül 71): giriş, yetki, dosya indirme. */
 export const SECURITY_CHANNEL = 'security.changed';
+/** Kişisel veriler (modül 71): başvuru, saklama kuralı, silme. */
+export const PRIVACY_CHANNEL = 'privacy.changed';
 
 /**
  * Kanal aboneliği sayacı. Aynı kanalı birden fazla bileşen dinleyebilir

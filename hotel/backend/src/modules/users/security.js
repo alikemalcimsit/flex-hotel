@@ -1,3 +1,4 @@
+import { SSO_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
 import { prisma } from '../../db.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../lib/errors.js';
 import { recordAudit } from '../../lib/audit.js';
@@ -5,6 +6,7 @@ import { clearAttempts, codeThrottleKey, loginThrottleKey, passwordThrottleKey }
 import { closeSessions } from '../../lib/sessions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { listSessions } from '../security/sessions.js';
+import { SSO_IDENTITY_SELECT, toSsoIdentityDto } from '../security/sso-settings.js';
 import { resetTwoFactor } from '../security/two-factor.js';
 
 /**
@@ -43,17 +45,18 @@ async function findTarget(client, hotelId, id) {
 const throttleKeys = (user) => [loginThrottleKey(user.email), codeThrottleKey(user.id), passwordThrottleKey(user.id)];
 
 /**
- * Kullanıcı listesinin güvenlik sütunları; sayfadaki kişiler için üç toplu sorgu.
+ * Kullanıcı listesinin güvenlik sütunları; sayfadaki kişiler için dört toplu sorgu.
  * @param {Array<{ id: string, email: string }>} users
- * @returns {Promise<Map<string, { twoFactorEnabled: boolean, lockedUntil: string | null, lastSeenAt: string | null }>>}
+ * @returns {Promise<Map<string, { twoFactorEnabled: boolean, lockedUntil: string | null, lastSeenAt: string | null, ssoIdentities: Array<object> }>>}
  */
 export async function securityColumns(users, now = new Date()) {
   const ids = users.map((user) => user.id);
   const ownerOf = new Map(users.flatMap((user) => throttleKeys(user).map((key) => [key, user.id])));
-  const [twoFactor, locks, seen] = await Promise.all([
+  const [twoFactor, locks, seen, identities] = await Promise.all([
     prisma.userTwoFactor.findMany({ where: { userId: { in: ids }, enabledAt: { not: null } }, select: { userId: true } }),
     prisma.loginThrottle.findMany({ where: { key: { in: [...ownerOf.keys()] }, lockedUntil: { gt: now } }, select: { key: true, lockedUntil: true } }),
     prisma.userSession.groupBy({ by: ['userId'], where: { userId: { in: ids } }, _max: { lastSeenAt: true } }),
+    prisma.userSsoIdentity.findMany({ where: { userId: { in: ids } }, orderBy: { provider: 'asc' }, select: { userId: true, ...SSO_IDENTITY_SELECT } }),
   ]);
   const enabled = new Set(twoFactor.map((row) => row.userId));
   const lastSeen = new Map(seen.map((row) => [row.userId, row._max.lastSeenAt]));
@@ -63,7 +66,7 @@ export async function securityColumns(users, now = new Date()) {
     if (!lockedUntil.has(userId) || lockedUntil.get(userId) < until) lockedUntil.set(userId, until);
   }
   return new Map(
-    ids.map((id) => [id, { twoFactorEnabled: enabled.has(id), lockedUntil: lockedUntil.get(id)?.toISOString() ?? null, lastSeenAt: lastSeen.get(id)?.toISOString() ?? null }]),
+    ids.map((id) => [id, { twoFactorEnabled: enabled.has(id), lockedUntil: lockedUntil.get(id)?.toISOString() ?? null, lastSeenAt: lastSeen.get(id)?.toISOString() ?? null, ssoIdentities: identities.filter((row) => row.userId === id).map(toSsoIdentityDto) }]),
   );
 }
 
@@ -118,6 +121,23 @@ export async function resetTwoFactorByEmail(email, by) {
   });
   await clearAttempts(...throttleKeys(user));
   return { name: user.name, closed: closed.length };
+}
+
+/**
+ * Kişinin Google / Microsoft eşleşmesini kaldırır (hesabı değişti ya da adres başkasına verildi). Bir sonraki girişte o adresin
+ * bugünkü sahibi eşleşir; bu yüzden şifre sıfırlama kadar hassastır.
+ * @param {string} hotelId @param {string} id @param {{ role: string }} actor
+ */
+export async function unlinkUserSso(hotelId, id, actor) {
+  await writeWithEvents(async (tx) => {
+    const user = await findTarget(tx, hotelId, id);
+    await assertMayManage(tx, actor, user);
+    const identities = await tx.userSsoIdentity.findMany({ where: { userId: id }, orderBy: { provider: 'asc' }, select: { provider: true, email: true } });
+    if (identities.length === 0) throw new ConflictError('Bu kullanıcının eşleşmiş bir kurumsal hesabı yok', 'NOT_LINKED');
+    await tx.userSsoIdentity.deleteMany({ where: { userId: id } });
+    await recordAudit(tx, { hotelId, entity: 'User', entityId: id, action: 'UPDATE', before: { ssoAccount: identities.map((row) => `${SSO_PROVIDER_LABELS[row.provider]}: ${row.email}`).join(', ') }, after: { ssoAccount: null } });
+  });
+  return { id };
 }
 
 /** Hatalı denemeler yüzünden bekleyen hesabı hemen açar. @param {string} hotelId @param {string} id @param {{ role: string }} actor */
