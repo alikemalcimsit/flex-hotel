@@ -163,4 +163,14 @@ export default Object.freeze({
   'auth.sso.error.expired': 'This sign-in is no longer valid: it expired or was started in another tab. Please try again from the sign-in page.',
   'auth.sso.error.cancelled': 'You stopped the sign-in. Try again or use your password.',
   'auth.sso.error.storage': 'Your browser does not let this page store data. Leave private mode and try again, or use your password.',
+  'auth.sessions.hasPush': 'Notifications on',
+  // Telefon uygulaması (modül 73)
+  'auth.phoneApp.menu': 'Phone app',
+  'auth.phoneApp.title': 'FlexHotel on your phone',
+  'auth.phoneApp.description': 'Get your alerts on your phone the moment they happen, and take the panel’s screens with you.',
+  'auth.phoneApp.qrTitle': 'QR code for the phone app',
+  'auth.phoneApp.stepScan': 'Scan the QR code with your phone’s camera and open the link.',
+  'auth.phoneApp.stepInstall': 'Sign in with your own account and follow the “Add to Home Screen” step.',
+  'auth.phoneApp.stepNotify': 'Open the app from your home screen and tap “Turn on notifications”.',
+  'auth.phoneApp.openHere': 'Open on this device',
 });

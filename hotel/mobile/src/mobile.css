@@ -1,0 +1,17 @@
+/* Panelin tasarım jetonları ve ortak bileşen sınıfları aynen (tek kaynak); panelden alınan ekranların sınıfları da taranır. */
+@import '../../frontend/src/index.css';
+@source './';
+@source '../../frontend/src/components';
+@source '../../frontend/src/layout';
+@source '../../frontend/src/pages/LoginPage.jsx';
+@source '../../frontend/src/pages/auth';
+@source '../../frontend/src/pages/account';
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+}

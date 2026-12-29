@@ -28,7 +28,7 @@ Dürüst bir sınır listesi, sistemi başkasına anlatırken en çok işe yaray
 - **Misafir "evet" demeden rezervasyon açmaz** (AI concierge).
 - **Rakam uydurmaz.** Rapor, bütçe ve anket ajanları sistemin hesapladığı sayıyı yorumlar.
 - **Veri silmez.** Silinen kayıt "silindi" işaretlenir; denetim izi kalır.
-- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma, başka programdan tam veri göçü, çoklu otel konsolu, mobil uygulama. Bunlar yol haritasında vardır; bugün yoktur.
+- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma, telefon uygulamasında internetsiz çalışma. Bunlar yol haritasında vardır; bugün yoktur.
 - **KBS'ye gerçekten göndermez (henüz).** KBS kimlik bildirimi kuyruğu, zil ve mutabakatı çalışır; ama gerçek Emniyet KBS / Jandarma JKBS bağlantısı otelin tesis yetkisi ve servis dokümanını bekler. Bugün yalnız test ortamı seçilir; otel resmî ekrandan elle bildirip sistemde **Elle bildirildi** işaretler (Ön büro → "KBS kimlik bildirimi").
 
 ## Giriş yapmak
@@ -44,7 +44,7 @@ Art arda 5 hatalı denemede hesap kısa süre bekler: önce 1 dakika, her yeni h
 
 Giriş yaptığınızda sistem size bir **oturum anahtarı** (JWT) verir; panel bu anahtarla konuşur ve süresi dolunca kendiliğinden yeniler (refresh). Oturum, **hangi otelde** çalıştığınızı ve **hangi izinlere** sahip olduğunuzu taşır. Menüde görmediğiniz bir şey, yetkinizin olmadığı bir şeydir; adresi elle yazsanız da sunucu reddeder ("yetkiniz yok", 403). Menünün gizlemesi görsel bir kolaylıktır; **gerçek yetki kontrolü sunucudadır**.
 
-Çıkış için sağ üstteki kullanıcı menüsünü kullanın.
+Çıkış için sağ üstteki kullanıcı menüsünü kullanın. Telefondaki uygulamadan girmek için "Telefon uygulaması" başlığına bakın.
 
 ### Şifremi unuttum (`/sifremi-unuttum`)
 
@@ -64,6 +64,7 @@ Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesab�
 
 - **İki adımlı giriş:** şifreniz çalınsa bile telefonunuz olmadan kimse giremez. Kurmak iki dakika sürer: telefonunuza Google Authenticator ya da Microsoft Authenticator indirin, ekrandaki QR kodu okutun, uygulamadaki 6 haneyi yazın. Sonra çıkan **10 yedek kodu saklayın**: bir daha gösterilmezler, telefonunuz kaybolursa hesabınıza bunlarla girersiniz ve her biri bir kez çalışır. Telefon değiştirirseniz aynı karttan yeniden kurun; eski telefon o anda geçersiz olur.
 - **Açık oturumlar:** hesabınızın açık olduğu cihazlar, son görülme zamanı ve adresi. Tanımadığınız bir cihazı **Kapat** ile çıkarın ve şifrenizi değiştirin. "Ötekileri kapat" bu cihaz dışındakilerin hepsini kapatır.
+- **FlexHotel telefonunuzda:** telefon uygulamasının kare kodu ve kurulum adımları (aşağıda "Telefon uygulaması").
 - **Şifre:** kendi şifrenizi değiştirirsiniz; öteki cihazlardaki oturumlarınız kapanır. Şimdiki şifrenizi hatırlamıyorsanız aynı kartta **Şimdiki şifremi unuttum** bağlantısı var.
 
 **Rolünüz için zorunluysa:** varsayılan kuralda Yönetici, Müdür ve Muhasebe iki adımlı girişi kurmak zorundadır. İlk girişinizden başlayarak **14 gününüz** olur; üst bantta kalan gün yazar. Süre dolunca kapıda kalmazsınız: panel yerine kurulum ekranı açılır, kurar kurmaz kaldığınız yerden devam edersiniz.
@@ -93,6 +94,60 @@ Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi he
 
 Demo otelin kodu `DEMO`'dur; oda tipleri, odalar, sezonlar, vergiler, örnek rezervasyonlar ve 16 hazır bildirim şablonu yüklüdür. Canlı bir otelde bu hesapları silip kendi kullanıcılarınızı açın; şifreler en az 8 karakter olmalıdır.
 
+## Telefon uygulaması (`/mobil`)
+
+FlexHotel telefonunuza uygulama gibi kurulur. Mağazadan indirme yoktur, panelin adresinden açılır: aynı hesap, aynı izinler, aynı veri. En büyük farkı **bildirim**: zile düşen uyarı, uygulama kapalıyken ve telefon cebinizdeyken de gelir.
+
+### Kurmak
+
+1. Bilgisayarda sağ üstte adınıza basın → **Telefon uygulaması**. Çıkan kare kodu telefonunuzun kamerasıyla okutun.
+2. Kendi hesabınızla girin.
+3. **Ana ekrana ekleyin.** Android'de (Chrome) ekrandaki **Ana ekrana ekle** düğmesi yeter. iPhone'da tarayıcının paylaş düğmesine dokunun, listeden **Ana Ekrana Ekle**'yi seçin.
+4. Uygulamayı artık ana ekrandaki FlexHotel simgesinden açın ve **Bildirimleri aç** düğmesine dokunun. Telefon izin sorunca izin verin.
+
+iPhone bildirimleri yalnız ana ekrandaki uygulamaya gönderir (iOS 16.4 ve sonrası); Safari sekmesinde bildirim açılamaz. O yüzden iPhone'da sıra önemlidir: önce ana ekrana ekleyin, sonra oradan girin.
+
+### Uygulamanın içi
+
+- **Ana sayfa:** otelin o anki sayıları (doluluk, gelecek, gidecek, bekleyen kat görevi, cevap bekleyen mesaj, açık istek, onay) ve rolünüze göre kısayollar. Kat görevlisi kendi görevlerini, garson adisyonları, müdür onayları önde görür. İzniniz olmayan sayı hiç çıkmaz. Kırmızı sayı "geciken var" demektir. Sayıya dokununca o işin ekranı açılır.
+- **Uyarılar:** ziliniz. Dokununca uyarı okundu sayılır ve ilgili ekran açılır.
+- **Menü:** yetkili olduğunuz bütün ekranlar, aramasıyla.
+- **Ayarlar:** bildirimler, açık oturumlarınız, dil, şifre, çıkış.
+
+Ekranların çoğu panelin kendi ekranıdır, telefona göre daralır. Üstteki siyah **Uygulamaya dön** çubuğu sizi uygulamanın ana sayfasına getirir.
+
+### Bildirimleri ayarlamak
+
+Uygulamada **Ayarlar → Telefon bildirimleri**:
+
+- **Telefona neler gelsin?** "Bana gelenler ve önemliler" (başlangıç ayarı) size atanan işleri ve dikkat isteyen uyarıları yollar, bilgi amaçlıları zilde bırakır. "Hepsi" zile düşen her şeyi yollar. "Yalnız acil olanlar" gerisini susturur.
+- **Sessiz saatler:** o saatlerde gelen uyarı telefona gönderilmez, zilde bekler. Saatler otelin saatine göredir. "Acil olanlar yine gelsin" açıksa acil uyarı gece de öter.
+- **Ayrıntıyı gizle:** kilit ekranında misafir adı ve oda yerine yalnız uyarının türü yazar ("Acil misafir isteği").
+- **Deneme bildirimi gönder:** kurulumun çalıştığını hemen görürsünüz.
+- Zilde kapattığınız uyarı türü telefona da gelmez.
+
+Tercihler size aittir ve bütün telefonlarınızda geçerlidir. Bildirimi açıp kapatmak ise her telefonda ayrıdır.
+
+### Güvenlik
+
+- O telefonda oturumunuz kapanınca bildirim de **kesilir**: çıkış yaptığınızda, yönetici şifrenizi sıfırladığında ya da oturumu başka cihazdan kapattığınızda. Şifrenizi kendiniz değiştirirseniz yalnız değiştirdiğiniz cihaz açık kalır, ötekiler kapanır. Telefonunuzu kaybederseniz bilgisayardan Hesabım → **Açık oturumlar**'a girin; bildirimi açık olan cihazda "Bildirimler açık" yazar, **Kapat**'a basın.
+- Aynı telefona başka bir çalışan girerse önceki kişinin uyarıları gelmez.
+- Bildirimin metni telefonunuza kadar şifreli gider; aradaki Google ya da Apple sunucusu okuyamaz.
+
+### Arka planda ne olur
+
+Uyarı zile düştüğü anda sistem onu görmeye yetkili olup bildirimi açmış telefonları bulur, herkesin kendi tercihine bakar ve gönderir. Bildirim servisi cevap vermezse yarım dakika, 2 dakika ve 10 dakika sonra yeniden dener. Telefon kapalıysa bildirim en çok 4 saat bekletilir; daha eskisi gönderilmez, uyarı zilde durur.
+
+**Örnek:** Teknisyen Hasan'ın telefonu cebinde. 14:05'te resepsiyondan Elif "B blok asansörü durdu" arızasını önceliği **Acil** seçerek açtı. Hasan'ın telefonu saniyesinde öttü; bildirime dokununca arızanın kendisi açıldı, **Başla**'ya bastı. Müdür Zeynep "Yalnız acil olanlar"ı seçmişti; acil olduğu için ona da geldi. Muhasebeci Deniz'in teknik servis izni yok, telefonu hiç ötmedi.
+
+### Sorun çıkarsa
+
+- **Bildirim gelmiyor:** Ayarlar'dan **Deneme bildirimi gönder**'e basın. Gelmiyorsa telefonun kendi bildirim ayarına, "Rahatsız etme" kipine ve pil tasarrufuna bakın.
+- **"Bildirim izni kapalı" yazıyor:** izin penceresinde "Engelle" denmiştir. Telefonun ayarlarında FlexHotel'e (ya da Chrome'a) bildirim izni verip uygulamaya dönün.
+- **"Telefonunuz bildirim servisine bağlanamadı":** ilk açışta telefonun Google ya da Apple'a kaydı uzayabilir; bir dakika sonra yeniden deneyin.
+- **"Yeni sürüm hazır" yazıyor:** dokunun, uygulama yenilenir. Dokunmazsanız bir sonraki açılışta kendiliğinden geçer.
+- **İnternet yok:** uygulama açılır ama sayılar gelmez; üstte kırmızı şerit çıkar.
+
 ## Dil ve gösterim para birimi
 
 Her kullanıcı iki tercihi kendisi seçer: **arayüz dili** (Türkçe / English) ve **gösterim para birimi**. İkisi de kullanıcıya kayıtlıdır (bu cihaza değil); başka bilgisayardan girdiğinizde de aynı dil ve para birimiyle açılır. Otelin ayarlarını, kayıtları ve başka kullanıcıların ekranını değiştirmez.
@@ -106,7 +161,7 @@ Her kullanıcı iki tercihi kendisi seçer: **arayüz dili** (Türkçe / English
 
 ### Hangi ekranlar İngilizce
 
-Arayüzün İngilizcesi bugün şu ekranlarda var: **menü** (yan menüdeki bütün maddeler ve bölüm başlıkları), **giriş ekranı**, **üst çubuk ve kullanıcı menüsü**, **ön büro** (Gelecekler / Gidecekler / İçeridekiler, giriş ve çıkış pencereleri), **rezervasyonlar**, **oda planı ve odalar**, **folyo**, **kasa ve döviz kurları** (TCMB ayarı dahil) ve **fatura taslağındaki döviz karşılığı alanı**. Diğer ekranlar şimdilik English seçilse de **Türkçe görünür**; parça parça taşınacaklardır. Bir ekranda İngilizcesi henüz yazılmamış tek bir metin varsa o metin Türkçe çıkar, ekran bozulmaz.
+Arayüzün İngilizcesi bugün şu ekranlarda var: **menü** (yan menüdeki bütün maddeler ve bölüm başlıkları), **giriş ekranı**, **telefon uygulamasının kendi ekranları**, **üst çubuk ve kullanıcı menüsü**, **ön büro** (Gelecekler / Gidecekler / İçeridekiler, giriş ve çıkış pencereleri), **rezervasyonlar**, **oda planı ve odalar**, **folyo**, **kasa ve döviz kurları** (TCMB ayarı dahil) ve **fatura taslağındaki döviz karşılığı alanı**. Diğer ekranlar şimdilik English seçilse de **Türkçe görünür**; parça parça taşınacaklardır. Bir ekranda İngilizcesi henüz yazılmamış tek bir metin varsa o metin Türkçe çıkar, ekran bozulmaz.
 
 Dil seçimi yalnız **personel panelini** etkiler. Misafire giden e-posta / SMS'in dili misafirin uyruğundan seçilir (Yönetim → Bildirimler → Şablonlar); misafir portalı ve web rezervasyon widget'ı misafirin kendi tarayıcı dilinden açılır. Fatura PDF'i ve e-belge Türkçedir.
 
@@ -375,7 +430,7 @@ Ekranlar kendiliğinden yenilenir. Bir rezervasyon açılınca oda planı, bir �
 
 Sağ üstteki **zil** size yönelik uyarıları toplar. Bir uyarı ya **bir kişiye** (ör. istediğiniz onayın sonucu, size atanan istek) ya da **bir izne** (ör. "onay bekleyen iş" onaylayabilen herkese; "personele bırakılan iş" o modülde yetkili herkese) gider. Uyarı türleri arasında şunlar vardır: yeni misafir mesajı, acil misafir isteği, geciken misafir isteği, personele bırakılan iş, misafire ulaşamayan bildirim, onay bekleyen iş, bekleme listesinde yer açıldı, bakiyesi kapanmadan çıkış, AI konuşmayı devretti, AI bütçesi doldu, kanal rezervasyonu dikkat istiyor, kanal senkronu başarısız, banket opsiyon / depozito, POS uzun vardiya / unutulmuş adisyon, fatura gönderilemedi, online check-in inceleme bekliyor, ankette düşük puan, spa, arıza, satış takibi, demirbaş garanti bitişi, stok minimum altı, İK (izin talebi / kararı, süresi dolacak özlük belgesi), sadakat (misafirin seviyesi yükseldi), KBS (kimlik bildirimi gönderilemedi, eksik bilgi, giriş bildirimi 2 saattir gecikti), Sanal POS (online ödeme alındı, online ödeme doğrulanamadı, online ödeme folyoya yazılamadı, aynı linke ikinci ödeme, karta iade başarısız / sonuçlanmadı, iade folyoya yazılamadı), misafir yorumları (`REVIEW`: olumsuz konu artışı, ör. "Temizlik şikâyeti bu hafta 3 kat arttı"; müdüre gider, tıklayınca konu süzgeçli yorum listesi açılır).
 
-Uyarıya tıkladığınızda ilgili ekrana gidersiniz (ör. göreve, onaya, konuşmaya). Zil tercihlerinden istemediğiniz türleri susturabilirsiniz. Uyarılar 30 gün saklanır; zil bir iş listesi değildir — işin kendisi ilgili ekranda durur. Aynı konu için tekrar tekrar uyarı üretilmez (aynı onay, aynı görev tek uyarıda birleşir).
+Uyarıya tıkladığınızda ilgili ekrana gidersiniz (ör. göreve, onaya, konuşmaya). Zil tercihlerinden istemediğiniz türleri susturabilirsiniz. Telefon uygulamasını kurduysanız uyarılar telefonunuza da gelir ("Telefon uygulaması" başlığı). Uyarılar 30 gün saklanır; zil bir iş listesi değildir — işin kendisi ilgili ekranda durur. Aynı konu için tekrar tekrar uyarı üretilmez (aynı onay, aynı görev tek uyarıda birleşir).
 
 **Örnek:** 16:40'ta 418'den "klima çalışmıyor, acil" isteği açıldı. İsteğin sahibi yok; istek yönetme izni olan herkesin (resepsiyon, kat, F&B) zilinde "Acil misafir isteği" çıktı. Elif isteği üstlendi; artık sonraki uyarılar (ör. "hedef süresi geçti") yalnızca Elif'e gider. Elif teknik servise bilet açtı; teknisyen Ali'nin zilinde "Arıza / teknik servis" belirdi. Muhasebeci Deniz bu uyarıların hiçbirini görmedi; onun zilinde o sırada "Onay bekleyen iş" vardı.
 
@@ -601,10 +656,10 @@ Hayır. Dinamik fiyat (kural tabanlı iş de AI ajanı da) yalnızca **öneri** 
 Evet; veritabanını yeniden kurup `db:migrate` çalıştırın, `db:seed` çalıştırmayın. Şablonlar için seed gerekir; bunun yerine şablonları Bildirimler → Şablonlar'dan elle de yazabilirsiniz. Canlıda `prisma db push` **asla** kullanılmaz; yalnızca migration.
 
 **Sistem birden fazla oteli yönetebilir mi?**
-Veri modeli otel kapsamlıdır (her kayıt bir otele bağlı) ancak zincir konsolu / çoklu otel ekranı henüz yoktur (yol haritasında modül 63). Bugün her kullanıcı tek otele bağlıdır.
+Evet. Bir kişi birden çok otelde çalışabilir; üst çubuktaki otel adından oteller arasında geçer. Zincir panosu, raporu ve merkezi kullanıcı erişimi Yönetim bölümünde anlatılır.
 
 **Telefonda çalışır mı?**
-Panel duyarlı tasarımdır; menü çekmece olur, tablolar ve grafikler daralır. Ayrı bir mobil uygulama (PWA, anlık bildirim) FlexAI 2.0 yol haritasındadır; henüz yoktur.
+Evet. Telefonunuza uygulama olarak kurulur ve uyarılar telefonunuza bildirim olarak gelir; bkz. "Telefon uygulaması". Panelin ekranları da telefona göre daralır.
 
 **"Oturum açmanız gerekiyor" diyor ama az önce giriş yapmıştım.**
 Hesabınız pasife alınmış, şifreniz sıfırlanmış ya da oturumunuz başka bir cihazdan (Hesabım → Açık oturumlar) kapatılmış olabilir. Yeniden giriş yapın; olmazsa yöneticinize hesabınızın aktif olduğunu sorun.

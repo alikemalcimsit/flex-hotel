@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { apiPost } from '../lib/api.js';
+import { dropDevicePush } from '../lib/devicePush.js';
 import { setLicensedModules } from '../lib/licensedModules.js';
 import { offlineSnapshots } from '../lib/offlineSnapshot.js';
 import { clearSupportSession, readSupportSession, supportReturnPath, writeSupportSession } from '../lib/supportSession.js';
@@ -134,6 +135,8 @@ export const useAuthStore = create((set, get) => ({
     localStorage.removeItem(STORAGE_KEY);
     // Çevrimdışı ön büro (modül 70): şifre anahtarı ve misafir listeleri bu tarayıcıda kalmasın.
     offlineSnapshots?.clear().catch(() => {});
+    // Telefon bildirimi (modül 73): çıkan kişinin uyarısı bu cihaza düşmesin.
+    dropDevicePush();
     setLicensedModules(null);
     set({ ...sessionFields(null), signedOutByUser: !expired, signOutNotice: expired ? 'EXPIRED' : null, fromOtherTab: false });
   },

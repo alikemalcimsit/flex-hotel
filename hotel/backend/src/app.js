@@ -131,6 +131,8 @@ import { messagingRoutes } from './modules/messaging/routes.js';
 import { messagingCacheStats } from './modules/messaging/service.js';
 import { notificationRoutes, staffAlertRoutes } from './modules/notifications/routes.js';
 import { registerNotificationSubscribers } from './modules/notifications/subscribers.js';
+import { registerPushSubscribers } from './modules/push/dispatcher.js';
+import { pushRoutes } from './modules/push/routes.js';
 import { planRoutes } from './modules/plan/routes.js';
 import { planCacheStats } from './modules/plan/service.js';
 import { roomsRoutes } from './modules/rooms/routes.js';
@@ -226,6 +228,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   registerCoreSubscribers();
   registerActors();
   registerNotificationSubscribers();
+  registerPushSubscribers();
   setApprovalSubscriberLogger(app.log);
   setPricingSubscriberLogger(app.log);
   registerApprovalSubscribers();
@@ -462,6 +465,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   await app.register(guestRequestRoutes, { prefix: '/guest-requests' });
   await app.register(notificationRoutes, { prefix: '/notifications' });
   await app.register(staffAlertRoutes, { prefix: '/staff-alerts' });
+  await app.register(pushRoutes, { prefix: '/push' });
   await app.register(approvalRoutes, { prefix: '/approvals' });
   await app.register(activityRoutes, { prefix: '/activity' });
   await app.register(auditRoutes, { prefix: '/audit' });

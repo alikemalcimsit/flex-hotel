@@ -128,6 +128,12 @@ export async function staffAlertRoutes(app) {
     data: await alerts.markAllStaffAlertsRead(request.hotelId),
   }));
 
+  // Telefondaki bildirime dokununca açılan tek uyarı (modül 73).
+  app.get('/:alertId', { ...own, schema: { params: staffAlertParamSchema } }, async (request) => ({
+    success: true,
+    data: await alerts.getStaffAlert(request.hotelId, request.params.alertId),
+  }));
+
   app.post(
     '/:alertId/read',
     { ...own, schema: { params: staffAlertParamSchema } },

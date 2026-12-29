@@ -142,6 +142,8 @@ export async function closeSessions(tx, stage, afterCommit, { userId, hotelId, r
   const ids = rows.map((row) => row.id);
   if (ids.length === 0) return ids;
   await tx.refreshToken.updateMany({ where: { sessionId: { in: ids } }, data: { deletedAt: now } });
+  // Kapanan oturumun telefonuna uyarı gitmesin (modül 73).
+  await tx.pushSubscription.deleteMany({ where: { sessionId: { in: ids } } });
   if (reason !== 'LOGOUT') await stage('security.session.revoked', { hotelId, userId, sessionIds: ids, reason });
   afterCommit(() => announceClosed(ids));
   return ids;

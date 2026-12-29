@@ -5,6 +5,10 @@
   "type": "module",
   "main": "index.js",
   "description": "Backend ile frontend arasındaki ortak doğrulama şemaları (zod)",
+  "sideEffects": [
+    "./index.js",
+    "./locale.js"
+  ],
   "scripts": {
     "test": "node --test \"*.test.js\""
   },

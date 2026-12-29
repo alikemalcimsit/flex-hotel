@@ -51,4 +51,6 @@ export default Object.freeze({
 
   // Yenile
   'common.refresh': 'Yenile',
+  'common.copy': 'Kopyala',
+  'common.copyFailed': 'Kopyalanamadı; metni seçip elle kopyalayın',
 });

@@ -18,6 +18,7 @@ import { webchatOrigins } from './modules/channels/service.js';
 import { registerWebchatNamespace, setWebchatTransport, webchatSessionSecret } from './modules/channels/webchat.js';
 import { startConciergeJobs } from './modules/concierge/jobs.js';
 import { startNotificationJobs } from './modules/notifications/jobs.js';
+import { startPushJobs } from './modules/push/dispatcher.js';
 import { startInvoiceJobs } from './modules/invoicing/dispatcher.js';
 import { startLostItemJobs } from './modules/lost-items/jobs.js';
 import { startMaintenanceModuleJobs } from './modules/maintenance/jobs.js';
@@ -132,6 +133,8 @@ app.decorate('io', io);
 // Bildirim göndericisi ve zamanlanmış işler yalnızca sunucu sürecinde çalışır
 // (testler ve betikler `buildApp` ile açıp kapatır, arka plan işi başlatmaz).
 const stopNotificationJobs = startNotificationJobs(app.log);
+// Zildeki uyarıyı telefonlara ulaştıran gönderici (modül 73).
+const stopPushJobs = startPushJobs(app.log);
 // e-belge gönderimi, GİB durum sorgusu, takılı gönderim kurtarma (modül 49).
 const stopInvoiceJobs = startInvoiceJobs(app.log);
 const stopMaintenanceJobs = startMaintenanceJobs(app.log);
@@ -184,6 +187,7 @@ const stopMigrationJobs = startRecurringJobs(app.log, [{ name: 'migration-row-re
 // süreç yöneticisi (systemd) onu zorla öldürene kadar asılı kalır.
 app.addHook('onClose', async () => {
   stopNotificationJobs();
+  stopPushJobs();
   stopInvoiceJobs();
   stopMaintenanceJobs();
   stopPricingJobs();

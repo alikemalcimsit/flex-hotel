@@ -36,10 +36,12 @@ set -a; source "$REPO/.env"; set +a
 HEALTH_URL="${HEALTH_URL:-http://${HOST:-127.0.0.1}:${PORT:-3000}/health}"
 (cd hotel/backend && npx prisma generate >/dev/null && npx prisma migrate deploy 2>&1 | tail -2)
 
-log "Ön yüz derleniyor (panel + misafir portalı)"
+log "Ön yüz derleniyor (panel + misafir portalı + telefon uygulaması)"
 rm -rf hotel/frontend/dist
 (cd hotel/frontend && npm run build 2>&1 | tail -6)
-test -f hotel/frontend/dist/index.html || { echo "Ön yüz derlemesi başarısız; eski statik dosyalar yerinde bırakıldı." >&2; exit 1; }
+for page in index.html misafir/index.html mobil/surum.json; do
+  test -f "hotel/frontend/dist/$page" || { echo "Ön yüz derlemesi başarısız ($page yok); eski statik dosyalar yerinde bırakıldı." >&2; exit 1; }
+done
 
 log "Statik dosyalar → $WEB_ROOT"
 mkdir -p "$WEB_ROOT"

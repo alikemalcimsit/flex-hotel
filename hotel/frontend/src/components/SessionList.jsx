@@ -10,7 +10,7 @@ const HANDHELD = /iPhone|iPad|Android/;
  * Açık oturumlar: cihaz, adres, son görülme. Kişinin kendi listesi (Hesabım) ve yöneticinin gördüğü liste aynı.
  *
  * @param {{
- *   items: Array<{ id: string, device: string | null, ip: string | null, hotelName: string, ssoProvider: 'GOOGLE' | 'MICROSOFT' | null, createdAt: string, lastSeenAt: string, isCurrent: boolean }>,
+ *   items: Array<{ id: string, device: string | null, ip: string | null, hotelName: string, ssoProvider: 'GOOGLE' | 'MICROSOFT' | null, createdAt: string, lastSeenAt: string, isCurrent: boolean, hasPush: boolean }>,
  *   total: number,
  *   onClose?: (session: { id: string }) => void,
  *   closingId?: string | null,
@@ -31,6 +31,7 @@ export function SessionList({ items, total, onClose, closingId = null }) {
               <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
                 {session.device ?? t('auth.sessions.unknownDevice')}
                 {session.isCurrent && <Badge tone="success">{t('auth.sessions.current')}</Badge>}
+                {session.hasPush && <Badge tone="info">{t('auth.sessions.hasPush')}</Badge>}
               </p>
               <p className="mt-0.5 text-xs text-ink-muted">
                 {[session.hotelName, session.ip, session.ssoProvider && t('auth.sso.sessionVia', { provider: SSO_PROVIDER_LABELS[session.ssoProvider] })].filter(Boolean).join(' · ')}

@@ -1,0 +1,19 @@
+{
+  "id": "/mobil/",
+  "name": "FlexHotel",
+  "short_name": "FlexHotel",
+  "description": "Otelinizin uyarıları ve ekranları telefonunuzda",
+  "lang": "tr",
+  "start_url": "/mobil/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "icons": [
+    { "src": "/mobil/simge/simge-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/mobil/simge/simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/mobil/simge/simge-maskeli-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Uyarılar", "url": "/mobil/uyarilar" }]
+}

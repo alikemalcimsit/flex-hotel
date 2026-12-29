@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
-import { useOfflineDeskAvailable, useOnlineStatus } from '../lib/offlineDesk.js';
+import { useOfflineDeskAvailable } from '../lib/offlineDesk.js';
+import { useOnlineStatus } from '../lib/onlineStatus.js';
 
 /** Bağlantı kesilince üstte kırmızı şerit; ön büro izni olana çevrimdışı ekranın bağlantısı (modül 70). */
 export function OfflineBanner() {

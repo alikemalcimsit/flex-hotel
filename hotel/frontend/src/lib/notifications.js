@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { STAFF_ALERT_BADGE_CAP } from '@hotelos/hotel-contracts';
-import { api } from './api.js';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { STAFF_ALERT_BADGE_CAP, STAFF_ALERT_PAGE_SIZE } from '@hotelos/hotel-contracts';
+import { api, apiPost, withQuery } from './api.js';
 import { STAFF_ALERTS_CHANNEL, connectSpreadMs, socket } from './socket.js';
 import { useAuthStore } from '../store/auth.js';
+import { toastError } from '../store/toast.js';
 
 /**
  * Bildirim merkezi (modül 9): sorgu anahtarları ve üst bardaki zilin durumu.
@@ -154,5 +155,65 @@ export function useStaffAlertBell() {
     capped: Boolean(summary?.capped) || unseen > STAFF_ALERT_BADGE_CAP,
     lastEventAt,
     markSeenLocally,
+  };
+}
+
+/**
+ * Uyarı listesi ve okundu işlemleri. Liste ekrandayken yeni gelenler görülmüş sayılır (rozet sıfırlanır).
+ *
+ * @param {ReturnType<typeof useStaffAlertBell>} bell
+ * @param {{ enabled: boolean }} options liste şu an ekranda mı
+ */
+export function useStaffAlertList(bell, { enabled }) {
+  const queryClient = useQueryClient();
+  const actor = useAuthStore((state) => state.user?.email);
+  // Oturum değişince başka kişinin listesi görünmesin.
+  const listKey = [...staffAlertKeys.list, actor];
+
+  const query = useInfiniteQuery({
+    queryKey: listKey,
+    queryFn: ({ pageParam }) => api(withQuery('/staff-alerts', { limit: STAFF_ALERT_PAGE_SIZE, cursor: pageParam })),
+    initialPageParam: undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+  });
+
+  const updateItems = (update) =>
+    queryClient.setQueryData(listKey, (current) =>
+      current ? { ...current, pages: current.pages.map((page) => ({ ...page, items: page.items.map(update) })) } : current,
+    );
+
+  const { mutate: markSeen } = useMutation({
+    mutationFn: () => apiPost('/staff-alerts/seen', {}),
+    onSuccess: (result) => bell.markSeenLocally(result.lastSeenAt),
+  });
+  const { mutate: readOne } = useMutation({
+    mutationFn: (alertId) => apiPost(`/staff-alerts/${alertId}/read`, {}),
+    onMutate: (alertId) => updateItems((item) => (item.id === alertId ? { ...item, read: true } : item)),
+    // Uyarı bu arada saklama süresinden düşmüş olabilir; gezinme yine yapılır.
+    onError: () => queryClient.invalidateQueries({ queryKey: staffAlertKeys.list }),
+  });
+  const readAll = useMutation({
+    mutationFn: () => apiPost('/staff-alerts/read-all', {}),
+    onSuccess: (result) => {
+      updateItems((item) => ({ ...item, read: true }));
+      bell.markSeenLocally(result.lastSeenAt);
+    },
+    onError: (error) => toastError(error.message),
+  });
+
+  const hasUnseen = bell.unseenCount > 0;
+  useEffect(() => {
+    if (enabled && hasUnseen) markSeen();
+  }, [enabled, hasUnseen, markSeen]);
+
+  return {
+    query,
+    items: query.data?.pages.flatMap((page) => page.items) ?? [],
+    markRead: (alert) => {
+      if (!alert.read) readOne(alert.id);
+    },
+    markAllRead: () => readAll.mutate(),
+    isMarkingAll: readAll.isPending,
   };
 }

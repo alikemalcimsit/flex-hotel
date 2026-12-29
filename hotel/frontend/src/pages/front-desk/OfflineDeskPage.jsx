@@ -3,7 +3,8 @@ import { Alert, Badge, Button, Spinner } from '@hotelos/ui';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format.js';
-import { useOfflineDeskAvailable, useOnlineStatus, useStoredSnapshot } from '../../lib/offlineDesk.js';
+import { useOfflineDeskAvailable, useStoredSnapshot } from '../../lib/offlineDesk.js';
+import { useOnlineStatus } from '../../lib/onlineStatus.js';
 import { EvacuationView } from './EvacuationPage.jsx';
 
 const TABS = Object.freeze(['inHouse', 'arrivals', 'departures', 'rooms', 'evacuation']);

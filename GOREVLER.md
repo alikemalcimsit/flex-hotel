@@ -5036,13 +5036,23 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 ### 73. Mobil temel — arkadaşın
 **Gün sonu:** FlexAI telefona uygulama gibi kuruluyor; anlık bildirim geliyor; parmak izi / yüzle açılıyor; bağlantı gidince son veriler görünüyor, yazılan iş kaybolmuyor; patron ve personel uygulamaları bu kabuğun üstüne kuruluyor.
 **Önkoşul:** 71, 9 · **Aktör:** notification-worker (PUSH kanalı)
-- [ ] `hotel/mobile`: ayrı küçük React (Vite) uygulaması, PWA (manifest, service worker), `@hotelos/ui` ve `@hotelos/hotel-contracts`'ı paylaşır; rol bazlı açılış ekranı (OWNER → patron, HOUSEKEEPING → kat, FNB → garson…)
-- [ ] Anlık bildirim: Web Push (VAPID; iOS ana ekran uygulaması dahil); `PushSubscription` (kullanıcı, cihaz, son görülme); notification-worker'a `PUSH` kanalı; zil haberleri (StaffAlert) kullanıcı tercihine göre push'a da; sessiz saatler
+- [x] `hotel/mobile`: ayrı küçük React (Vite) uygulaması, PWA (manifest, service worker), `@hotelos/ui` ve `@hotelos/hotel-contracts`'ı paylaşır; rol bazlı açılış ekranı (OWNER → patron, HOUSEKEEPING → kat, FNB → garson…)
+- [x] Anlık bildirim: Web Push (VAPID; iOS ana ekran uygulaması dahil); `PushSubscription` (kullanıcı, cihaz, son görülme); notification-worker'a `PUSH` kanalı; zil haberleri (StaffAlert) kullanıcı tercihine göre push'a da; sessiz saatler
 - [ ] Biyometrik açılış: WebAuthn cihaz kaydı + süreli yenileme anahtarı (71'in 2FA'sını karşılar)
 - [ ] Çevrimdışı: okuma önbelleği (sürüm etiketiyle), yazma kuyruğu `requestId` ile; bağlantı gelince sırayla gönderim, 409 çakışması kullanıcıya gösterilir; para işlemi (ödeme, iade) çevrimdışı yapılamaz
 - [ ] Ortak bileşenler: kamera / QR / barkod okuyucu, fotoğraf yükleme (sıkıştırılmış), imza alanı
-- [ ] Ekran: Cihazlarım, bildirim tercihleri
+- [x] Ekran: Cihazlarım, bildirim tercihleri
 - [ ] Mağaza: PWA yeterli değilse aynı kodla Capacitor sarmalayıcı (karar noktası)
+
+> **📌 Modül 73, 1. parça — telefon uygulaması ve anlık bildirim (29 Aralık 2026, Ahmet).** Kalan: 2) parmak izi / yüzle açılış; 3) çevrimdışı okuma + yazma kuyruğu ve ortak parçalar (kamera / QR, fotoğraf, imza).
+>
+> - **Uygulama** (`hotel/mobile`): panelle aynı alan adında `/mobil`; oturum ortaktır. Kendi ekranları (ana sayfa, uyarılar, menü, ayarlar) küçüktür, iş ekranları panelin kendisidir; manifest'in kapsamı bu yüzden `/`. **76 ve 75** kendi ekranlarını buraya ekler: sayfa `mobile/src/pages`, kısayol `mobile/src/lib/shortcuts.js`, metin `frontend/src/i18n/*/mobile.js`. Panelden alınan parça küçük sözlükte olmayan metin kullanırsa derleme durur.
+> - **Bildirim** (`backend/src/modules/push`): zile düşen her `StaffAlert` için ek iş gerekmez; `raiseStaffAlert` çağıran modülün uyarısı telefona da gider. Kime: zilin kuralı. Ne kadarı: kişinin tercihi (`rules.js`).
+> - **Plandan sapma:** notification-worker'a `PUSH` kanalı eklenmedi. Aktör kapatılınca işi manuel göreve düşer, manuel görev zile uyarı açar, o uyarı yine bildirim isterdi: döngü. Gönderici, webhook gibi kendi kuyruğu olan bir iştir (`PushDelivery`).
+> - **İmza anahtarı** sunucuda kendiliğinden üretilir, `SETTINGS_SECRET_KEY` ile mühürlenip `ServerKey`'de durur. Canlıda elle ayar gerekmez. O anahtar değişirse yenisi üretilir, telefonlar açılışta kendiliğinden yeniden kaydolur.
+> - **Şifreleme** ek paket olmadan (RFC 8291 / 8292), standardın örnek verisiyle sınanır; 29 Aralık'ta gerçek Google servisi ve Chrome ile uçtan uca denendi. **iPhone ve gerçek Android telefonda henüz denenmedi** (https gerekir, canlıya çıkınca denenecek).
+> - **Tek "cihaz yok" cevabı kaydı silmez:** Google, bildirimi yeni kapatıp açan cihaza kısa süre 410 dönebiliyor; üç kez üst üste derse silinir.
+> - **Yeni sürüm:** arka plan betiği `sw.js?v=<sürüm>` adresiyle kaydedilir; Cloudflare `.js` dosyalarını 4 saat sakladığı için sabit adla yeni sürüm geç giderdi. Sürüm saklanmayan `surum.json`'dan okunur.
 
 ### 74. Yazarkasa (ÖKC) ve e-Adisyon — Ali Kemal
 **Gün sonu:** Restorana dışarıdan gelen müşterinin hesabı kapanınca yeni nesil yazarkasadan mali fiş çıkıyor (ya da e-Arşiv kesiliyor); oda hesabına aktarılan adisyonda fiş çıkmıyor (belge folyodan, 49'dan); gün sonu Z raporu vardiya kasasıyla mutabık; fiş iptali yalnız onayla.

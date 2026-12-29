@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:guest": "vite -c vite.guest.config.js",
     "prebuild": "node scripts/kilavuz-referans.mjs",
-    "build": "vite build && vite build -c vite.guest.config.js",
+    "build": "vite build && vite build -c vite.guest.config.js && vite build -c ../mobile/vite.config.js",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.js\""
   },

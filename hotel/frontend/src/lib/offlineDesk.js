@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isPathLicensed } from '../layout/navigation.js';
 import { useAuthStore } from '../store/auth.js';
@@ -46,21 +45,6 @@ export function useOfflineSnapshotSync() {
     staleTime: SNAPSHOT_REFRESH_MS,
     retry: false,
   });
-}
-
-/** Tarayıcının bağlantı durumu (`online` / `offline` olayları). */
-export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const update = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return isOnline;
 }
 
 /**

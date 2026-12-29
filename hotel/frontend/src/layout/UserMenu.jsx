@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
+import { isAppWindow } from '../lib/appWindow.js';
 import { useIsSupportSession } from '../lib/supportAccess.js';
 import { initialsFor } from './initials.js';
 import { UserPreferences } from './UserPreferences.jsx';
@@ -105,6 +106,17 @@ export function UserMenu({ name, email, roleLabel, onLogout }) {
               >
                 <Icon name="lock" className="size-[18px]" />
                 {t('auth.account.menu')}
+              </Link>
+            )}
+            {!isSupport && !isAppWindow() && (
+              <Link
+                to="/hesabim#telefon"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="flex w-full items-center gap-3 px-5 py-2.5 text-left text-sm font-semibold text-ink transition-colors duration-150 hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none"
+              >
+                <Icon name="phone" className="size-[18px]" />
+                {t('auth.phoneApp.menu')}
               </Link>
             )}
             <button

@@ -308,6 +308,19 @@ export async function markStaffAlertsSeen(hotelId) {
 }
 
 /**
+ * Tek uyarı (telefondaki bildirimden açılır); kişinin göremediği uyarı "bulunamadı"dır.
+ * @param {string} hotelId
+ * @param {string} alertId
+ */
+export async function getStaffAlert(hotelId, alertId) {
+  const me = await viewer(hotelId);
+  const row = me && (await prisma.staffAlert.findFirst({ where: { id: alertId, ...visibleWhere(hotelId, me, retentionCut()) }, select: ALERT_SELECT }));
+  if (!row) throw new NotFoundError('Bu uyarı artık yok ya da size ait değil');
+  const { userId, occurredAt, ...alert } = row;
+  return { ...alert, personal: userId === me.id, occurredAt: occurredAt.toISOString() };
+}
+
+/**
  * @param {string} hotelId
  * @param {string} alertId
  */

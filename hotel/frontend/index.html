@@ -11,6 +11,8 @@
     <script>
       // Gerçek dosyaya (index.html) yollanır: sunucu dizin isteğini panele düşürse de döngü olmaz.
       if (location.pathname.indexOf('/misafir/') === 0 && location.pathname !== '/misafir/index.html') location.replace('/misafir/index.html?p=' + encodeURIComponent(location.pathname + location.search));
+      // Telefon uygulaması (modül 73) da aynı düzende: `/mobil/` altında ayrı paket.
+      if (location.pathname === '/mobil' || (location.pathname.indexOf('/mobil/') === 0 && location.pathname !== '/mobil/index.html')) location.replace('/mobil/index.html?p=' + encodeURIComponent(location.pathname + location.search));
     </script>
     <title>FlexHotel</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

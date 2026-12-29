@@ -10,6 +10,7 @@ import { useHotelContext } from '../lib/useHotel.js';
 import { useAuthStore } from '../store/auth.js';
 import { toastError, useToastStore } from '../store/toast.js';
 import { useUiStore } from '../store/ui.js';
+import { AppWindowBar } from './AppWindowBar.jsx';
 import { ROLE_LABELS } from './navigation.js';
 import { OfflineBanner } from './OfflineBanner.jsx';
 import { Sidebar } from './Sidebar.jsx';
@@ -158,6 +159,7 @@ export function AppLayout() {
           isCollapsed ? 'xl:pl-[5.5rem]' : 'xl:pl-[17.5rem]'
         }`}
       >
+        <AppWindowBar />
         <Topbar
           ref={menuButtonRef}
           user={user}

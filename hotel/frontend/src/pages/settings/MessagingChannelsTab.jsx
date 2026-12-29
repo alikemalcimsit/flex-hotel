@@ -85,7 +85,7 @@ async function copy(text) {
     await navigator.clipboard.writeText(text);
     toastSuccess(tNow('settings.common.copied'));
   } catch {
-    toastError(tNow('settings.common.copyFailed'));
+    toastError(tNow('common.copyFailed'));
   }
 }
 
@@ -98,7 +98,7 @@ function CopyField({ label, value, name, multiline = false }) {
       <Field label={label} name={name} value={value} readOnly rows={multiline ? 2 : undefined} onFocus={(event) => event.target.select()} className="font-mono" />
       <div>
         <Button type="button" variant="outline" size="sm" icon="clipboard" onClick={() => copy(value)}>
-          {t('settings.common.copy')}
+          {t('common.copy')}
         </Button>
       </div>
     </div>

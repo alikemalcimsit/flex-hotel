@@ -30,7 +30,7 @@ export async function platformApi(path, options = {}) {
     });
   } catch (error) {
     if (error?.name === 'TimeoutError') throw new ApiError('Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.', { code: 'TIMEOUT' });
-    throw new ApiError('Sunucuya ulaşılamıyor. Backend çalışıyor mu?', { code: 'NETWORK' });
+    throw new ApiError('Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip yeniden deneyin.', { code: 'NETWORK' });
   }
 
   const body = await response.json().catch(() => null);
@@ -64,7 +64,7 @@ async function loginStep(path, input) {
       body: JSON.stringify(input),
     });
   } catch {
-    throw new ApiError('Sunucuya ulaşılamıyor. Backend çalışıyor mu?', { code: 'NETWORK' });
+    throw new ApiError('Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip yeniden deneyin.', { code: 'NETWORK' });
   }
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.success) {

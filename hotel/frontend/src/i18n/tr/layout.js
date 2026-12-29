@@ -86,4 +86,5 @@ export default Object.freeze({
   'layout.support.active': 'FlexAI desteği saat {time} olana kadar panelinize bakabilir ({name}).',
   'layout.support.see': 'Nelere bakıldı?',
   'layout.support.end': 'Erişimi kes',
+  'layout.backToApp': 'Uygulamaya dön',
 });

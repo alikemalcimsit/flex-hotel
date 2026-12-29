@@ -164,4 +164,14 @@ export default Object.freeze({
   'auth.sso.error.expired': 'Bu giriş artık geçerli değil: süresi dolmuş ya da başka bir sekmede başlatılmış. Giriş ekranından yeniden deneyin.',
   'auth.sso.error.cancelled': 'Girişi yarıda bıraktınız. İsterseniz yeniden deneyin ya da şifrenizle girin.',
   'auth.sso.error.storage': 'Tarayıcınız bu sayfanın bilgi saklamasına izin vermiyor. Gizli pencereden çıkıp deneyin ya da şifrenizle girin.',
+  'auth.sessions.hasPush': 'Bildirimler açık',
+  // Telefon uygulaması (modül 73)
+  'auth.phoneApp.menu': 'Telefon uygulaması',
+  'auth.phoneApp.title': 'FlexHotel telefonunuzda',
+  'auth.phoneApp.description': 'Size düşen uyarılar telefonunuza anında gelsin; panelin ekranları da cebinizde olsun.',
+  'auth.phoneApp.qrTitle': 'Telefon uygulamasının kare kodu',
+  'auth.phoneApp.stepScan': 'Telefonunuzun kamerasıyla kare kodu okutun ve çıkan bağlantıyı açın.',
+  'auth.phoneApp.stepInstall': 'Kendi hesabınızla girin, “Ana ekrana ekle” adımını izleyin.',
+  'auth.phoneApp.stepNotify': 'Uygulamayı ana ekrandan açıp “Bildirimleri aç” düğmesine dokunun.',
+  'auth.phoneApp.openHere': 'Bu cihazda aç',
 });

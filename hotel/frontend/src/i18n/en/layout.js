@@ -127,4 +127,5 @@ export default Object.freeze({
   'layout.support.active': 'FlexAI support can view your panel until {time} ({name}).',
   'layout.support.see': 'What did they look at?',
   'layout.support.end': 'End access',
+  'layout.backToApp': 'Back to the app',
 });

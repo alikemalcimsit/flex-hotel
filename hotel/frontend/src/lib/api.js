@@ -181,7 +181,7 @@ export async function api(path, options = {}) {
       throw new ApiError('Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.', { code: 'TIMEOUT' });
     }
     // Ağ hatası: sunucu kapalı, DNS yok, CORS engeli.
-    throw new ApiError('Sunucuya ulaşılamıyor. Backend çalışıyor mu?', { code: 'NETWORK' });
+    throw new ApiError('Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip yeniden deneyin.', { code: 'NETWORK' });
   }
 
   // Token süresi dolmuş: bir kez yenile ve isteği tekrarla. Giriş / yenileme /

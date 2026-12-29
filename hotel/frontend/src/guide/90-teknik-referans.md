@@ -1942,7 +1942,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 354 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 357 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -1973,7 +1973,10 @@ Veritabanında 354 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `NotificationChannelConfig` | 16 | Kanal ayarı (SMTP, SMS sağlayıcısı, WhatsApp) — otel × kanal başına bir tane. Parola ve API anahtarı `secret` alanında **şifreli** durur (AES-256-GCM, anahtar sunucu ortamında); API hiçbir zaman geri döndürmez. |
 | `StaffAlert` | 16 | Personel uyarısı (üst bardaki zil). Soft-delete yok: uyarı bir iş kaydı değil, `STAFF_ALERT_RETENTION_DAYS` sonra kalıcı silinir. Kime gideceği ya bir kişi (`userId`) ya da bir izin (`permission`, o izne sahip herkes) — 2500 kişiye satır çoğaltılmaz. |
 | `StaffAlertRead` | 3 | Kişinin okuduğu uyarı. |
-| `StaffAlertState` | 5 | Kişinin zil durumu: son bakış (rozet bundan sonrasını sayar) ve susturduğu türler. |
+| `StaffAlertState` | 10 | Kişinin zil durumu: son bakış (rozet bundan sonrasını sayar) ve susturduğu türler. |
+| `ServerKey` | 5 | Sunucunun kendi ürettiği anahtar çifti (modül 73: anlık bildirim imzası, `web-push`). Otele bağlı değildir; özel anahtar `SETTINGS_SECRET_KEY` ile şifreli durur. |
+| `PushSubscription` | 9 | Anlık bildirim alan cihaz (modül 73). Bir oturumun tek kaydı olur; oturum kapanınca silinir, bildirim o anda kesilir. |
+| `PushDelivery` | 11 | Telefona gidecek uyarı (modül 73). Metni tutmaz: gönderilirken uyarıdan okunur, uyarı silinince bu da silinir. |
 | `RoomType` | 12 |  |
 | `Room` | 13 | Oda durumu üç bağımsız bilgidir: `occupancy` (boş/dolu), `housekeepingStatus` (kirli/temiz...) ve tarihli arıza kaydı (`RoomBlock`). "Arızalı" bir kolon değildir; o günü kapsayan bloktan okunur — böylece ileri tarihli arıza kaydı günü gelince zamanlayıcı gerekmeden etkin olur ve bitince kendiliğinden kalkar. |
 | `RoomBlock` | 11 | Tarihli arıza kaydı: odanın belirli günlerde arızalı ya da hizmet dışı olması. Tarihler UTC gün başıdır (veritabanı kısıtıyla zorunlu). `endDate` boşsa blok süresizdir. Geçmiş kayıt değiştirilmez: süren blok "bitirilir" (bitişi bugüne çekilir), başlamamış blok iptal edilir (soft-delete). Rezervasyonla çakışması veritabanı tetikleyicisiyle engellenir (`Reservation_room_blocked`, `RoomBlock_has_reservations`). |
@@ -2379,7 +2382,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
 | 71 | Güvenlik ve kimlik | arkadaşın | kısmi (16/17) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
-| 73 | Mobil temel | arkadaşın | planlı |
+| 73 | Mobil temel | arkadaşın | kısmi (3/7) |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |
 | 75 | Patron uygulaması | arkadaşın | planlı |
 | 76 | Personel mobil uygulaması | Ali Kemal | planlı |

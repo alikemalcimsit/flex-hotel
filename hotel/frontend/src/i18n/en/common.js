@@ -50,4 +50,6 @@ export default Object.freeze({
 
   // Yenile
   'common.refresh': 'Refresh',
+  'common.copy': 'Copy',
+  'common.copyFailed': 'Could not copy; select the text and copy it manually',
 });

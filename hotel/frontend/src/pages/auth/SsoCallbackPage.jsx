@@ -7,10 +7,9 @@ import { SecondFactorForm } from '../../components/SecondFactorForm.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { AuthLayout, localePick } from '../../layout/AuthLayout.jsx';
 import { apiPost } from '../../lib/api.js';
-import { safeReturnTo } from '../../lib/returnTo.js';
 import { ssoAnswerOf, ssoErrorText, takeSsoFlow } from '../../lib/ssoFlow.js';
 import { useAuthStore } from '../../store/auth.js';
-import { useFinishLogin } from './useFinishLogin.js';
+import { useFinishLogin, useReturnTo } from './useFinishLogin.js';
 
 /**
  * Google / Microsoft'tan dönüş (`/giris/kurumsal?code=…&state=…`, modül 71). Kod tek kullanımlıktır: bir kez gönderilir, adres
@@ -22,29 +21,30 @@ export function SsoCallbackPage() {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
   const finish = useFinishLogin();
+  const returnTo = useReturnTo();
   const [challengeToken, setChallengeToken] = useState(null);
   const isHandled = useRef(false);
   const from = state?.from;
   const failure = state?.failure ?? null;
 
-  /** @param {{ code?: string, message?: string, details?: object }} error @param {unknown} returnTo */
-  const fail = ({ code, message, details }, returnTo) => navigate(pathname, { replace: true, state: { from: returnTo, failure: { code, message, details } } });
+  /** @param {{ code?: string, message?: string, details?: object }} error @param {unknown} target */
+  const fail = ({ code, message, details }, target) => navigate(pathname, { replace: true, state: { from: target, failure: { code, message, details } } });
 
   const complete = useMutation({
     mutationFn: ({ body }) => apiPost('/auth/sso/callback', body),
-    onSuccess: (data, { returnTo }) => (data.twoFactorRequired ? setChallengeToken(data.challengeToken) : finish(data, returnTo)),
-    onError: (error, { returnTo }) => fail(error, returnTo),
+    onSuccess: (data, { target }) => (data.twoFactorRequired ? setChallengeToken(data.challengeToken) : finish(data, target)),
+    onError: (error, { target }) => fail(error, target),
   });
 
   function handleAnswer() {
     const answer = ssoAnswerOf(search, Boolean(useAuthStore.getState().accessToken));
-    if (answer.isDone) return navigate(safeReturnTo(from), { replace: true });
+    if (answer.isDone) return returnTo(from);
     const flow = takeSsoFlow(answer.state);
     if (flow?.isLocalePicked) localePick.mark();
     if (answer.failure) return fail({ code: answer.failure }, flow?.from);
     if (!flow) return fail({ code: 'EXPIRED' });
     navigate(pathname, { replace: true, state: { from: flow.from } });
-    return complete.mutate({ body: { flowToken: flow.flowToken, code: answer.code, state: answer.state }, returnTo: flow.from });
+    return complete.mutate({ body: { flowToken: flow.flowToken, code: answer.code, state: answer.state }, target: flow.from });
   }
 
   useEffect(() => {

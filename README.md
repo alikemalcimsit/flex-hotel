@@ -69,6 +69,9 @@ TEST_DATABASE_URL=postgresql://... npm run test:integration -w @hotelos/hotel-ba
 
 - `shared/` → sektörden bağımsız çekirdek (core, actor-kit, ui, auth, channels, agents, workers, mcp-server)
 - `hotel/` → otel paketi (contracts, frontend, backend, agents, workers)
+  - `hotel/mobile` → telefon uygulaması (PWA, `/mobil`): kendi küçük paketi, ortak parçaları panelden `@panel` takma adıyla alır.
+    `npm run dev:mobile` → http://localhost:5177/mobil/. Panelin `npm run build`'i onu da `dist/mobil`'e derler. Arka plan betiği
+    ve bildirim yalnız derlenmiş halde, `https` ya da `localhost`'ta çalışır.
 - `clinic/` → gelecek sektör paketi (boş)
 - `web/` → FlexAI kurumsal tanıtım sitesi. HotelOS ürününün parçası değil,
   bağımsız bir Vite/React uygulaması (workspaces listesine dahil değil —

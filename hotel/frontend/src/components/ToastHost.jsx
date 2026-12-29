@@ -13,14 +13,16 @@ const VARIANTS = {
  *
  * Canlı bölge boşken de sayfada durur: ekran okuyucular yalnızca önceden var
  * olan bölgeye eklenen metni güvenilir biçimde duyurur.
+ *
+ * @param {{ className?: string }} props `className`: alttan boşluk (telefon uygulamasında alt menünün üstünde durur)
  */
-export function ToastHost() {
+export function ToastHost({ className = 'bottom-4 sm:bottom-6' }) {
   const t = useT();
   const { toasts, dismiss } = useToastStore();
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col gap-3 sm:left-auto sm:right-6 sm:bottom-6 sm:w-96"
+      className={`pointer-events-none fixed inset-x-4 z-[60] flex flex-col gap-3 sm:left-auto sm:right-6 sm:w-96 ${className}`}
       role="status"
       aria-live="polite"
     >

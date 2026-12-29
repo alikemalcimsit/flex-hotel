@@ -121,8 +121,8 @@ const CORE = [
   defineModule({
     key: 'notifications', number: 9, name: 'Bildirim merkezi', nameEn: 'Notification center',
     description: 'Şablonlar, kanallar, gönderim geçmişi, personel zili.', core: true, permissionGroups: ['notifications'],
-    routePrefixes: ['/notifications', '/staff-alerts'], navPaths: ['/bildirimler'], actors: ['notification-worker'],
-    subscribers: ['notification-dispatcher', 'staff-alerts:'], eventPrefixes: ['notification', 'staff'],
+    routePrefixes: ['/notifications', '/staff-alerts', '/push'], navPaths: ['/bildirimler'], actors: ['notification-worker'],
+    subscribers: ['notification-dispatcher', 'staff-alerts:', 'push:'], eventPrefixes: ['notification', 'staff'],
   }),
   defineModule({
     key: 'approvals', number: 11, name: 'Onay kuyruğu', nameEn: 'Approvals',

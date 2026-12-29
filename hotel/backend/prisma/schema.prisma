@@ -1151,6 +1151,7 @@ model User {
   hotel         Hotel          @relation(fields: [hotelId], references: [id])
   refreshTokens RefreshToken[]
   sessions      UserSession[]
+  pushSubscriptions PushSubscription[]
   twoFactor     UserTwoFactor?
   recoveryCodes UserRecoveryCode[]
   passwordResets PasswordReset[]
@@ -1229,6 +1230,7 @@ model UserSession {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   hotel         Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
+  pushSubscription PushSubscription?
 
   @@index([userId, revokedAt, lastSeenAt])
   @@index([hotelId])
@@ -1783,6 +1785,7 @@ model StaffAlert {
   hotel Hotel            @relation(fields: [hotelId], references: [id])
   user  User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
   reads StaffAlertRead[]
+  pushDeliveries PushDelivery[]
 
   @@index([hotelId, occurredAt, id])
   // Zil: kişiye özel uyarılar en yeniden. İzne gidenler için kısmi index
@@ -1810,9 +1813,83 @@ model StaffAlertState {
   hotelId    String
   lastSeenAt DateTime?
   mutedKinds StaffAlertKind[] @default([])
+  /// Telefona anlık bildirim tercihleri (modül 73). Sessiz saat "SS:DD", otelin saatiyle; ikisi birlikte dolu ya da boş.
+  pushLevel         PushLevel @default(IMPORTANT)
+  pushQuietFrom     String?
+  pushQuietTo       String?
+  pushUrgentInQuiet Boolean   @default(true)
+  /// Bildirimde yalnız uyarının türü yazsın (kilit ekranında misafir adı görünmesin).
+  pushHideDetails   Boolean   @default(false)
   updatedAt  DateTime         @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum PushLevel {
+  ALL
+  IMPORTANT
+  URGENT
+}
+
+/// Sunucunun kendi ürettiği anahtar çifti (modül 73: anlık bildirim imzası, `web-push`). Otele bağlı değildir; özel anahtar
+/// `SETTINGS_SECRET_KEY` ile şifreli durur.
+model ServerKey {
+  name             String   @id
+  publicKey        String
+  sealedPrivateKey String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+/// Anlık bildirim alan cihaz (modül 73). Bir oturumun tek kaydı olur; oturum kapanınca silinir, bildirim o anda kesilir.
+model PushSubscription {
+  id         String    @id @default(uuid())
+  userId     String
+  sessionId  String    @unique
+  /// Tarayıcı üreticisinin bildirim adresi (Google, Apple, Mozilla, Microsoft). Aynı cihazda başka biri girince ona geçer.
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  lastSentAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session    UserSession    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliveries PushDelivery[]
+
+  @@index([userId])
+}
+
+enum PushDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Telefona gidecek uyarı (modül 73). Metni tutmaz: gönderilirken uyarıdan okunur, uyarı silinince bu da silinir.
+model PushDelivery {
+  id             String             @id @default(uuid())
+  alertId        String
+  subscriptionId String
+  /// Uyarının birleşme sayısı: aynı uyarı yeniden tetiklenince yeniden gider, aynı tetiklenme iki kez gitmez.
+  occurrence     Int
+  status         PushDeliveryStatus @default(PENDING)
+  attempts       Int                @default(0)
+  nextAttemptAt  DateTime?
+  lockedAt       DateTime?
+  sentAt         DateTime?
+  error          String?
+  createdAt      DateTime           @default(now())
+
+  alert        StaffAlert       @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, alertId, occurrence])
+  @@index([alertId])
+  // Sırası gelenler için kısmi index `PushDelivery_due_idx` (bekleyen) migration'da.
+  @@index([createdAt])
 }
 
 // ───────────── ÖN BÜRO ─────────────

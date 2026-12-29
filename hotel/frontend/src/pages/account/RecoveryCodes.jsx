@@ -21,7 +21,7 @@ export function RecoveryCodes({ codes, onDone, isPending = false }) {
       await navigator.clipboard.writeText(text);
       toastSuccess(t('auth.recovery.copied'));
     } catch {
-      toastError(t('settings.common.copyFailed'));
+      toastError(t('common.copyFailed'));
     }
   }
 
@@ -48,7 +48,7 @@ export function RecoveryCodes({ codes, onDone, isPending = false }) {
       </ol>
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" size="sm" icon="clipboard" onClick={copy}>
-          {t('settings.common.copy')}
+          {t('common.copy')}
         </Button>
         <Button variant="outline" size="sm" icon="download" onClick={download}>
           {t('auth.recovery.download')}

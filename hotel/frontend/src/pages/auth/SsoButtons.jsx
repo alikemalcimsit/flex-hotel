@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useHref, useLocation } from 'react-router-dom';
 import { SSO_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
 import { Alert } from '@hotelos/ui';
 import { ProviderLogo } from '../../components/ProviderLogo.jsx';
@@ -19,6 +19,8 @@ const LIST_RETRIES = 2;
 export function SsoButtons() {
   const t = useT();
   const { state } = useLocation();
+  // Dönüş panelin sayfasına gelir: telefon uygulamasındaki yol ("/uyarilar") tam adresiyle ("/mobil/uyarilar") saklanır.
+  const from = useHref(state?.from ?? '/');
   const [storageError, setStorageError] = useState(false);
   const { data } = useQuery({ queryKey: ['auth', 'sso', 'providers'], queryFn: () => api('/auth/sso/providers'), staleTime: Infinity, retry: LIST_RETRIES });
   const providers = data?.providers ?? [];
@@ -26,7 +28,7 @@ export function SsoButtons() {
   const start = useMutation({
     mutationFn: (provider) => apiPost('/auth/sso/start', { provider }),
     onSuccess: ({ url, state: flowState, flowToken }) => {
-      const isSaved = saveSsoFlow({ state: flowState, flowToken, from: state?.from, isLocalePicked: localePick.isPicked });
+      const isSaved = saveSsoFlow({ state: flowState, flowToken, from, isLocalePicked: localePick.isPicked });
       setStorageError(!isSaved);
       if (isSaved) window.location.assign(url);
     },

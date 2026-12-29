@@ -465,6 +465,8 @@ Olaylar sistemin ana tetikleyicisidir; zamanlanmış işler **güvenlik ağı** 
 | Banket | Banket süpürmesi | 15 dk | Opsiyon süresi dolan dosya düşer (salon bırakılır), son gün uyarısı, gecikmiş taksit, kapatılmamış etkinlik, kesinleşmemiş menü (hepsi bir kez) |
 | Restoran POS | POS süpürmesi | 15 dk | 16 saati geçen açık vardiya ve 8 saati geçen açık adisyon için şef garsona uyarı (bir kez) |
 | Restoran POS | Oda servisi süpürmesi | 1 dk | Zamanı gelen planlı siparişi mutfağa düşürür; konaklaması biten siparişi iptal eder; kabul bekleyen / geciken sipariş ve toplanmayan tepsi uyarıları |
+| Telefon bildirimi | Bildirim göndericisi | 15 sn (ve uyarı zile düşünce hemen) | Zile düşen uyarıyı, bildirimi açık telefonlara kişinin tercihine göre yollar; servis cevap vermezse 30 sn / 2 dk / 10 dk sonra yeniden dener, 4 saatten eski uyarıyı göndermez. Aktör değildir: kapatma anahtarı yoktur, herkes kendi telefonunu ayarlardan susturur |
+| Telefon bildirimi | Gönderim kaydı temizliği | 1 sa | 7 günden eski gönderim kayıtlarını siler |
 | Demirbaş | Garanti zili | 6 sa | Garantisi uyarı penceresine giren kartlar için zil (kart başına bir kez; aynı günün kartları tek zilde) |
 | İK | Özlük belgesi hatırlatması | 12 sa | Süresi İK ayarındaki gün (varsayılan 30) içinde dolacak / dolmuş belgeler için `hr.manage` sahiplerine tek özet zil (`HR`); aynı belge 7 günde bir |
 | Sadakat | Sadakat puan süresi | 12 sa | Programı açık her otelde son kullanma günü geçmiş, kullanılmamış puanı "Süresi doldu" hareketiyle düşer (hesap başına günde bir); 12 aylık seviye penceresi kaydığı için etkin hesapların seviyesini yeniden hesaplar (yükselişte zil `LOYALTY`, düşüşte zil yok) |
