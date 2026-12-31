@@ -6,13 +6,14 @@ import { recordAudit } from '../../lib/audit.js';
 import { ForbiddenError, UnauthorizedError, ValidationError } from '../../lib/errors.js';
 import { beginAttempt, clearAttempts, codeThrottleKey, lockErrorOf, loginThrottleKey, passwordThrottleKey } from '../../lib/login-throttle.js';
 import { roleForHotel } from '../../lib/memberships.js';
-import { closeSessions, hashRefreshToken } from '../../lib/sessions.js';
+import { SessionLockedError, closeSessions, hashRefreshToken, isSessionLocked } from '../../lib/sessions.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { DemoExpiredError, demoStateOf } from '../demo/guard.js';
 import { raiseLoginAlerts } from '../security/login-watch.js';
 import { assertPasswordLength, evaluateTwoFactor, rulesFor } from '../security/policy.js';
 import { SSO_IDENTITY_SELECT, toSsoIdentityDto } from '../security/sso-settings.js';
 import { twoFactorDetail, verifySecondFactor } from '../security/two-factor.js';
+import { PASSKEY_SELECT, provePasskey } from './passkeys.js';
 
 /**
  * Kimlik doğrulama servisi (modül 2; oturumlar ve iki adımlı giriş modül 71).
@@ -197,37 +198,43 @@ async function addRefreshToken(tx, { sessionId, userId, hotelId, expiresAt }) {
  * Giriş tamamlandı: oturum açar.
  * @param {import('@prisma/client').User} user
  * @param {Client} client
- * @param {'GOOGLE' | 'MICROSOFT' | null} [ssoProvider] kurumsal hesapla girildiyse
+ * @param {{ ssoProvider?: 'GOOGLE' | 'MICROSOFT' | null, passkey?: { id: string, credentialId: string } | null, lockMinutes?: number | null }} [via]
+ *   kurumsal hesapla ya da yüz / parmak iziyle girildiyse
  */
-export async function openLoginSession(user, client, ssoProvider = null) {
+export async function openLoginSession(user, client, { ssoProvider = null, passkey = null, lockMinutes = null } = {}) {
   return writeWithEvents(async (tx, stage) => {
     const now = new Date();
     const expiresAt = newExpiry();
     const session = await tx.userSession.create({
-      data: { userId: user.id, hotelId: user.hotelId, ...client, ssoProvider, createdAt: now, lastSeenAt: now, reauthAt: now, expiresAt },
+      data: { userId: user.id, hotelId: user.hotelId, ...client, ssoProvider, passkeyId: passkey?.id ?? null, lockMinutes, createdAt: now, lastSeenAt: now, reauthAt: now, expiresAt },
     });
     const token = await addRefreshToken(tx, { sessionId: session.id, userId: user.id, hotelId: user.hotelId, expiresAt });
-    const twoFactor = await evaluateTwoFactor(tx, user, { now, ssoProvider });
-    await stage('security.login.succeeded', { hotelId: user.hotelId, userId: user.id, sessionId: session.id, twoFactor: twoFactor.enabled, method: ssoProvider ?? 'PASSWORD' });
-    return { user, hotelId: user.hotelId, role: user.role, sessionId: session.id, token, twoFactor };
+    const twoFactor = await evaluateTwoFactor(tx, user, { now, ssoProvider, hasPasskey: passkey !== null });
+    await stage('security.login.succeeded', { hotelId: user.hotelId, userId: user.id, sessionId: session.id, twoFactor: twoFactor.enabled, method: passkey ? 'PASSKEY' : (ssoProvider ?? 'PASSWORD') });
+    return { user, hotelId: user.hotelId, role: user.role, sessionId: session.id, token, twoFactor, passkey, lockMinutes };
   });
 }
 
 /**
  * Oturumu verilen otelde sürdürür: anahtar döner, son görülme tazelenir. Oturum bu arada kapatıldıysa 401 (satır kilidi
  * kapatma ile yenilemeyi sıraya sokar: kapatılan oturum yeni anahtar alamaz).
+ * @param {any} tx @param {any} existing
+ * @param {{ hotelId: string, client: Client, unlocked?: { passkey: { id: string, credentialId: string } | null } | null }} next `unlocked`: kilidi az önce açıldı
  */
-async function continueSession(tx, existing, { hotelId, client }) {
+async function continueSession(tx, existing, { hotelId, client, unlocked = null }) {
   const now = new Date();
+  const { ssoProvider, lockMinutes } = existing.session;
+  const passkey = unlocked?.passkey ?? existing.session.passkey;
   const expiresAt = newExpiry();
   const { count } = await tx.userSession.updateMany({
     where: { id: existing.sessionId, revokedAt: null },
-    data: { hotelId, lastSeenAt: now, expiresAt, ...client },
+    data: { hotelId, lastSeenAt: now, expiresAt, ...client, ...(unlocked ? { reauthAt: now, passkeyId: passkey?.id ?? null } : {}) },
   });
   if (count === 0) throw new UnauthorizedError(EXPIRED_MESSAGE);
   await tx.refreshToken.updateMany({ where: { id: existing.id }, data: { deletedAt: now } });
   const token = await addRefreshToken(tx, { sessionId: existing.sessionId, userId: existing.userId, hotelId, expiresAt });
-  return { sessionId: existing.sessionId, token };
+  const twoFactor = await evaluateTwoFactor(tx, existing.user, { ssoProvider, hasPasskey: passkey !== null });
+  return { sessionId: existing.sessionId, token, twoFactor, passkey, lockMinutes };
 }
 
 /**
@@ -237,7 +244,10 @@ async function continueSession(tx, existing, { hotelId, client }) {
  */
 async function findRefreshToken(tx, token) {
   // `findUnique` bilinçli: dönmüş (soft-delete) anahtarın yeniden kullanıldığını görmek gerekiyor.
-  const existing = await tx.refreshToken.findUnique({ where: { token: hashRefreshToken(token) }, include: { user: true, session: { select: { revokedAt: true, hotelId: true, ssoProvider: true } } } });
+  const existing = await tx.refreshToken.findUnique({
+    where: { token: hashRefreshToken(token) },
+    include: { user: true, session: { select: { revokedAt: true, hotelId: true, ssoProvider: true, lastSeenAt: true, passkeyId: true, lockMinutes: true, passkey: { select: PASSKEY_SELECT } } } },
+  });
   if (!existing?.sessionId || !existing.session || existing.session.revokedAt || existing.expiresAt <= new Date()) throw new UnauthorizedError(EXPIRED_MESSAGE);
   const reused = existing.deletedAt !== null && existing.deletedAt.getTime() < Date.now() - ROTATION_GRACE_MS;
   if (existing.deletedAt !== null && !reused && existing.hotelId !== existing.session.hotelId) throw new UnauthorizedError(EXPIRED_MESSAGE);
@@ -262,8 +272,7 @@ export async function switchHotel(userId, { hotelId, refreshToken }, client) {
     const role = hotel ? await roleForHotel(tx, user, hotelId) : null;
     if (!role) throw new ForbiddenError('Bu otele erişiminiz yok');
     if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
-    const next = await continueSession(tx, existing, { hotelId, client });
-    return { user, hotelId, role, ...next, twoFactor: await evaluateTwoFactor(tx, user, { ssoProvider: existing.session.ssoProvider }) };
+    return { user, hotelId, role, ...(await continueSession(tx, existing, { hotelId, client })) };
   });
 }
 
@@ -274,10 +283,13 @@ export async function switchHotel(userId, { hotelId, refreshToken }, client) {
  *
  * Oturum token'ın otelinde sürer; kişinin o otele erişimi kaldırıldıysa ana oteline döner (modül 63: kişi atılmaz,
  * yalnız o otelden çıkar).
+ *
+ * Uygulama kilidi kapanmış oturum (modül 73) yenilenmez: 423. Kişi kilidi açınca (`unlockSession`) aynı oturum sürer.
  * @param {string} oldToken
  * @param {Client} client
+ * @param {{ passkey: { id: string, credentialId: string } | null } | null} [unlocked]
  */
-export async function rotateRefreshToken(oldToken, client) {
+export async function rotateRefreshToken(oldToken, client, unlocked = null) {
   const result = await writeWithEvents(async (tx, stage, afterCommit) => {
     const { existing, reused } = await findRefreshToken(tx, oldToken);
     const { user } = existing;
@@ -286,17 +298,35 @@ export async function rotateRefreshToken(oldToken, client) {
       return null;
     }
     if (!user.isActive || user.deletedAt) throw new UnauthorizedError('Hesap pasif');
+    if (!unlocked && isSessionLocked(existing.session)) throw new SessionLockedError();
 
     const sessionRole = await roleForHotel(tx, user, existing.hotelId);
     const hotelId = sessionRole ? existing.hotelId : user.hotelId;
     // Süresi dolmuş demo yeni token alamaz (yenileme sonsuza kadar oturum uzatmasın).
     if ((await demoStateOf(hotelId)).expired) throw new DemoExpiredError();
-    const next = await continueSession(tx, existing, { hotelId, client });
-    return { user, hotelId, role: sessionRole ?? user.role, ...next, twoFactor: await evaluateTwoFactor(tx, user, { ssoProvider: existing.session.ssoProvider }) };
+    return { user, hotelId, role: sessionRole ?? user.role, ...(await continueSession(tx, existing, { hotelId, client, unlocked })) };
   });
   // Kapatma kalıcı olsun diye hata işlemden sonra verilir.
   if (!result) throw new UnauthorizedError(EXPIRED_MESSAGE);
   return result;
+}
+
+/**
+ * Kilitli uygulamayı açar (modül 73): bu cihazın yüz / parmak izi imzası ya da kişinin şifresi. Oturum ve yenileme anahtarı zaten bu
+ * cihazdadır; ikinci adım yeniden sorulmaz.
+ * @param {string} refreshToken
+ * @param {{ challenge: string, credential: any } | { password: string }} proof
+ * @param {Client} client @param {{ warn: Function }} logger
+ */
+export async function unlockSession(refreshToken, proof, client, logger) {
+  const { existing, reused } = await findRefreshToken(prisma, refreshToken);
+  let passkey = null;
+  // Kopyalanmış anahtar aşağıda oturumu kapattırır; kanıtına bakılmaz.
+  if (!reused) {
+    if ('password' in proof) await verifyOwnPassword(existing.userId, proof.password, 'password');
+    else ({ passkey } = await provePasskey(proof.challenge, proof.credential, logger, existing.userId));
+  }
+  return rotateRefreshToken(refreshToken, client, { passkey });
 }
 
 /**
@@ -369,16 +399,16 @@ export async function getOwnSecurity({ userId, sessionId }) {
   const user = await prisma.user.findFirst({ where: { id: userId, isActive: true } });
   if (!user) throw new UnauthorizedError();
   const [session, identities] = await Promise.all([
-    sessionId ? prisma.userSession.findUnique({ where: { id: sessionId }, select: { ssoProvider: true } }) : null,
+    sessionId ? prisma.userSession.findUnique({ where: { id: sessionId }, select: { ssoProvider: true, passkeyId: true } }) : null,
     prisma.userSsoIdentity.findMany({ where: { userId }, orderBy: { provider: 'asc' }, select: SSO_IDENTITY_SELECT }),
   ]);
-  const [rules, state, detail] = await Promise.all([rulesFor(prisma, user), evaluateTwoFactor(prisma, user, { ssoProvider: session?.ssoProvider }), twoFactorDetail(userId)]);
+  const [rules, state, detail] = await Promise.all([rulesFor(prisma, user), evaluateTwoFactor(prisma, user, { ssoProvider: session?.ssoProvider, hasPasskey: Boolean(session?.passkeyId) }), twoFactorDetail(userId)]);
   return {
     email: user.email,
     sessionId,
     passwordChangedAt: user.passwordChangedAt?.toISOString() ?? null,
     minPasswordLength: rules.minPasswordLength,
-    // Kurumsal hesapla girende zorunluluk işlemeyebilir ama kurulmuş olan yine kapatılamaz (şifreyle girişte gerekir): düğme görünmesin.
+    // Kurumsal hesapla ya da yüz / parmak iziyle girende zorunluluk işlemeyebilir ama kurulmuş olan yine kapatılamaz (şifreyle girişte gerekir): düğme görünmesin.
     twoFactor: { ...state, required: state.enabled ? rules.required : state.required, ...detail },
     ssoIdentities: identities.map(toSsoIdentityDto),
   };

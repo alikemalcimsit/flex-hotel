@@ -44,9 +44,10 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Açılışta ilk görünür form alanına geç; alan yoksa (onay diyaloğu) ilk düğmeye.
+    // Açılışta ilk görünür form alanına geç; alan yoksa (onay diyaloğu) işaretli (`data-autofocus`) ya da ilk düğmeye.
     const firstField =
       bodyRef.current?.querySelector('input:not([disabled], [hidden]), select:not([disabled]), textarea:not([disabled])') ??
+      panelRef.current?.querySelector('[data-autofocus]') ??
       panelRef.current?.querySelector('button:not([disabled])');
     firstField?.focus();
 

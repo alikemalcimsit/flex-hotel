@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@panel/i18n/index.jsx';
 import { queryClient } from '@panel/lib/queryClient.js';
+import { startAppLock } from '@panel/store/appLock.js';
 import { App } from './App.jsx';
 import { startWorker } from './lib/appVersion.js';
 import { startPath } from './lib/device.js';
@@ -11,6 +12,7 @@ import { listenForInstall } from './lib/install.js';
 import './mobile.css';
 
 if (window.location.pathname === '/mobil/index.html') window.history.replaceState(null, '', startPath(window.location.search));
+startAppLock();
 listenForInstall();
 startWorker();
 

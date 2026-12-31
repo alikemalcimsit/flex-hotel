@@ -9,10 +9,12 @@ import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SsoIdentityList } from '../../components/SsoIdentityList.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { api, apiPost } from '../../lib/api.js';
+import { isAppWindow } from '../../lib/appWindow.js';
 import { formatDateTime } from '../../lib/format.js';
 import { countText, fieldErrorOf, lockSecondsOf, securityKeys } from '../../lib/security.js';
 import { validateWith } from '../../lib/validate.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
+import { PasskeyCard } from './PasskeyCard.jsx';
 import { PhoneAppCard } from './PhoneAppCard.jsx';
 import { SessionsCard } from './SessionsCard.jsx';
 import { TwoFactorCard } from './TwoFactorCard.jsx';
@@ -27,6 +29,7 @@ export function MyAccountPage() {
       {query.data ? (
         <div className="flex max-w-4xl flex-col gap-6">
           <TwoFactorCard twoFactor={query.data.twoFactor} />
+          <PasskeyCard withLock={isAppWindow()} />
           <PhoneAppCard />
           <SessionsCard />
           <PasswordCard security={query.data} />

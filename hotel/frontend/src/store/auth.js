@@ -118,6 +118,20 @@ export const useAuthStore = create((set, get) => ({
   },
 
   /**
+   * Bu cihazın güvenlik bilgisini günceller (yüz / parmak izi, uygulama kilidi — modül 73). Önce depodaki oturum okunur: öteki
+   * sekmenin yenilediği anahtarın üstüne eskisi yazılmasın.
+   * @param {{ passkey?: { id: string, credentialId: string } | null, lockMinutes?: number | null }} patch
+   */
+  updateSecurity: (patch) => {
+    get().syncFromStorage();
+    const current = get();
+    if (!current.user) return;
+    const next = { ...sessionFields(current), security: { ...current.security, ...patch } };
+    persist(next);
+    set(next);
+  },
+
+  /**
    * Oturumu kapatır. `expired`: oturum süresi doldu (api) — giriş sonrası kalınan sayfaya dönülür; kullanıcının kendi
    * çıkışında dönülmez (bir sonraki kullanıcı önceki kişinin sayfasına düşmesin). Destek oturumunda platform sayfasına dönülür:
    * sayfa baştan yüklenir, otelin verisi bellekte kalmaz.

@@ -8,6 +8,7 @@ import { AuthLayout } from '../layout/AuthLayout.jsx';
 import { apiPost } from '../lib/api.js';
 import { formatCountdown, lockSecondsOf, useLockCountdown } from '../lib/security.js';
 import { useAuthStore } from '../store/auth.js';
+import { PasskeyLogin } from './auth/PasskeyLogin.jsx';
 import { SsoButtons } from './auth/SsoButtons.jsx';
 import { useFinishLogin } from './auth/useFinishLogin.js';
 
@@ -56,6 +57,7 @@ function PasswordStep({ onSession, onChallenge, initialError }) {
           {t('auth.login.sessionEnded')}
         </Alert>
       )}
+      <PasskeyLogin onSession={onSession} />
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-5">
         <Input
           label={t('auth.login.email')}

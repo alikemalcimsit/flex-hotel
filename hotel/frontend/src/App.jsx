@@ -5,6 +5,7 @@ import { useAuthStore } from './store/auth.js';
 import { useT } from './i18n/index.jsx';
 import { AppLayout } from './layout/AppLayout.jsx';
 import { ExportApprovalHost } from './components/ExportApprovalHost.jsx';
+import { LockGate, UnlockedOnly } from './components/LockGate.jsx';
 import { ReauthHost } from './components/ReauthHost.jsx';
 import { ToastHost } from './components/ToastHost.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -431,7 +432,7 @@ function RequireAuth({ children }) {
   const user = useAuthStore((s) => s.user);
   const signedOutByUser = useAuthStore((s) => s.signedOutByUser);
   const location = useLocation();
-  if (user) return setupRequired ? <TwoFactorGatePage /> : children;
+  if (user) return <LockGate>{setupRequired ? <TwoFactorGatePage /> : children}</LockGate>;
   // Kendi çıkışında dönüş adresi tutulmaz; oturum düşünce / ilk açılışta tutulur.
   return <Navigate to="/login" replace state={signedOutByUser ? null : { from: `${location.pathname}${location.search}` }} />;
 }
@@ -2052,9 +2053,11 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      <ReauthHost />
-      <ExportApprovalHost />
-      <ToastHost />
+      <UnlockedOnly>
+        <ReauthHost />
+        <ExportApprovalHost />
+        <ToastHost />
+      </UnlockedOnly>
     </>
   );
 }

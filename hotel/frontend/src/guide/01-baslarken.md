@@ -40,6 +40,8 @@ Dürüst bir sınır listesi, sistemi başkasına anlatırken en çok işe yaray
 
 **Google / Microsoft ile gir:** oteliniz açtıysa şifre yazmadan, işteki Google ya da Microsoft hesabınızla girersiniz. Düğmeye basın, açılan sayfada hesabınızı seçin; panele geri dönersiniz. Panelde sizin için açılmış kullanıcının e-postası o hesapla aynı olmalı. "Girilemiyor" yazıyorsa oteliniz bu yolu açmamıştır ya da panelde o e-postayla kullanıcı yoktur; şifrenizle girin ya da yöneticinize sorun. İki adımlı girişiniz açıksa telefondaki kod yine sorulur (oteliniz kapatmadıysa).
 
+**Yüz / parmak iziyle gir:** bu cihazda açtıysanız düğme en üstte durur; dokunun, cihazınız sizi tanısın, girin. Açmak için aşağıda "Yüz ya da parmak iziyle açmak" başlığına bakın.
+
 Art arda 5 hatalı denemede hesap kısa süre bekler: önce 1 dakika, her yeni hatada iki katı, en çok 30 dakika. Ekran kalan süreyi geri sayar. Beklemek istemezseniz yönetici Ayarlar → Kullanıcılar → **Güvenlik**'ten kilidi hemen açar.
 
 Giriş yaptığınızda sistem size bir **oturum anahtarı** (JWT) verir; panel bu anahtarla konuşur ve süresi dolunca kendiliğinden yeniler (refresh). Oturum, **hangi otelde** çalıştığınızı ve **hangi izinlere** sahip olduğunuzu taşır. Menüde görmediğiniz bir şey, yetkinizin olmadığı bir şeydir; adresi elle yazsanız da sunucu reddeder ("yetkiniz yok", 403). Menünün gizlemesi görsel bir kolaylıktır; **gerçek yetki kontrolü sunucudadır**.
@@ -63,7 +65,8 @@ Kaydedince bütün cihazlardaki oturumlarınız kapanır, hatalı denemelerden k
 Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesabını görür:
 
 - **İki adımlı giriş:** şifreniz çalınsa bile telefonunuz olmadan kimse giremez. Kurmak iki dakika sürer: telefonunuza Google Authenticator ya da Microsoft Authenticator indirin, ekrandaki QR kodu okutun, uygulamadaki 6 haneyi yazın. Sonra çıkan **10 yedek kodu saklayın**: bir daha gösterilmezler, telefonunuz kaybolursa hesabınıza bunlarla girersiniz ve her biri bir kez çalışır. Telefon değiştirirseniz aynı karttan yeniden kurun; eski telefon o anda geçersiz olur.
-- **Açık oturumlar:** hesabınızın açık olduğu cihazlar, son görülme zamanı ve adresi. Tanımadığınız bir cihazı **Kapat** ile çıkarın ve şifrenizi değiştirin. "Ötekileri kapat" bu cihaz dışındakilerin hepsini kapatır.
+- **Yüz / parmak iziyle giriş:** bu cihazda şifre yazmadan girersiniz; ekli cihazlarınız burada listelenir. **Kaldır** dediğiniz cihaz bir daha böyle giremez, orada açık kalan oturumunuz da kapanır (aşağıda "Yüz ya da parmak iziyle açmak").
+- **Açık oturumlar:** hesabınızın açık olduğu cihazlar, son görülme zamanı ve adresi. Tanımadığınız bir cihazı **Kapat** ile çıkarın ve şifrenizi değiştirin; kapattığınız cihaz yüz / parmak iziyle de giremez. "Ötekileri kapat" bu cihaz dışındakilerin hepsini kapatır.
 - **FlexHotel telefonunuzda:** telefon uygulamasının kare kodu ve kurulum adımları (aşağıda "Telefon uygulaması").
 - **Şifre:** kendi şifrenizi değiştirirsiniz; öteki cihazlardaki oturumlarınız kapanır. Şimdiki şifrenizi hatırlamıyorsanız aynı kartta **Şimdiki şifremi unuttum** bağlantısı var.
 
@@ -71,7 +74,7 @@ Sağ üstte adınıza basın → **Hesabım ve güvenlik**. Her rol kendi hesab�
 
 ### Şifre neden yeniden soruluyor?
 
-Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi hesapları ve yetkileri etkileyen işlerde panel şifrenizi bir kez daha sorar. Açık bırakılmış bir bilgisayarın başına geçen biri kendine yetki veremesin diye. Doğru yazınca işlem kendiliğinden devam eder ve **10 dakika** yeniden sorulmaz; yeni giriş yaptıysanız da sorulmaz. Google ya da Microsoft ile girseniz de burada **panel şifreniz** sorulur; hatırlamıyorsanız "Şifremi unuttum" ile yenisini alın ya da çıkıp yeniden girin.
+Kullanıcı açma, rol değiştirme, izin matrisi, API anahtarı üretme gibi hesapları ve yetkileri etkileyen işlerde panel şifrenizi bir kez daha sorar. Açık bırakılmış bir bilgisayarın başına geçen biri kendine yetki veremesin diye. Bu cihazda yüz / parmak iziyle girişi açtıysanız şifre yerine o sorulur. Doğrulanınca işlem kendiliğinden devam eder ve **10 dakika** yeniden sorulmaz; yeni giriş yaptıysanız da sorulmaz. Google ya da Microsoft ile girseniz de burada **panel şifreniz** sorulur; hatırlamıyorsanız "Şifremi unuttum" ile yenisini alın ya da çıkıp yeniden girin.
 
 ### Oturumun ömrü
 
@@ -104,6 +107,7 @@ FlexHotel telefonunuza uygulama gibi kurulur. Mağazadan indirme yoktur, panelin
 2. Kendi hesabınızla girin.
 3. **Ana ekrana ekleyin.** Android'de (Chrome) ekrandaki **Ana ekrana ekle** düğmesi yeter. iPhone'da tarayıcının paylaş düğmesine dokunun, listeden **Ana Ekrana Ekle**'yi seçin.
 4. Uygulamayı artık ana ekrandaki FlexHotel simgesinden açın ve **Bildirimleri aç** düğmesine dokunun. Telefon izin sorunca izin verin.
+5. **Bu cihazda aç** düğmesiyle uygulamayı yüzünüzle ya da parmak izinizle açılır hale getirin.
 
 iPhone bildirimleri yalnız ana ekrandaki uygulamaya gönderir (iOS 16.4 ve sonrası); Safari sekmesinde bildirim açılamaz. O yüzden iPhone'da sıra önemlidir: önce ana ekrana ekleyin, sonra oradan girin.
 
@@ -112,9 +116,28 @@ iPhone bildirimleri yalnız ana ekrandaki uygulamaya gönderir (iOS 16.4 ve sonr
 - **Ana sayfa:** otelin o anki sayıları (doluluk, gelecek, gidecek, bekleyen kat görevi, cevap bekleyen mesaj, açık istek, onay) ve rolünüze göre kısayollar. Kat görevlisi kendi görevlerini, garson adisyonları, müdür onayları önde görür. İzniniz olmayan sayı hiç çıkmaz. Kırmızı sayı "geciken var" demektir. Sayıya dokununca o işin ekranı açılır.
 - **Uyarılar:** ziliniz. Dokununca uyarı okundu sayılır ve ilgili ekran açılır.
 - **Menü:** yetkili olduğunuz bütün ekranlar, aramasıyla.
-- **Ayarlar:** bildirimler, açık oturumlarınız, dil, şifre, çıkış.
+- **Ayarlar:** bildirimler, yüz / parmak izi ve kilit süresi, açık oturumlarınız, dil, şifre, çıkış.
 
 Ekranların çoğu panelin kendi ekranıdır, telefona göre daralır. Üstteki siyah **Uygulamaya dön** çubuğu sizi uygulamanın ana sayfasına getirir.
+
+### Yüz ya da parmak iziyle açmak
+
+Telefonunuz masada kaldı, biri eline aldı: misafir listesi, borçlar, mesajlar gözünün önünde. Bunu açarsanız uygulama kendini kilitler ve yalnız sizi tanıyınca açılır. Üstelik şifre yazmaktan da kurtulursunuz.
+
+1. Uygulamada ana sayfadaki **Bu cihazda aç** düğmesine ya da **Ayarlar → Yüz / parmak iziyle giriş**'e dokunun. Şifreniz sorulabilir.
+2. Telefonunuz yüzünüzü ya da parmak izinizi sorar. Bu kadar.
+3. **Uygulama ne zaman kilitlensin?** 1, 5 (başlangıç ayarı), 15 dakika ya da 1 saat. Süre uygulamadan çıkınca işlemeye başlar; uygulama ekrandayken kilitlenmez.
+
+Süre geçip geri döndüğünüzde kilit ekranı gelir ve telefon sizi sorar. Sormazsa **Kilidi aç**'a dokunun. Tanımazsa **Şifreyle aç** hep oradadır. Yarım bıraktığınız form kilidin arkasında durur, açınca kaldığınız yerden devam edersiniz.
+
+- **Yüzünüz ve parmak iziniz telefonunuzdan çıkmaz.** FlexHotel onları görmez, saklamaz. Telefon yalnız "evet, bu o" der ve sunucunun o an sorduğu soruyu imzalar; aynı imza ikinci kez işe yaramaz.
+- **Yalnız kendi cihazınızda açın.** Telefonun ekran şifresini bilen kişi de geçebilir. Ortak kullanılan resepsiyon bilgisayarında açmayın.
+- Bilgisayarınızda da açabilirsiniz (Windows Hello, Mac'te Touch ID): **Hesabım → Yüz / parmak iziyle giriş**. Orada kilit süresi yoktur, yalnız giriş kolaylaşır.
+- Çıkış yaparsanız kayıt durur: giriş ekranında **Yüz / parmak iziyle gir** düğmesi çıkar.
+- Bu yolla girince telefondaki 6 haneli kod sorulmaz: hem telefon hem siz zaten oradasınız. Şifreyle girerken kod yine sorulur.
+- Hesabınıza yeni bir cihaz eklenince ziliniz haber verir. Siz eklemediyseniz Hesabım'dan kaldırıp şifrenizi değiştirin.
+
+**Örnek:** Ön büro şefi Zeynep telefonunu lobide unuttu. Beş dakika sonra bulan kişi FlexHotel simgesine dokundu, karşısına kilit ekranı çıktı. Zeynep resepsiyondaki bilgisayardan **Hesabım → Açık oturumlar**'a girip telefonunu **Kapat**'tı: oturum düştü, bildirimler kesildi, telefonun yüz kaydı da silindi.
 
 ### Bildirimleri ayarlamak
 
@@ -145,6 +168,9 @@ Uyarı zile düştüğü anda sistem onu görmeye yetkili olup bildirimi açmı�
 - **Bildirim gelmiyor:** Ayarlar'dan **Deneme bildirimi gönder**'e basın. Gelmiyorsa telefonun kendi bildirim ayarına, "Rahatsız etme" kipine ve pil tasarrufuna bakın.
 - **"Bildirim izni kapalı" yazıyor:** izin penceresinde "Engelle" denmiştir. Telefonun ayarlarında FlexHotel'e (ya da Chrome'a) bildirim izni verip uygulamaya dönün.
 - **"Telefonunuz bildirim servisine bağlanamadı":** ilk açışta telefonun Google ya da Apple'a kaydı uzayabilir; bir dakika sonra yeniden deneyin.
+- **Telefon yüzünüzü sormuyor:** **Kilidi aç** düğmesine dokunun; iPhone bazen dokunuş ister. Olmazsa **Şifreyle aç**.
+- **"Bu tarayıcı desteklemiyor ya da…" yazıyor:** telefonun ayarlarında yüz tanıma, parmak izi ya da ekran şifresi kurulu olmalı.
+- **"Bu cihazın kaydı hesabınızdan kaldırılmış" yazıyor:** oturumunuz başka yerden kapatılmış ya da şifreniz sıfırlanmıştır. Şifrenizle girip yeniden açın.
 - **"Yeni sürüm hazır" yazıyor:** dokunun, uygulama yenilenir. Dokunmazsanız bir sonraki açılışta kendiliğinden geçer.
 - **İnternet yok:** uygulama açılır ama sayılar gelmez; üstte kırmızı şerit çıkar.
 

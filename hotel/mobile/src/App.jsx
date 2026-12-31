@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { LockGate, UnlockedOnly } from '@panel/components/LockGate.jsx';
 import { ReauthHost } from '@panel/components/ReauthHost.jsx';
 import { ToastHost } from '@panel/components/ToastHost.jsx';
 import { TwoFactorGatePage } from '@panel/pages/account/TwoFactorGatePage.jsx';
@@ -33,7 +34,7 @@ function RequireAuth({ children }) {
   const location = useLocation();
   // FlexAI ekibinin destek oturumu yalnız panelde çalışır: uyarı ve bildirim kişiye özeldir.
   if (isSupport) return <ToPanel to="/" />;
-  if (user) return setupRequired ? <TwoFactorGatePage /> : children;
+  if (user) return <LockGate>{setupRequired ? <TwoFactorGatePage /> : children}</LockGate>;
   return <Navigate to="/login" replace state={signedOutByUser ? null : { from: `${location.pathname}${location.search}` }} />;
 }
 
@@ -71,8 +72,10 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <ReauthHost />
-      <ToastHost className="bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" />
+      <UnlockedOnly>
+        <ReauthHost />
+        <ToastHost className="bottom-[calc(5.25rem+env(safe-area-inset-bottom))]" />
+      </UnlockedOnly>
     </>
   );
 }

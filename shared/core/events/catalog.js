@@ -1242,13 +1242,15 @@ export const EVENT_CATALOG = Object.freeze({
     userId: z.string().uuid(),
     change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']),
   }),
+  /** Yüz / parmak iziyle giriş (modül 73): cihaz eklendi ya da kaldırıldı. */
+  'security.passkey.changed': hotelScoped.extend({ userId: z.string().uuid(), change: z.enum(['ADDED', 'REMOVED']), device: z.string().nullable() }),
   /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). */
   'security.password.reset': hotelScoped.extend({ userId: z.string().uuid(), step: z.enum(['REQUESTED', 'COMPLETED']) }),
   'security.policy.updated': hotelScoped.extend({ twoFactorRoles: z.array(z.string()) }),
   /** Kurumsal girişte açık yöntemler; `trusted`: telefondaki kod ayrıca sorulmuyor. */
   'security.sso.updated': hotelScoped.extend({ providers: z.array(z.enum(['GOOGLE', 'MICROSOFT'])), trusted: z.boolean() }),
   /** Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). */
-  'security.login.succeeded': hotelScoped.extend({ userId: z.string().uuid(), sessionId: z.string().uuid(), twoFactor: z.boolean(), method: z.enum(['PASSWORD', 'GOOGLE', 'MICROSOFT']).default('PASSWORD') }),
+  'security.login.succeeded': hotelScoped.extend({ userId: z.string().uuid(), sessionId: z.string().uuid(), twoFactor: z.boolean(), method: z.enum(['PASSWORD', 'GOOGLE', 'MICROSOFT', 'PASSKEY']).default('PASSWORD') }),
   /** Yetki değişikliği: kullanıcı açıldı / kapatıldı, rolü ya da rolün izinleri değişti, zincirde otel erişimi, API anahtarı. */
   'security.permission.changed': hotelScoped.extend({
     change: z.enum([

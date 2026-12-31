@@ -1,4 +1,5 @@
 import { tNow } from '../i18n/translate.js';
+import { checkAppLock, lockApp } from '../store/appLock.js';
 import { useAuthStore } from '../store/auth.js';
 import { askExportApproval } from '../store/exportApproval.js';
 import { requestReauth } from '../store/reauth.js';
@@ -24,14 +25,14 @@ const REQUEST_TIMEOUT_MS = 20_000;
 /** 401'i gerçek hata olan uçlar (yenileme döngüsüne girmez). */
 const NO_REFRESH_PATHS = new Set([
   '/auth/login', '/auth/login/two-factor', '/auth/refresh', '/auth/logout', '/auth/password-reset', '/auth/password-reset/check', '/auth/password-reset/complete',
-  '/auth/sso/providers', '/auth/sso/start', '/auth/sso/callback',
+  '/auth/sso/providers', '/auth/sso/start', '/auth/sso/callback', '/auth/passkeys/challenge', '/auth/login/passkey', '/auth/unlock',
 ]);
 
 /**
  * Yenilemenin sonucu. `ENDED`: sunucu oturumu artık tanımıyor → çıkılır. `UNAVAILABLE`: sunucuya ulaşılamadı ya da
- * sunucu yoğun → oturum durur, kişi atılmaz.
+ * sunucu yoğun → oturum durur, kişi atılmaz. `LOCKED`: uygulama kilitli (modül 73) → kilit ekranı açar, oturum durur.
  */
-export const REFRESH = Object.freeze({ RENEWED: 'RENEWED', ENDED: 'ENDED', UNAVAILABLE: 'UNAVAILABLE' });
+export const REFRESH = Object.freeze({ RENEWED: 'RENEWED', ENDED: 'ENDED', UNAVAILABLE: 'UNAVAILABLE', LOCKED: 'LOCKED' });
 
 /**
  * Erişim token'ı 401 aldığında tek seferlik yenileme. Eşzamanlı 401'ler tek
@@ -98,6 +99,7 @@ const isTemporary = (status) => status >= 500 || status === 429 || status === 40
 async function renewSession(staleToken) {
   const { accessToken, refreshToken } = useAuthStore.getState();
   if (!refreshToken) return REFRESH.ENDED;
+  if (checkAppLock()) return REFRESH.LOCKED;
   // Beklerken başka sekme yenilemiş: onun aldığı token kullanılır.
   if (staleToken && accessToken !== staleToken) return REFRESH.RENEWED;
   let response;
@@ -119,6 +121,10 @@ async function renewSession(staleToken) {
     useAuthStore.getState().setSession(body.data);
     return REFRESH.RENEWED;
   }
+  if (body?.code === 'SESSION_LOCKED') {
+    lockApp();
+    return REFRESH.LOCKED;
+  }
   return response.ok || isTemporary(response.status) ? REFRESH.UNAVAILABLE : REFRESH.ENDED;
 }
 
@@ -138,6 +144,7 @@ export function refreshSession(staleToken = null) {
 async function renewOrThrow(staleToken) {
   const result = await refreshSession(staleToken);
   if (result === REFRESH.RENEWED) return;
+  if (result === REFRESH.LOCKED) throw new ApiError(tNow('auth.lockScreen.needed'), { code: 'SESSION_LOCKED', status: 423 });
   if (result === REFRESH.UNAVAILABLE) throw new ApiError('Sunucuya ulaşılamıyor. Biraz sonra tekrar deneyin.', { code: 'NETWORK' });
   // Başka sekmede çıkıldıysa oturum zaten kapandı; giriş ekranı "süre doldu" demesin.
   if (useAuthStore.getState().user) useAuthStore.getState().logout({ expired: true });

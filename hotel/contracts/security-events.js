@@ -9,7 +9,7 @@ import { utcToZonedWallTime } from './zoned-time.js';
 /** Ekrandaki süzgeç → olay adları. Yeni bir `security.*` olayı burada bir gruba girmek zorunda (test denetler). */
 export const SECURITY_EVENT_GROUPS = Object.freeze({
   LOGIN: Object.freeze(['security.login.succeeded', 'security.login.failed', 'security.session.revoked', 'security.password.reset', 'security.sso.updated']),
-  TWO_FACTOR: Object.freeze(['security.two_factor.changed', 'security.policy.updated']),
+  TWO_FACTOR: Object.freeze(['security.two_factor.changed', 'security.passkey.changed', 'security.policy.updated']),
   PERMISSION: Object.freeze(['security.permission.changed']),
   DATA: Object.freeze(['security.data.exported', 'security.data.bulk_read']),
   SUPPORT: Object.freeze(['security.access.requested', 'security.access.granted', 'security.access.closed']),

@@ -1,5 +1,6 @@
 import { io } from 'socket.io-client';
 import { API_URL, REFRESH, ensureFreshAccessToken, refreshSession } from './api.js';
+import { useAppLock } from '../store/appLock.js';
 import { useAuthStore } from '../store/auth.js';
 
 /**
@@ -205,7 +206,14 @@ socket.on('disconnect', async (reason) => {
     useAuthStore.getState().logout({ expired: true });
     return;
   }
+  // Kilitliyken taze token yoktur; kilit açılınca aşağıda bağlanır.
+  if (result === REFRESH.LOCKED) return;
   setTimeout(() => socket.connect(), RECONNECT_DELAY_MS * (1 + Math.random()));
+});
+
+/** Uygulama kilidi açıldı (modül 73): kilitliyken kopan bağlantı yeniden kurulur. */
+useAppLock.subscribe((state, previous) => {
+  if (previous.isLocked && !state.isLocked && useAuthStore.getState().user && !isSupportSession() && !socket.connected) socket.disconnect().connect();
 });
 
 /** Oturum açan kişi ya da açık otel değişince odalar yeniden kurulsun (otel geçişinde eski otelin haberi gelmesin). */

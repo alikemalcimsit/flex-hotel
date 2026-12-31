@@ -23,6 +23,11 @@ const SESSION_MAX_ENTRIES = 20_000;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
+/** Erişim token'ının ömrü. Kısa: iptal (pasife alma, rol değişimi) çabuk etkili olsun. */
+export const ACCESS_TOKEN_MINUTES = 15;
+/** Kilit denetiminin payı: istemcinin saati ve ağ gecikmesi yüzünden açık uygulama kilitli sayılmasın. */
+const LOCK_SLACK_MINUTES = 1;
+
 /** Kapanmış / süresi dolmuş oturum kaydının (cihaz, IP) saklandığı gün. */
 export const SESSION_RETENTION_DAYS = 90;
 /**
@@ -86,7 +91,40 @@ export async function tokenIdentity(payload) {
   };
 }
 
+/* ─────────────── Uygulama kilidi (modül 73) ─────────────── */
+
+/** Kilitli oturum yenilenmez; oturum kapanmaz, yüz / parmak izi ya da şifreyle açılır (`/auth/unlock`). */
+export class SessionLockedError extends AppError {
+  constructor() {
+    super('Uygulama kilitlendi. Yüzünüzle, parmak izinizle ya da şifrenizle açın.', { statusCode: 423, code: 'SESSION_LOCKED' });
+  }
+}
+
+/**
+ * Oturum kilitlenmiş mi? Açık uygulama anahtarını token'ı dolunca yeniler; son yenilemenin üstünden token ömrü + kilit süresi
+ * geçtiyse uygulama en az kilit süresi kadar kapalı kalmıştır. Ekrandaki kilit dakikasında kapanır, bu kural onu arkadan tutar.
+ * @param {{ passkeyId: string | null, lockMinutes: number | null, lastSeenAt: Date }} session @param {Date} [now]
+ */
+export function isSessionLocked({ passkeyId, lockMinutes, lastSeenAt }, now = new Date()) {
+  if (!passkeyId || !lockMinutes) return false;
+  return now.getTime() - lastSeenAt.getTime() > (ACCESS_TOKEN_MINUTES + lockMinutes + LOCK_SLACK_MINUTES) * MINUTE_MS;
+}
+
 /* ─────────────── Kapatma ─────────────── */
+
+/**
+ * Bu sebeplerle kapanan oturumun yüz / parmak izi kaydı da silinir: kaybolan telefon uzaktan kapatılınca yeniden giremesin. Kişinin
+ * kendi çıkışında ve anahtar kopyalanmasında kayıt kalır (kopyalanan yenileme anahtarıdır, cihazın anahtarı değil).
+ */
+const FORGET_PASSKEY_REASONS = new Set(['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET']);
+
+/** Tek oturum kapatılıyorsa onun kaydı; hepsi kapatılıyorsa (bu cihaz dışında) kişinin bütün kayıtları. */
+async function forgetPasskeys(tx, { userId, sessionId, exceptSessionId }) {
+  const only = sessionId ?? exceptSessionId;
+  const session = only ? await tx.userSession.findFirst({ where: { id: only, userId }, select: { passkeyId: true } }) : null;
+  if (sessionId && !session?.passkeyId) return;
+  await tx.userPasskey.deleteMany({ where: { userId, ...(sessionId ? { id: session.passkeyId } : session?.passkeyId ? { id: { not: session.passkeyId } } : {}) } });
+}
 
 /** @type {Set<(sessionIds: string[]) => void>} */
 const closeListeners = new Set();
@@ -132,6 +170,8 @@ export async function openSessionIds(client, userId) {
  */
 export async function closeSessions(tx, stage, afterCommit, { userId, hotelId, reason, by = null, sessionId, exceptSessionId }) {
   const now = new Date();
+  // Açık oturum kalmamış olsa da: çıkış yapılmış cihazın kaydı duruyor olabilir.
+  if (FORGET_PASSKEY_REASONS.has(reason)) await forgetPasskeys(tx, { userId, sessionId, exceptSessionId });
   const rows = await tx.$queryRaw`
     UPDATE "UserSession"
     SET "revokedAt" = ${sqlTimestamp(now)}, "revokedReason" = ${reason}::"SessionRevokeReason", "revokedBy" = ${by}
@@ -184,7 +224,7 @@ async function inBatches(deleteBatch) {
 
 /**
  * Eski giriş kayıtlarını siler: döndürülmüş anahtarlar, saklama süresi dolan oturumlar (cihaz ve IP kişisel veridir), eski
- * deneme sayaçları, süresi dolmuş şifre yenileme bağlantıları, yarım kalmış iki adımlı giriş kurulumları.
+ * deneme sayaçları, süresi dolmuş şifre yenileme bağlantıları, kullanılmış yüz / parmak izi soruları, yarım kalmış iki adımlı giriş kurulumları.
  * @param {Date} [now]
  */
 export async function purgeLoginRecords(now = new Date()) {
@@ -210,12 +250,13 @@ export async function purgeLoginRecords(now = new Date()) {
   const resets = await inBatches(() => prismaUnfiltered.$executeRaw`
     DELETE FROM "PasswordReset" WHERE "id" IN (
       SELECT "id" FROM "PasswordReset" WHERE "expiresAt" < ${throttleCut} LIMIT ${PURGE_BATCH})`);
+  const { count: challenges } = await prismaUnfiltered.passkeyChallengeUse.deleteMany({ where: { expiresAt: { lt: now } } });
   const abandoned = { where: { pendingAt: { lt: new Date(now.getTime() - DAY_MS) } }, data: { pendingSecret: null, pendingAt: null } };
   const [{ count: userSetups }, { count: platformSetups }] = await Promise.all([
     prismaUnfiltered.userTwoFactor.updateMany(abandoned),
     prismaUnfiltered.platformTwoFactor.updateMany(abandoned),
   ]);
-  return { tokens, sessions, throttles, resets, setups: userSetups + platformSetups };
+  return { tokens, sessions, throttles, resets, challenges, setups: userSetups + platformSetups };
 }
 
 /** Testler için. */

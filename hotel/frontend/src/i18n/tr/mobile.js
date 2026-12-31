@@ -90,6 +90,9 @@ export default Object.freeze({
   'mobile.menu.nothing': 'Böyle bir ekran yok',
   'mobile.menu.nothingHint': 'Başka bir kelimeyle deneyin. Yetkiniz olmayan ekranlar burada çıkmaz.',
 
+  'mobile.unlock.inviteTitle': 'Şifre yazmadan açın',
+  'mobile.unlock.inviteText': 'Uygulama sizi yüzünüzden ya da parmak izinizden tanısın. Telefonunuz başkasının eline geçerse misafir bilgileri kilitli kalır.',
+
   'mobile.settings.title': 'Ayarlar',
   'mobile.settings.account': 'Şifre ve iki adımlı giriş',
 });

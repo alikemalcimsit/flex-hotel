@@ -7,6 +7,7 @@ import { QueryFallback } from '@panel/components/QueryFallback.jsx';
 import { Switch } from '@panel/components/Switch.jsx';
 import { useI18n, useT } from '@panel/i18n/index.jsx';
 import { AlertKindPreferences } from '@panel/layout/AlertKindPreferences.jsx';
+import { PasskeyCard } from '@panel/pages/account/PasskeyCard.jsx';
 import { SessionsCard } from '@panel/pages/account/SessionsCard.jsx';
 import { useAuthStore } from '@panel/store/auth.js';
 import { toastError, toastSuccess } from '@panel/store/toast.js';
@@ -172,6 +173,7 @@ export function SettingsPage() {
       </header>
       <InstallCard />
       <PushSettings />
+      <PasskeyCard withLock />
       <AlertKinds />
       <SessionsCard />
       <Card title={t('layout.prefs.language')}>

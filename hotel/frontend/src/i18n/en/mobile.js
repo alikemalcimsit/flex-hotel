@@ -90,6 +90,9 @@ export default Object.freeze({
   'mobile.menu.nothing': 'No such screen',
   'mobile.menu.nothingHint': 'Try another word. Screens you don’t have access to aren’t listed here.',
 
+  'mobile.unlock.inviteTitle': 'Open it without a password',
+  'mobile.unlock.inviteText': 'Let the app recognise your face or fingerprint. If someone else gets hold of your phone, guest details stay locked.',
+
   'mobile.settings.title': 'Settings',
   'mobile.settings.account': 'Password and two-step sign-in',
 });

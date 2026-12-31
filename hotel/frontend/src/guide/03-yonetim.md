@@ -421,11 +421,11 @@ Arama (ad / e-posta). **Yeni kullanıcı**: Ad, E-posta, Rol, Aktif, Şifre (en 
 **Güvenlik** düğmesi kişinin penceresini açar:
 
 - **Kilidi aç:** art arda hatalı şifre yüzünden bekleyen hesabı hemen açar.
-- **Sıfırla:** telefonunu **ve** yedek kodlarını kaybeden kişinin iki adımlı girişini kaldırır, açık oturumlarını kapatır. Rolü için zorunluysa bir sonraki girişinde yeniden kurar. Telefonla arayıp "sıfırlar mısın" diyen kişinin gerçekten o olduğundan emin olun: bu, hesap çalmanın en bilinen yoludur.
+- **Sıfırla:** telefonunu **ve** yedek kodlarını kaybeden kişinin iki adımlı girişini kaldırır, açık oturumlarını kapatır, yüz / parmak iziyle giren cihazlarını siler. Rolü için zorunluysa bir sonraki girişinde yeniden kurar. Telefonla arayıp "sıfırlar mısın" diyen kişinin gerçekten o olduğundan emin olun: bu, hesap çalmanın en bilinen yoludur.
 - **Tek yönetici kapıda kaldıysa** (telefon da yedek kodlar da yok): panelden çözülmez. Sunucuya erişimi olan FlexAI ekibi, kişiyi bilinen telefonundan arayıp doğruladıktan sonra `hotel/backend` klasöründe `node --env-file-if-exists=../../.env scripts/reset-two-factor.mjs <e-posta>` çalıştırır. Bu duruma düşmemek için otelde en az iki yönetici hesabı olsun.
 - **Şifre sıfırla:** şifresini unutan kişiye yenisini verirsiniz; açık oturumları kapanır.
 - **Eşleşmeyi kaldır:** kişinin Google / Microsoft hesabı değiştiyse. İlk girişte e-postası eşleşir ve o hesap sabitlenir: aynı adres sonradan başkasına verilirse yeni kişi giremez. Kaldırınca adresin o günkü sahibi eşleşir, bu yüzden adresin hâlâ aynı kişide olduğundan emin olun. Kişinin e-postasını değiştirmek ya da onu pasife almak da eşleşmeyi kaldırır.
-- **Açık oturumlar:** kişinin hangi cihazlarda açık olduğu; tek tek ya da hepsi birden kapatılır. İşten ayrılan kişiyi pasife almak bütün oturumlarını zaten kapatır.
+- **Açık oturumlar:** kişinin hangi cihazlarda açık olduğu; tek tek ya da hepsi birden kapatılır. Kapattığınız cihaz yüz / parmak iziyle de giremez: **telefonunu kaybeden** çalışan için yapacağınız ilk iş budur. İşten ayrılan kişiyi pasife almak bütün oturumlarını zaten kapatır.
 
 Yönetici hesaplarına **yalnız yönetici** dokunabilir: kullanıcı yönetme izni verdiğiniz başka bir rol, yöneticinin şifresini sıfırlayamaz, kendine ya da başkasına Yönetici rolü veremez. Kişi zincirin başka bir otelinde yöneticiyse de aynı kural geçerlidir.
 
@@ -437,7 +437,7 @@ Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), s
 
 ### Güvenlik (`/ayarlar/guvenlik`)
 
-- **İki adımlı giriş:** hangi rollere zorunlu olduğunu işaretlersiniz (varsayılan: Yönetici, Müdür, Muhasebe) ve kurulum süresini verirsiniz (varsayılan 14 gün). Süre kişinin ilk girişinde başlar; başlamış süreler sonradan değişmez. Süre dolunca kişi kapıda kalmaz, panel yerine kurulum ekranı açılır.
+- **İki adımlı giriş:** hangi rollere zorunlu olduğunu işaretlersiniz (varsayılan: Yönetici, Müdür, Muhasebe) ve kurulum süresini verirsiniz (varsayılan 14 gün). Süre kişinin ilk girişinde başlar; başlamış süreler sonradan değişmez. Süre dolunca kişi kapıda kalmaz, panel yerine kurulum ekranı açılır. Yüz / parmak iziyle giren kişiye ayrıca kod sorulmaz (telefon da sahibi de oradadır); şifreyle girdiğinde kural işler. Süresi dolan kişi önce iki adımlı girişi kurar, sonra cihaz ekleyebilir.
 - **En kısa şifre:** 8 ile 32 karakter arası; yeni konan şifrelere uygulanır.
 - **Dosya indirme:** bordro, personel belgesi, muhasebe ve acente primi dosyaları inerken şifre her zaman yeniden sorulur. **Toplu dosyaları ikinci bir yetkili onaylasın** seçeneğini açarsanız indiren kişi önce sebep yazıp onay ister; onay verebilen başka biri **Onaylar**'dan karar verir ve dosya 24 saat boyunca indirilebilir. Kimse kendi isteğini onaylayamaz, bu yüzden açmak için onay verebilen en az iki kişi gerekir.
 - **Google / Microsoft ile giriş:** personel şifre yazmadan, işteki hesabıyla girer (aşağıda). Yalnız yönetici değiştirir.
@@ -445,7 +445,7 @@ Satır rol (Müdür, Ön büro, Kat hizmetleri, Muhasebe, Yiyecek & İçecek), s
 
 Kişi zincirde birkaç otelde çalışıyorsa oteller arasında **en sıkı kural** geçerlidir. Demo otellerde ve sunucuda `SETTINGS_SECRET_KEY` tanımlı değilken zorunluluk işlemez; ekran bunu söyler.
 
-**Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği ve kural değişikliği **Güvenlik olayları** sekmesine düşer; kim neyi değiştirdi Denetim kaydında kalır.
+**Arka planda:** gizli anahtar şifreli, yedek kodlar yalnız özet olarak saklanır; ekranlarda ve günlüklerde görünmez. Yüz / parmak izinde sunucuda yalnız cihazın açık anahtarı durur, yüz ve parmak izi telefondan çıkmaz. Hatalı giriş, oturum kapatma, iki adımlı giriş değişikliği, cihaz ekleme / kaldırma ve kural değişikliği **Güvenlik olayları** sekmesine düşer; kim neyi değiştirdi Denetim kaydında kalır.
 
 #### Google / Microsoft ile giriş
 

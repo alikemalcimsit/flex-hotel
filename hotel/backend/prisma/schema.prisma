@@ -1156,6 +1156,7 @@ model User {
   recoveryCodes UserRecoveryCode[]
   passwordResets PasswordReset[]
   ssoIdentities UserSsoIdentity[]
+  passkeys      UserPasskey[]
   hotels        UserHotel[]
 
   assignedConversations Conversation[]   @relation("ConversationAssignee")
@@ -1226,14 +1227,50 @@ model UserSession {
   revokedBy     String?
   /// Oturum kurumsal hesapla açıldıysa sağlayıcı; şifreyle açıldıysa boş.
   ssoProvider   SsoProvider?
+  /// Bu cihazın yüz / parmak izi anahtarı (modül 73): oturum onunla açıldı ya da sonradan bağlandı.
+  passkeyId     String?
+  /// Uygulama kilidi (dakika); boşsa kapalı. Yalnız `passkeyId` doluyken işler.
+  lockMinutes   Int?
 
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   hotel         Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  passkey       UserPasskey?   @relation(fields: [passkeyId], references: [id], onDelete: SetNull)
   refreshTokens RefreshToken[]
   pushSubscription PushSubscription?
 
   @@index([userId, revokedAt, lastSeenAt])
   @@index([hotelId])
+  @@index([expiresAt])
+  @@index([passkeyId])
+}
+
+/// Yüz / parmak iziyle giriş (WebAuthn, modül 73). Yüz ve parmak izi cihazdan çıkmaz; burada yalnız açık anahtar durur.
+model UserPasskey {
+  id           String   @id @default(uuid())
+  userId       String
+  /// Cihazın anahtara verdiği ad (base64url).
+  credentialId String   @unique
+  /// Açık anahtar (SPKI, DER).
+  publicKey    Bytes
+  /// Cihazın imza sayacı; Apple ve Google hep 0 gönderir.
+  signCount    BigInt   @default(0)
+  /// Anahtar kişinin öteki cihazlarına da taşınıyor (iCloud Anahtar Zinciri, Google Şifre Yöneticisi).
+  isSynced     Boolean  @default(false)
+  device       String?
+  lastUsedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions UserSession[]
+
+  @@index([userId])
+}
+
+/// Kullanılmış doğrulama soruları: aynı imza ikinci kez geçmesin. Süresi dolan satır silinir.
+model PasskeyChallengeUse {
+  challenge String   @id
+  expiresAt DateTime
+
   @@index([expiresAt])
 }
 

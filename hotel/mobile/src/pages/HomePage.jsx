@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
+import { DEFAULT_APP_LOCK_MINUTES } from '@hotelos/hotel-contracts';
+import { Alert, Button, Card, Icon, Spinner } from '@hotelos/ui';
 import { getIntlLocale } from '@panel/i18n/current.js';
 import { useT } from '@panel/i18n/index.jsx';
 import { useNavText } from '@panel/i18n/useNavText.js';
 import { isPathLicensed, visibleSections } from '@panel/layout/navigation.js';
 import { useManualTaskBadge } from '@panel/lib/actors.js';
 import { api } from '@panel/lib/api.js';
+import { isAppWindow } from '@panel/lib/appWindow.js';
 import { useApprovalBadge } from '@panel/lib/approvals.js';
 import { formatPercent } from '@panel/lib/format.js';
 import { useFrontOfficeBadges } from '@panel/lib/frontOffice.js';
+import { usePasskeySupport } from '@panel/lib/passkeys.js';
 import { PERMISSIONS, useCan } from '@panel/lib/permissions.js';
 import { useHotelContext, useHotelToday } from '@panel/lib/useHotel.js';
 import { useNow } from '@panel/lib/useNow.js';
+import { EnrolPasskey } from '@panel/pages/account/PasskeyCard.jsx';
+import { usePasskeys } from '@panel/pages/account/usePasskeys.js';
 import { useAuthStore } from '@panel/store/auth.js';
-import { InstallCard, useCanInstall } from '../components/InstallCard.jsx';
+import { InstallCard, LaterButton, useCanInstall } from '../components/InstallCard.jsx';
 import { PushCard, PushProblem } from '../components/PushCard.jsx';
 import { dayTiles, greetingOf, tilesForRole } from '../lib/dayView.js';
 import { INVITE, inviteSnooze, nextInvite } from '../lib/invites.js';
@@ -63,10 +68,19 @@ function useDayTiles() {
   };
 }
 
-/** Tek davet: önce ana ekrana ekleme, sonra bildirim. */
+/** Kurulu uygulamada, telefonda yüz / parmak izi varsa ve daha açılmadıysa. */
+function useCanUnlock() {
+  const isLinked = useAuthStore((s) => Boolean(s.security?.passkey));
+  const isCandidate = usePasskeySupport() === true && !isLinked && isAppWindow();
+  return usePasskeys({ enabled: isCandidate }).data?.isAvailable === true && isCandidate;
+}
+
+/** Tek davet: önce ana ekrana ekleme, sonra bildirim, sonra yüz / parmak izi. */
 function Invite() {
+  const t = useT();
   const push = usePush();
   const canInstall = useCanInstall();
+  const canUnlock = useCanUnlock();
   const [hidden, setHidden] = useState(/** @type {string[]} */ ([]));
   const later = (invite) => () => {
     snooze.start(invite);
@@ -74,9 +88,17 @@ function Invite() {
   };
   // İzin penceresinde "Engelle" dendi: kart sessizce kaybolmasın, nereden açılacağı yazsın.
   if (push.state === PUSH.DENIED && push.turnOn.data === false) return <PushProblem state={push.state} />;
-  const invite = nextInvite({ canInstall, canPush: push.state === PUSH.OFF, isLater: (name) => hidden.includes(name) || snooze.isActive(name) });
+  const invite = nextInvite({ canInstall, canPush: push.state === PUSH.OFF, canUnlock, isLater: (name) => hidden.includes(name) || snooze.isActive(name) });
   if (invite === INVITE.INSTALL) return <InstallCard onLater={later(invite)} />;
   if (invite === INVITE.PUSH) return <PushCard push={push} onLater={later(invite)} />;
+  if (invite === INVITE.UNLOCK) {
+    return (
+      <Card title={t('mobile.unlock.inviteTitle')} description={t('mobile.unlock.inviteText')}>
+        <EnrolPasskey lockMinutes={DEFAULT_APP_LOCK_MINUTES} />
+        <LaterButton onClick={later(invite)} />
+      </Card>
+    );
+  }
   return null;
 }
 

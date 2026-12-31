@@ -1,7 +1,7 @@
 import { ROLE_LABELS, SSO_PROVIDER_LABELS } from '@hotelos/hotel-contracts';
 
-/** Girişin cümlesi: kurumsal hesap, telefondaki kod ya da yalnız şifre. */
-const loginKey = (detail) => (SSO_PROVIDER_LABELS[detail.method] ? 'loginSso' : detail.twoFactor ? 'loginTwoFactor' : 'login');
+/** Girişin cümlesi: kurumsal hesap, yüz / parmak izi, telefondaki kod ya da yalnız şifre. */
+const loginKey = (detail) => (SSO_PROVIDER_LABELS[detail.method] ? 'loginSso' : detail.method === 'PASSKEY' ? 'loginPasskey' : detail.twoFactor ? 'loginTwoFactor' : 'login');
 const FAILED_KEYS = Object.freeze({ PASSWORD: 'loginFailed', TWO_FACTOR: 'loginFailedCode', SSO: 'loginFailedSso' });
 
 /**
@@ -28,6 +28,8 @@ export function describeSecurityEvent(t, { name, person, actor, actorName, detai
       return { title: text(`passwordReset.${detail.step}`), icon: 'key', tone: 'neutral' };
     case 'security.two_factor.changed':
       return { title: text(`twoFactor.${detail.change}`), icon: 'phone', tone: ['DISABLED', 'RESET', 'RECOVERY_CODE_USED'].includes(detail.change) ? 'warning' : 'neutral' };
+    case 'security.passkey.changed':
+      return { title: text(`passkey.${detail.change}`, { device: detail.device ?? t('auth.sessions.unknownDevice') }), icon: 'phone', tone: 'neutral' };
     case 'security.policy.updated':
       return { title: text('policy', { roles: detail.twoFactorRoles.map(role).join(', ') || t('settings.events.noRole') }), icon: 'sliders', tone: 'neutral' };
     case 'security.sso.updated':

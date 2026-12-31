@@ -10,11 +10,12 @@ const memory = () => {
 const never = () => false;
 
 describe('ana ekrandaki davet', () => {
-  it('aynı anda tek davet: önce kurulum, sonra bildirim', () => {
-    assert.equal(nextInvite({ canInstall: true, canPush: true, isLater: never }), INVITE.INSTALL);
-    assert.equal(nextInvite({ canInstall: true, canPush: true, isLater: (invite) => invite === INVITE.INSTALL }), INVITE.PUSH);
-    assert.equal(nextInvite({ canInstall: false, canPush: false, isLater: never }), null);
-    assert.equal(nextInvite({ canInstall: true, canPush: true, isLater: () => true }), null);
+  it('aynı anda tek davet: önce kurulum, sonra bildirim, sonra yüz / parmak izi', () => {
+    assert.equal(nextInvite({ canInstall: true, canPush: true, canUnlock: true, isLater: never }), INVITE.INSTALL);
+    assert.equal(nextInvite({ canInstall: true, canPush: true, canUnlock: true, isLater: (invite) => invite === INVITE.INSTALL }), INVITE.PUSH);
+    assert.equal(nextInvite({ canInstall: false, canPush: true, canUnlock: true, isLater: (invite) => invite === INVITE.PUSH }), INVITE.UNLOCK);
+    assert.equal(nextInvite({ canInstall: false, canPush: false, canUnlock: false, isLater: never }), null);
+    assert.equal(nextInvite({ canInstall: true, canPush: true, canUnlock: true, isLater: () => true }), null);
   });
   it('"Sonra" iki hafta sürer, iki davet birbirini susturmaz', () => {
     const snooze = inviteSnooze(memory());

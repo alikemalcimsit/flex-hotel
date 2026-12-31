@@ -22,12 +22,13 @@ import { prisma } from '../../db.js';
 import { UnauthorizedError } from '../../lib/errors.js';
 import { resolveJwtSecret } from '../../lib/http-security.js';
 import { requireAuth } from '../../lib/permissions.js';
-import { TWO_FACTOR_SETUP_LIMIT, requireRecentAuth } from '../../lib/sessions.js';
+import { ACCESS_TOKEN_MINUTES, TWO_FACTOR_SETUP_LIMIT, requireRecentAuth } from '../../lib/sessions.js';
 import { getLicense, licenseSummary } from '../licensing/service.js';
 import { resolveEffectivePermissions } from '../roles/service.js';
 import * as sessions from '../security/sessions.js';
 import { ssoTrusted } from '../security/sso-settings.js';
 import * as twoFactor from '../security/two-factor.js';
+import { passkeyRoutes } from './passkey-routes.js';
 import * as passwordReset from './password-reset.js';
 import * as service from './service.js';
 import { configuredProviders, startFlow } from './sso-providers.js';
@@ -36,7 +37,7 @@ import { completeSso } from './sso.js';
 /**
  * Kimlik doğrulama route'ları (modül 2; otel geçişi modül 63; oturumlar ve iki adımlı giriş modül 71).
  *
- * `/login`, `/login/two-factor`, `/sso/*`, `/password-reset*`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
+ * `/login`, `/login/two-factor`, `/login/passkey`, `/passkeys/challenge`, `/unlock`, `/sso/*`, `/password-reset*`, `/refresh` ve `/logout` **herkese açık** (erişim token'ı
  * yok ya da süresi dolmuş) — bu yüzden `withHotelContext`/`requirePermission` yok. IP başına
  * hız sınırı uygulanır; tek hesaba yönelen deneme ayrıca hesap başına artan beklemeyle
  * yavaşlar (`lib/login-throttle.js`). Ötekiler geçerli bir erişim token'ı ister.
@@ -53,8 +54,7 @@ import { completeSso } from './sso.js';
  * @param {import('fastify').FastifyInstance} app
  */
 
-/** Erişim token'ı ömrü. Kısa: iptal (pasife alma, rol değişimi) çabuk etkili olsun. */
-const ACCESS_TOKEN_TTL = '15m';
+const ACCESS_TOKEN_TTL = `${ACCESS_TOKEN_MINUTES}m`;
 
 /**
  * Girişe özel sıkı hız sınırı (global sınır cömerttir; burada IP başına dar). Vardiya başında aynı ağdan onlarca kişi girer;
@@ -104,7 +104,7 @@ export async function authRoutes(app) {
 
   /**
    * Giriş / yenileme / geçiş sonrası panelin ihtiyaç duyduğu her şey.
-   * @param {{ user: import('@prisma/client').User, hotelId: string, role: string, sessionId: string, token: string, twoFactor: ReturnType<typeof import('@hotelos/hotel-contracts').twoFactorState> }} session
+   * @param {{ user: import('@prisma/client').User, hotelId: string, role: string, sessionId: string, token: string, twoFactor: ReturnType<typeof import('@hotelos/hotel-contracts').twoFactorState>, passkey: { id: string, credentialId: string } | null, lockMinutes: number | null }} session
    */
   async function buildSession(session) {
     const { user, hotelId, role, twoFactor: state } = session;
@@ -122,7 +122,8 @@ export async function authRoutes(app) {
       hotelCount,
       modules: license.modules,
       license: licenseSummary(license),
-      security: { sessionId: session.sessionId, twoFactor: state },
+      // `passkey`: bu cihazın yüz / parmak izi kaydı, `lockMinutes`: uygulama kilidi (modül 73).
+      security: { sessionId: session.sessionId, twoFactor: state, passkey: session.passkey, lockMinutes: session.passkey ? session.lockMinutes : null },
       accessToken: signAccessToken(session),
       refreshToken: session.token,
     };
@@ -154,7 +155,7 @@ export async function authRoutes(app) {
       throw new UnauthorizedError('Giriş süresi doldu; şifrenizi yeniden girin');
     }
     const user = await service.authenticateSecondFactor(challenge, request.body.code, request.log);
-    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), challenge.sso ?? null)) };
+    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), { ssoProvider: challenge.sso ?? null })) };
   });
 
   /* ─────────────── Kurumsal hesapla giriş (modül 71) ─────────────── */
@@ -178,8 +179,11 @@ export async function authRoutes(app) {
     if (flow.state !== request.body.state) throw new UnauthorizedError('Giriş tamamlanamadı. Giriş ekranından yeniden deneyin.');
     const user = await completeSso(flow, request.body.code, request.log);
     if ((await twoFactor.twoFactorEnabled(user.id)) && !(await ssoTrusted(prisma, user, flow.provider))) return { success: true, data: challengeFor(user, flow.provider) };
-    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), flow.provider)) };
+    return { success: true, data: await buildSession(await service.openLoginSession(user, service.clientOf(request), { ssoProvider: flow.provider })) };
   });
+
+  // Yüz / parmak izi ve uygulama kilidi (modül 73).
+  await passkeyRoutes(app, { buildSession, noStore, limit: REFRESH_RATE_LIMIT });
 
   /* ─────────────── Şifremi unuttum (modül 71) ─────────────── */
 

@@ -7,7 +7,7 @@ import { describeSecurityEvent } from './securityEvents.js';
 
 /** Her olay adının üretebileceği bütün ayrıntılar. */
 const DETAILS = {
-  'security.login.succeeded': [{ twoFactor: true }, { twoFactor: false }, { twoFactor: false, method: 'PASSWORD' }, { twoFactor: true, method: 'GOOGLE' }],
+  'security.login.succeeded': [{ twoFactor: true }, { twoFactor: false }, { twoFactor: false, method: 'PASSWORD' }, { twoFactor: true, method: 'GOOGLE' }, { twoFactor: false, method: 'PASSKEY' }],
   'security.login.failed': [
     { step: 'PASSWORD', failures: 2, locked: false },
     { step: 'TWO_FACTOR', failures: 2, locked: false },
@@ -17,6 +17,7 @@ const DETAILS = {
   'security.session.revoked': ['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET', 'TOKEN_REUSE'].map((reason) => ({ reason, sessions: 2 })),
   'security.password.reset': [{ step: 'REQUESTED' }, { step: 'COMPLETED' }],
   'security.two_factor.changed': ['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED'].map((change) => ({ change })),
+  'security.passkey.changed': [{ change: 'ADDED', device: 'Safari · iPhone' }, { change: 'REMOVED', device: null }],
   'security.policy.updated': [{ twoFactorRoles: ['ADMIN', 'MANAGER'] }, { twoFactorRoles: [] }],
   'security.sso.updated': [{ providers: ['GOOGLE', 'MICROSOFT'], trusted: true }, { providers: ['GOOGLE'], trusted: false }, { providers: [], trusted: false }],
   'security.permission.changed': PERMISSION_CHANGES.map((change) => ({ change, role: 'MANAGER', previousRole: 'FRONT_DESK' })),

@@ -6,6 +6,7 @@ import { tNow } from '../i18n/translate.js';
 export const securityKeys = Object.freeze({
   own: ['auth', 'security'],
   ownSessions: ['auth', 'sessions'],
+  passkeys: ['auth', 'passkeys'],
   policy: ['security', 'policy'],
   sso: ['security', 'sso'],
   events: ['security', 'events'],

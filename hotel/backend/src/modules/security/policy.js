@@ -58,19 +58,20 @@ export async function rulesFor(client, user) {
  * başlar; zorunluluk kalkarsa süre silinir (yeniden gelirse baştan işler).
  *
  * Kurumsal hesapla açılan oturumda otel o hesabın doğrulamasını yeterli sayıyorsa kurulum istenmez. Kişinin süresine dokunulmaz:
- * yoksa bir kurumsal bir şifreli girerek süre sonsuza kadar uzatılırdı.
+ * yoksa bir kurumsal bir şifreli girerek süre sonsuza kadar uzatılırdı. Yüz / parmak izine bağlı oturum da böyledir (modül 73):
+ * cihaz kişiyi doğrulamadan imza atmaz, yani hem telefon hem sahibi oradadır. Şifreyle girişte zorunluluk sürer.
  *
  * @param {any} client
  * @param {{ id: string, hotelId: string, role: string, twoFactorGraceUntil: Date | null }} user
- * @param {{ now?: Date, ssoProvider?: 'GOOGLE' | 'MICROSOFT' | null }} [session]
+ * @param {{ now?: Date, ssoProvider?: 'GOOGLE' | 'MICROSOFT' | null, hasPasskey?: boolean }} [session]
  */
-export async function evaluateTwoFactor(client, user, { now = new Date(), ssoProvider = null } = {}) {
+export async function evaluateTwoFactor(client, user, { now = new Date(), ssoProvider = null, hasPasskey = false } = {}) {
   const [{ required, graceDays }, record] = await Promise.all([
     rulesFor(client, user),
     client.userTwoFactor.findUnique({ where: { userId: user.id }, select: { enabledAt: true } }),
   ]);
   const enabled = Boolean(record?.enabledAt);
-  if (ssoProvider && (await ssoTrusted(client, user, ssoProvider))) return twoFactorState({ enabled, required: false, graceUntil: null }, now);
+  if (hasPasskey || (ssoProvider && (await ssoTrusted(client, user, ssoProvider)))) return twoFactorState({ enabled, required: false, graceUntil: null }, now);
   let graceUntil = user.twoFactorGraceUntil;
   if (required && !enabled && !graceUntil) graceUntil = new Date(now.getTime() + graceDays * DAY_MS);
   if (!required) graceUntil = null;

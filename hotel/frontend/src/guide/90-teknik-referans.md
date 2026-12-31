@@ -913,7 +913,7 @@ Misafire yazılan cevapları WhatsApp Cloud API ile gönderir, teslim durumunu m
 
 ## Olay kataloğu
 
-Sistem 255 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
+Sistem 256 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar bunları dinler. Açıklamalar kataloğun kendi yorumlarından alınmıştır (boşsa olayın adı yeterince anlatıyor demektir).
 
 ### accounting.*
 
@@ -1429,7 +1429,8 @@ Sistem 255 tür olay yayınlar. Olay = "şu oldu" kaydı; aktörler ve ekranlar 
 | `security.login.failed` | Giriş güvenliği (modül 71). Gövdelerde e-posta, IP ya da kod yok: yalnız kimlik ve sebep. Var olmayan hesaba yapılan deneme olay üretmez (otel bilinmez); hesap kilidi yine işler. |
 | `security.session.revoked` |  |
 | `security.two_factor.changed` |  |
-| `security.password.reset` | `SSO`: doğru e-posta, ama daha önce eşleşenden başka bir Google / Microsoft hesabı. */ step: z.enum(['PASSWORD', 'TWO_FACTOR', 'SSO']), failures: z.number().int().positive(), locked: z.boolean(), }), 'security.session.revoked': hotelScoped.extend({ userId: z.string().uuid(), sessionIds: z.array(z.string().uuid()).min(1), reason: z.enum(['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET', 'TOKEN_REUSE']), }), 'security.two_factor.changed': hotelScoped.extend({ userId: z.string().uuid(), change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']), }), /** Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
+| `security.passkey.changed` | `SSO`: doğru e-posta, ama daha önce eşleşenden başka bir Google / Microsoft hesabı. */ step: z.enum(['PASSWORD', 'TWO_FACTOR', 'SSO']), failures: z.number().int().positive(), locked: z.boolean(), }), 'security.session.revoked': hotelScoped.extend({ userId: z.string().uuid(), sessionIds: z.array(z.string().uuid()).min(1), reason: z.enum(['USER', 'ADMIN', 'PASSWORD_CHANGED', 'DEACTIVATED', 'TWO_FACTOR_RESET', 'TOKEN_REUSE']), }), 'security.two_factor.changed': hotelScoped.extend({ userId: z.string().uuid(), change: z.enum(['ENABLED', 'REPLACED', 'DISABLED', 'RESET', 'CODES_REGENERATED', 'RECOVERY_CODE_USED']), }), /** Yüz / parmak iziyle giriş (modül 73): cihaz eklendi ya da kaldırıldı. |
+| `security.password.reset` | Şifremi unuttum: bağlantı gönderildi (REQUESTED), kişi yeni şifresini yazdı (COMPLETED). |
 | `security.policy.updated` |  |
 | `security.sso.updated` | Kurumsal girişte açık yöntemler; `trusted`: telefondaki kod ayrıca sorulmuyor. |
 | `security.login.succeeded` | Panele giriş. Cihaz ve IP olayda değil oturum kaydındadır (90 gün sonra silinir). |
@@ -1942,14 +1943,16 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 357 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 359 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
 | `Hotel` | 36 |  |
 | `User` | 14 | `hotelId` + `role`: ANA otel ve oradaki rol (giriş ana otele açılır). Başka otellere erişim `UserHotel`'de (modül 63). |
 | `RefreshToken` | 9 |  |
-| `UserSession` | 13 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
+| `UserSession` | 15 | Açık oturum (modül 71): bir girişten çıkışa kadar tek satır. Erişim token'ı kimliğini (`sid`) taşır; kapatılınca token'ın süresi beklenmez, istek hemen 401 alır. |
+| `UserPasskey` | 9 | Yüz / parmak iziyle giriş (WebAuthn, modül 73). Yüz ve parmak izi cihazdan çıkmaz; burada yalnız açık anahtar durur. |
+| `PasskeyChallengeUse` | 2 | Kullanılmış doğrulama soruları: aynı imza ikinci kez geçmesin. Süresi dolan satır silinir. |
 | `HotelSso` | 8 | Otelin kurumsal giriş ayarı (modül 71). Microsoft için şirketin alan adından bulunan kurum kimliği saklanır: başka bir kurumun yöneticisi aynı e-postayı kendi hesabına yazıp giremesin. |
 | `UserSsoIdentity` | 7 | Kişinin ilk girişte eşleşen kurumsal hesabı. `subject` sağlayıcının değişmeyen kimliğidir: işten ayrılanın e-postası sonradan başkasına verilirse yeni kişi eski hesaba giremez. |
 | `UserTwoFactor` | 8 | İki adımlı giriş (modül 71). Sırlar `SETTINGS_SECRET_KEY` ile şifreli; `pendingSecret` kurulum onaylanınca asıl sırrın yerine geçer. |
@@ -2382,7 +2385,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
 | 71 | Güvenlik ve kimlik | arkadaşın | kısmi (16/17) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
-| 73 | Mobil temel | arkadaşın | kısmi (3/7) |
+| 73 | Mobil temel | arkadaşın | kısmi (4/7) |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |
 | 75 | Patron uygulaması | arkadaşın | planlı |
 | 76 | Personel mobil uygulaması | Ali Kemal | planlı |

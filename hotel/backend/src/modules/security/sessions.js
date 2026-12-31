@@ -20,7 +20,7 @@ export async function listSessions(userId, currentSessionId = null) {
       where,
       orderBy: [{ lastSeenAt: 'desc' }, { id: 'asc' }],
       take: SESSION_LIST_LIMIT,
-      select: { id: true, ip: true, userAgent: true, createdAt: true, lastSeenAt: true, ssoProvider: true, hotel: { select: { name: true } }, pushSubscription: { select: { id: true } } },
+      select: { id: true, ip: true, userAgent: true, createdAt: true, lastSeenAt: true, ssoProvider: true, passkeyId: true, hotel: { select: { name: true } }, pushSubscription: { select: { id: true } } },
     }),
     prisma.userSession.count({ where }),
   ]);
@@ -32,6 +32,7 @@ export async function listSessions(userId, currentSessionId = null) {
     ssoProvider: row.ssoProvider,
     // Uyarılar bu cihazın kendisine de geliyor mu (modül 73).
     hasPush: row.pushSubscription !== null,
+    hasPasskey: row.passkeyId !== null,
     createdAt: row.createdAt.toISOString(),
     lastSeenAt: row.lastSeenAt.toISOString(),
     isCurrent: row.id === currentSessionId,

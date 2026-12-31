@@ -1,9 +1,9 @@
 /**
- * Ana ekrandaki davetler (modül 73): "ana ekrana ekle" ve "bildirimleri aç". Aynı anda yalnız biri görünür, "Sonra" denince bir süre
- * susar: her açılışta otelin sayılarının önüne geçmesinler. Ayarlar sayfasında ikisi de hep durur.
+ * Ana ekrandaki davetler (modül 73): "ana ekrana ekle", "bildirimleri aç" ve "yüzle / parmak iziyle aç". Aynı anda yalnız biri görünür,
+ * "Sonra" denince bir süre susar: her açılışta otelin sayılarının önüne geçmesinler. Ayarlar sayfasında hepsi hep durur.
  */
 
-export const INVITE = Object.freeze({ INSTALL: 'INSTALL', PUSH: 'PUSH' });
+export const INVITE = Object.freeze({ INSTALL: 'INSTALL', PUSH: 'PUSH', UNLOCK: 'UNLOCK' });
 const SNOOZE_MS = 14 * 24 * 60 * 60_000;
 const keyOf = (invite) => `hotelos.mobile.later.${invite}`;
 
@@ -29,9 +29,10 @@ export const inviteSnooze = (storage) => ({
   },
 });
 
-/** Sırada hangi davet var? @param {{ canInstall: boolean, canPush: boolean, isLater: (invite: string) => boolean }} input */
-export function nextInvite({ canInstall, canPush, isLater }) {
+/** Sırada hangi davet var? @param {{ canInstall: boolean, canPush: boolean, canUnlock: boolean, isLater: (invite: string) => boolean }} input */
+export function nextInvite({ canInstall, canPush, canUnlock, isLater }) {
   if (canInstall && !isLater(INVITE.INSTALL)) return INVITE.INSTALL;
   if (canPush && !isLater(INVITE.PUSH)) return INVITE.PUSH;
+  if (canUnlock && !isLater(INVITE.UNLOCK)) return INVITE.UNLOCK;
   return null;
 }
