@@ -1,4 +1,5 @@
 import {
+  OFFLINE_ACTION,
   assignHousekeepingTasksSchema,
   cancelHousekeepingTaskSchema,
   completeHousekeepingTaskSchema,
@@ -79,11 +80,11 @@ export async function housekeepingRoutes(app) {
     }),
   );
 
-  /* ── Görevli işlemleri (mobil: Başladım / Bitti / Sorun var) ── */
+  /* ── Görevli işlemleri (mobil: Başladım / Bitti / Sorun var; internetsiz de yapılır) ── */
 
   app.patch(
     '/tasks/:id/start',
-    { ...operate, schema: { params: idParamSchema, body: startHousekeepingTaskSchema } },
+    { ...operate, config: { offline: OFFLINE_ACTION.HOUSEKEEPING_START }, schema: { params: idParamSchema, body: startHousekeepingTaskSchema } },
     async (request) => ({
       success: true,
       data: await service.startTask(request.hotelId, request.params.id, request.body),
@@ -92,7 +93,7 @@ export async function housekeepingRoutes(app) {
 
   app.patch(
     '/tasks/:id/complete',
-    { ...operate, schema: { params: idParamSchema, body: completeHousekeepingTaskSchema } },
+    { ...operate, config: { offline: OFFLINE_ACTION.HOUSEKEEPING_COMPLETE }, schema: { params: idParamSchema, body: completeHousekeepingTaskSchema } },
     async (request) => ({
       success: true,
       data: await service.completeTask(request.hotelId, request.params.id, request.body),
@@ -101,7 +102,7 @@ export async function housekeepingRoutes(app) {
 
   app.patch(
     '/tasks/:id/issue',
-    { ...operate, schema: { params: idParamSchema, body: reportHousekeepingIssueSchema } },
+    { ...operate, config: { offline: OFFLINE_ACTION.HOUSEKEEPING_ISSUE }, schema: { params: idParamSchema, body: reportHousekeepingIssueSchema } },
     async (request) => ({
       success: true,
       data: await service.reportIssue(request.hotelId, request.params.id, request.body),

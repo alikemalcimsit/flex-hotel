@@ -115,6 +115,22 @@ export async function signWithPasskey({ challenge, rpId }, credentialIds) {
   };
 }
 
+const RANDOM_BYTES = 32;
+/** İmzalı bilginin bayrak baytı ve "kişi doğrulandı" biti (WebAuthn §6.1). */
+const FLAGS_BYTE = 32;
+const USER_VERIFIED = 0x04;
+
+/**
+ * Bağlantı yokken: telefon kişiyi yüzünden ya da parmak izinden tanıdı mı? İmzayı denetleyecek sunucu yoktur, yalnız bu cihazdaki
+ * kilit açılır; bağlantı gelince sunucu kendi kilidini ayrıca uygular.
+ * @param {string} credentialId
+ */
+export async function proveOnDevice(credentialId) {
+  const challenge = toText(crypto.getRandomValues(new Uint8Array(RANDOM_BYTES)));
+  const { authenticatorData } = await signWithPasskey({ challenge, rpId: window.location.hostname }, [credentialId]);
+  if (!(toBytes(authenticatorData)[FLAGS_BYTE] & USER_VERIFIED)) throw new DOMException('Kişi doğrulanmadı', 'NotAllowedError');
+}
+
 export const askChallenge = () => apiPost('/auth/passkeys/challenge', {});
 
 /**

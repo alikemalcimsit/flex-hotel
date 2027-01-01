@@ -1,6 +1,7 @@
 /** Telefon uygulaması (modül 73). Anahtarlar `mobile.` ile başlar. */
 export default Object.freeze({
-  'mobile.offline': 'İnternet bağlantısı yok. Ekrandaki bilgiler güncel olmayabilir.',
+  'mobile.offline': 'İnternet yok. Son kaydedilen bilgileri görüyorsunuz.',
+  'mobile.needsInternet': 'Bu ekran için internet gerekiyor.',
   'mobile.update': 'Yeni sürüm hazır. Geçmek için dokunun.',
   'mobile.later': 'Sonra',
   'mobile.tabs.label': 'Uygulama menüsü',
@@ -14,6 +15,7 @@ export default Object.freeze({
   'mobile.home.greeting.day': 'İyi günler, {name}',
   'mobile.home.greeting.evening': 'İyi akşamlar, {name}',
   'mobile.home.day': 'Otelde şu an',
+  'mobile.home.dayAsOf': 'Otelde {time} itibarıyla',
   'mobile.home.shortcuts': 'Kısayollar',
   'mobile.home.loadFailed': 'Bazı sayılar yüklenemedi',
   'mobile.home.tile.occupancy': 'Bu gece doluluk',
@@ -84,6 +86,9 @@ export default Object.freeze({
   'mobile.alert.opening': 'Uyarı açılıyor…',
   'mobile.alert.failed': 'Uyarı açılamadı',
   'mobile.alert.all': 'Bütün uyarılar',
+  'mobile.alert.screen': 'İlgili ekranı aç',
+
+  'mobile.tasks.title': 'Görevlerim',
 
   'mobile.menu.title': 'Menü',
   'mobile.menu.search': 'Ekran ara',

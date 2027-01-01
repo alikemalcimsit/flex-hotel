@@ -360,7 +360,7 @@ Mobil temel (73) yeni: patron ve personel uygulamaları aynı anda iki hatta yap
 | 69 | İlk kaynak sistem(ler) ve onların dışa aktarım biçimi (örnek dosya gerekir) |
 | 70 | Barındırma ve yedek hedefi (bölge, nesne depolama), hedef RPO/RTO, bütçe |
 | 71 | SSO sağlayıcıları; 2FA'nın zorunlu olduğu roller; sızma testi firması |
-| 73 | PWA yeterli mi, mağaza (Capacitor) gerekli mi |
+| 73 | PWA yeterli mi, mağaza (Capacitor) gerekli mi → **PWA yeterli** (31 Aralık 2026); kapı kartı (NFC / Bluetooth) istenirse yeniden bakılır |
 | 74 | İlk ÖKC markası; e-Adisyon kapsamı (mali müşavir görüşü) |
 | 77 | Akademi kurulumunun barındırılması; sertifika seviyeleri ve adları; üniversite iş birliği metni |
 | 82 | Uçuş verisi sağlayıcısı |

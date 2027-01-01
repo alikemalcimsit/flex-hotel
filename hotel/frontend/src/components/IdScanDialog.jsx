@@ -8,6 +8,7 @@ import { formatDate } from '../lib/format.js';
 import { COUNTRY_OPTIONS } from '../lib/front-desk.js';
 import { applyScan, compareScan } from '../lib/idScan.js';
 import { readMrzFromImage } from '../lib/mrzReader.js';
+import { useCamera } from '../lib/useCamera.js';
 import { Modal } from './Modal.jsx';
 
 const countryName = (code) => COUNTRY_OPTIONS.find((option) => option.value === code)?.label ?? code;
@@ -301,6 +302,8 @@ function Item({ label, children }) {
   );
 }
 
+const CAMERA_MESSAGE_KEYS = Object.freeze({ unsupported: 'components.idScan.cameraUnsupported', denied: 'components.idScan.cameraDenied', failed: 'components.idScan.cameraFailed' });
+
 /**
  * Canlı kamera: arka kamera, belge çerçevesi, "Çek". Kamera yoksa ya da izin verilmezse dosya seçimine yönlendirir.
  * Kapanınca kamera bırakılır.
@@ -308,40 +311,8 @@ function Item({ label, children }) {
  */
 function CameraCapture({ onCapture }) {
   const t = useT();
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const [state, setState] = useState('idle');
-  const [message, setMessage] = useState(null);
-
-  useEffect(() => () => stop(), []);
-
-  function stop() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  }
-
-  async function start() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setState('unavailable');
-      setMessage(t('components.idScan.cameraUnsupported'));
-      return;
-    }
-    setState('starting');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-      streamRef.current = stream;
-      setState('live');
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      });
-    } catch (cause) {
-      setState('unavailable');
-      setMessage(cause?.name === 'NotAllowedError' ? t('components.idScan.cameraDenied') : t('components.idScan.cameraFailed'));
-    }
-  }
+  const { videoRef, status, start, stop } = useCamera();
+  const message = CAMERA_MESSAGE_KEYS[status] ? t(CAMERA_MESSAGE_KEYS[status]) : null;
 
   function capture() {
     const video = videoRef.current;
@@ -355,7 +326,6 @@ function CameraCapture({ onCapture }) {
         canvas.width = 0;
         canvas.height = 0;
         stop();
-        setState('idle');
         if (blob) onCapture(blob);
       },
       'image/jpeg',
@@ -363,7 +333,7 @@ function CameraCapture({ onCapture }) {
     );
   }
 
-  if (state === 'live' || state === 'starting') {
+  if (status === 'live' || status === 'starting') {
     return (
       <div className="flex flex-col gap-2">
         <div className="relative overflow-hidden rounded-panel bg-black">
@@ -376,9 +346,9 @@ function CameraCapture({ onCapture }) {
             </span>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button icon="camera" onClick={capture} disabled={state !== 'live'}>{t('components.idScan.capture')}</Button>
-          <Button variant="outline" onClick={() => { stop(); setState('idle'); }}>{t('components.idScan.closeCamera')}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button icon="camera" onClick={capture} disabled={status !== 'live'}>{t('components.idScan.capture')}</Button>
+          <Button variant="outline" onClick={stop}>{t('components.idScan.closeCamera')}</Button>
         </div>
       </div>
     );

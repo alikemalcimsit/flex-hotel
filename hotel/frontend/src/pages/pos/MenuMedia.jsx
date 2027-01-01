@@ -10,7 +10,8 @@ import {
 import { Alert, Button, Card, Icon, Select, Spinner } from "@hotelos/ui";
 import { useT } from "../../i18n/index.jsx";
 import { apiDelete, apiPost } from "../../lib/api.js";
-import { preparePhoto, useProtectedImage } from "../../lib/lost-items.js";
+import { useProtectedImage } from "../../lib/lost-items.js";
+import { preparePhoto } from "../../lib/photo.js";
 import { posKeys, usePosOutlets } from "../../lib/pos.js";
 import { escapeHtml, printHtml } from "../../lib/posPrint.js";
 import { qrSvg } from "../../lib/qr.js";

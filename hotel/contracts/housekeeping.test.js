@@ -34,6 +34,8 @@ describe('görev durum geçişleri', () => {
   it('kapanmış görev değişmez', () => {
     assert.match(housekeepingTaskTransitionError('DONE', 'IN_PROGRESS'), /değiştirilemez/);
     assert.match(housekeepingTaskTransitionError('CANCELLED', 'DONE'), /değiştirilemez/);
+    assert.match(housekeepingTaskTransitionError('DONE', 'DONE'), /değiştirilemez/);
+    assert.match(housekeepingTaskTransitionError('CANCELLED', 'CANCELLED'), /değiştirilemez/);
   });
 
   it('bilinmeyen durum reddedilir', () => {

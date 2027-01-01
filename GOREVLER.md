@@ -5039,12 +5039,12 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 - [x] `hotel/mobile`: ayrı küçük React (Vite) uygulaması, PWA (manifest, service worker), `@hotelos/ui` ve `@hotelos/hotel-contracts`'ı paylaşır; rol bazlı açılış ekranı (OWNER → patron, HOUSEKEEPING → kat, FNB → garson…)
 - [x] Anlık bildirim: Web Push (VAPID; iOS ana ekran uygulaması dahil); `PushSubscription` (kullanıcı, cihaz, son görülme); notification-worker'a `PUSH` kanalı; zil haberleri (StaffAlert) kullanıcı tercihine göre push'a da; sessiz saatler
 - [x] Biyometrik açılış: WebAuthn cihaz kaydı + süreli yenileme anahtarı (71'in 2FA'sını karşılar)
-- [ ] Çevrimdışı: okuma önbelleği (sürüm etiketiyle), yazma kuyruğu `requestId` ile; bağlantı gelince sırayla gönderim, 409 çakışması kullanıcıya gösterilir; para işlemi (ödeme, iade) çevrimdışı yapılamaz
-- [ ] Ortak bileşenler: kamera / QR / barkod okuyucu, fotoğraf yükleme (sıkıştırılmış), imza alanı
+- [x] Çevrimdışı: okuma önbelleği (sürüm etiketiyle), yazma kuyruğu `requestId` ile; bağlantı gelince sırayla gönderim, 409 çakışması kullanıcıya gösterilir; para işlemi (ödeme, iade) çevrimdışı yapılamaz
+- [x] Ortak bileşenler: kamera / QR / barkod okuyucu, fotoğraf yükleme (sıkıştırılmış), imza alanı
 - [x] Ekran: Cihazlarım, bildirim tercihleri
-- [ ] Mağaza: PWA yeterli değilse aynı kodla Capacitor sarmalayıcı (karar noktası)
+- [x] Mağaza: PWA yeterli değilse aynı kodla Capacitor sarmalayıcı (karar noktası) — **şimdilik gerek yok:** bildirim, yüzle açılış, kamera ve internetsiz çalışma PWA'da var. Bluetooth / NFC kapı kartı ya da arka planda konum istenirse yeniden bakılır.
 
-> **📌 Modül 73, 1. parça — telefon uygulaması ve anlık bildirim (29 Aralık 2026, Ahmet).** Kalan: 3) çevrimdışı okuma + yazma kuyruğu ve ortak parçalar (kamera / QR, fotoğraf, imza).
+> **📌 Modül 73, 1. parça — telefon uygulaması ve anlık bildirim (29 Aralık 2026, Ahmet).**
 >
 > - **Uygulama** (`hotel/mobile`): panelle aynı alan adında `/mobil`; oturum ortaktır. Kendi ekranları (ana sayfa, uyarılar, menü, ayarlar) küçüktür, iş ekranları panelin kendisidir; manifest'in kapsamı bu yüzden `/`. **76 ve 75** kendi ekranlarını buraya ekler: sayfa `mobile/src/pages`, kısayol `mobile/src/lib/shortcuts.js`, metin `frontend/src/i18n/*/mobile.js`. Panelden alınan parça küçük sözlükte olmayan metin kullanırsa derleme durur.
 > - **Bildirim** (`backend/src/modules/push`): zile düşen her `StaffAlert` için ek iş gerekmez; `raiseStaffAlert` çağıran modülün uyarısı telefona da gider. Kime: zilin kuralı. Ne kadarı: kişinin tercihi (`rules.js`).
@@ -5061,7 +5061,17 @@ veri envanterine (71) saklama süresiyle; 5 sn'den uzun iş uzun iş çerçevesi
 > - **Kilit:** süre telefonda ölçülür (`frontend/src/store/appLock.js`), sunucu da kilitli oturumu yenilemez (423 `SESSION_LOCKED`; son yenilemeden bu yana 15 + kilit süresi + 1 dakika). Açmak `/auth/unlock`: imza ya da şifre. Yeni bir istemci (ör. 76'nın ekranları) ek iş yapmaz, kapı `LockGate`'tir.
 > - **71'in kuralları:** bu yolla açılan oturum iki adımlı girişi karşılar; hassas işlemde şifre yerine imza istenir (`/auth/reauthenticate/passkey`).
 > - **Alan adına bağlıdır:** anahtar `PANEL_URL`'in alan adında geçer. **Panelin adresi değişirse** herkes cihazını yeniden ekler. Canlıda `PANEL_URL` yoksa özellik kapalıdır.
-> - Sanal parmak izi okuyuculu gerçek Chrome'da uçtan uca denendi; **gerçek iPhone ve Android'de canlıya çıkınca denenecek.**
+> - Sanal parmak izi okuyuculu gerçek Chrome'da uçtan uca denendi; 31 Aralık'ta gerçek iPhone'da da çalıştı; gerçek Android telefonda henüz denenmedi.
+
+> **📌 Modül 73, 3. parça — internetsiz çalışma ve ortak parçalar (31 Aralık 2026, Ahmet).** 73 bitti; **76 başlayabilir.**
+>
+> - **İnternetsiz iş ekleme (76 için):** üç yer. 1) ad: `contracts/offline.js` `OFFLINE_ACTION`; 2) sunucu: uca `config: { offline: OFFLINE_ACTION.X }`, serviste yazımı `applyOnce(tx, iş, kayıt)` ile sar, şimdiki zaman yerine `workTime()` kullan (`lib/offline-request.js`); 3) telefon: `lib/offline/actions.js`'e adres, ekranda `apiPatch` yerine `doWork(OFFLINE_ACTION.X, { entityId, title, body })`. Etiket `components.work.action.<ad>`. Sıra, tekrar gönderim, çakışma sorusu ve şerit hazırdır. **Para işlemi eklenmez** (sınama durdurur).
+> - **Bir kez yapılır:** her işin telefonda verilen numarası `OfflineRequest`'e aynı işlemde yazılır; yanıt yolda kaybolursa ikinci gönderim ilk yanıtı alır. Aynı kaydın işleri sırayla gider; öndeki takılırsa arkadaki bekler, başka kaydınki beklemez.
+> - **Çakışma:** kayıt başkası tarafından değiştiyse (409) kişiye sorulur, üstüne yazılmaz. 72 saatten eski iş de sorulur. Kişinin bilemeyeceği durumu sunucu durdurur: temizlikten sonra misafir çıktıysa geç gelen "Bitti" kabul edilmez (`lateWorkTime()` + `roomSoiledSince`). 76'da minibar ve sayım için de aynı soruyu sor: iş beklerken ne değişmiş olabilir?
+> - **Okuma:** telefonda yalnız ana sayfanın sayıları, uyarılar ve Görevlerim saklanır (`mobile/src/lib/seenCache.js` `KEPT`); şifreli, kişiye ve sürüme bağlı, 24 saat. Misafir listesi ve folyo bilerek saklanmaz; 76 kendi listesini buraya ekler.
+> - **Ortak parçalar:** `components/CodeScanner.jsx` (kare kod + barkod; Android'in kendi okuyucusu, iPhone ve Windows'ta `zxing-wasm`, yalnız kamera açılınca iner), `lib/useCamera.js`, `components/PhotoPicker.jsx`, `@hotelos/ui` `SignaturePad` ve `preparePhoto`. Eski dört kopya kaldırıldı.
+> - **Yolda bulunan eski hatalar:** bitmiş kat görevi ikinci kez bitirilip saati değişebiliyordu. Bağlantı yokken basılan bir kayıt (tahsilat dahil) bağlantı gelince kendiliğinden gidebiliyordu; artık hemen "olmadı" der. Teknik servis ve misafir kartında kayıt hatası ekranı çökertiyordu.
+> - Gerçek Chrome'da uçtan uca denendi (uçak kipi, internetsiz Wi-Fi, sahte kamera). **Gerçek iPhone ve Android'de canlıya çıkınca denenecek.**
 
 ### 74. Yazarkasa (ÖKC) ve e-Adisyon — Ali Kemal
 **Gün sonu:** Restorana dışarıdan gelen müşterinin hesabı kapanınca yeni nesil yazarkasadan mali fiş çıkıyor (ya da e-Arşiv kesiliyor); oda hesabına aktarılan adisyonda fiş çıkmıyor (belge folyodan, 49'dan); gün sonu Z raporu vardiya kasasıyla mutabık; fiş iptali yalnız onayla.

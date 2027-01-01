@@ -13,6 +13,10 @@ describe('ana ekran kısayolları', () => {
       assert.ok(paths.length >= 4, `${role}: ${paths.join(', ')}`);
     }
   });
+  it('kat görevlisinin ilk kısayolu kendi görevleri', () => {
+    const sections = visibleSections('HOUSEKEEPING', defaultPermissionsForRole('HOUSEKEEPING'), 'HOTEL', null);
+    assert.deepEqual(shortcutsFor('HOUSEKEEPING', sections).slice(0, 2).map((item) => item.to), ['/kat-hizmetleri/gorevlerim', '/kat-hizmetleri']);
+  });
   it('menüsünde olmayan ekran kısayol olmaz', () => {
     const sections = [{ items: [{ to: '/kilavuz', label: 'Kılavuz', icon: 'bookOpen' }] }];
     assert.deepEqual(shortcutsFor('ADMIN', sections).map((item) => item.to), ['/kilavuz']);

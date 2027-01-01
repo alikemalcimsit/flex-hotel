@@ -1,16 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { isConnected, useConnection } from './connection.js';
 
-/** Tarayıcının bağlantı durumu (`online` / `offline` olayları). */
-export function useOnlineStatus() {
-  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
-  useEffect(() => {
-    const update = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return isOnline;
+function subscribe(onChange) {
+  const stop = useConnection.subscribe(onChange);
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    stop();
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
 }
+
+/** Bağlantı var mı: telefon / bilgisayar ağda ve sunucu cevap veriyor. */
+export const useOnlineStatus = () => useSyncExternalStore(subscribe, isConnected, () => true);

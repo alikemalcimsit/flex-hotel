@@ -5,6 +5,7 @@ import { Button, Card, Icon, Input, Spinner } from '@hotelos/ui';
 import { ChoiceChips } from '@panel/components/ChoiceChips.jsx';
 import { QueryFallback } from '@panel/components/QueryFallback.jsx';
 import { Switch } from '@panel/components/Switch.jsx';
+import { useLogout } from '@panel/components/work/useLogout.jsx';
 import { useI18n, useT } from '@panel/i18n/index.jsx';
 import { AlertKindPreferences } from '@panel/layout/AlertKindPreferences.jsx';
 import { PasskeyCard } from '@panel/pages/account/PasskeyCard.jsx';
@@ -12,6 +13,7 @@ import { SessionsCard } from '@panel/pages/account/SessionsCard.jsx';
 import { useAuthStore } from '@panel/store/auth.js';
 import { toastError, toastSuccess } from '@panel/store/toast.js';
 import { InstallCard } from '../components/InstallCard.jsx';
+import { PanelLink } from '../components/PanelLink.jsx';
 import { PushError, PushProblem } from '../components/PushCard.jsx';
 import { usePush } from '../lib/push.js';
 import { PUSH } from '../lib/pushState.js';
@@ -161,7 +163,7 @@ export function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
+  const { requestLogout, logoutDialog } = useLogout(() => navigate('/login'));
 
   return (
     <div className="flex flex-col gap-5">
@@ -186,22 +188,15 @@ export function SettingsPage() {
           onChange={setLocale}
         />
       </Card>
-      <a href="/hesabim" className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-5 text-sm font-bold text-ink shadow-card active:bg-surface-muted">
+      <PanelLink to="/hesabim" className="flex min-h-14 items-center gap-3 rounded-card bg-surface px-5 text-sm font-bold text-ink shadow-card active:bg-surface-muted">
         <Icon name="lock" className="size-5 shrink-0 text-ink-muted" />
         <span className="flex-1">{t('mobile.settings.account')}</span>
         <Icon name="chevronRight" className="size-4 shrink-0 text-ink-muted" />
-      </a>
-      <Button
-        variant="dangerSoft"
-        icon="logout"
-        className="min-h-12"
-        onClick={() => {
-          logout();
-          navigate('/login');
-        }}
-      >
+      </PanelLink>
+      <Button variant="dangerSoft" icon="logout" className="min-h-12" onClick={requestLogout}>
         {t('auth.logout')}
       </Button>
+      {logoutDialog}
     </div>
   );
 }

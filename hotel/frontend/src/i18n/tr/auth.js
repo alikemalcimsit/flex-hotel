@@ -206,6 +206,7 @@ export default Object.freeze({
   'auth.lockScreen.open': 'Kilidi aç',
   'auth.lockScreen.openPassword': 'Şifreyle aç',
   'auth.lockScreen.opening': 'Açılıyor…',
+  'auth.lockScreen.passwordOffline': 'İnternet yokken şifreyle açılamaz. Yüzünüzü ya da parmak izinizi kullanın.',
   'auth.lockScreen.needed': 'Uygulama kilitli. Kilidi açıp yeniden deneyin.',
   'auth.reauth.hintPasskey': 'Bu işlem hesapları, yetkileri ya da kişisel verileri ilgilendiriyor. Yüzünüzle ya da parmak izinizle onaylayın; 10 dakika boyunca yeniden sormayız.',
   'auth.reauth.withPasskey': 'Yüz / parmak iziyle onayla',

@@ -9,6 +9,7 @@ import { App } from './App.jsx';
 import { startWorker } from './lib/appVersion.js';
 import { startPath } from './lib/device.js';
 import { listenForInstall } from './lib/install.js';
+import { startSeenCache } from './lib/seenCache.js';
 import './mobile.css';
 
 if (window.location.pathname === '/mobil/index.html') window.history.replaceState(null, '', startPath(window.location.search));
@@ -16,14 +17,16 @@ startAppLock();
 listenForInstall();
 startWorker();
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename="/mobil">
-        <I18nProvider>
-          <App />
-        </I18nProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
+startSeenCache().finally(() =>
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter basename="/mobil">
+          <I18nProvider>
+            <App />
+          </I18nProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 );

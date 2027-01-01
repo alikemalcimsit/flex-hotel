@@ -3,16 +3,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Alert, Button } from '@hotelos/ui';
 import { useT } from '../i18n/index.jsx';
-import { forgetOnDevice, isPromptClosed, passkeyErrorText, unlockApp, usePasskeySignature, usePasskeySupport } from '../lib/passkeys.js';
+import { isConnected } from '../lib/connection.js';
+import { forgetOnDevice, isPromptClosed, passkeyErrorText, proveOnDevice, unlockApp, usePasskeySignature, usePasskeySupport } from '../lib/passkeys.js';
 import { formatCountdown, lockSecondsOf, useLockCountdown } from '../lib/security.js';
+import { openApp } from '../store/appLock.js';
 import { useAuthStore } from '../store/auth.js';
 import { Logo } from './Logo.jsx';
 import { PASSKEY_ICON, PasskeyIcon } from './PasskeyIcon.jsx';
 import { PasswordInput } from './PasswordInput.jsx';
+import { useLogout } from './work/useLogout.jsx';
+
+const isNoAnswer = (error) => error?.code === 'NETWORK' || error?.code === 'TIMEOUT';
 
 /**
  * Kilit ekranı (modül 73): yüz / parmak izi ya da şifre. Açılınca telefon bir kez kendiliğinden sorar; sormazsa (iPhone dokunuş
- * isteyebilir) düğme oradadır. Şifre yolu hep açıktır.
+ * isteyebilir) düğme oradadır. Şifre yolu hep açıktır; bağlantı yokken yalnız yüz / parmak izi açar.
  */
 export function LockScreen() {
   const t = useT();
@@ -20,6 +25,7 @@ export function LockScreen() {
   const user = useAuthStore((s) => s.user);
   const credentialId = useAuthStore((s) => s.security?.passkey?.credentialId ?? null);
   const logout = useAuthStore((s) => s.logout);
+  const { requestLogout, logoutDialog } = useLogout();
   const isSupported = usePasskeySupport();
   const [isForgotten, setIsForgotten] = useState(false);
   // Destek öğrenilene kadar düğme gösterilir: şifre alanı görünüp kaybolmasın.
@@ -57,15 +63,30 @@ export function LockScreen() {
     async ({ isAuto = false } = {}) => {
       setBusy('PASSKEY');
       setError('');
-      let proof;
+      let proof = null;
       try {
-        proof = await sign(credentialId);
+        if (isConnected()) {
+          proof = await sign(credentialId).catch((signError) => {
+            if (!isNoAnswer(signError)) throw signError;
+            return null;
+          });
+        }
+        if (!proof) {
+          await proveOnDevice(credentialId);
+          openApp();
+          return;
+        }
       } catch (signError) {
         setBusy(null);
         if (!(isAuto && isPromptClosed(signError)) && signError?.name !== 'AbortError') setError(passkeyErrorText(t, signError));
         return;
       }
       await unlock(proof, (unlockError) => {
+        // Telefon kişiyi tanıdı, bağlantı tam o anda koptu.
+        if (isNoAnswer(unlockError)) {
+          openApp();
+          return;
+        }
         if (unlockError.code === 'PASSKEY_UNKNOWN') {
           forgetOnDevice(credentialId);
           setIsForgotten(true);
@@ -109,7 +130,8 @@ export function LockScreen() {
     unlock({ password }, (unlockError) => {
       setPassword('');
       const seconds = lockSecondsOf(unlockError);
-      if (seconds === null) setPasswordError(unlockError.fields?.password ? t('auth.reauth.wrong') : unlockError.message);
+      if (canSign && isNoAnswer(unlockError)) setPasswordError(t('auth.lockScreen.passwordOffline'));
+      else if (seconds === null) setPasswordError(unlockError.fields?.password ? t('auth.reauth.wrong') : unlockError.message);
       else lock(seconds);
     });
   }
@@ -168,10 +190,11 @@ export function LockScreen() {
             </Button>
           )}
         </div>
-        <button type="button" onClick={() => logout()} className="mt-6 min-h-11 px-4 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
+        <button type="button" onClick={requestLogout} className="mt-6 min-h-11 px-4 text-sm font-semibold text-ink-muted underline underline-offset-4 hover:text-ink">
           {t('auth.logout')}
         </button>
       </div>
+      {logoutDialog}
     </div>
   );
 }

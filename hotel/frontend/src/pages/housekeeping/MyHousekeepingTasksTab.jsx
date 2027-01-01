@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { OFFLINE_ACTION } from '@hotelos/hotel-contracts';
 import { Badge, Button, EmptyState } from '@hotelos/ui';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { useT } from '../../i18n/index.jsx';
-import { apiPatch, api, withQuery } from '../../lib/api.js';
+import { api, withQuery } from '../../lib/api.js';
 import {
   PRIORITY_TONES,
   TASK_STATUS_TONES,
@@ -11,8 +12,13 @@ import {
   sortForCleaner,
   taskStatusLabel,
   taskTypeLabel,
+  withPendingWork,
 } from '../../lib/housekeeping.js';
+import { useOnlineStatus } from '../../lib/onlineStatus.js';
+import { doWork, useWork } from '../../lib/offline/workQueue.js';
 import { HOUSEKEEPING_CHANNEL } from '../../lib/socket.js';
+import { formatListTime } from '../../lib/timeFormat.js';
+import { useHotelToday } from '../../lib/useHotel.js';
 import { useLiveChannel } from '../../lib/useLiveChannel.js';
 import { useAuthStore } from '../../store/auth.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
@@ -31,12 +37,17 @@ const POOL_PAGE_SIZE = 50;
  * Görevlinin telefonu: bugünkü işlerim, büyük düğmelerle
  * "Başladım / Bitti / Sorun var". Sahipsiz görevler havuzda görünür;
  * "Başladım" diyen üstlenir.
+ *
+ * Bodrum katta internet yokken de çalışır (modül 73): iş önce telefona yazılır, kart hemen değişir, bağlantı gelince gönderilir.
  */
 export function MyHousekeepingTasksTab() {
   const t = useT();
   const meId = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const [issueTask, setIssueTask] = useState(null);
+  const isOnline = useOnlineStatus();
+  const { timeZone } = useHotelToday();
+  const { items: queued, sent } = useWork();
 
   const { isLive } = useLiveChannel(HOUSEKEEPING_CHANNEL, {
     queryKeys: [['housekeeping']],
@@ -64,28 +75,15 @@ export function MyHousekeepingTasksTab() {
     ...poll,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['housekeeping'] });
-
-  const mutation = useMutation({
-    mutationFn: ({ task, action }) => apiPatch(`/housekeeping/tasks/${task.id}/${action}`, { expectedUpdatedAt: task.updatedAt }),
-    onSuccess: (_, { task, action }) => {
-      toastSuccess(t(action === 'start' ? 'housekeeping.my.started' : 'housekeeping.my.finished', { room: task.room?.number ?? '' }));
-      refresh();
-    },
-    onError: (error) => {
-      toastError(error.message);
-      if (error.code === 'STALE_WRITE' || error.code === 'ASSIGNED_ELSEWHERE') refresh();
-    },
-  });
-
   // Yükleniyor ve hata ayrı: hata "üzerinizde görev yok" diye okunmasın.
   const waiting = [mineQuery, poolQuery].find((query) => !query.data);
   if (waiting) return <QueryFallback query={waiting} errorTitle={t('housekeeping.my.loadFailed')} />;
 
-  const mine = sortForCleaner(mineQuery.data.items);
-  const pool = sortForCleaner(poolQuery.data.items);
-  const poolTotal = poolQuery.data.meta.total;
-  const doneToday = doneQuery.data?.meta.total ?? 0;
+  const lists = withPendingWork({ mine: mineQuery.data.items, pool: poolQuery.data.items, doneToday: doneQuery.data?.meta.total ?? 0 }, [...sent, ...queued]);
+  const mine = sortForCleaner(lists.mine);
+  const pool = sortForCleaner(lists.pool);
+  const poolTotal = poolQuery.data.meta.total - (poolQuery.data.items.length - pool.length);
+  const { doneToday } = lists;
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
@@ -94,7 +92,11 @@ export function MyHousekeepingTasksTab() {
           {t('housekeeping.my.doneToday')} <strong className="text-ink">{doneToday}</strong> · {t('housekeeping.my.onMe')}{' '}
           <strong className="text-ink">{mine.length}</strong>
         </span>
-        <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
+        {isOnline ? (
+          <Badge tone={isLive ? 'success' : 'warning'}>{isLive ? t('common.live') : t('common.notLive')}</Badge>
+        ) : (
+          <Badge tone="warning">{t('common.asOf', { time: formatListTime(mineQuery.dataUpdatedAt, Date.now(), timeZone) })}</Badge>
+        )}
       </div>
 
       {mine.length === 0 && pool.length === 0 ? (
@@ -102,7 +104,7 @@ export function MyHousekeepingTasksTab() {
       ) : (
         <>
           {mine.map((task) => (
-            <TaskCard key={task.id} task={task} mutation={mutation} onIssue={() => setIssueTask(task)} />
+            <TaskCard key={task.id} task={task} onIssue={() => setIssueTask(task)} />
           ))}
           {pool.length > 0 && (
             <>
@@ -113,7 +115,7 @@ export function MyHousekeepingTasksTab() {
                 <p className="-mt-3 text-xs text-ink-muted">{t('housekeeping.my.poolPartial', { count: pool.length })}</p>
               )}
               {pool.map((task) => (
-                <TaskCard key={task.id} task={task} mutation={mutation} onIssue={() => setIssueTask(task)} claimable />
+                <TaskCard key={task.id} task={task} onIssue={() => setIssueTask(task)} claimable />
               ))}
             </>
           )}
@@ -124,20 +126,29 @@ export function MyHousekeepingTasksTab() {
         <ReportIssueDialog
           task={issueTask}
           onClose={() => setIssueTask(null)}
-          onDone={() => {
-            setIssueTask(null);
-            refresh();
-          }}
+          onDone={() => setIssueTask(null)}
         />
       )}
     </div>
   );
 }
 
-/** @param {{ task: object, mutation: object, onIssue: () => void, claimable?: boolean }} props */
-function TaskCard({ task, mutation, onIssue, claimable = false }) {
+/** @param {{ task: object, onIssue: () => void, claimable?: boolean }} props */
+function TaskCard({ task, onIssue, claimable = false }) {
   const t = useT();
-  const busy = mutation.isPending;
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: (action) => doWork(action, { entityId: task.id, title: task.room?.number ?? taskTypeLabel(task.type), body: { expectedUpdatedAt: task.updatedAt } }),
+    onSuccess: ({ isQueued }, action) => {
+      const done = action === OFFLINE_ACTION.HOUSEKEEPING_START ? 'housekeeping.my.started' : 'housekeeping.my.finished';
+      toastSuccess(isQueued ? t('components.work.savedForLater') : t(done, { room: task.room?.number ?? '' }));
+    },
+    onError: (error) => {
+      toastError(error.message);
+      queryClient.invalidateQueries({ queryKey: ['housekeeping'] });
+    },
+  });
+  const busy = mutation.isPending || task.isStuck;
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 shadow-card">
       <header className="flex items-start justify-between gap-3">
@@ -164,18 +175,20 @@ function TaskCard({ task, mutation, onIssue, claimable = false }) {
 
       {task.notes && <p className="rounded-item bg-surface-muted p-2 text-sm">{task.notes}</p>}
 
+      {task.isStuck && <p className="rounded-item bg-warning-soft p-2 text-sm font-semibold text-warning-ink">{t('components.work.cardStuck')}</p>}
+
       <div className="flex flex-wrap gap-2">
         {task.status === 'PENDING' && (
           <Button
             className={BIG_BUTTON_CLASS}
             variant="outline"
             disabled={busy}
-            onClick={() => mutation.mutate({ task, action: 'start' })}
+            onClick={() => mutation.mutate(OFFLINE_ACTION.HOUSEKEEPING_START)}
           >
             {claimable ? t('housekeeping.my.claimStart') : t('housekeeping.my.iStarted')}
           </Button>
         )}
-        <Button className={BIG_BUTTON_CLASS} disabled={busy} onClick={() => mutation.mutate({ task, action: 'complete' })}>
+        <Button className={BIG_BUTTON_CLASS} disabled={busy} onClick={() => mutation.mutate(OFFLINE_ACTION.HOUSEKEEPING_COMPLETE)}>
           {t('housekeeping.my.done')}
         </Button>
         <Button className={BIG_BUTTON_CLASS} variant="outline" icon="alertTriangle" disabled={busy} onClick={onIssue}>

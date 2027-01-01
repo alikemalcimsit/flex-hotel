@@ -8,5 +8,7 @@ export { Alert } from './src/Alert.jsx';
 export { Badge } from './src/Badge.jsx';
 export { EmptyState } from './src/EmptyState.jsx';
 export { Spinner } from './src/Spinner.jsx';
+export { SignaturePad } from './src/SignaturePad.jsx';
+export { PHOTO_ERROR, preparePhoto } from './src/photo.js';
 export { Icon, ICON_NAMES } from './src/Icon.jsx';
 export { ERROR_CLASS, LABEL_CLASS } from './src/styles.js';

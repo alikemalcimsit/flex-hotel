@@ -14,6 +14,14 @@ import { useT } from '../i18n/index.jsx';
  */
 export function QueryFallback({ query, errorTitle }) {
   const t = useT();
+  // Bağlantı yok ve cihazda kayıtlı bilgi de yok: istek bağlantıyı bekler, dönen çember bir şey söylemez.
+  if (query.isPending && query.fetchStatus === 'paused') {
+    return (
+      <Alert tone="warning" title={t('components.fallback.offlineTitle')} className="max-w-4xl">
+        {t('components.fallback.offlineText')}
+      </Alert>
+    );
+  }
   if (query.isPending) {
     return (
       <Card className="max-w-4xl">

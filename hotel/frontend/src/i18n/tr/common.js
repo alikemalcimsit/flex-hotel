@@ -12,6 +12,7 @@ export default Object.freeze({
   'common.all': 'Tümü',
   'common.live': 'Canlı',
   'common.notLive': 'Canlı değil',
+  'common.asOf': '{time} itibarıyla',
   'common.notSaved': 'Kaydedilmedi',
   'common.today': 'Bugün',
   'common.yesterday': 'Dün',

@@ -1,4 +1,5 @@
 import { prismaUnfiltered } from '../db.js';
+import { purgeOfflineRequests } from './offline-request.js';
 import { relayUnpublishedEvents } from './outbox.js';
 import { startRecurringJobs } from './recurring.js';
 import { purgeLoginRecords } from './sessions.js';
@@ -11,6 +12,7 @@ import { sqlTimestamp } from './sql-time.js';
  * |-----------------------------|--------|-------|
  * | Dağıtılmamış olaylar        | 30 sn  | Süreç commit ile dağıtım arasında kapandıysa olay kaybolmasın |
  * | İşlenmiş olay kayıtları     | 1 sa   | `ProcessedEvent` yalnızca tekrar gelen olayı tanımak için; sınırsız büyümesin |
+ * | İnternetsiz iş numaraları   | 1 sa   | `OfflineRequest` yalnız yeniden gelen işi tanımak için |
  * | Eski giriş kayıtları        | 1 sa   | Dönmüş yenileme anahtarları, süresi geçmiş oturumlar (cihaz, IP), eski deneme sayaçları |
  */
 
@@ -55,6 +57,14 @@ export function startMaintenanceJobs(logger) {
       run: async () => {
         const purged = await purgeProcessedEvents();
         if (purged > 0) logger.info({ purged }, 'Eski işlenmiş olay kayıtları silindi');
+      },
+    },
+    {
+      name: 'offline-request-purge',
+      intervalMs: PURGE_INTERVAL_MS,
+      run: async () => {
+        const purged = await purgeOfflineRequests();
+        if (purged > 0) logger.info({ purged }, 'Eski internetsiz iş numaraları silindi');
       },
     },
     {

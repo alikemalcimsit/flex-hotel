@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { sortForCleaner, suggestAssignments, taskActions } from './housekeeping.js';
+import { sortForCleaner, suggestAssignments, taskActions, withPendingWork } from './housekeeping.js';
 
 describe('görev kartı işlemleri', () => {
   it('bekleyen görev başlatılabilir ve bitirilebilir', () => {
@@ -64,5 +64,29 @@ describe('toplu atama önerisi', () => {
 
   it('personel yoksa boş plan döner', () => {
     assert.equal(suggestAssignments([{ id: 't1' }], []).size, 0);
+  });
+});
+
+describe('telefonda yapılmış işler listede', () => {
+  const task = (id, status = 'PENDING') => ({ id, status });
+  const work = (entityId, step, extra = {}) => ({ entityId, action: `housekeeping.${step}`, body: {}, problem: null, ...extra });
+  const ids = (tasks) => tasks.map(({ id }) => id);
+
+  it('bitirilen kart listeden çıkar ve sayılır, havuzdan başlanan kişinin üzerine geçer', () => {
+    const lists = { mine: [task('a'), task('b')], pool: [task('c'), task('d'), task('e')], doneToday: 4 };
+    const next = withPendingWork(lists, [work('a', 'start'), work('a', 'complete'), work('c', 'start'), work('d', 'complete')]);
+    assert.deepEqual([ids(next.mine), ids(next.pool), next.doneToday], [['b', 'c'], ['e'], 6]);
+    assert.equal(next.mine[1].status, 'IN_PROGRESS');
+    assert.equal(lists.mine[0].status, 'PENDING', 'girdi değişmez');
+  });
+
+  it('sorun bildirimi karta yazılır; liste zaten tazelenmişse iş ikinci kez uygulanmaz', () => {
+    const next = withPendingWork({ mine: [task('a', 'IN_PROGRESS')], pool: [], doneToday: 0 }, [work('a', 'start'), work('a', 'issue', { body: { note: 'Musluk' } })]);
+    assert.deepEqual(next.mine, [{ id: 'a', status: 'IN_PROGRESS', issue: { note: 'Musluk' } }]);
+  });
+
+  it('geri çevrilen iş ve ardından gelenler uygulanmaz, kart kararını bekler', () => {
+    const next = withPendingWork({ mine: [task('a')], pool: [], doneToday: 0 }, [work('a', 'start', { problem: { code: 'STALE_WRITE' } }), work('a', 'complete')]);
+    assert.deepEqual(next.mine, [{ id: 'a', status: 'PENDING', isStuck: true }]);
   });
 });

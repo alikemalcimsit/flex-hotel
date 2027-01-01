@@ -13,6 +13,8 @@ uyarlandı, renkler FlexAI'ın.
 | `Alert` | `tone`: info · success · warning · danger (danger `role="alert"`) |
 | `Badge` | `tone`: neutral · success · warning · danger · info · sky · violet |
 | `EmptyState`, `Spinner` | boş ve yükleniyor durumları |
+| `SignaturePad` | imza alanı: `ref.toPng()` (boşsa `null`), `ref.clear()`, `onChange(isEmpty)` |
+| `preparePhoto(file, limits)` | fotoğrafı yüklemeden önce küçültür (JPEG + önizleme, EXIF düşer); olmazsa `PhotoError.code` (`PHOTO_ERROR`) |
 | `Icon` | tek kaynaklı SVG ikon seti (Lucide yolları, ISC) — adlar `ICON_NAMES` |
 
 **Jetonlar uygulamada tanımlı.** Sınıflar (`bg-ink`, `text-ink-muted`, `rounded-control`...)

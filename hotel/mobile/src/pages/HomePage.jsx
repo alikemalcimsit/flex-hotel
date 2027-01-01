@@ -15,12 +15,15 @@ import { formatPercent } from '@panel/lib/format.js';
 import { useFrontOfficeBadges } from '@panel/lib/frontOffice.js';
 import { usePasskeySupport } from '@panel/lib/passkeys.js';
 import { PERMISSIONS, useCan } from '@panel/lib/permissions.js';
+import { useOnlineStatus } from '@panel/lib/onlineStatus.js';
+import { formatListTime } from '@panel/lib/timeFormat.js';
 import { useHotelContext, useHotelToday } from '@panel/lib/useHotel.js';
 import { useNow } from '@panel/lib/useNow.js';
 import { EnrolPasskey } from '@panel/pages/account/PasskeyCard.jsx';
 import { usePasskeys } from '@panel/pages/account/usePasskeys.js';
 import { useAuthStore } from '@panel/store/auth.js';
 import { InstallCard, LaterButton, useCanInstall } from '../components/InstallCard.jsx';
+import { PanelLink } from '../components/PanelLink.jsx';
 import { PushCard, PushProblem } from '../components/PushCard.jsx';
 import { dayTiles, greetingOf, tilesForRole } from '../lib/dayView.js';
 import { INVITE, inviteSnooze, nextInvite } from '../lib/invites.js';
@@ -64,6 +67,8 @@ function useDayTiles() {
   return {
     tiles: tilesForRole(tiles, role),
     isLoading: queries.some((query) => query.isLoading),
+    /** En eski sayının okunduğu an; sayı yoksa null. */
+    readAt: queries.reduce((oldest, { data, dataUpdatedAt }) => (data ? Math.min(oldest ?? dataUpdatedAt, dataUpdatedAt) : oldest), /** @type {number | null} */ (null)),
     failed: queries.filter((query) => query.isError && !query.data),
   };
 }
@@ -111,7 +116,8 @@ export function HomePage() {
   const hotel = useHotelContext().data;
   const { timeZone } = useHotelToday();
   const now = new Date(useNow(REFRESH_MS));
-  const { tiles, isLoading, failed } = useDayTiles();
+  const { tiles, isLoading, readAt, failed } = useDayTiles();
+  const isOnline = useOnlineStatus();
 
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now));
   const today = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(now);
@@ -137,13 +143,13 @@ export function HomePage() {
       {(tiles.length > 0 || isLoading || failed.length > 0) && (
         <section aria-labelledby="mobile-day">
           <h2 id="mobile-day" className="mb-3 text-sm font-bold text-ink">
-            {t('mobile.home.day')}
+            {isOnline || readAt === null ? t('mobile.home.day') : t('mobile.home.dayAsOf', { time: formatListTime(readAt, now.getTime(), timeZone) })}
           </h2>
           {tiles.length > 0 ? (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {tiles.map((tile) => (
                 <li key={tile.id}>
-                  <a href={tile.to} className="flex h-full min-h-24 flex-col rounded-panel bg-surface p-4 shadow-soft active:bg-surface-muted">
+                  <PanelLink to={tile.to} className="flex h-full min-h-24 flex-col rounded-panel bg-surface p-4 shadow-soft active:bg-surface-muted">
                     <span className="text-xs font-semibold leading-snug text-ink-muted">{t(`mobile.home.tile.${tile.id}`)}</span>
                     <span className={`mt-1 text-[1.7rem] font-bold leading-none tabular-nums ${tile.isUrgent ? 'text-sec-strong' : 'text-ink'}`}>{tile.value}</span>
                     {tile.isUrgent ? (
@@ -151,7 +157,7 @@ export function HomePage() {
                     ) : (
                       tile.detail !== null && <span className="mt-auto pt-2 text-xs text-ink-muted">{t(`mobile.home.detail.${tile.id}`, { count: tile.detail })}</span>
                     )}
-                  </a>
+                  </PanelLink>
                 </li>
               ))}
             </ul>
@@ -182,10 +188,10 @@ export function HomePage() {
         <ul className="grid grid-cols-2 gap-3 min-[350px]:grid-cols-3">
           {shortcuts.map((item) => (
             <li key={item.to}>
-              <a href={item.to} className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-panel bg-surface px-1 py-2 text-center shadow-soft active:bg-surface-muted">
+              <PanelLink to={item.to} className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-panel bg-surface px-1 py-2 text-center shadow-soft active:bg-surface-muted">
                 <Icon name={item.icon} className="size-6 text-ink-soft" />
                 <span className="text-xs font-bold leading-tight text-ink [overflow-wrap:anywhere]">{nav.item(item)}</span>
-              </a>
+              </PanelLink>
             </li>
           ))}
         </ul>

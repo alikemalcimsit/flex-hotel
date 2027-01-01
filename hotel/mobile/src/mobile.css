@@ -6,6 +6,7 @@
 @source '../../frontend/src/pages/LoginPage.jsx';
 @source '../../frontend/src/pages/auth';
 @source '../../frontend/src/pages/account';
+@source '../../frontend/src/pages/housekeeping';
 
 @layer base {
   html {

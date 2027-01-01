@@ -1686,7 +1686,7 @@ Etiket **QR + kod yazısı** içerir. İki biçim: **50 × 30 mm etiket yazıcı
 **Sayım ekranı** (`/demirbas/sayim/:id`, `assets.count`):
 
 1. Sayımcı **"şu an buradayım"** diye oda / alan seçer.
-2. Etiketleri okutur: el okuyucusu klavye gibi yazar; kamera düğmesi tarayıcı destekliyorsa (Chrome / Android) arka kamerayı açar; kod elle de yazılabilir. QR bağlantısı da kod da kabul edilir.
+2. Etiketleri okutur: el okuyucusu klavye gibi yazar; **Kamera** düğmesi telefonun (iPhone, Android) ya da bilgisayarın kamerasını açar; kod elle de yazılabilir. Etiketi çerçeveye getirin: okununca ses gelir, sonuç altta çıkar, sonraki etikete geçin. Karanlık depoda **Işığı aç** telefonun fenerini yakar (telefon izin veriyorsa). Görüntü telefonda okunur, hiçbir yere gönderilmez. QR bağlantısı da kod da kabul edilir.
 3. Her okutma sonuç verir: **yerinde**, **başka yerde** (beklenen yer farklı), **fazla** (kapsam dışı kart), **tekrar** (zaten okutuldu), **elden çıkarılmış**, **bilinmeyen kod**. Son üçü hata değil sonuçtur.
 4. Birden çok sayımcı aynı anda okutur; aynı etiketi ilk okutan kazanır.
 5. **Kapat** (`assets.manage`): başka yerde ya da kapsam dışında bulunanlar istenirse **bulunduğu yere taşınır** (hareket geçmişine sayım numarasıyla). **Eksikler kendiliğinden düşmez** — elden çıkarma ayrı ve yetkili işlemdir. **İptal** hiçbir şeye dokunmaz.
@@ -1798,4 +1798,4 @@ Bütçe arka ofisin planlama ayağıdır (`/butce/plan`, `/butce/gerceklesen`, `
 
 **Mizanı müşavire nasıl veririm?** Genel muhasebe → Mizan'da dönemi seçin; "Fişlenmemiş hareket var" uyarısı yoksa ve rozet "Mizan dengeli" ise rakamlar tamdır. Kapanan ayı Ayarlar → Dönem kilidi ile kilitleyin ki sonradan değişmesin.
 
-**Demirbaş etiketini hangi cihaz okur?** Telefon kamerası (Chrome / Android), 2D el okuyucu. 1D lazer okuyucu okumaz.
+**Demirbaş etiketini hangi cihaz okur?** Telefon kamerası (iPhone ve Android), bilgisayar kamerası, 2D el okuyucu. 1D lazer okuyucu okumaz.

@@ -3,6 +3,7 @@ import { apiPost } from '../lib/api.js';
 import { dropDevicePush } from '../lib/devicePush.js';
 import { setLicensedModules } from '../lib/licensedModules.js';
 import { offlineSnapshots } from '../lib/offlineSnapshot.js';
+import { cacheStore } from '../lib/offline/stores.js';
 import { clearSupportSession, readSupportSession, supportReturnPath, writeSupportSession } from '../lib/supportSession.js';
 
 const STORAGE_KEY = 'hotelos.auth';
@@ -135,6 +136,9 @@ export const useAuthStore = create((set, get) => ({
    * Oturumu kapatır. `expired`: oturum süresi doldu (api) — giriş sonrası kalınan sayfaya dönülür; kullanıcının kendi
    * çıkışında dönülmez (bir sonraki kullanıcı önceki kişinin sayfasına düşmesin). Destek oturumunda platform sayfasına dönülür:
    * sayfa baştan yüklenir, otelin verisi bellekte kalmaz.
+   *
+   * Gönderilmeyi bekleyen işler (modül 73) silinmez: kişi bu cihazdan yeniden girince gider. Çıkış düğmesi bunu önce söyler
+   * (`components/work/useLogout.jsx`).
    * @param {{ expired?: boolean }} [options]
    */
   logout: ({ expired = false } = {}) => {
@@ -147,8 +151,8 @@ export const useAuthStore = create((set, get) => ({
     // Sunucuda oturumu kapat (best-effort — ağ hatası buradaki oturumu yine kapatır). Süresi dolan zaten kapalıdır.
     if (refreshToken && !expired) apiPost('/auth/logout', { refreshToken }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY);
-    // Çevrimdışı ön büro (modül 70): şifre anahtarı ve misafir listeleri bu tarayıcıda kalmasın.
-    offlineSnapshots?.clear().catch(() => {});
+    // Çevrimdışı ön büronun (modül 70) ve telefonun son verileri bu tarayıcıda kalmasın.
+    Promise.all([offlineSnapshots?.clear(), cacheStore?.clear()]).catch(() => {});
     // Telefon bildirimi (modül 73): çıkan kişinin uyarısı bu cihaza düşmesin.
     dropDevicePush();
     setLicensedModules(null);

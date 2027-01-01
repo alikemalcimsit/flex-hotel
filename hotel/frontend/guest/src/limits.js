@@ -6,6 +6,8 @@ export const PHOTO_MAX_EDGE = 1600;
 export const PHOTO_MAX_BYTES = 1_500_000;
 export const THUMB_MAX_EDGE = 320;
 export const THUMB_MAX_BYTES = 60_000;
+/** Pasaport fotoğrafının küçültme sınırları (`preparePhoto`). */
+export const PHOTO_LIMITS = Object.freeze({ maxEdge: PHOTO_MAX_EDGE, maxBytes: PHOTO_MAX_BYTES, thumbEdge: THUMB_MAX_EDGE, thumbBytes: THUMB_MAX_BYTES });
 export const MAX_PHOTOS_PER_PERSON = 2;
 export const PHOTO_ID_TYPE = 'PASSPORT';
 export const SIGNATURE_MAX_BYTES = 200_000;

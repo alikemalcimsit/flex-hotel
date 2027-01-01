@@ -32,9 +32,9 @@ export async function openSnapshot(key, sealed) {
 }
 
 /**
- * Anahtar / değer arka ucu: `get`, `put`, `remove`, `clear`. Tarayıcıda IndexedDB (CryptoKey nesnesi olduğu gibi
+ * Anahtar / değer arka ucu: `get`, `put`, `remove`, `names`, `clear`. Tarayıcıda IndexedDB (CryptoKey nesnesi olduğu gibi
  * saklanır), testte bellek.
- * @typedef {{ get: (name: string) => Promise<any>, put: (name: string, value: any) => Promise<void>, remove: (name: string) => Promise<void>, clear: () => Promise<void> }} SnapshotBackend
+ * @typedef {{ get: (name: string) => Promise<any>, put: (name: string, value: any) => Promise<void>, remove: (name: string) => Promise<void>, names: () => Promise<string[]>, clear: () => Promise<void> }} SnapshotBackend
  */
 
 /** @returns {SnapshotBackend} */
@@ -48,21 +48,26 @@ export function createMemoryBackend() {
     remove: async (name) => {
       entries.delete(name);
     },
+    names: async () => [...entries.keys()],
     clear: async () => {
       entries.clear();
     },
   };
 }
 
-/** @returns {SnapshotBackend} */
-export function createIndexedDbBackend() {
+/** @param {string} [dbName] @returns {SnapshotBackend} */
+export function createIndexedDbBackend(dbName = DB_NAME) {
   let opening = null;
   const open = () => {
     opening ??= new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, 1);
+      const request = indexedDB.open(dbName, 1);
       request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+      request.onerror = () => {
+        // Bir sonraki deneme yeniden açsın.
+        opening = null;
+        reject(request.error);
+      };
     });
     return opening;
   };
@@ -80,6 +85,7 @@ export function createIndexedDbBackend() {
     get: (name) => run('readonly', (store) => store.get(name)),
     put: (name, value) => run('readwrite', (store) => store.put(value, name)).then(() => undefined),
     remove: (name) => run('readwrite', (store) => store.delete(name)).then(() => undefined),
+    names: () => run('readonly', (store) => store.getAllKeys()),
     clear: () => run('readwrite', (store) => store.clear()).then(() => undefined),
   };
 }

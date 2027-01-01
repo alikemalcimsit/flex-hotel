@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Icon } from '@hotelos/ui';
 import { Logo } from '@panel/components/Logo.jsx';
+import { WorkBar } from '@panel/components/work/WorkBar.jsx';
 import { useT } from '@panel/i18n/index.jsx';
 import { HotelSwitcher } from '@panel/layout/HotelSwitcher.jsx';
 import { TwoFactorBanner } from '@panel/layout/TwoFactorBanner.jsx';
@@ -55,6 +56,7 @@ export function Shell() {
           {t('mobile.offline')}
         </p>
       )}
+      <WorkBar />
       <TwoFactorBanner />
       {waiting && (
         <button type="button" onClick={() => activate(waiting)} className="flex min-h-11 items-center gap-2 bg-ink px-4 text-left text-sm font-semibold text-white">

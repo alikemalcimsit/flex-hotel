@@ -652,7 +652,7 @@ Giriş / çıkış ekranındaki **Çevrimdışı görünüm** düğmesi (`/on-bu
 
 - **Nasıl dolar:** Ön büro iznine sahip kullanıcının paneli açık durdukça (sekme arka planda olsa da) tarayıcı **5 dakikada bir** sunucudan bir kopya alır: konaklayanlar, bugünün gelecekleri ve gidecekleri, oda durumu (dolu / boş, temizlik), tahliye listesi. Telefon ve bakiye, diğer listelerdeki gibi izne göre görünür ya da boş kalır.
 - **Güvenlik:** Kopya bu tarayıcıda **şifreli** durur (anahtar tarayıcıda üretilir ve dışarı alınamaz). **24 saatten eski** kopya açılmaz ve silinir; **Çıkış** yapınca anahtar ve kopyalar hemen silinir. Başka kullanıcı aynı tarayıcıda giriş yaparsa öncekinin kopyasını göremez.
-- **Bağlantı kesilince:** her ekranın üstünde kırmızı **"İnternet bağlantısı yok — kayıtlar kaydedilemez"** şeridi çıkar; ön büro yetkilisi şeritteki **Çevrimdışı ön büroyu aç** bağlantısıyla bu ekrana geçer.
+- **Bağlantı kesilince:** her ekranın üstünde kırmızı **"İnternet yok. Ekrandaki bilgiler eski olabilir."** şeridi çıkar; ön büro yetkilisi şeritteki **Çevrimdışı ön büroyu aç** bağlantısıyla bu ekrana geçer.
 - **Ekranda:** bağlantı rozeti (Bağlantı var / yok), kopyanın zamanı ve kaç dakika önce alındığı, sekmeler: **Konaklayanlar**, **Gelecekler**, **Gidecekler**, **Oda durumu**, **Tahliye listesi**. **Bu sekmeyi yazdır** açık sekmeyi kâğıda döker.
 - **Tahliye listesi** sayfası da sunucuya ulaşamazsa sarı "çevrimdışı kopya" uyarısıyla bu kopyayı gösterir.
 - **Yapılamayanlar:** giriş, çıkış, ödeme, oda değişikliği. Bunları kâğıda not edip bağlantı gelince sisteme girin. Kopya alındıktan sonraki hareketler listede yoktur; ekrandaki "kopya zamanı"na bakın.

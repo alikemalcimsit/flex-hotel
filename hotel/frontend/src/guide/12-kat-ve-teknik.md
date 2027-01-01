@@ -121,6 +121,8 @@ Aynı gün teknisyen "duş başlığı değişecek, 2 gün parça bekleniyor" de
 3. Bugün **girişi olan** odaların çıkış temizliğine öncelik verin: oda atama, bugün girecek misafir için Temiz / Kontrol edilmiş odayı öne alır — kat hizmetinin zamanında işaretlemesi doğrudan atama kalitesini etkiler.
 4. Gün boyunca pano canlıdır (toplu atama ve toplu üretim tek haber gönderir; 2500 odada bile boğulmaz).
 
+**Görevlerim ekranı internetsiz de çalışır.** Görevli bodrumda bile Başladım, Bitti ve Sorun var'a basar; iş telefonda bekler, bağlantı gelince bastığı saatle kaydedilir. Görevli temizledikten sonra misafir çıktıysa geç gelen "Bitti" kabul edilmez; oda kirli kalır, görev açık durur. Ayrıntısı Başlarken → "İnternet kesilince".
+
 #### Satır işlemleri — kural tablosu
 
 | Düğme | Kim | Önkoşul | Sonuç |

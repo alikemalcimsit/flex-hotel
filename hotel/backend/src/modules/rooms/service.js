@@ -825,6 +825,29 @@ async function hasOtherOccupant(client, hotelId, roomId, reservationId) {
   return (await client.reservation.count({ where: { hotelId, roomId, status: 'CHECKED_IN', id: { not: reservationId } } })) > 0;
 }
 
+/**
+ * Oda bu andan sonra kirlendi mi: misafir çıktı, başka odaya geçti ya da oda elle "Kirli" yapıldı. Zaten kirli görünen odadan
+ * çıkış kat durumunu değiştirmez; o yüzden boşalma da sayılır.
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx @param {string} hotelId @param {string} roomId @param {Date} since
+ */
+export async function roomSoiledSince(tx, hotelId, roomId, since) {
+  const isDirty = { after: { path: ['housekeepingStatus'], equals: 'DIRTY' } };
+  const change = await tx.auditLog.findFirst({
+    where: {
+      hotelId,
+      entity: 'Room',
+      entityId: roomId,
+      createdAt: { gt: since },
+      OR: [
+        { changedFields: { has: 'housekeepingStatus' }, ...isDirty },
+        { changedFields: { has: 'occupancy' }, AND: [isDirty, { after: { path: ['occupancy'], equals: 'VACANT' } }] },
+      ],
+    },
+    select: { id: true },
+  });
+  return change !== null;
+}
+
 /** Çıkış temizliği açılsın mı: çıkan misafirin oda arkadaşı hâlâ içerideyse açılmaz. @param {string} hotelId @param {string} roomId @param {string} reservationId */
 export const roomStillOccupied = (hotelId, roomId, reservationId) => hasOtherOccupant(prisma, hotelId, roomId, reservationId);
 

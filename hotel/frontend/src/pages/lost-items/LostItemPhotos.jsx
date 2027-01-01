@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { LOST_ITEM_MAX_PHOTOS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { PhotoPicker } from '../../components/PhotoPicker.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { apiDelete, apiPost } from '../../lib/api.js';
-import { photoPath, preparePhoto, useProtectedImage } from '../../lib/lost-items.js';
+import { LOST_ITEM_PHOTO_LIMITS, photoPath, useProtectedImage } from '../../lib/lost-items.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 /**
@@ -30,51 +31,6 @@ export function LostItemThumb({ itemId, photoId, alt, className = 'size-14' }) {
         <Icon name={image.isError ? 'alertTriangle' : 'package'} className="size-5 text-ink-muted" />
       )}
     </span>
-  );
-}
-
-/**
- * Fotoğraf seçici: telefonda arka kamerayı açar, masaüstünde dosya seçtirir.
- * Seçilen her fotoğraf tarayıcıda küçültülüp `onPrepared`'a verilir.
- *
- * @param {{ remaining: number, disabled?: boolean, onPrepared: (photo: { contentType: string, image: string, thumbnail: string }) => Promise<void> | void, label?: string }} props
- */
-export function PhotoPicker({ remaining, disabled = false, onPrepared, label }) {
-  const t = useT();
-  const inputRef = useRef(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onFiles(event) {
-    const files = [...(event.target.files ?? [])].slice(0, remaining);
-    event.target.value = '';
-    if (files.length === 0) return;
-    setBusy(true);
-    try {
-      for (const file of files) {
-        try {
-          await onPrepared(await preparePhoto(file));
-        } catch (error) {
-          toastError(error.message || t('lostItems.photo.addFailed'));
-        }
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={onFiles} />
-      <Button
-        type="button"
-        variant="outline"
-        icon="camera"
-        disabled={disabled || busy || remaining <= 0}
-        onClick={() => inputRef.current?.click()}
-      >
-        {busy ? t('lostItems.photo.preparing') : remaining <= 0 ? t('lostItems.photo.max', { max: LOST_ITEM_MAX_PHOTOS }) : (label ?? t('lostItems.photo.add'))}
-      </Button>
-    </>
   );
 }
 
@@ -133,7 +89,7 @@ export function LostItemGallery({ item, canEdit, onChanged }) {
       )}
       {canEdit && (
         <div>
-          <PhotoPicker remaining={remaining} onPrepared={upload} />
+          <PhotoPicker limits={LOST_ITEM_PHOTO_LIMITS} max={LOST_ITEM_MAX_PHOTOS} remaining={remaining} onPrepared={upload} />
         </div>
       )}
 

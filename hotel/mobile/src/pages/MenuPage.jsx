@@ -5,6 +5,7 @@ import { useNavText } from '@panel/i18n/useNavText.js';
 import { visibleSections } from '@panel/layout/navigation.js';
 import { useHotelContext } from '@panel/lib/useHotel.js';
 import { useAuthStore } from '@panel/store/auth.js';
+import { PanelLink } from '../components/PanelLink.jsx';
 import { searchMenu } from '../lib/shortcuts.js';
 
 /** @param {{ entries: Array<{ to: string, icon: string, label: string, parent?: string | null }> }} props */
@@ -13,14 +14,14 @@ function LinkList({ entries }) {
     <ul className="divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
       {entries.map((entry) => (
         <li key={`${entry.parent ?? ''}${entry.to}`}>
-          <a href={entry.to} className="flex min-h-13 items-center gap-3 px-4 py-2.5 active:bg-surface-muted">
+          <PanelLink to={entry.to} className="flex min-h-13 items-center gap-3 px-4 py-2.5 active:bg-surface-muted">
             <Icon name={entry.icon} className="size-5 shrink-0 text-ink-muted" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-ink">{entry.label}</span>
               {entry.parent && <span className="block text-xs text-ink-muted">{entry.parent}</span>}
             </span>
             <Icon name="chevronRight" className="size-4 shrink-0 text-ink-muted" />
-          </a>
+          </PanelLink>
         </li>
       ))}
     </ul>

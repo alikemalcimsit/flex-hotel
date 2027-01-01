@@ -1,15 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Badge, Button, Checkbox, Icon, Input, Select, Spinner, Textarea } from '@hotelos/ui';
+import { Alert, Badge, Button, Checkbox, Icon, Input, PHOTO_ERROR, Select, SignaturePad, Spinner, Textarea, preparePhoto } from '@hotelos/ui';
 import { guestApi, portalPath } from '../api.js';
 import { usePortal } from '../App.jsx';
 import { errorText, useI18n } from '../i18n.jsx';
-import { ID_TYPES, MAX_PHOTOS_PER_PERSON, PAYMENT_PREFERENCES, PHOTO_ID_TYPE, idNumberProblem } from '../limits.js';
-import { preparePhoto } from '../photo.js';
-import { SignaturePad } from '../SignaturePad.jsx';
+import { ID_TYPES, MAX_PHOTOS_PER_PERSON, PAYMENT_PREFERENCES, PHOTO_ID_TYPE, PHOTO_LIMITS, idNumberProblem } from '../limits.js';
 import { useLoad } from '../useLoad.js';
 
 const STEPS = Object.freeze(['people', 'arrival', 'consent']);
 const newKey = () => globalThis.crypto.randomUUID();
+const PHOTO_ERROR_KEYS = Object.freeze({ [PHOTO_ERROR.NOT_IMAGE]: 'error.photoRead', [PHOTO_ERROR.UNREADABLE]: 'error.photoRead', [PHOTO_ERROR.TOO_LARGE]: 'error.photoLarge' });
 /** Fotoğrafı istenebilen tek belge (sözleşmedeki `ONLINE_CHECKIN_PHOTO_ID_TYPE`). */
 const takesPhoto = (person, data) => data.askPassportPhoto && person.idType === PHOTO_ID_TYPE;
 const defaultIdType = (nationality) => (nationality ? (nationality === 'TR' ? 'NATIONAL_ID' : 'PASSPORT') : '');
@@ -151,13 +150,13 @@ function Wizard({ data, onSubmitted }) {
     const local = newKey();
     updatePhotos(person.key, (photos) => [...photos, { key: local, status: 'uploading', previewUrl: null, id: null }]);
     try {
-      const prepared = await preparePhoto(file);
-      updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, previewUrl: prepared.previewUrl } : photo)));
+      const prepared = await preparePhoto(file, PHOTO_LIMITS);
+      updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, previewUrl: `data:${prepared.contentType};base64,${prepared.thumbnail}` } : photo)));
       const { id } = await guestApi(portalPath(token, '/check-in/photos'), { method: 'POST', body: { idType: PHOTO_ID_TYPE, contentType: prepared.contentType, image: prepared.image, thumbnail: prepared.thumbnail } });
       updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, id, status: 'done' } : photo)));
       setErrors((current) => ({ ...current, [`${person.key}.photos`]: undefined }));
     } catch (error) {
-      const message = error instanceof Error && ['not-image', 'unreadable'].includes(error.message) ? t('error.photoRead') : error.message === 'too-large' ? t('error.photoLarge') : errorText(t, error);
+      const message = PHOTO_ERROR_KEYS[error?.code] ? t(PHOTO_ERROR_KEYS[error.code]) : errorText(t, error);
       updatePhotos(person.key, (photos) => photos.map((photo) => (photo.key === local ? { ...photo, status: 'error', message } : photo)));
     }
   };
@@ -235,6 +234,11 @@ function Wizard({ data, onSubmitted }) {
     } finally {
       setSending(false);
     }
+  };
+
+  const onSigned = (isEmpty) => {
+    setSigned(!isEmpty);
+    if (!isEmpty) setErrors((current) => ({ ...current, signature: undefined }));
   };
 
   const fieldError = (person, field) => errors[`${person.key}.${field}`];
@@ -347,7 +351,7 @@ function Wizard({ data, onSubmitted }) {
                 {t('signature.clear')}
               </Button>
             </div>
-            <SignaturePad ref={signature} label={t('signature.title')} onChange={(empty) => setSigned(!empty)} />
+            <SignaturePad ref={signature} label={t('signature.title')} onChange={onSigned} />
             <p className="text-xs text-ink-muted">{t('signature.hint')}</p>
             {errors.signature && <p className="text-xs font-semibold text-sec-strong">{errors.signature}</p>}
           </div>

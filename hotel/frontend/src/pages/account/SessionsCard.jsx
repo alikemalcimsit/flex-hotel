@@ -64,7 +64,7 @@ export function SessionsCard() {
           {query.error.message}
         </Alert>
       ) : (
-        <p className="text-sm text-ink-muted">{t('common.loading')}</p>
+        <p className="text-sm text-ink-muted">{t(query.fetchStatus === 'paused' ? 'components.fallback.offlineTitle' : 'common.loading')}</p>
       )}
       <ConfirmDialog
         open={isConfirming}

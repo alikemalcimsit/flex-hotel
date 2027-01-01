@@ -10,16 +10,16 @@ import {
 import { Alert, Button, Checkbox, Icon, Input, Select, Textarea } from '@hotelos/ui';
 import { ChoiceChips } from '../../components/ChoiceChips.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { PhotoPicker } from '../../components/PhotoPicker.jsx';
 import { RoomPicker } from '../../components/RoomPicker.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { apiPost, apiPut } from '../../lib/api.js';
 import { toLocalInput } from '../../lib/extras.js';
-import { categoryLabel } from '../../lib/lost-items.js';
+import { LOST_ITEM_PHOTO_LIMITS, categoryLabel } from '../../lib/lost-items.js';
 import { newRequestId } from '../../lib/reservations.js';
 import { validateWith } from '../../lib/validate.js';
 import { useAuthStore } from '../../store/auth.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
-import { PhotoPicker } from './LostItemPhotos.jsx';
 
 /** @param {(key: string) => string} t */
 const placeOptions = (t) => [
@@ -232,6 +232,8 @@ export function LostItemFormDialog({ item, onClose, onSaved }) {
               )}
               <div>
                 <PhotoPicker
+                  limits={LOST_ITEM_PHOTO_LIMITS}
+                  max={LOST_ITEM_MAX_PHOTOS}
                   remaining={LOST_ITEM_MAX_PHOTOS - photos.length}
                   disabled={busy}
                   label={photos.length ? t('lostItems.form.onePhotoMore') : t('lostItems.form.takePhoto')}

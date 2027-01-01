@@ -24,7 +24,7 @@ const FONTS = ['plus-jakarta-sans-latin-wght', 'plus-jakarta-sans-latin-ext-wght
 const STATIC_FILES = ['manifest.json', 'simge/simge-192.png', 'simge/rozet-96.png'];
 
 /** Uygulamanın sözlüğündeki alanlar (`src/dictionaries.js`). */
-const DICTIONARY_AREAS = ['auth', 'common', 'components', 'layout', 'mobile', 'nav'];
+const DICTIONARY_AREAS = ['auth', 'common', 'components', 'housekeeping', 'layout', 'mobile', 'nav', 'stay'];
 const TEXT_KEY = /\bt(?:Now)?\(\s*['"`]([a-zA-Z]+)\.[a-zA-Z.]/g;
 
 /**
@@ -43,6 +43,20 @@ const smallDictionary = () => ({
       .filter(([id]) => !id.includes('node_modules') && !id.replaceAll('\\', '/').includes('/i18n/'))
       .flatMap(([id, module]) => [...(module.code ?? '').matchAll(TEXT_KEY)].filter(([, area]) => !DICTIONARY_AREAS.includes(area)).map(([, area]) => `${area}.… (${id})`));
     if (missing.length > 0) this.error(`Telefon uygulamasının sözlüğünde olmayan metin (src/dictionaries.js):\n${[...new Set(missing)].join('\n')}`);
+  },
+});
+
+/** Panelden alınan her ekran `mobile.css`'in taradığı klasörlerden olmalı: yoksa sınıfları derlenmez, ekran telefonda biçimsiz çıkar. */
+const scannedStyles = () => ({
+  name: 'hotelos-scanned-styles',
+  generateBundle(_, bundle) {
+    const css = resolve(HERE, 'src/mobile.css');
+    const scanned = [...readFileSync(css, 'utf8').matchAll(/@source '([^']+)'/g)].map(([, path]) => resolve(HERE, 'src', path).replaceAll('\\', '/'));
+    const missing = Object.values(bundle)
+      .flatMap((chunk) => Object.keys(/** @type {any} */ (chunk).modules ?? {}))
+      .map((id) => id.replaceAll('\\', '/'))
+      .filter((id) => id.startsWith(`${PANEL.replaceAll('\\', '/')}/pages/`) && !scanned.some((path) => id.startsWith(path)));
+    if (missing.length > 0) this.error(`Stilleri taranmayan ekran (src/mobile.css, @source):\n${missing.join('\n')}`);
   },
 });
 
@@ -97,7 +111,7 @@ export default defineConfig(({ mode }) => {
     root: HERE,
     base: BASE,
     envDir,
-    plugins: [smallDictionary(), react(), tailwindcss(), serviceWorker()],
+    plugins: [smallDictionary(), scannedStyles(), react(), tailwindcss(), serviceWorker()],
     resolve: { alias: { '@panel': PANEL } },
     server: { port: 5177, strictPort: true },
     build: { outDir: OUT_DIR, emptyOutDir: true },

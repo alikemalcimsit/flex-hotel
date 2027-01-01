@@ -5,6 +5,9 @@
   "type": "module",
   "main": "index.js",
   "description": "Ortak React bileşenleri (Tailwind)",
+  "scripts": {
+    "test": "node --test \"src/**/*.test.js\""
+  },
   "peerDependencies": {
     "react": "^19.0.0"
   }

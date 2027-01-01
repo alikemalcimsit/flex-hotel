@@ -19,7 +19,8 @@ export const useToastStore = create((set, get) => ({
    */
   push: ({ message, variant = 'info', durationMs = AUTO_DISMISS_MS }) => {
     const id = ++nextId;
-    set((state) => ({ toasts: [...state.toasts, { id, message, variant }] }));
+    // Aynı ileti ekrandaysa ikincisi üstüne dizilmez, süresi yenilenir.
+    set((state) => ({ toasts: [...state.toasts.filter((toast) => toast.message !== message || toast.variant !== variant), { id, message, variant }] }));
     if (durationMs > 0) {
       setTimeout(() => get().dismiss(id), durationMs);
     }
@@ -32,5 +33,8 @@ export const useToastStore = create((set, get) => ({
 /** @param {string} message */
 export const toastSuccess = (message) => useToastStore.getState().push({ message, variant: 'success' });
 
-/** Hatalar daha uzun durur: kullanıcı okuyup ne yapacağına karar vermeli. */
-export const toastError = (message) => useToastStore.getState().push({ message, variant: 'error', durationMs: 7000 });
+/**
+ * Hatalar daha uzun durur: kullanıcı okuyup ne yapacağına karar vermeli.
+ * @param {string | Error} problem
+ */
+export const toastError = (problem) => useToastStore.getState().push({ message: problem instanceof Error ? problem.message : problem, variant: 'error', durationMs: 7000 });

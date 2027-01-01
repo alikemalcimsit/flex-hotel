@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import proxyAddr from '@fastify/proxy-addr';
+import { OFFLINE_AGE_HEADER, OFFLINE_REQUEST_HEADER } from '@hotelos/hotel-contracts';
 
 /**
  * HTTP katmanının güvenlik ayarları — tek yerde, ortam değişkenlerinden.
@@ -36,8 +37,9 @@ const MAX_ACTOR_LENGTH = 120;
  * kontrolde sessizce engelleniyordu.
  */
 export const CORS_METHODS = Object.freeze(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
+// x-offline-*: telefonda sıraya yazılan işin numarası ve yaşı (modül 73).
 // Idempotency-Key: açık API'de rezervasyon açarken (modül 61; doküman sayfasının "Dene" düğmesi tarayıcıdan gönderir).
-export const CORS_ALLOWED_HEADERS = Object.freeze(['Content-Type', 'Authorization', 'x-actor', 'x-correlation-id', 'Idempotency-Key']);
+export const CORS_ALLOWED_HEADERS = Object.freeze(['Content-Type', 'Authorization', 'x-actor', 'x-correlation-id', 'Idempotency-Key', OFFLINE_REQUEST_HEADER, OFFLINE_AGE_HEADER]);
 
 const isProduction = () => process.env.NODE_ENV === 'production';
 

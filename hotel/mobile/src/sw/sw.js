@@ -4,7 +4,7 @@ import { appUrlOf, noticeOf, sourceOf } from './notice.js';
 
 /**
  * Uygulama kapalıyken de çalışan betik (modül 73): kabuğu önbelleğe alır, anlık bildirimi gösterir, dokununca doğru sayfayı açar.
- * Otel verisi burada saklanmaz: önbellekte yalnız uygulamanın kendi dosyaları durur.
+ * Otel verisi burada saklanmaz: önbellekte yalnız uygulamanın kendi dosyaları durur (son görülen bilgiler: `lib/seenCache.js`).
  */
 
 const FILES = __PRECACHE__;

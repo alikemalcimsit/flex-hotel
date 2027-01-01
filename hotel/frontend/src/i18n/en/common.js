@@ -11,6 +11,7 @@ export default Object.freeze({
   'common.all': 'All',
   'common.live': 'Live',
   'common.notLive': 'Not live',
+  'common.asOf': 'As of {time}',
   'common.notSaved': 'Not saved',
   'common.today': 'Today',
   'common.yesterday': 'Yesterday',

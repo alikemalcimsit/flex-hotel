@@ -64,7 +64,7 @@ export default Object.freeze({
   'layout.alertBell.older': 'Daha eski uyarılar',
   'layout.alertBell.severity.WARNING': 'Uyarı',
   'layout.alertBell.severity.CRITICAL': 'Acil',
-  "layout.offline.message": "İnternet bağlantısı yok — kayıtlar kaydedilemez.",
+  "layout.offline.message": "İnternet yok. Ekrandaki bilgiler eski olabilir.",
   "layout.offline.openDesk": "Çevrimdışı ön büroyu aç (son kopya)",
 
   // Giriş güvenliği (modül 71).

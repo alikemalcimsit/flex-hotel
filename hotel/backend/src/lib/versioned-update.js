@@ -3,7 +3,7 @@ import { NotFoundError, StaleWriteError } from './errors.js';
 /**
  * Optimistic lock'lu güncelleme. Kayıt yoksa 404, sürüm eskiyse 409 döner —
  * ikisini ayırt etmek önemli: kullanıcıya "silinmiş" ile "başkası değiştirdi"
- * farklı şeyler söyler.
+ * farklı şeyler söyler. 409 kaydın şimdiki sürümünü taşır: internetsiz yapılan işte (modül 73) kişi "yine de yap" diyebilir.
  *
  * `identity` kaydı bulan filtredir. Otel için `{ id }`, otele bağlı kayıtlar
  * için `{ id, hotelId }` verilir — `Hotel` tablosunda `hotelId` kolonu yok.
@@ -19,8 +19,8 @@ export async function updateWithVersionCheck(tx, model, identity, expectedUpdate
   const result = await tx[model].updateMany({ where: { ...identity, updatedAt: expectedUpdatedAt }, data });
 
   if (result.count === 0) {
-    const exists = await tx[model].findFirst({ where: identity, select: { id: true } });
-    if (!exists) throw new NotFoundError(notFoundMessage);
-    throw new StaleWriteError();
+    const current = await tx[model].findFirst({ where: identity, select: { updatedAt: true } });
+    if (!current) throw new NotFoundError(notFoundMessage);
+    throw new StaleWriteError(undefined, { currentUpdatedAt: current.updatedAt });
   }
 }

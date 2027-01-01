@@ -60,10 +60,11 @@ export const HOUSEKEEPING_TASK_OPEN_STATUSES = Object.freeze(['PENDING', 'IN_PRO
  */
 export function housekeepingTaskTransitionError(from, to) {
   if (!HOUSEKEEPING_TASK_STATUSES.includes(to)) return 'Geçersiz görev durumu';
-  if (from === to) return null;
+  // Kapanmış görev aynı duruma da çekilmez: ikinci "Bitti" kimin, ne zaman bitirdiğini ezerdi.
   if (from === 'DONE' || from === 'CANCELLED') {
     return `${HOUSEKEEPING_TASK_STATUS_LABELS[from] ?? from} görev değiştirilemez; gerekiyorsa yeni görev açın.`;
   }
+  if (from === to) return null;
   if (to === 'PENDING' && from !== 'IN_PROGRESS') return 'Görev yalnızca başlatılmışken bırakılabilir';
   return null;
 }

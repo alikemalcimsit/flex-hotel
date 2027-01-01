@@ -56,8 +56,8 @@ export class ConflictError extends AppError {
  * Frontend bu kodu görünce "kayıt değişti, yenile" der; körü körüne üzerine yazmaz.
  */
 export class StaleWriteError extends ConflictError {
-  constructor(message = 'Bu kayıt siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.') {
-    super(message, 'STALE_WRITE');
+  constructor(message = 'Bu kayıt siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', details) {
+    super(message, 'STALE_WRITE', details);
   }
 }
 

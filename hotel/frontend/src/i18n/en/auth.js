@@ -205,6 +205,7 @@ export default Object.freeze({
   'auth.lockScreen.open': 'Unlock',
   'auth.lockScreen.openPassword': 'Unlock with password',
   'auth.lockScreen.opening': 'Opening…',
+  'auth.lockScreen.passwordOffline': 'You can’t unlock with your password while offline. Use your face or fingerprint.',
   'auth.lockScreen.needed': 'The app is locked. Unlock it and try again.',
   'auth.reauth.hintPasskey': 'This action involves accounts, permissions or personal data. Confirm with your face or fingerprint; we won’t ask again for 10 minutes.',
   'auth.reauth.withPasskey': 'Confirm with face or fingerprint',

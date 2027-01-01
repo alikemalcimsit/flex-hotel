@@ -14,6 +14,7 @@ import { AlertsPage } from './pages/AlertsPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { MenuPage } from './pages/MenuPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
+import { TasksPage } from './pages/TasksPage.jsx';
 
 const BASE = '/mobil';
 
@@ -67,6 +68,7 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="/uyarilar" element={<AlertsPage />} />
           <Route path="/uyari/:alertId" element={<AlertOpenPage />} />
+          <Route path="/gorevlerim" element={<TasksPage />} />
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/ayarlar" element={<SettingsPage />} />
         </Route>

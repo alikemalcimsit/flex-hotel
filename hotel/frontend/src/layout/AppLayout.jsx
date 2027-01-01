@@ -13,6 +13,8 @@ import { useUiStore } from '../store/ui.js';
 import { AppWindowBar } from './AppWindowBar.jsx';
 import { ROLE_LABELS } from './navigation.js';
 import { OfflineBanner } from './OfflineBanner.jsx';
+import { WorkBar } from '../components/work/WorkBar.jsx';
+import { useLogout } from '../components/work/useLogout.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar } from './Topbar.jsx';
 import { SupportAccessBanner, SupportViewerBanner } from './SupportBanners.jsx';
@@ -38,7 +40,6 @@ export function AppLayout() {
   const user = useAuthStore((s) => s.user);
   const t = useT();
   const permissions = useAuthStore((s) => s.permissions);
-  const logout = useAuthStore((s) => s.logout);
   const sessionHotel = useAuthStore((s) => s.hotel);
   const isSupport = useAuthStore((s) => s.support !== null);
   const navigate = useNavigate();
@@ -111,11 +112,8 @@ export function AppLayout() {
     };
   }, [isDrawerOpen, closeMobileNav]);
 
-  function handleLogout() {
-    // Destek oturumunda çıkış platform sayfasına götürür (tam sayfa); giriş ekranına gidilmez.
-    logout();
-    if (!isSupport) navigate('/login');
-  }
+  // Destek oturumunda çıkış platform sayfasına götürür (tam sayfa); giriş ekranına gidilmez.
+  const { requestLogout, logoutDialog } = useLogout(() => !isSupport && navigate('/login'));
 
   return (
     <div className="min-h-screen bg-canvas print:bg-white">
@@ -169,9 +167,11 @@ export function AppLayout() {
           isMobileNavOpen={isDrawerOpen}
           onToggleSidebar={toggleSidebar}
           onOpenMobileNav={openMobileNav}
-          onLogout={handleLogout}
+          onLogout={requestLogout}
         />
+        {logoutDialog}
         <OfflineBanner />
+        <WorkBar />
         <SupportViewerBanner />
         <SupportAccessBanner />
         <TwoFactorBanner />

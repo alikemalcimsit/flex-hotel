@@ -28,7 +28,7 @@ Dürüst bir sınır listesi, sistemi başkasına anlatırken en çok işe yaray
 - **Misafir "evet" demeden rezervasyon açmaz** (AI concierge).
 - **Rakam uydurmaz.** Rapor, bütçe ve anket ajanları sistemin hesapladığı sayıyı yorumlar.
 - **Veri silmez.** Silinen kayıt "silindi" işaretlenir; denetim izi kalır.
-- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma, telefon uygulamasında internetsiz çalışma. Bunlar yol haritasında vardır; bugün yoktur.
+- **Henüz yapmadıkları:** WhatsApp üzerinden otelin başlattığı şablonlu bildirim, e-posta ile gelen misafir mesajını okuma. Bunlar yol haritasında vardır; bugün yoktur.
 - **KBS'ye gerçekten göndermez (henüz).** KBS kimlik bildirimi kuyruğu, zil ve mutabakatı çalışır; ama gerçek Emniyet KBS / Jandarma JKBS bağlantısı otelin tesis yetkisi ve servis dokümanını bekler. Bugün yalnız test ortamı seçilir; otel resmî ekrandan elle bildirip sistemde **Elle bildirildi** işaretler (Ön büro → "KBS kimlik bildirimi").
 
 ## Giriş yapmak
@@ -139,6 +139,24 @@ Süre geçip geri döndüğünüzde kilit ekranı gelir ve telefon sizi sorar. S
 
 **Örnek:** Ön büro şefi Zeynep telefonunu lobide unuttu. Beş dakika sonra bulan kişi FlexHotel simgesine dokundu, karşısına kilit ekranı çıktı. Zeynep resepsiyondaki bilgisayardan **Hesabım → Açık oturumlar**'a girip telefonunu **Kapat**'tı: oturum düştü, bildirimler kesildi, telefonun yüz kaydı da silindi.
 
+### İnternet kesilince
+
+Bodrumda, asansörde, B blokun sonunda internet gider. Uygulama kapanmaz, işiniz de kaybolmaz.
+
+- **Görmeye devam edersiniz.** Ana sayfanın sayıları, uyarılarınız ve **Görevlerim** son hâliyle durur. Yanında saati yazar: "14:20 itibarıyla". 24 saatten eskisi gösterilmez.
+- **Çalışmaya devam edersiniz.** Kat görevlisi **Başladım**, **Bitti** ve **Sorun var**'a her zamanki gibi basar. İş telefonda saklanır, üstte **"Gönderilmeyi bekleyen iş: 3"** yazar.
+- **Bağlantı gelince kendiliğinden gider.** Yaptığınız sırayla, bir kez. Saat olarak bastığınız an yazılır, bağlantının geldiği an değil. Uygulamayı kapatıp açsanız da iş yerinde durur.
+- **Yanlış bastıysanız** şeride dokunun, listeden **Geri al** deyin.
+
+**Kararınızı bekleyen iş:** siz bağlantısızken aynı görevi başkası değiştirdiyse sistem kimsenin işini ezmez, size sorar. Şeride dokunun: iş hâlâ geçerliyse **Yine de gönder**, değilse **Kaldır**. Üç günden uzun bekleyen iş de kendiliğinden gitmez, aynı yerde sorulur.
+
+**İnternetsiz yapılamayanlar:** ödeme, iade, giriş, çıkış, rezervasyon ve panelin öteki ekranları. Para işi hiçbir zaman sonraya bırakılmaz; bağlantı yoksa işlem yapılmaz ve bu size söylenir.
+
+- Telefonda duranlar şifrelidir ve yalnız sizin hesabınızla açılır. **Çıkış** yapınca saklanan ekranlar silinir. Gönderilmemiş işiniz varsa çıkmadan önce uyarır; o iş, bu telefondan yeniden girdiğinizde gider.
+- Kilitlenen uygulama internetsiz de yüzünüzle ya da parmak izinizle açılır. Şifreyle açmak için internet gerekir.
+
+**Örnek:** Fatma 11:05'te B blok bodrumundaki 012 numaraya indi, telefon çekmiyordu. **Başladım**'a, 11:30'da **Bitti**'ye bastı. 11:40'ta zemin kata çıkınca iki iş sırayla gitti. Şefin panosunda oda 11:30'da bitmiş göründü. O arada şef 014'ü başkasına vermişti; Fatma'nın 014 için bastığı "Bitti" gitmedi, ona soruldu. Fatma **Kaldır** dedi.
+
 ### Bildirimleri ayarlamak
 
 Uygulamada **Ayarlar → Telefon bildirimleri**:
@@ -172,7 +190,8 @@ Uyarı zile düştüğü anda sistem onu görmeye yetkili olup bildirimi açmı�
 - **"Bu tarayıcı desteklemiyor ya da…" yazıyor:** telefonun ayarlarında yüz tanıma, parmak izi ya da ekran şifresi kurulu olmalı.
 - **"Bu cihazın kaydı hesabınızdan kaldırılmış" yazıyor:** oturumunuz başka yerden kapatılmış ya da şifreniz sıfırlanmıştır. Şifrenizle girip yeniden açın.
 - **"Yeni sürüm hazır" yazıyor:** dokunun, uygulama yenilenir. Dokunmazsanız bir sonraki açılışta kendiliğinden geçer.
-- **İnternet yok:** uygulama açılır ama sayılar gelmez; üstte kırmızı şerit çıkar.
+- **İnternet yok:** uygulama son bilgilerle açılır, işiniz telefonda bekler; bkz. "İnternet kesilince".
+- **"Kararınızı bekleyen iş" yazıyor:** şeride dokunun, işi gönderin ya da kaldırın. Siz karar verene kadar aynı odadaki sonraki işleriniz de bekler.
 
 ## Dil ve gösterim para birimi
 

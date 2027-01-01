@@ -1,4 +1,5 @@
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
+import { QueryFallback } from '../components/QueryFallback.jsx';
 import { useT } from '../i18n/index.jsx';
 import { formatElapsed } from '../lib/timeFormat.js';
 import { useNow } from '../lib/useNow.js';
@@ -54,8 +55,16 @@ export function AlertList({ query, items, onOpen, mutedCount }) {
   const t = useT();
   const now = useNow(CLOCK_TICK_MS);
 
+  if (query.isPending && query.fetchStatus === 'paused') {
+    return (
+      <div className="p-4">
+        <QueryFallback query={query} errorTitle="" />
+      </div>
+    );
+  }
   if (query.isPending) return <Spinner className="py-10" label={t('layout.alertBell.loading')} />;
-  if (query.isError) {
+  // Tazeleme başarısızsa eldeki liste durur.
+  if (query.isError && !query.data) {
     return (
       <div className="p-4">
         <Alert

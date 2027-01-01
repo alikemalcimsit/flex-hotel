@@ -873,6 +873,7 @@ model Hotel {
   privacyPolicy            HotelPrivacyPolicy?
   privacyRequests          PrivacyRequest[]
   erasureRecords           DataErasureRecord[]
+  offlineRequests          OfflineRequest[]
   supportAccess          SupportAccess[]
   rolePermissions        RolePermission[]
   aiSettings             AiSettings?
@@ -1157,6 +1158,7 @@ model User {
   passwordResets PasswordReset[]
   ssoIdentities UserSsoIdentity[]
   passkeys      UserPasskey[]
+  offlineRequests OfflineRequest[]
   hotels        UserHotel[]
 
   assignedConversations Conversation[]   @relation("ConversationAssignee")
@@ -12900,4 +12902,26 @@ model DataErasureRecord {
 
   @@index([hotelId, performedAt, id])
   @@index([requestId])
+}
+
+/// Telefonda internetsiz yapılıp sonra gelen işin numarası (modül 73): aynı iş iki kez yapılmasın. Kişisel veri yazılmaz.
+model OfflineRequest {
+  id            String    @id @default(uuid())
+  hotelId       String
+  /// Telefonun işe verdiği numara.
+  requestId     String
+  userId        String
+  /// `OFFLINE_ACTION` (sözleşmeler).
+  action        String
+  /// İşin yazdığı kayıt ve o yazımdan sonraki sürümü (`updatedAt`).
+  entityId      String?
+  entityVersion DateTime?
+  createdAt     DateTime  @default(now())
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, requestId])
+  @@index([createdAt])
+  @@index([userId])
 }

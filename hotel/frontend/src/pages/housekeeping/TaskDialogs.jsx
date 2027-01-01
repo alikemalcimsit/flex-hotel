@@ -3,8 +3,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Textarea } from '@hotelos/ui';
 import { Modal } from '../../components/Modal.jsx';
 import { useT } from '../../i18n/index.jsx';
+import { OFFLINE_ACTION } from '@hotelos/hotel-contracts';
 import { apiPatch } from '../../lib/api.js';
 import { taskActions } from '../../lib/housekeeping.js';
+import { doWork } from '../../lib/offline/workQueue.js';
 import { PERMISSIONS, useCan } from '../../lib/permissions.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
@@ -81,15 +83,15 @@ export function TaskRowActions({ task, onDone, onCancel }) {
   );
 }
 
-/** @param {{ task: object, onClose: () => void, onDone: () => void }} props */
+/** Bağlantı yokken de bildirilir: iş cihazda bekler (modül 73). @param {{ task: object, onClose: () => void, onDone: () => void }} props */
 export function ReportIssueDialog({ task, onClose, onDone }) {
   const t = useT();
   const [note, setNote] = useState('');
 
   const mutation = useMutation({
-    mutationFn: () => apiPatch(`/housekeeping/tasks/${task.id}/issue`, { expectedUpdatedAt: task.updatedAt, note: note.trim() }),
-    onSuccess: () => {
-      toastSuccess(t('housekeeping.issue.reported'));
+    mutationFn: () => doWork(OFFLINE_ACTION.HOUSEKEEPING_ISSUE, { entityId: task.id, title: task.room?.number ?? '', body: { expectedUpdatedAt: task.updatedAt, note: note.trim() } }),
+    onSuccess: ({ isQueued }) => {
+      toastSuccess(t(isQueued ? 'components.work.savedForLater' : 'housekeeping.issue.reported'));
       onDone();
     },
     onError: (error) => toastError(error.message),

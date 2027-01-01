@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/auth.js';
 import { askExportApproval } from '../store/exportApproval.js';
 import { requestReauth } from '../store/reauth.js';
 import { API_URL, ApiError } from './apiCore.js';
+import { reportAnswer, reportNoAnswer } from './connection.js';
 
 export { API_URL, ApiError };
 
@@ -111,6 +112,7 @@ async function renewSession(staleToken) {
       body: JSON.stringify({ refreshToken }),
     });
   } catch {
+    reportNoAnswer();
     return REFRESH.UNAVAILABLE;
   }
   const body = await response.json().catch(() => null);
@@ -183,7 +185,9 @@ export async function api(path, options = {}) {
         ...(extraHeaders ?? {}),
       },
     });
+    reportAnswer();
   } catch (error) {
+    if (error?.name !== 'AbortError') reportNoAnswer();
     if (error?.name === 'TimeoutError') {
       throw new ApiError('Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.', { code: 'TIMEOUT' });
     }

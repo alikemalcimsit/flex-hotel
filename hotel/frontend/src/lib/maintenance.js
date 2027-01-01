@@ -12,7 +12,7 @@ import { toastError } from '../store/toast.js';
 
 /**
  * Teknik servis / arıza-bakım (modül 20): sorgu anahtarları, React Query
- * kancaları, etiketler ve tarayıcıda fotoğraf hazırlama. Canlı kanal yok —
+ * kancaları ve etiketler. Canlı kanal yok —
  * işlemden sonra `['maintenance']` ağacı elle tazelenir.
  */
 
@@ -103,88 +103,5 @@ export function usePlanActions() {
   };
 }
 
-/* ─────────────── Fotoğraf hazırlama (tarayıcıda) ─────────────── */
-
-const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
-const PHOTO_MAX_EDGE = 1600;
-const THUMB_MAX_EDGE = 320;
-const JPEG_QUALITY_STEPS = Object.freeze([0.82, 0.72, 0.62, 0.52]);
-const THUMB_QUALITY = 0.7;
-const SHRINK_FACTOR = 0.8;
-
-async function loadImage(file) {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      return await createImageBitmap(file, { imageOrientation: 'from-image' });
-    } catch {
-      /* <img> ile denenir */
-    }
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-function encode(source, maxEdge, quality) {
-  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(source.width * scale));
-  canvas.height = Math.max(1, Math.round(source.height * scale));
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(source, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(tNow('maintenance.photo.encodeFailed')))), 'image/jpeg', quality);
-  });
-}
-
-async function encodeWithin(source, maxEdge, maxBytes, qualities) {
-  for (let edge = maxEdge; edge >= 180; edge = Math.round(edge * SHRINK_FACTOR)) {
-    for (const quality of qualities) {
-      const blob = await encode(source, edge, quality);
-      if (blob.size <= maxBytes) return blob;
-    }
-  }
-  throw new Error(tNow('maintenance.photo.tooLargeAfterShrink'));
-}
-
-function toBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
-    reader.onerror = () => reject(new Error(tNow('maintenance.photo.readFailed')));
-    reader.readAsDataURL(blob);
-  });
-}
-
-/**
- * Çekilen / seçilen fotoğrafı yüklemeye hazırlar (küçültme + JPEG + önizleme).
- * @param {File} file
- * @returns {Promise<{ contentType: 'image/jpeg', image: string, thumbnail: string }>}
- */
-export async function preparePhoto(file) {
-  if (!file.type.startsWith('image/')) throw new Error(tNow('maintenance.photo.notImage'));
-  if (file.size > MAX_SOURCE_BYTES) throw new Error(tNow('maintenance.photo.fileTooLarge'));
-  let source;
-  try {
-    source = await loadImage(file);
-  } catch {
-    throw new Error(tNow('maintenance.photo.unsupported'));
-  }
-  try {
-    const [image, thumbnail] = await Promise.all([
-      encodeWithin(source, PHOTO_MAX_EDGE, MAINTENANCE_PHOTO_MAX_BYTES, JPEG_QUALITY_STEPS),
-      encodeWithin(source, THUMB_MAX_EDGE, MAINTENANCE_THUMB_MAX_BYTES, [THUMB_QUALITY]),
-    ]);
-    return { contentType: 'image/jpeg', image: await toBase64(image), thumbnail: await toBase64(thumbnail) };
-  } finally {
-    source.close?.();
-  }
-}
+/** Fotoğrafın tarayıcıda küçültme sınırları (sunucu aynılarını denetler). */
+export const MAINTENANCE_PHOTO_LIMITS = Object.freeze({ maxEdge: 1600, maxBytes: MAINTENANCE_PHOTO_MAX_BYTES, thumbEdge: 320, thumbBytes: MAINTENANCE_THUMB_MAX_BYTES });

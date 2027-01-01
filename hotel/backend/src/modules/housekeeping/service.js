@@ -16,12 +16,14 @@ import { recordAudit } from '../../lib/audit.js';
 import { getBusinessDate } from '../../lib/business-date.js';
 import { ConflictError, NotFoundError } from '../../lib/errors.js';
 import { lockHousekeepingTasks, lockRooms } from '../../lib/locks.js';
+import { applyOnce, lateWorkTime, workTime } from '../../lib/offline-request.js';
 import { buildPage, toSkipTake } from '../../lib/pagination.js';
 import { currentStaff } from '../../lib/staff.js';
 import { updateWithVersionCheck } from '../../lib/versioned-update.js';
 import { writeWithEvents } from '../../lib/write.js';
 import { buildFloorMap, buildRoomDays, buildStayoverPlan, isCleaningTask, roomDayOf, summarizeTasks } from './rules.js';
 import { licensedHotels } from '../licensing/service.js';
+import { roomSoiledSince } from '../rooms/service.js';
 
 /**
  * Kat hizmetleri servisi (modül 14).
@@ -647,7 +649,7 @@ async function loadTaskForUpdate(tx, hotelId, taskId) {
 }
 
 /**
- * Durum geçişli güncellemenin ortak gövdesi.
+ * Durum geçişli güncellemenin ortak gövdesi. Telefonda internetsiz yapılıp sonra gelen iş bir kez yazılır (`applyOnce`).
  *
  * @param {string} hotelId
  * @param {string} taskId
@@ -655,13 +657,13 @@ async function loadTaskForUpdate(tx, hotelId, taskId) {
  *   to?: string,
  *   expectedUpdatedAt: Date,
  *   data: (task: object, staff: { id: string } | null) => object | Promise<object>,
- *   guard?: (task: object, staff: { id: string } | null) => void | Promise<void>,
+ *   guard?: (task: object, staff: { id: string } | null, tx: import('@prisma/client').Prisma.TransactionClient) => void | Promise<void>,
  *   events: (task: object, updated: object) => Array<{ name: string, payload: object }>,
  * }} input
  */
 async function transitionTask(hotelId, taskId, { to, expectedUpdatedAt, data, guard, events }) {
   const businessDate = await getBusinessDate(hotelId);
-  return writeWithEvents(async (tx, stage) => {
+  return writeWithEvents((tx, stage) => applyOnce(tx, async () => {
     const task = await loadTaskForUpdate(tx, hotelId, taskId);
     const staff = await currentStaff(tx, hotelId);
 
@@ -669,7 +671,7 @@ async function transitionTask(hotelId, taskId, { to, expectedUpdatedAt, data, gu
       const transitionError = housekeepingTaskTransitionError(task.status, to);
       if (transitionError) throw new ConflictError(transitionError, 'INVALID_TRANSITION');
     }
-    if (guard) await guard(task, staff);
+    if (guard) await guard(task, staff, tx);
 
     await updateWithVersionCheck(
       tx,
@@ -691,7 +693,7 @@ async function transitionTask(hotelId, taskId, { to, expectedUpdatedAt, data, gu
     });
     for (const event of events(task, updated)) await stage(event.name, event.payload);
     return { task, updated, businessDate };
-  });
+  }, ({ updated }) => updated));
 }
 
 /**
@@ -713,7 +715,7 @@ export async function startTask(hotelId, taskId, input) {
     },
     data: (task, staff) => ({
       status: 'IN_PROGRESS',
-      startedAt: task.startedAt ?? new Date(),
+      startedAt: task.startedAt ?? workTime(),
       assignedToId: task.assignedToId ?? staff?.id ?? null,
     }),
     events: (task, fresh) => [
@@ -730,19 +732,27 @@ export async function startTask(hotelId, taskId, input) {
  * "Bitti": görev kapanır. Oda durumunu aktör günceller; bağlı misafir isteğini
  * de aktör kapatır (`housekeeping.task.completed` dinleyicisi).
  *
+ * İnternetsiz yapılıp geç gelen temizlik, oda sonradan kirlendiyse kabul edilmez: kirli oda satışa "Temiz" çıkardı.
+ *
  * @param {string} hotelId
  * @param {string} taskId
  * @param {{ expectedUpdatedAt: Date, note?: string | null }} input
  */
 export async function completeTask(hotelId, taskId, input) {
-  const now = new Date();
+  const doneAt = workTime();
   const { updated, businessDate } = await transitionTask(hotelId, taskId, {
     to: 'DONE',
     expectedUpdatedAt: input.expectedUpdatedAt,
+    guard: async (task, _staff, tx) => {
+      const since = lateWorkTime();
+      if (since && HOUSEKEEPING_CLEANING_TYPES.includes(task.type) && (await roomSoiledSince(tx, hotelId, task.roomId, since))) {
+        throw new ConflictError('Bu oda siz temizledikten sonra yeniden kirlendi (misafir çıktı ya da oda "Kirli" yapıldı). Yeniden temizlenmesi gerekiyor.', 'ROOM_SOILED_SINCE');
+      }
+    },
     data: (task, staff) => ({
       status: 'DONE',
-      startedAt: task.startedAt ?? now,
-      completedAt: now,
+      startedAt: task.startedAt ?? doneAt,
+      completedAt: task.startedAt && task.startedAt > doneAt ? task.startedAt : doneAt,
       completedById: staff?.id ?? null,
       completionNote: input.note ?? null,
       assignedToId: task.assignedToId ?? staff?.id ?? null,
@@ -781,7 +791,7 @@ export async function reportIssue(hotelId, taskId, input) {
         throw new ConflictError('Kapanmış göreve sorun bildirilemez', 'TASK_CLOSED');
       }
     },
-    data: () => ({ issueNote: input.note, issueReportedAt: new Date() }),
+    data: () => ({ issueNote: input.note, issueReportedAt: workTime() }),
     events: (task, fresh) => [
       {
         name: 'housekeeping.issue.reported',

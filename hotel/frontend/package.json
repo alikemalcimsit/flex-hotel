@@ -30,7 +30,8 @@
     "tesseract.js": "^7.0.0",
     "write-excel-file": "^4.1.1",
     "zod": "^4.5.4",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

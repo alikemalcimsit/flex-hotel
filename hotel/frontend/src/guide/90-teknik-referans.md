@@ -1943,7 +1943,7 @@ Her adım tekrar güvenlidir (hisse yılı / puan anahtarı / `settledAt` / `ale
 
 ## Veri modeli
 
-Veritabanında 359 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
+Veritabanında 360 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan sayısı ilişkiler hariç yaklaşık değerdir.
 
 | Tablo | Alan | Açıklama |
 | --- | --- | --- |
@@ -2306,6 +2306,7 @@ Veritabanında 359 tablo var. Açıklamalar şemadaki `///` yorumlarından; alan
 | `HotelPrivacyPolicy` | 8 | Otelin saklama süreleri. Otomatik silme, yönetici neyin silineceğini görüp açana kadar kapalıdır. |
 | `PrivacyRequest` | 26 | Kişinin başvurusu: bilgi, silme, düzeltme, itiraz. 30 günde cevaplanır. |
 | `DataErasureRecord` | 13 | Silme tutanağı: ne zaman, hangi gruptan, kaç kayıt. Silinen verinin kendisi yazılmaz. En az 3 yıl saklanır (sistem silmez). |
+| `OfflineRequest` | 8 | Telefonda internetsiz yapılıp sonra gelen işin numarası (modül 73): aynı iş iki kez yapılmasın. Kişisel veri yazılmaz. |
 
 ## Modül durumu
 
@@ -2385,7 +2386,7 @@ Geliştirme listesinden (GOREVLER.md) türetilir: işaretli maddeler ve "tamamla
 | 70 | Kesintisiz çalışma | Ali Kemal | kısmi (3/8) |
 | 71 | Güvenlik ve kimlik | arkadaşın | kısmi (16/17) |
 | 72 | Gözlem, yayın ve paketleme | Ali Kemal | kısmi (6/13) |
-| 73 | Mobil temel | arkadaşın | kısmi (4/7) |
+| 73 | Mobil temel | arkadaşın | tamamlandı |
 | 74 | Yazarkasa (ÖKC) ve e-Adisyon | Ali Kemal | planlı |
 | 75 | Patron uygulaması | arkadaşın | planlı |
 | 76 | Personel mobil uygulaması | Ali Kemal | planlı |

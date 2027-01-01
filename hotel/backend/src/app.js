@@ -144,6 +144,7 @@ import { registerWebhookSubscribers } from './modules/integrations/outbox.js';
 import { publicApiRoutes } from './modules/public-api/routes.js';
 import { registerPricingSubscribers, setPricingSubscriberLogger } from './modules/pricing/subscribers.js';
 import { registerLicenseGate } from './modules/licensing/gate.js';
+import { registerOfflineRequests } from './lib/offline-request.js';
 import { licenseRoutes } from './modules/licensing/routes.js';
 import { platformRoutes } from './modules/licensing/platform-routes.js';
 import { registerDemoGuard } from './modules/demo/guard.js';
@@ -268,7 +269,7 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   const registeredRoutes = [];
   app.decorate('registeredRoutes', registeredRoutes);
   app.addHook('onRoute', (route) => {
-    registeredRoutes.push({ method: route.method, url: route.url, required: requiredPermissionsOf(route.preValidation) });
+    registeredRoutes.push({ method: route.method, url: route.url, required: requiredPermissionsOf(route.preValidation), offline: route.config?.offline ?? null });
   });
 
   const origins = allowedOrigins();
@@ -369,6 +370,8 @@ export async function buildApp({ logger = true, rateLimitMax } = {}) {
   // Demo oteli (modül 105): süre + dış bağlantı kilidi + kota. Lisans kapısı gibi KİMLİKTEN SONRA ve HİÇBİR ROTADAN ÖNCE kaydedilir:
   // Fastify kancaları kendinden önce kaydedilmiş rotalara (ör. /auth, /license) uygulanmaz.
   registerDemoGuard(app);
+  // İnternetsiz yapılmış iş (modül 73): numarası tanınan iş ikinci kez yapılmaz, izin verilmeyen uç geri çevirir.
+  registerOfflineRequests(app);
 
   /**
    * Tüm hatalar aynı zarfla döner: `{ success, error, code, fields? }`.

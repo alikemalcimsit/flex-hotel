@@ -1,4 +1,5 @@
 import {
+  OFFLINE_ACTION,
   HOUSEKEEPING_PRIORITY_LABELS,
   HOUSEKEEPING_TASK_STATUS_LABELS,
   HOUSEKEEPING_TASK_TYPE_LABELS,
@@ -90,4 +91,39 @@ export function suggestAssignments(tasks, staff) {
     lightest.openTasks += 1;
   }
   return result;
+}
+
+/** Telefonda yapılan işin karttaki karşılığı; listeye zaten yansımışsa değiştirmez. */
+const WORK_EFFECTS = Object.freeze({
+  [OFFLINE_ACTION.HOUSEKEEPING_START]: (task) => (task.status === 'PENDING' ? { ...task, status: 'IN_PROGRESS' } : task),
+  [OFFLINE_ACTION.HOUSEKEEPING_COMPLETE]: (task) => ({ ...task, status: 'DONE' }),
+  [OFFLINE_ACTION.HOUSEKEEPING_ISSUE]: (task, body) => ({ ...task, issue: { note: body.note } }),
+});
+
+/**
+ * Görevlinin listesi, telefonda yapılmış ama otele daha ulaşmamış işlerle birlikte (modül 73): "Bitti" dediği oda bağlantı gelene
+ * kadar listesinde açık durmasın. Geri çevrilen iş uygulanmaz; kartı kararını bekler (`isStuck`).
+ *
+ * @template {{ id: string, status: string }} T
+ * @param {{ mine: T[], pool: T[], doneToday: number }} lists sunucudaki hâl
+ * @param {ReadonlyArray<{ entityId: string, action: string, body: any, problem: object | null }>} work yapılış sırasıyla
+ */
+export function withPendingWork({ mine, pool, doneToday }, work) {
+  const apply = (task) => {
+    let next = task;
+    for (const item of work.filter((entry) => entry.entityId === task.id)) {
+      if (item.problem) return { ...next, isStuck: true };
+      next = WORK_EFFECTS[item.action]?.(next, item.body) ?? next;
+    }
+    return next;
+  };
+  const isOpen = (task) => task.status !== 'DONE';
+  const [ours, shared] = [mine.map(apply), pool.map(apply)];
+  // Havuzdan başlanan görev kişinin üzerine geçer (sunucu da öyle yazar).
+  const isTaken = (task) => task.status === 'IN_PROGRESS';
+  return {
+    mine: [...ours, ...shared.filter(isTaken)].filter(isOpen),
+    pool: shared.filter((task) => isOpen(task) && !isTaken(task)),
+    doneToday: doneToday + [...ours, ...shared].filter((task) => !isOpen(task)).length,
+  };
 }

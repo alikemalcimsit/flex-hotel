@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Checkbox, Icon, Input } from '@hotelos/ui';
+import { CodeScanner } from '../../components/CodeScanner.jsx';
 import { QueryFallback } from '../../components/QueryFallback.jsx';
 import { SummaryTile } from '../../components/SummaryTile.jsx';
 import { useT } from '../../i18n/index.jsx';
@@ -14,10 +15,11 @@ import {
   scanFeedback,
 } from '../../lib/assets.js';
 import { useAssetCount, useAssetCountScan, useAssetOptions, useAssetsLive } from '../../lib/assetQueries.js';
+import { QR_FORMATS } from '../../lib/codeReader.js';
 import { formatDateTime } from '../../lib/format.js';
+import { hasCamera } from '../../lib/useCamera.js';
 import { CancelAssetCountDialog, CloseAssetCountDialog } from './AssetCountDialogs.jsx';
 import { LocationSelect, useAssetAccess } from './AssetFields.jsx';
-import { CameraScanner, cameraScanSupported } from './CameraScanner.jsx';
 
 /** Son okutmalardan ekranda kalan. */
 const RECENT_SCANS = 8;
@@ -210,7 +212,7 @@ function ScanPanel({ count }) {
   const [sound, setSound] = useState(true);
   const [recent, setRecent] = useState([]);
   const [error, setError] = useState(null);
-  const canCamera = cameraScanSupported();
+  const canCamera = hasCamera();
 
   useEffect(() => {
     writeStored(storageKey(count.id), location);
@@ -279,7 +281,7 @@ function ScanPanel({ count }) {
             )}
             <Checkbox label={t('assets.scan.sound')} checked={sound} onChange={(event) => setSound(event.target.checked)} />
           </div>
-          {camera && <CameraScanner onDetected={send} onClose={() => setCamera(false)} />}
+          {camera && <CodeScanner formats={QR_FORMATS} onDetected={send} onClose={() => setCamera(false)} />}
         </div>
         <div className="flex flex-col gap-2">
           {error && location && <Alert tone="danger" title={t('assets.scan.failed')}>{error}</Alert>}

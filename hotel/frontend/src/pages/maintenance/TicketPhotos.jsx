@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { MAINTENANCE_MAX_PHOTOS } from '@hotelos/hotel-contracts';
 import { Alert, Button, Icon, Spinner } from '@hotelos/ui';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Modal } from '../../components/Modal.jsx';
+import { PhotoPicker } from '../../components/PhotoPicker.jsx';
 import { useT } from '../../i18n/index.jsx';
 import { useProtectedImage } from '../../lib/lost-items.js';
-import { photoPath, preparePhoto } from '../../lib/maintenance.js';
+import { MAINTENANCE_PHOTO_LIMITS, photoPath } from '../../lib/maintenance.js';
 import { toastError, toastSuccess } from '../../store/toast.js';
 
 /** Liste / galeri küçük görüntüsü. */
@@ -21,43 +22,6 @@ export function TicketThumb({ ticketId, photoId, alt, className = 'size-14' }) {
         <Icon name={image.isError ? 'alertTriangle' : 'wrench'} className="size-5 text-ink-muted" />
       )}
     </span>
-  );
-}
-
-/**
- * Fotoğraf seçici: telefonda arka kamerayı açar, masaüstünde dosya seçtirir.
- * @param {{ remaining: number, disabled?: boolean, onPrepared: (photo: any) => Promise<void> | void }} props
- */
-export function PhotoPicker({ remaining, disabled = false, onPrepared }) {
-  const t = useT();
-  const inputRef = useRef(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onFiles(event) {
-    const files = [...(event.target.files ?? [])].slice(0, remaining);
-    event.target.value = '';
-    if (files.length === 0) return;
-    setBusy(true);
-    try {
-      for (const file of files) {
-        try {
-          await onPrepared(await preparePhoto(file));
-        } catch (error) {
-          toastError(error.message || t('maintenance.photos.addFailed'));
-        }
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={onFiles} />
-      <Button type="button" variant="outline" icon="camera" disabled={disabled || busy || remaining <= 0} onClick={() => inputRef.current?.click()}>
-        {busy ? t('maintenance.photos.preparing') : remaining <= 0 ? t('maintenance.photos.max', { count: MAINTENANCE_MAX_PHOTOS }) : t('maintenance.photos.add')}
-      </Button>
-    </>
   );
 }
 
@@ -110,7 +74,7 @@ export function TicketGallery({ ticket, canEdit, onUpload, onRemove, removing = 
           ))}
         </ul>
       )}
-      {canEdit && <div><PhotoPicker remaining={remaining} onPrepared={upload} /></div>}
+      {canEdit && <div><PhotoPicker limits={MAINTENANCE_PHOTO_LIMITS} max={MAINTENANCE_MAX_PHOTOS} remaining={remaining} onPrepared={upload} /></div>}
 
       {viewing && <PhotoViewer ticket={ticket} photo={viewing} onClose={() => setViewing(null)} />}
       {toRemove && (
